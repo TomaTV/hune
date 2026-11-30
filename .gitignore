@@ -18,6 +18,5 @@
 Thumbs.db
 *.log
 
-# Private notes and personal agent instructions (kept in a separate private repo)
-.private/
+# Personal agent instructions (one line: @.private/NOTES.md)
 CLAUDE.local.md

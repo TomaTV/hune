@@ -1,0 +1,2 @@
+# Private notes, encrypted with git-crypt. Unreadable without the key.
+.private/** filter=git-crypt diff=git-crypt
