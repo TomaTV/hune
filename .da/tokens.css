@@ -1,0 +1,131 @@
+/*
+  Hune design tokens.
+  Day is the default. Night applies with the system dark mode, with
+  data-theme="night" on <html>, or with the .night class on any element.
+  data-theme="day" or .day forces day.
+*/
+
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap");
+
+:root,
+.day {
+  /* Type */
+  --font-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Instrument Serif", Georgia, serif;
+
+  /* Shape */
+  --r-control: 12px;
+  --r-tile: 16px;
+  --r-card: 24px;
+  --r-panel: 28px;
+
+  /* Motion */
+  --ease-wind: cubic-bezier(.16, .9, .24, 1);
+  --ease-soft: cubic-bezier(.2, .8, .2, 1);
+
+  /* Accent: terracotta, readable with --on-accent text */
+  --accent: #B4532E;
+  --on-accent: #FFF8F0;
+
+  /* Surfaces and text: light sand */
+  --bg: #FBF6EE;
+  --surface: #F3E7D6;
+  --border: #E8D9C4;
+  --text: #2B2118;
+  --text-2: #4A3B2D;
+  --muted: #7A6A58;
+  --glass: rgba(255, 250, 243, .6);
+
+  /* Tinted cards */
+  --tint-sand: #F6E3C8;   --tint-sand-ink: #7A5A36;
+  --tint-rose: #F5DAD3;   --tint-rose-ink: #8A4E43;
+  --tint-sage: #E3E6D4;   --tint-sage-ink: #55613F;
+
+  /* Desert scene */
+  --sky-1: #F4DCCB;
+  --sky-2: #F8E8D8;
+  --sky-3: #FCF3E7;
+  --cloud-1: rgba(236, 170, 158, .55);
+  --cloud-2: rgba(240, 190, 160, .5);
+  --stars: 0;
+  --dune-back-1: #EFD5B4;  --dune-back-2: #E6C39A;
+  --dune-lit-1: #F6DBB2;   --dune-lit-2: #E8B57E;
+  --dune-shade-1: #C9915E; --dune-shade-2: #A86F44;
+  --dune-front-1: #DDB07F; --dune-front-2: #C8955F;
+
+  /* Dark band (technical section), same in both themes */
+  --deep: #15121A;
+  --deep-text: #F3EADF;
+  --deep-text-2: #DCD1C4;
+  --deep-muted: #B3A69A;
+}
+
+.night,
+:root[data-theme="night"] {
+  --bg: #0E0C11;
+  --surface: #1A1720;
+  --border: #2A2530;
+  --text: #F3EADF;
+  --text-2: #DCD1C4;
+  --muted: #B3A69A;
+  --glass: rgba(36, 31, 44, .55);
+
+  --tint-sand: #251E17;   --tint-sand-ink: #D9B27E;
+  --tint-rose: #2A1D1F;   --tint-rose-ink: #E5A497;
+  --tint-sage: #1D221B;   --tint-sage-ink: #AFC08F;
+
+  --sky-1: #05050A;
+  --sky-2: #0D0C17;
+  --sky-3: #1A1624;
+  --cloud-1: rgba(110, 84, 150, .28);
+  --cloud-2: rgba(196, 104, 70, .22);
+  --stars: 1;
+  --dune-back-1: #262130;  --dune-back-2: #1E1A27;
+  --dune-lit-1: #463D50;   --dune-lit-2: #2E2836;
+  --dune-shade-1: #16131C; --dune-shade-2: #0E0C12;
+  --dune-front-1: #1C1822; --dune-front-2: #120F16;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="day"]) {
+    --bg: #0E0C11;
+    --surface: #1A1720;
+    --border: #2A2530;
+    --text: #F3EADF;
+    --text-2: #DCD1C4;
+    --muted: #B3A69A;
+    --glass: rgba(36, 31, 44, .55);
+
+    --tint-sand: #251E17;   --tint-sand-ink: #D9B27E;
+    --tint-rose: #2A1D1F;   --tint-rose-ink: #E5A497;
+    --tint-sage: #1D221B;   --tint-sage-ink: #AFC08F;
+
+    --sky-1: #05050A;
+    --sky-2: #0D0C17;
+    --sky-3: #1A1624;
+    --cloud-1: rgba(110, 84, 150, .28);
+    --cloud-2: rgba(196, 104, 70, .22);
+    --stars: 1;
+    --dune-back-1: #262130;  --dune-back-2: #1E1A27;
+    --dune-lit-1: #463D50;   --dune-lit-2: #2E2836;
+    --dune-shade-1: #16131C; --dune-shade-2: #0E0C12;
+    --dune-front-1: #1C1822; --dune-front-2: #120F16;
+  }
+}
+
+/* Logo animation: two gusts meet, then the wordmark rises */
+@keyframes hune-gust-left  { from { opacity: 0; transform: translate(-60px, 40px); } to { opacity: 1; transform: none; } }
+@keyframes hune-gust-right { from { opacity: 0; transform: translate(60px, -40px); } to { opacity: 1; transform: none; } }
+@keyframes hune-rise       { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes hune-drift      { from { transform: translateX(0); } to { transform: translateX(60px); } }
+
+.hune-gust-left  { animation: hune-gust-left 1.2s var(--ease-wind) both; }
+.hune-gust-right { animation: hune-gust-right 1.2s .12s var(--ease-wind) both; }
+.hune-rise       { animation: hune-rise .9s .7s var(--ease-soft) both; }
+.hune-rise-late  { animation: hune-rise .9s .95s var(--ease-soft) both; }
+.hune-drift      { animation: hune-drift 24s ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hune-gust-left, .hune-gust-right, .hune-rise, .hune-rise-late, .hune-drift { animation: none; }
+}

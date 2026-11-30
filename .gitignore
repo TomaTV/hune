@@ -1,0 +1,23 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Agent runtime state (Leashr keeps its own .leashr/.gitignore for state/)
+.mission/events/
+.claude/settings.local.json
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Private notes and personal agent instructions (kept in a separate private repo)
+.private/
+CLAUDE.local.md

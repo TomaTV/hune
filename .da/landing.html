@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune — a browser as light as the wind</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+  a { color: inherit; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding-inline: 32px; }
+  .mono { font-family: var(--font-mono); }
+  .serif { font-family: var(--font-serif); font-style: italic; }
+
+  .hero { position: relative; min-height: 880px; overflow: hidden;
+          background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 45%, var(--sky-3) 72%); }
+  .cloud { position: absolute; border-radius: 50%; filter: blur(6px); }
+  .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stars { position: absolute; left: 0; top: 0; width: 100%; height: 560px; opacity: var(--stars); transition: opacity .6s; }
+
+  nav.top { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 19px; letter-spacing: -.02em; }
+  .links { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; font-size: 15px; }
+  .links a { text-decoration: none; color: var(--text-2); }
+  .pill { padding: 10px 16px; border-radius: var(--r-control); background: var(--glass); backdrop-filter: blur(12px); border: none; font: 500 15px var(--font-sans); color: var(--text); cursor: pointer; text-decoration: none; }
+
+  .hero-body { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; padding-top: 96px; }
+  .lockup { display: flex; align-items: center; gap: 26px; }
+  .wordmark { font-weight: 500; font-size: clamp(72px, 10vw, 128px); line-height: 1; letter-spacing: -.05em; }
+  .tagline { margin: 0; font-size: clamp(22px, 2.6vw, 32px); color: var(--muted); }
+  .lede { margin: 0; max-width: 560px; font-size: 18px; line-height: 1.6; color: var(--text-2); }
+  .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 6px; }
+  .btn { text-decoration: none; padding: 14px 22px; border-radius: 14px; font-weight: 500; font-size: 16px; }
+  .btn-accent { background: var(--accent); color: var(--on-accent); }
+  .btn-glass { background: var(--glass); backdrop-filter: blur(12px); color: var(--text); }
+
+  .features { padding-block: 96px; display: flex; flex-direction: column; gap: 40px; }
+  h2 { margin: 0; font-weight: 500; font-size: clamp(32px, 4vw, 48px); letter-spacing: -.035em; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .card { border-radius: var(--r-card); padding: 32px; display: flex; flex-direction: column; gap: 12px; }
+  .card p.k { margin: 0; font: 12px var(--font-mono); }
+  .card h3 { margin: 0; font-weight: 500; font-size: 24px; letter-spacing: -.02em; }
+  .card p.d { margin: 0; font-size: 16px; line-height: 1.6; color: var(--text-2); }
+
+  .hood { background: radial-gradient(60% 90% at 85% 100%, color-mix(in srgb, var(--accent) 25%, transparent) 0%, transparent 60%),
+                      radial-gradient(50% 70% at 10% 0%, rgba(120,90,160,.22) 0%, transparent 60%), var(--deep);
+          color: var(--deep-text); }
+  .hood .wrap { padding-block: 96px; display: flex; flex-wrap: wrap; gap: 48px; }
+  .spec { flex: 1 1 480px; border-radius: 20px; background: rgba(255,255,255,.04); border: 1px solid rgba(243,234,223,.1); padding: 28px; font: 14px/2 var(--font-mono); color: var(--deep-text-2); }
+  .spec div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  .spec span:first-child { color: var(--deep-muted); }
+
+  footer .wrap { padding-block: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hune" viewBox="0 0 408 372"><path d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z" fill="currentColor"/><path d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z" fill="currentColor"/></symbol>
+</svg>
+
+<header class="hero" id="top">
+  <div class="cloud hune-drift" aria-hidden="true" style="left:6%; top:70px; width:520px; height:160px; background: radial-gradient(closest-side, var(--cloud-1), transparent)"></div>
+  <div class="cloud hune-drift" aria-hidden="true" style="right:8%; top:190px; width:440px; height:120px; background: radial-gradient(closest-side, var(--cloud-2), transparent)"></div>
+  <svg class="stars" aria-hidden="true" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMin slice"><circle cx="80" cy="60" r="1.2" fill="#F3EADF" opacity="0.7"/><circle cx="210" cy="140" r="0.9" fill="#F3EADF" opacity="0.5"/><circle cx="340" cy="40" r="1.1" fill="#F3EADF" opacity="0.6"/><circle cx="470" cy="210" r="0.8" fill="#F3EADF" opacity="0.4"/><circle cx="560" cy="90" r="1.3" fill="#F3EADF" opacity="0.7"/><circle cx="690" cy="170" r="0.9" fill="#F3EADF" opacity="0.5"/><circle cx="760" cy="40" r="1" fill="#F3EADF" opacity="0.6"/><circle cx="900" cy="120" r="1.2" fill="#F3EADF" opacity="0.6"/><circle cx="1010" cy="60" r="0.8" fill="#F3EADF" opacity="0.4"/><circle cx="1120" cy="190" r="1.1" fill="#F3EADF" opacity="0.6"/><circle cx="1230" cy="80" r="1.3" fill="#F3EADF" opacity="0.7"/><circle cx="1340" cy="150" r="0.9" fill="#F3EADF" opacity="0.5"/><circle cx="1400" cy="40" r="1" fill="#F3EADF" opacity="0.6"/><circle cx="150" cy="300" r="0.8" fill="#F3EADF" opacity="0.3"/><circle cx="620" cy="320" r="0.9" fill="#F3EADF" opacity="0.35"/><circle cx="1180" cy="330" r="0.8" fill="#F3EADF" opacity="0.3"/><circle cx="980" cy="260" r="1" fill="#F3EADF" opacity="0.45"/><circle cx="300" cy="250" r="1" fill="#F3EADF" opacity="0.45"/></svg>
+  <svg class="scene" aria-hidden="true" viewBox="0 0 1440 880" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="g-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--dune-back-1)"/><stop offset="1" style="stop-color: var(--dune-back-2)"/></linearGradient>
+      <linearGradient id="g-lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color: var(--dune-lit-1)"/><stop offset="1" style="stop-color: var(--dune-lit-2)"/></linearGradient>
+      <linearGradient id="g-shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color: var(--dune-shade-1)"/><stop offset="1" style="stop-color: var(--dune-shade-2)"/></linearGradient>
+      <linearGradient id="g-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--dune-front-1)"/><stop offset="1" style="stop-color: var(--dune-front-2)"/></linearGradient>
+    </defs>
+    <g transform="translate(0 120)">
+    <path d="M0 640 C 240 590, 470 520, 700 500 C 900 484, 1100 520, 1260 560 C 1340 580, 1400 600, 1440 610 L1440 880 L0 880 Z" fill="url(#g-back)"/>
+    <path d="M0 760 C 280 690, 560 560, 860 470 C 900 540, 960 620, 1060 680 C 800 720, 420 780, 0 820 Z" fill="url(#g-lit)"/>
+    <path d="M860 470 C 1060 540, 1280 620, 1440 680 L1440 880 L560 880 C 780 800, 960 740, 1060 680 C 960 620, 900 540, 860 470 Z" fill="url(#g-shade)"/>
+    <path d="M0 830 C 300 790, 620 800, 920 850 C 1120 880, 1300 870, 1440 852 L1440 880 L0 880 Z" fill="url(#g-front)"/>
+    </g>
+  </svg>
+
+  <div class="wrap">
+    <nav class="top" aria-label="Main">
+      <a class="brand" href="#top"><svg width="24" height="22" aria-hidden="true"><use href="#hune"/></svg>Hune</a>
+      <div class="links">
+        <a href="#features">Features</a>
+        <a href="#hood">Under the hood</a>
+        <a class="pill" href="https://github.com/TomaTV/hune">GitHub</a>
+        <button class="pill" type="button" id="theme" aria-label="Switch between day and night">Day / Night</button>
+      </div>
+    </nav>
+
+    <div class="hero-body">
+      <div class="lockup">
+        <svg width="112" height="102" viewBox="0 0 408 372" role="img" aria-label="Hune logo" style="overflow: visible; color: var(--text)">
+          <path class="hune-gust-right" d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z" fill="currentColor"/>
+          <path class="hune-gust-left" d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z" fill="currentColor"/>
+        </svg>
+        <span class="wordmark hune-rise">Hune</span>
+      </div>
+      <p class="tagline serif hune-rise">Hune (/yn/), the top of the mast.</p>
+      <p class="lede hune-rise-late">A browser as light as the wind. Open source, written in Rust, built on Servo.</p>
+      <div class="ctas hune-rise-late">
+        <a class="btn btn-accent" href="#early">Get early builds</a>
+        <a class="btn btn-glass" href="https://github.com/TomaTV/hune">Read the code</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap features" id="features">
+    <h2>Calm on deck. Fast underneath.</h2>
+    <div class="cards">
+      <div class="card" style="background: var(--tint-sand)"><p class="k" style="color: var(--tint-sand-ink)">01 · CALM</p><h3>An interface that steps back</h3><p class="d">Spaces, vertical tabs, a quiet address bar. The web gets the room.</p></div>
+      <div class="card" style="background: var(--tint-rose)"><p class="k" style="color: var(--tint-rose-ink)">02 · LIGHT</p><h3>Tabs that sleep</h3><p class="d">Tabs you leave fall asleep and give their memory back. Ads blocked natively. [MEMORY FIGURES, ONCE MEASURED]</p></div>
+      <div class="card" style="background: var(--tint-sage)"><p class="k" style="color: var(--tint-sage-ink)">03 · AT HOME</p><h3>Your old browser comes along</h3><p class="d">Bookmarks, history and sign-ins brought over from Firefox. Any page opens in Firefox in one click.</p></div>
+    </div>
+  </section>
+
+  <section class="hood" id="hood">
+    <div class="wrap">
+      <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px">
+        <p class="mono" style="margin: 0; font-size: 13px; letter-spacing: .06em; color: var(--deep-muted)">UNDER THE HOOD</p>
+        <h2>Rust, from the engine to the tabs.</h2>
+        <p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--deep-text-2)">Hune embeds Servo, the independent browser engine written in Rust. No Chromium, no Gecko: a third path, built in the open.</p>
+      </div>
+      <div class="spec">
+        <div><span>engine</span><span>servo (crates.io)</span></div>
+        <div><span>interface</span><span>HTML/CSS, rendered by Servo</span></div>
+        <div><span>ad blocking</span><span>adblock-rust, native</span></div>
+        <div><span>sync</span><span>Firefox Sync</span></div>
+        <div><span>license</span><span>[LICENSE]</span></div>
+        <div><span>status</span><span style="color: var(--accent)">pre-alpha · phase 1</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="early">
+  <div class="wrap">
+    <div style="display: flex; align-items: center; gap: 12px"><svg width="22" height="20" aria-hidden="true" style="color: var(--text)"><use href="#hune"/></svg><span class="serif" style="font-size: 20px">the top of the mast</span></div>
+    <p class="mono" style="margin: 0; font-size: 13px">[DOMAIN] · built in the open</p>
+  </div>
+</footer>
+
+<script>
+  const root = document.documentElement;
+  const dark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.getElementById('theme').addEventListener('click', () => {
+    const current = root.dataset.theme || (dark() ? 'night' : 'day');
+    root.dataset.theme = current === 'night' ? 'day' : 'night';
+  });
+</script>
+</body>
+</html>

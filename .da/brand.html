@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune — brand reference</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+  main { max-width: 1200px; margin: 0 auto; padding: 64px 32px 96px; display: flex; flex-direction: column; gap: 72px; }
+  h1 { margin: 0; font-weight: 500; font-size: 52px; letter-spacing: -.03em; }
+  h2 { margin: 0 0 20px; font-weight: 500; font-size: 28px; letter-spacing: -.02em; }
+  .kicker { margin: 0 0 10px; font: 13px var(--font-mono); letter-spacing: .08em; color: var(--muted); }
+  .note { margin: 12px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; }
+  .panel { border-radius: var(--r-panel); background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 40px; }
+  .lockup { display: flex; align-items: center; gap: 22px; }
+  .wordmark { font-weight: 500; font-size: 84px; line-height: 1; letter-spacing: -.045em; }
+  .serif { font-family: var(--font-serif); font-style: italic; }
+  .mono { font-family: var(--font-mono); }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; }
+  .sw { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .sw i { display: block; height: 56px; border-radius: var(--r-tile); border: 1px solid var(--border); }
+  .sw b { font-weight: 600; }
+  .sw span { font: 12px var(--font-mono); color: var(--muted); }
+  button.replay { margin-top: 20px; padding: 10px 16px; border-radius: var(--r-control); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 500 14px var(--font-sans); cursor: pointer; }
+  .scene-mini { position: relative; height: 220px; border-radius: var(--r-card); overflow: hidden; background: linear-gradient(180deg, var(--sky-1), var(--sky-2) 50%, var(--sky-3)); }
+  .scene-mini svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  ul.rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="hune" viewBox="0 0 408 372"><path d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z" fill="currentColor"/><path d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z" fill="currentColor"/></symbol></svg>
+<main>
+
+<header>
+  <p class="kicker">HUNE · BRAND REFERENCE · CONFIRMED 2026-11-30</p>
+  <h1>A desert at dusk, and the wind.</h1>
+  <p class="note">Source of truth for colours and type: <span class="mono">tokens.css</span>. Logo files: <span class="mono">logo.svg</span>, <span class="mono">logo-light.svg</span>, <span class="mono">logo-accent.svg</span>. Full page example: <a href="landing.html">landing.html</a>.</p>
+</header>
+
+<section>
+  <h2>Logo and wordmark</h2>
+  <div class="grid2">
+    <div class="panel day">
+      <div class="lockup"><svg width="88" height="80" aria-hidden="true"><use href="#hune"/></svg><span class="wordmark">Hune</span></div>
+      <p class="serif" style="margin: 18px 0 0; font-size: 24px; color: var(--muted)">Hune (/yn/), the top of the mast.</p>
+    </div>
+    <div class="panel night">
+      <div class="lockup"><svg width="88" height="80" aria-hidden="true"><use href="#hune"/></svg><span class="wordmark">Hune</span></div>
+      <p class="serif" style="margin: 18px 0 0; font-size: 24px; color: var(--muted)">Hune (/yn/), the top of the mast.</p>
+    </div>
+  </div>
+  <p class="note">The mark sits left of the wordmark, its height a little above the cap height. One colour only: ink by day, sand white by night, terracotta for rare accents. Wordmark: Space Grotesk 500, tracking -0.045em.</p>
+</section>
+
+<section>
+  <h2>Logo animation</h2>
+  <div class="panel day" id="anim">
+    <div class="lockup">
+      <svg width="112" height="102" viewBox="0 0 408 372" role="img" aria-label="Hune logo" style="overflow: visible; color: var(--text)">
+        <path class="hune-gust-right" d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z" fill="currentColor"/>
+        <path class="hune-gust-left" d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z" fill="currentColor"/>
+      </svg>
+      <span class="wordmark hune-rise">Hune</span>
+    </div>
+    <button class="replay" type="button" id="replay">Replay</button>
+  </div>
+  <p class="note">Two gusts meet: each stroke arrives from an opposite corner (1.2 s, ease <span class="mono">--ease-wind</span>), then the wordmark rises. No animation when the system asks for reduced motion.</p>
+</section>
+
+<section>
+  <h2>Sizes</h2>
+  <div class="grid2">
+    <div class="panel day"><div class="row">
+      <svg width="64" height="58" aria-hidden="true"><use href="#hune"/></svg>
+      <svg width="32" height="29" aria-hidden="true"><use href="#hune"/></svg>
+      <svg width="16" height="15" aria-hidden="true"><use href="#hune"/></svg>
+      <div style="width: 112px; height: 112px; border-radius: 26px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center"><svg width="62" height="56" aria-hidden="true"><use href="#hune"/></svg></div>
+    </div></div>
+    <div class="panel night"><div class="row">
+      <svg width="64" height="58" aria-hidden="true"><use href="#hune"/></svg>
+      <svg width="32" height="29" aria-hidden="true"><use href="#hune"/></svg>
+      <svg width="16" height="15" aria-hidden="true"><use href="#hune"/></svg>
+      <div style="width: 112px; height: 112px; border-radius: 26px; background: linear-gradient(160deg, #2A2433, #0E0C11); color: #F3EADF; display: flex; align-items: center; justify-content: center"><svg width="62" height="56" aria-hidden="true"><use href="#hune"/></svg></div>
+    </div></div>
+  </div>
+  <p class="note">64, 32 and 16 px, then app icon candidates. Check at 16 px that the two strokes stay apart. App icon: to be decided.</p>
+</section>
+
+<section>
+  <h2>Colour: day</h2>
+  <div class="swatches day">
+    <div class="sw"><i style="background: #FBF6EE"></i><b>Background</b><span>#FBF6EE</span></div>
+    <div class="sw"><i style="background: #F3E7D6"></i><b>Surface</b><span>#F3E7D6</span></div>
+    <div class="sw"><i style="background: #E8D9C4"></i><b>Border</b><span>#E8D9C4</span></div>
+    <div class="sw"><i style="background: #7A6A58"></i><b>Muted</b><span>#7A6A58</span></div>
+    <div class="sw"><i style="background: #2B2118"></i><b>Ink</b><span>#2B2118</span></div>
+    <div class="sw"><i style="background: #B4532E"></i><b>Accent</b><span>#B4532E</span></div>
+    <div class="sw"><i style="background: #F6E3C8"></i><b>Tint sand</b><span>#F6E3C8</span></div>
+    <div class="sw"><i style="background: #F5DAD3"></i><b>Tint rose</b><span>#F5DAD3</span></div>
+    <div class="sw"><i style="background: #E3E6D4"></i><b>Tint sage</b><span>#E3E6D4</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Colour: night</h2>
+  <div class="panel night">
+    <div class="swatches">
+      <div class="sw"><i style="background: #0E0C11"></i><b>Background</b><span>#0E0C11</span></div>
+      <div class="sw"><i style="background: #1A1720"></i><b>Surface</b><span>#1A1720</span></div>
+      <div class="sw"><i style="background: #2A2530"></i><b>Border</b><span>#2A2530</span></div>
+      <div class="sw"><i style="background: #B3A69A"></i><b>Muted</b><span>#B3A69A</span></div>
+      <div class="sw"><i style="background: #F3EADF"></i><b>Text</b><span>#F3EADF</span></div>
+      <div class="sw"><i style="background: #B4532E"></i><b>Accent</b><span>#B4532E</span></div>
+      <div class="sw"><i style="background: #251E17"></i><b>Tint sand</b><span>#251E17</span></div>
+      <div class="sw"><i style="background: #2A1D1F"></i><b>Tint rose</b><span>#2A1D1F</span></div>
+      <div class="sw"><i style="background: #1D221B"></i><b>Tint sage</b><span>#1D221B</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>The desert</h2>
+  <div class="grid2">
+    <div class="scene-mini day"><svg aria-hidden="true" viewBox="0 0 1440 880" preserveAspectRatio="xMidYMax slice"><path d="M0 640 C 240 590, 470 520, 700 500 C 900 484, 1100 520, 1260 560 C 1340 580, 1400 600, 1440 610 L1440 880 L0 880 Z" style="fill: var(--dune-back-2)"/><path d="M0 760 C 280 690, 560 560, 860 470 C 900 540, 960 620, 1060 680 C 800 720, 420 780, 0 820 Z" style="fill: var(--dune-lit-1)"/><path d="M860 470 C 1060 540, 1280 620, 1440 680 L1440 880 L560 880 C 780 800, 960 740, 1060 680 C 960 620, 900 540, 860 470 Z" style="fill: var(--dune-shade-1)"/><path d="M0 830 C 300 790, 620 800, 920 850 C 1120 880, 1300 870, 1440 852 L1440 880 L0 880 Z" style="fill: var(--dune-front-2)"/></svg></div>
+    <div class="scene-mini night"><svg aria-hidden="true" viewBox="0 0 1440 880" preserveAspectRatio="xMidYMax slice"><path d="M0 640 C 240 590, 470 520, 700 500 C 900 484, 1100 520, 1260 560 C 1340 580, 1400 600, 1440 610 L1440 880 L0 880 Z" style="fill: var(--dune-back-2)"/><path d="M0 760 C 280 690, 560 560, 860 470 C 900 540, 960 620, 1060 680 C 800 720, 420 780, 0 820 Z" style="fill: var(--dune-lit-1)"/><path d="M860 470 C 1060 540, 1280 620, 1440 680 L1440 880 L560 880 C 780 800, 960 740, 1060 680 C 960 620, 900 540, 860 470 Z" style="fill: var(--dune-shade-1)"/><path d="M0 830 C 300 790, 620 800, 920 850 C 1120 880, 1300 870, 1440 852 L1440 880 L0 880 Z" style="fill: var(--dune-front-2)"/></svg></div>
+  </div>
+  <p class="note">Original dunes drawn in SVG, coloured by the <span class="mono">--sky-*</span> and <span class="mono">--dune-*</span> tokens: light sand under a pink-apricot sky by day, a near-black desert with a hint of violet, stars and an orange glow by night.</p>
+</section>
+
+<section>
+  <h2>Type</h2>
+  <div class="panel day" style="display: flex; flex-direction: column; gap: 22px">
+    <div><span style="font-weight: 500; font-size: 56px; letter-spacing: -.03em">Space Grotesk</span><p class="note" style="margin-top: 4px">Main face: wordmark, titles, interface. Weights 400, 500, 600.</p></div>
+    <div><span class="mono" style="font-size: 22px">servo.org · Ctrl+T · 0.8.0</span><p class="note" style="margin-top: 4px">JetBrains Mono: technical details, URLs, shortcuts, numbers.</p></div>
+    <div><span class="serif" style="font-size: 32px">the top of the mast</span><p class="note" style="margin-top: 4px">Instrument Serif italic: a rare signature, the tagline or a quote. Never for body text.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Shape and motif</h2>
+  <div class="panel day" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px">
+    <div style="width: 72px; height: 44px; border-radius: var(--r-control); background: var(--surface); border: 1px solid var(--border)"></div>
+    <div style="width: 96px; height: 72px; border-radius: var(--r-card); background: var(--tint-sand)"></div>
+    <div style="width: 120px; height: 90px; border-radius: var(--r-panel); background: var(--tint-rose)"></div>
+    <svg width="220" height="40" viewBox="0 0 220 40" fill="none" aria-hidden="true"><path d="M4 26 C 40 6, 72 34, 112 20 S 176 6, 216 16" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </div>
+  <p class="note">Radii: 12 px controls, 16 px tiles, 24 px cards, 28 px panels. Soft, never puffy. The gust line is the only recurring motif (loading, new tab, empty states). No mascot.</p>
+</section>
+
+<section>
+  <h2>Rules</h2>
+  <ul class="rules">
+    <li>Day and night are equal. Every screen is designed in both.</li>
+    <li>Colour is present but calm: tinted cards and one accent, never a rainbow.</li>
+    <li>Light text on the accent only from 16 px and weight 500 up.</li>
+    <li>Blur and gradients stay subtle; the dunes are the only illustration.</li>
+    <li>Never copy another brand's wallpaper, icons or assets (Arc, Zen, macOS).</li>
+    <li>No performance figure anywhere until it has been measured in public.</li>
+  </ul>
+</section>
+
+</main>
+<script>
+  document.getElementById('replay').addEventListener('click', () => {
+    const el = document.getElementById('anim');
+    el.querySelectorAll('.hune-gust-left, .hune-gust-right, .hune-rise').forEach(n => {
+      n.style.animation = 'none'; void n.getBoundingClientRect(); n.style.animation = '';
+    });
+  });
+</script>
+</body>
+</html>
