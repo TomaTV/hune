@@ -49,6 +49,7 @@
   --cloud-1: rgba(236, 170, 158, .55);
   --cloud-2: rgba(240, 190, 160, .5);
   --stars: 0;
+  --hero-image: url("hero-day.jpg");
   --dune-back-1: #EFD5B4;  --dune-back-2: #E6C39A;
   --dune-lit-1: #F6DBB2;   --dune-lit-2: #E8B57E;
   --dune-shade-1: #C9915E; --dune-shade-2: #A86F44;
@@ -81,6 +82,7 @@
   --cloud-1: rgba(110, 84, 150, .28);
   --cloud-2: rgba(196, 104, 70, .22);
   --stars: 1;
+  --hero-image: url("hero-night.jpg");
   --dune-back-1: #262130;  --dune-back-2: #1E1A27;
   --dune-lit-1: #463D50;   --dune-lit-2: #2E2836;
   --dune-shade-1: #16131C; --dune-shade-2: #0E0C12;
@@ -107,6 +109,7 @@
     --cloud-1: rgba(110, 84, 150, .28);
     --cloud-2: rgba(196, 104, 70, .22);
     --stars: 1;
+  --hero-image: url("hero-night.jpg");
     --dune-back-1: #262130;  --dune-back-2: #1E1A27;
     --dune-lit-1: #463D50;   --dune-lit-2: #2E2836;
     --dune-shade-1: #16131C; --dune-shade-2: #0E0C12;

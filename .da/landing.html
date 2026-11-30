@@ -14,8 +14,8 @@
   .mono { font-family: var(--font-mono); }
   .serif { font-family: var(--font-serif); font-style: italic; }
 
-  .hero { position: relative; min-height: 880px; overflow: hidden;
-          background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 45%, var(--sky-3) 72%); }
+  .hero { position: relative; min-height: 900px; overflow: hidden;
+          background: var(--hero-image) center bottom / cover no-repeat, var(--sky-2); }
   .cloud { position: absolute; border-radius: 50%; filter: blur(6px); }
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
   .stars { position: absolute; left: 0; top: 0; width: 100%; height: 560px; opacity: var(--stars); transition: opacity .6s; }
@@ -26,7 +26,7 @@
   .links a { text-decoration: none; color: var(--text-2); }
   .pill { padding: 10px 16px; border-radius: var(--r-control); background: var(--glass); backdrop-filter: blur(12px); border: none; font: 500 15px var(--font-sans); color: var(--text); cursor: pointer; text-decoration: none; }
 
-  .hero-body { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; padding-top: 96px; }
+  .hero-body { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; padding-top: 40px; }
   .lockup { display: flex; align-items: center; gap: 26px; }
   .wordmark { font-weight: 500; font-size: clamp(72px, 10vw, 128px); line-height: 1; letter-spacing: -.05em; }
   .tagline { margin: 0; font-size: clamp(22px, 2.6vw, 32px); color: var(--muted); }
@@ -62,24 +62,6 @@
 </svg>
 
 <header class="hero" id="top">
-  <div class="cloud hune-drift" aria-hidden="true" style="left:6%; top:70px; width:520px; height:160px; background: radial-gradient(closest-side, var(--cloud-1), transparent)"></div>
-  <div class="cloud hune-drift" aria-hidden="true" style="right:8%; top:190px; width:440px; height:120px; background: radial-gradient(closest-side, var(--cloud-2), transparent)"></div>
-  <svg class="stars" aria-hidden="true" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMin slice"><circle cx="80" cy="60" r="1.2" fill="#F3EADF" opacity="0.7"/><circle cx="210" cy="140" r="0.9" fill="#F3EADF" opacity="0.5"/><circle cx="340" cy="40" r="1.1" fill="#F3EADF" opacity="0.6"/><circle cx="470" cy="210" r="0.8" fill="#F3EADF" opacity="0.4"/><circle cx="560" cy="90" r="1.3" fill="#F3EADF" opacity="0.7"/><circle cx="690" cy="170" r="0.9" fill="#F3EADF" opacity="0.5"/><circle cx="760" cy="40" r="1" fill="#F3EADF" opacity="0.6"/><circle cx="900" cy="120" r="1.2" fill="#F3EADF" opacity="0.6"/><circle cx="1010" cy="60" r="0.8" fill="#F3EADF" opacity="0.4"/><circle cx="1120" cy="190" r="1.1" fill="#F3EADF" opacity="0.6"/><circle cx="1230" cy="80" r="1.3" fill="#F3EADF" opacity="0.7"/><circle cx="1340" cy="150" r="0.9" fill="#F3EADF" opacity="0.5"/><circle cx="1400" cy="40" r="1" fill="#F3EADF" opacity="0.6"/><circle cx="150" cy="300" r="0.8" fill="#F3EADF" opacity="0.3"/><circle cx="620" cy="320" r="0.9" fill="#F3EADF" opacity="0.35"/><circle cx="1180" cy="330" r="0.8" fill="#F3EADF" opacity="0.3"/><circle cx="980" cy="260" r="1" fill="#F3EADF" opacity="0.45"/><circle cx="300" cy="250" r="1" fill="#F3EADF" opacity="0.45"/></svg>
-  <svg class="scene" aria-hidden="true" viewBox="0 0 1440 880" preserveAspectRatio="xMidYMax slice">
-    <defs>
-      <linearGradient id="g-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--dune-back-1)"/><stop offset="1" style="stop-color: var(--dune-back-2)"/></linearGradient>
-      <linearGradient id="g-lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color: var(--dune-lit-1)"/><stop offset="1" style="stop-color: var(--dune-lit-2)"/></linearGradient>
-      <linearGradient id="g-shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color: var(--dune-shade-1)"/><stop offset="1" style="stop-color: var(--dune-shade-2)"/></linearGradient>
-      <linearGradient id="g-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--dune-front-1)"/><stop offset="1" style="stop-color: var(--dune-front-2)"/></linearGradient>
-    </defs>
-    <g transform="translate(0 120)">
-    <path d="M0 640 C 240 590, 470 520, 700 500 C 900 484, 1100 520, 1260 560 C 1340 580, 1400 600, 1440 610 L1440 880 L0 880 Z" fill="url(#g-back)"/>
-    <path d="M0 760 C 280 690, 560 560, 860 470 C 900 540, 960 620, 1060 680 C 800 720, 420 780, 0 820 Z" fill="url(#g-lit)"/>
-    <path d="M860 470 C 1060 540, 1280 620, 1440 680 L1440 880 L560 880 C 780 800, 960 740, 1060 680 C 960 620, 900 540, 860 470 Z" fill="url(#g-shade)"/>
-    <path d="M0 830 C 300 790, 620 800, 920 850 C 1120 880, 1300 870, 1440 852 L1440 880 L0 880 Z" fill="url(#g-front)"/>
-    </g>
-  </svg>
-
   <div class="wrap">
     <nav class="top" aria-label="Main">
       <a class="brand" href="#top"><svg width="24" height="22" aria-hidden="true"><use href="#hune"/></svg>Hune</a>
