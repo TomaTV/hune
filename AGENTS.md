@@ -80,8 +80,8 @@ in use.
 
 - **Feeling:** wind over a desert at dusk. Light, fast, fluid, calm.
 - **Colour:** light sand by day, a truly dark desert night with stars. Colour
-  is present (tinted cards in sand, dune rose and sage) with one terracotta
-  accent.
+  is present (tinted cards in sand, dune rose and sage); actions are ink by
+  day and sand by night; details tinted sunset orange by day, violet by night.
 - **Type:** Space Grotesk (main), JetBrains Mono (technical details),
   Instrument Serif italic (a rare signature).
 - **Shape:** soft rounding (12 / 16 / 24 / 28 px), subtle blur and gradients.

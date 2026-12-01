@@ -27,8 +27,8 @@ between day and night with the system (the landing page also has a toggle).
 - Type: Space Grotesk (main), JetBrains Mono (technical), Instrument Serif
   italic (rare signature).
 - Colour: a desert at dusk. Light sand by day, a truly dark desert night with
-  stars and an orange glow. Tinted cards (sand, dune rose, sage) and a
-  terracotta accent.
+  stars and an orange glow. Tinted cards (sand, dune rose, sage). Ink accent
+  by day, sand by night; details tinted sunset orange by day and violet by night (2026-12-01).
 - Landing hero: one S-curved dune photo (generated, original) by day and by
   night, the logo and wordmark,
   tagline, one line, two buttons.
@@ -39,5 +39,5 @@ between day and night with the system (the landing page also has a toggle).
 
 - The browser interface itself (the owner will design it).
 - App icon (two candidates in `brand.html`).
-- Final accent shade, and whether colour should go further (Arc or Zen level).
+- Whether colour should go further (Arc or Zen level).
 - Domain name, licence, and any performance figure (only after measurement).

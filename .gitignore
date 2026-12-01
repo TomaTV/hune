@@ -20,3 +20,6 @@ Thumbs.db
 
 # Personal agent instructions (one line: @.private/NOTES.md)
 CLAUDE.local.md
+
+# Personal statusline chain (machine-specific path)
+.leashr/statusline-chain.json

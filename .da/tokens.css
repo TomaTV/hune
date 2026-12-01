@@ -24,9 +24,10 @@
   --ease-wind: cubic-bezier(.16, .9, .24, 1);
   --ease-soft: cubic-bezier(.2, .8, .2, 1);
 
-  /* Accent: terracotta, readable with --on-accent text */
-  --accent: #B4532E;
-  --on-accent: #FFF8F0;
+  /* Accent: ink by day, sand by night (buttons, key actions); --dusk tints details: sunset orange by day, violet by night */
+  --accent: #1F1A17;
+  --on-accent: #FBF6EE;
+  --dusk: #E0763A;
 
   /* Surfaces and text: light sand */
   --bg: #FBF6EE;
@@ -71,6 +72,9 @@
   --text-2: #DCD1C4;
   --muted: #B3A69A;
   --glass: rgba(36, 31, 44, .55);
+  --accent: #F3EADF;
+  --on-accent: #15121A;
+  --dusk: #A99BE6;
 
   --tint-sand: #251E17;   --tint-sand-ink: #D9B27E;
   --tint-rose: #2A1D1F;   --tint-rose-ink: #E5A497;
@@ -98,6 +102,9 @@
     --text-2: #DCD1C4;
     --muted: #B3A69A;
     --glass: rgba(36, 31, 44, .55);
+  --accent: #F3EADF;
+  --on-accent: #15121A;
+  --dusk: #A99BE6;
 
     --tint-sand: #251E17;   --tint-sand-ink: #D9B27E;
     --tint-rose: #2A1D1F;   --tint-rose-ink: #E5A497;
@@ -109,7 +116,7 @@
     --cloud-1: rgba(110, 84, 150, .28);
     --cloud-2: rgba(196, 104, 70, .22);
     --stars: 1;
-  --hero-image: url("hero-night.jpg");
+    --hero-image: url("hero-night.jpg");
     --dune-back-1: #262130;  --dune-back-2: #1E1A27;
     --dune-lit-1: #463D50;   --dune-lit-2: #2E2836;
     --dune-shade-1: #16131C; --dune-shade-2: #0E0C12;
