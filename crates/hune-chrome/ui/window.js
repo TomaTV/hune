@@ -197,7 +197,259 @@
     buttons("back").disabled = !state.canGoBack;
     buttons("forward").disabled = !state.canGoForward;
     status.textContent = (tab && tab.status) || "";
+    root.classList.toggle("crashed", Boolean(tab && tab.crashed));
+    pushRegions();
   };
+
+  // Dialogs, menus and pickers of the active tab (hune-core/src/controls.rs).
+  // Hune sends the control the active tab shows, or none; the answer goes
+  // back with its tab and id. Page text only goes into textContent and value.
+  const layer = document.getElementById("controls");
+  let control = null;
+
+  const answer = (value) => {
+    if (!control) {
+      return;
+    }
+    const { tab, id } = control;
+    closeControl();
+    send("control-answer", { tab, control: id, answer: value }).catch(report);
+  };
+
+  const closeControl = () => {
+    control = null;
+    layer.replaceChildren();
+    root.classList.remove("control", "control-dialog");
+    pushRegions();
+  };
+
+  const make = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) {
+      element.className = className;
+    }
+    if (text !== undefined) {
+      element.textContent = text;
+    }
+    return element;
+  };
+
+  // Device pixels of the page to CSS pixels of the layer.
+  const fromDevice = (value) => value / devicePixelRatio;
+
+  const showDialog = (shown) => {
+    const box = make("div", "dialog");
+    box.setAttribute("role", "dialog");
+    const origin = (tabs.get(control.tab) || {}).page;
+    box.append(make("p", "from", origin && origin.address ? `${origin.address} says` : "This page says"));
+    box.append(make("p", "message", shown.message));
+    let input = null;
+    if (shown.kind === "prompt") {
+      input = make("input");
+      input.type = "text";
+      input.value = shown.value;
+      input.maxLength = 1000;
+      box.append(input);
+    }
+    let block = null;
+    if (shown.offer_block) {
+      const label = make("label", "block");
+      block = make("input");
+      block.type = "checkbox";
+      label.append(block, make("span", "", "Stop dialogs from this page"));
+      box.append(label);
+    }
+    const actions = make("div", "actions");
+    const ok = make("button", "ok", "OK");
+    const accept = () => answer({
+      accept: { value: input ? input.value : null, block: Boolean(block && block.checked) },
+    });
+    ok.addEventListener("click", accept);
+    if (shown.kind !== "alert") {
+      const cancel = make("button", "", "Cancel");
+      cancel.addEventListener("click", () => answer("dismiss"));
+      actions.append(cancel);
+    }
+    actions.append(ok);
+    box.append(actions);
+    box.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        answer(shown.kind === "alert" ? { accept: { value: null, block: Boolean(block && block.checked) } } : "dismiss");
+      } else if (event.key === "Enter" && event.target.tagName !== "BUTTON") {
+        event.preventDefault();
+        accept();
+      }
+    });
+    root.classList.add("control-dialog");
+    layer.append(box);
+    (input || ok).focus();
+    if (input) {
+      input.select();
+    }
+  };
+
+  // A list of rows, keyboard navigable: arrows, Home, End, Enter, Escape,
+  // and the first letter of a row.
+  const showList = (rows, { x, y, below }, pick, multiple, escape = () => answer("dismiss")) => {
+    const menu = make("div", "menu");
+    menu.setAttribute("role", "menu");
+    menu.tabIndex = -1;
+    const usable = rows.filter((row) => row.enabled);
+    let current = usable.find((row) => row.selected) || null;
+    const highlight = (row) => {
+      if (current) {
+        current.element.classList.remove("current");
+      }
+      current = row;
+      if (row) {
+        row.element.classList.add("current");
+        row.element.scrollIntoView({ block: "nearest" });
+      }
+    };
+    for (const row of rows) {
+      if (row.group !== undefined) {
+        menu.append(make("div", "group", row.group));
+        continue;
+      }
+      if (row.separator) {
+        menu.append(make("div", "sep"));
+        continue;
+      }
+      row.element = make("div", "row", row.label);
+      row.element.classList.toggle("disabled", !row.enabled);
+      row.element.classList.toggle("selected", Boolean(row.selected));
+      row.element.classList.toggle("in-group", Boolean(row.inGroup));
+      if (row.enabled) {
+        row.element.addEventListener("mousemove", () => current !== row && highlight(row));
+        row.element.addEventListener("click", (event) => pick(row, event.ctrlKey));
+      }
+      menu.append(row.element);
+    }
+    menu.addEventListener("keydown", (event) => {
+      const at = usable.indexOf(current);
+      const move = (index) => highlight(usable[Math.max(0, Math.min(usable.length - 1, index))]);
+      if (event.key === "ArrowDown") {
+        move(at < 0 ? 0 : at + 1);
+      } else if (event.key === "ArrowUp") {
+        move(at < 0 ? usable.length - 1 : at - 1);
+      } else if (event.key === "Home" || event.key === "PageUp") {
+        move(0);
+      } else if (event.key === "End" || event.key === "PageDown") {
+        move(usable.length - 1);
+      } else if (event.key === "Enter" || (event.key === " " && multiple)) {
+        if (current) {
+          pick(current, event.key === " ");
+        }
+      } else if (event.key === "Escape" || event.key === "Tab") {
+        escape();
+      } else if (event.key.length === 1) {
+        const letter = event.key.toLowerCase();
+        const after = usable.slice(at + 1).concat(usable.slice(0, at + 1));
+        move(usable.indexOf(after.find((row) => row.label.toLowerCase().startsWith(letter))));
+      } else {
+        return;
+      }
+      event.preventDefault();
+    });
+    layer.append(menu);
+    // Inside the layer: flipped above or left when it would overflow.
+    const bounds = layer.getBoundingClientRect();
+    const size = menu.getBoundingClientRect();
+    let left = x;
+    let top = below;
+    if (left + size.width > bounds.width) {
+      left = Math.max(0, bounds.width - size.width);
+    }
+    if (top + size.height > bounds.height) {
+      top = Math.max(0, (y > size.height ? y : bounds.height) - size.height);
+    }
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    menu.focus();
+    if (current) {
+      highlight(current);
+    }
+  };
+
+  const showMenu = (shown) => {
+    const rows = shown.items.map((item, index) => ({ ...item, index }));
+    const x = fromDevice(shown.point[0]);
+    const y = fromDevice(shown.point[1]);
+    showList(rows, { x, y, below: y }, (row) => answer({ item: row.index }), false);
+  };
+
+  const showSelect = (shown) => {
+    const chosen = new Set(shown.selected);
+    const rows = [];
+    let group = null;
+    for (const option of shown.options) {
+      if (option.group !== group) {
+        group = option.group;
+        if (group !== null) {
+          rows.push({ group });
+        }
+      }
+      rows.push({
+        id: option.id,
+        label: option.label,
+        enabled: !option.disabled,
+        selected: chosen.has(option.id),
+        inGroup: group !== null,
+      });
+    }
+    const [x, y, , height] = shown.rect.map(fromDevice);
+    showList(rows, { x, y, below: y + height }, (row, keep) => {
+      if (!shown.multiple) {
+        answer({ select: [row.id] });
+        return;
+      }
+      if (chosen.has(row.id)) {
+        chosen.delete(row.id);
+      } else {
+        chosen.add(row.id);
+      }
+      row.element.classList.toggle("selected", chosen.has(row.id));
+      if (!keep) {
+        answer({ select: Array.from(chosen) });
+      }
+    }, shown.multiple, () => {
+      // Escape keeps the choices a multiple select made with Space or
+      // Ctrl+click.
+      answer(shown.multiple ? { select: Array.from(chosen) } : "dismiss");
+    });
+  };
+
+  const showControl = ({ tab, id, control: shown }) => {
+    closeControl();
+    if (tab !== active || id === null || !shown) {
+      return;
+    }
+    control = { tab, id, kind: shown.kind };
+    root.classList.add("control");
+    if (shown.kind === "context-menu") {
+      showMenu(shown);
+    } else if (shown.kind === "select") {
+      showSelect(shown);
+    } else {
+      showDialog(shown);
+    }
+    pushRegions();
+  };
+
+  // A click outside a menu or picker closes it, in the page's card or
+  // anywhere in the chrome. Dialogs stay until answered.
+  addEventListener("mousedown", (event) => {
+    if (control && (control.kind === "context-menu" || control.kind === "select")
+      && !event.target.closest(".menu")) {
+      answer("dismiss");
+    }
+  }, true);
+  addEventListener("blur", () => {
+    if (control && control.kind === "context-menu") {
+      answer("dismiss");
+    }
+  });
 
   // Click to show, middle click or the cross to close, drag to reorder.
   const DRAG_START = 5;
@@ -343,12 +595,15 @@
           }
         } else if (event.type === "status") {
           tab.status = event.text || "";
+        } else if (event.type === "crashed") {
+          tab.crashed = event.on;
         }
       }
       if (id === active) {
         renderActive();
       }
     },
+    "control": (event) => showControl(event),
     "url-copied": () => flash("copied-now", 1400),
     // Development only (HUNE_IPC_BENCH): round trips of a command that does
     // nothing, one after the other.

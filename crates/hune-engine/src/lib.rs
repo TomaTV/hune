@@ -12,6 +12,7 @@ mod surface;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
@@ -19,6 +20,7 @@ use std::time::Instant;
 use dpi::PhysicalSize;
 use euclid::Scale;
 use gleam::gl;
+use hune_core::controls::{self, Control, ControlId, MenuItem, Resolution, SelectOption};
 use hune_core::ipc;
 pub use hune_core::ipc::{Command, Event};
 use hune_core::nav::{self, Change, Load};
@@ -30,11 +32,13 @@ use keyboard_types::KeyboardEvent;
 use raw_window_handle::{DisplayHandle, WindowHandle};
 use servo::protocol_handler::ProtocolRegistry;
 use servo::{
-    CreateNewWebViewRequest, DeviceIntRect, DevicePoint, EventLoopWaker, InputEvent, InputEventId,
-    InputEventResult, LoadStatus, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent,
-    MouseMoveEvent, NavigationRequest, PrefValue, Preferences, RenderingContext, Servo,
-    ServoBuilder, Theme, WebResourceLoad, WebResourceResponse, WebView, WebViewBuilder,
-    WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
+    CompositionEvent, CompositionState, ContextMenuItem, CreateNewWebViewRequest, DeviceIntRect,
+    DevicePoint, EmbedderControl, EmbedderControlId, EventLoopWaker, ImeEvent, InputEvent,
+    InputEventId, InputEventResult, LoadStatus, MouseButtonAction, MouseButtonEvent,
+    MouseLeftViewportEvent, MouseMoveEvent, NavigationRequest, PrefValue, Preferences,
+    RenderingContext, SelectElementOptionOrOptgroup, Servo, ServoBuilder, SimpleDialog, Theme,
+    WebResourceLoad, WebResourceResponse, WebView, WebViewBuilder, WebViewDelegate, WheelDelta,
+    WheelEvent, WheelMode, WindowRenderingContext,
 };
 use url::Url;
 
@@ -68,7 +72,49 @@ pub trait EngineHost {
     fn tab_opened(&self) {}
     /// A page closed its own tab (`window.close()`).
     fn tab_closed_by_page(&self, _tab: TabId) {}
+    /// Tab `tab` asks for a dialog, menu or picker drawn by the chrome.
+    /// Answer with [`Engine::resolve_control`].
+    fn control_shown(&self, _tab: TabId, _id: ControlId, _control: Control) {}
+    /// Servo withdrew control `id` of `tab`.
+    fn control_hidden(&self, _tab: TabId, _id: ControlId) {}
+    /// Tab `tab` asks for files (`<input type=file>`). Answer with
+    /// [`Engine::resolve_files`], after Servo's work (the dialog is modal).
+    fn file_picker(&self, _tab: TabId, _id: ControlId, _request: FileRequest) {}
+    /// A text field of `view` gained focus (`Some`, its area in device
+    /// pixels of the view) or lost it (`None`): turn the system IME on or
+    /// off and place its candidate window.
+    fn input_method(&self, _view: View, _area: Option<[i32; 4]>) {}
+    /// The page of tab `tab` crashed.
+    fn crashed(&self, _tab: TabId) {}
 }
+
+/// What a page's `<input type=file>` accepts.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FileRequest {
+    /// Extensions without the dot (`png`); empty for any file.
+    pub extensions: Vec<String>,
+    pub multiple: bool,
+}
+
+/// A step of an IME composition, sent to the focused webview.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Composition {
+    Start,
+    Update(String),
+    End(String),
+    Dismissed,
+}
+
+/// A control Servo waits on, kept until answered. Dropping it answers
+/// Servo with the control's default (Servo's `Drop` implementations).
+enum Pending {
+    Dialog(SimpleDialog),
+    Menu(servo::ContextMenu),
+    Select(servo::SelectElement),
+    Files(servo::FilePicker),
+}
+
+type PendingControls = HashMap<ControlId, (TabId, EmbedderControlId, Pending)>;
 
 /// A mouse button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -248,6 +294,12 @@ struct Shared {
     allow_popups: bool,
     /// Development only: a page counts as clicked once it has loaded.
     gesture_on_load: bool,
+    /// Controls waiting for an answer, with their tab and Servo's id.
+    controls: RefCell<PendingControls>,
+    next_control: Cell<ControlId>,
+    /// Where the last secondary click in the content went (device pixels),
+    /// for the context menu.
+    context_point: Cell<[f32; 2]>,
 }
 
 impl Shared {
@@ -384,6 +436,9 @@ impl Engine {
             opened: RefCell::default(),
             allow_popups: options.allow_popups,
             gesture_on_load: options.gesture_on_load,
+            controls: RefCell::default(),
+            next_control: Cell::new(0),
+            context_point: Cell::new([0.0, 0.0]),
         });
         let chrome = chrome_url.map(|url| {
             let page = shared.page(Source::Chrome, size, |surface| {
@@ -460,6 +515,11 @@ impl Engine {
 
     /// Closes `id`: its webview goes, and its page with it.
     pub fn close_tab(&mut self, id: TabId) {
+        // Dropped before the webview: Servo gets its default answers.
+        self.shared
+            .controls
+            .borrow_mut()
+            .retain(|_, (tab, _, _)| *tab != id);
         if self.tabs.remove(&id).is_some() {
             self.shared
                 .tab_count
@@ -669,6 +729,74 @@ impl Engine {
         }
     }
 
+    /// Answers control `id` (checked by `hune_core::controls`). An answer
+    /// that does not fit the control dismisses it.
+    pub fn resolve_control(&self, id: ControlId, resolution: Resolution) {
+        let Some((_, _, pending)) = self.shared.controls.borrow_mut().remove(&id) else {
+            return;
+        };
+        match (pending, resolution) {
+            (Pending::Dialog(dialog), Resolution::Accept(value)) => match (dialog, value) {
+                (SimpleDialog::Prompt(mut prompt), Some(value)) => {
+                    prompt.set_current_value(&value);
+                    prompt.confirm();
+                }
+                (dialog, _) => dialog.confirm(),
+            },
+            (Pending::Dialog(dialog), _) => dialog.dismiss(),
+            (Pending::Menu(menu), Resolution::Item(index)) => {
+                match menu.items().get(index).cloned() {
+                    Some(ContextMenuItem::Item { action, .. }) => menu.select(action),
+                    _ => menu.dismiss(),
+                }
+            }
+            (Pending::Menu(menu), _) => menu.dismiss(),
+            (Pending::Select(mut select), Resolution::Select(ids)) => {
+                select.select(ids);
+                select.submit();
+            }
+            (Pending::Files(picker), _) => picker.dismiss(),
+            // Dropping a picker answers "no change".
+            (Pending::Select(_), _) => {}
+        }
+    }
+
+    /// Dismisses control `id` (its tab closed or navigated, or it was
+    /// refused).
+    pub fn dismiss_control(&self, id: ControlId) {
+        self.resolve_control(id, Resolution::Dismiss);
+    }
+
+    /// Answers file picker `id` with the files the user chose, or none.
+    pub fn resolve_files(&self, id: ControlId, paths: Option<Vec<PathBuf>>) {
+        let Some((_, _, pending)) = self.shared.controls.borrow_mut().remove(&id) else {
+            return;
+        };
+        let Pending::Files(mut picker) = pending else {
+            return;
+        };
+        match paths {
+            Some(paths) => {
+                picker.select(&paths);
+                picker.submit();
+            }
+            None => picker.dismiss(),
+        }
+    }
+
+    /// Sends a step of an IME composition to `view`.
+    pub fn composition(&self, view: View, step: Composition) {
+        let composition =
+            |state, data| InputEvent::Ime(ImeEvent::Composition(CompositionEvent { state, data }));
+        let event = match step {
+            Composition::Start => composition(CompositionState::Start, String::new()),
+            Composition::Update(text) => composition(CompositionState::Update, text),
+            Composition::End(text) => composition(CompositionState::End, text),
+            Composition::Dismissed => InputEvent::Ime(ImeEvent::Dismissed),
+        };
+        self.input(view, event);
+    }
+
     /// Pointer position in physical pixels from the top left of the webview.
     pub fn pointer_moved(&self, view: View, x: f32, y: f32) {
         self.input(
@@ -703,6 +831,9 @@ impl Engine {
                 at: Instant::now(),
                 middle: matches!(button, servo::MouseButton::Auxiliary),
             }));
+        }
+        if view == View::Content && pressed && matches!(button, servo::MouseButton::Secondary) {
+            self.shared.context_point.set([x, y]);
         }
         self.input(
             view,
@@ -986,6 +1117,128 @@ impl WebViewDelegate for Delegate {
         shared.host.tab_opened();
     }
 
+    /// Dialogs, menus and pickers of a tab. The chrome draws them (the host
+    /// decides when, `hune_core::controls`); files go through the system
+    /// dialog. The chrome page's own controls are dropped, except its IME.
+    fn show_embedder_control(&self, _webview: WebView, control: EmbedderControl) {
+        let servo_id = control.id();
+        if let EmbedderControl::InputMethod(input) = &control {
+            self.shared
+                .host
+                .input_method(self.view(), Some(rect(input.position())));
+            return;
+        }
+        let Source::Tab(tab) = self.source else {
+            return;
+        };
+        let shared = &self.shared;
+        let id = shared.next_control.get() + 1;
+        shared.next_control.set(id);
+        let (shown, pending) = match control {
+            EmbedderControl::SimpleDialog(dialog) => {
+                let shown = match &dialog {
+                    SimpleDialog::Alert(alert) => Control::alert(alert.message()),
+                    SimpleDialog::Confirm(confirm) => Control::confirm(confirm.message()),
+                    SimpleDialog::Prompt(prompt) => {
+                        Control::prompt(prompt.message(), prompt.current_value())
+                    }
+                };
+                (shown, Pending::Dialog(dialog))
+            }
+            EmbedderControl::ContextMenu(menu) => {
+                let items = menu.items().iter().map(|item| match item {
+                    ContextMenuItem::Item { label, enabled, .. } => MenuItem::item(label, *enabled),
+                    ContextMenuItem::Separator => MenuItem::separator(),
+                });
+                let shown = Control::context_menu(shared.context_point.get(), items);
+                (shown, Pending::Menu(menu))
+            }
+            EmbedderControl::SelectElement(select) => {
+                let options = select.options().iter().flat_map(|entry| match entry {
+                    SelectElementOptionOrOptgroup::Option(option) => vec![SelectOption::new(
+                        option.id,
+                        &option.label,
+                        option.is_disabled,
+                        None,
+                    )],
+                    SelectElementOptionOrOptgroup::Optgroup { label, options } => options
+                        .iter()
+                        .map(|option| {
+                            SelectOption::new(
+                                option.id,
+                                &option.label,
+                                option.is_disabled,
+                                Some(label),
+                            )
+                        })
+                        .collect(),
+                });
+                let shown = Control::select(
+                    rect(select.position()),
+                    select.allow_select_multiple(),
+                    options,
+                    &select.selected_options(),
+                );
+                (shown, Pending::Select(select))
+            }
+            EmbedderControl::FilePicker(picker) => {
+                let request = FileRequest {
+                    extensions: picker
+                        .filter_patterns()
+                        .iter()
+                        .map(|pattern| pattern.0.clone())
+                        .filter(|extension| {
+                            !extension.is_empty()
+                                && extension.len() <= 16
+                                && extension.bytes().all(|b| b.is_ascii_alphanumeric())
+                        })
+                        .take(controls::MAX_MENU_ITEMS)
+                        .collect(),
+                    multiple: picker.allow_select_multiple(),
+                };
+                shared
+                    .controls
+                    .borrow_mut()
+                    .insert(id, (tab, servo_id, Pending::Files(picker)));
+                shared.host.file_picker(tab, id, request);
+                return;
+            }
+            // `<input type=color>` is not drawn yet: dropping it keeps the
+            // colour.
+            EmbedderControl::ColorPicker(_) | EmbedderControl::InputMethod(_) => return,
+        };
+        shared
+            .controls
+            .borrow_mut()
+            .insert(id, (tab, servo_id, pending));
+        shared.host.control_shown(tab, id, shown);
+    }
+
+    fn hide_embedder_control(&self, _webview: WebView, servo_id: EmbedderControlId) {
+        let found = self
+            .shared
+            .controls
+            .borrow()
+            .iter()
+            .find(|(_, (_, id, _))| *id == servo_id)
+            .map(|(id, (tab, _, _))| (*id, *tab));
+        match found {
+            Some((id, tab)) => {
+                self.shared.controls.borrow_mut().remove(&id);
+                self.shared.host.control_hidden(tab, id);
+            }
+            // The IME's field lost the focus.
+            None => self.shared.host.input_method(self.view(), None),
+        }
+    }
+
+    fn notify_crashed(&self, _webview: WebView, reason: String, _backtrace: Option<String>) {
+        eprintln!("hune: a page crashed: {reason}");
+        if let Source::Tab(tab) = self.source {
+            self.shared.host.crashed(tab);
+        }
+    }
+
     /// The page closed its tab (`window.close()`; Servo lets a page close
     /// only a tab a page opened).
     fn notify_closed(&self, _webview: WebView) {
@@ -1085,6 +1338,10 @@ const FAVICON_SOURCE_MAX: u32 = 1024;
 /// A favicon as a `data:image/png;base64,…` URL, at most [`FAVICON_SIZE`]
 /// pixels a side and [`FAVICON_MAX`] bytes. `None` if the pixels do not
 /// match the size and format.
+fn rect(rect: DeviceIntRect) -> [i32; 4] {
+    [rect.min.x, rect.min.y, rect.width(), rect.height()]
+}
+
 fn favicon_data_url(
     width: u32,
     height: u32,

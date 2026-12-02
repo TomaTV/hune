@@ -22,5 +22,11 @@ url = "2"
 # uses for its own clipboard delegate, text only.
 arboard = { version = "3", default-features = false }
 
+# The system file dialog for `<input type=file>` (IFileOpenDialog on
+# Windows), MIT. Saves Hune its own COM code; no default features: no
+# portal or GTK backend on Windows.
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.18", default-features = false }
+
 [lints]
 workspace = true

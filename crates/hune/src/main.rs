@@ -5,7 +5,7 @@ mod bench;
 mod keyutils;
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -16,8 +16,9 @@ use std::time::{Duration, Instant};
 
 use bench::{Bench, Phase};
 use hune_compositor::{Alpha, Compositor, Layer};
+use hune_core::controls::{Control, ControlId, Controls};
 use hune_core::frame::{Frame, PixelRect, ResizeEdge};
-use hune_core::ipc::{self, Address, MoveTab, Regions, TabArgument};
+use hune_core::ipc::{self, Address, ControlAnswer, MoveTab, Regions, TabArgument};
 use hune_core::nav::{Change, Navigation};
 use hune_core::omnibox::{self, Refused, Resolved};
 use hune_core::pointer::{Action, Delivery, Pointer, Route};
@@ -26,15 +27,15 @@ use hune_core::startup::{Mark, StartupTimeline};
 use hune_core::stats::Summary;
 use hune_core::tabs::{Place, Tabs};
 use hune_engine::{
-    CHROME_URL, Command, Cursor, Engine, EngineHost, EngineOptions, Event, MouseButton, Painted,
-    SPIKE_URL, TabId, View,
+    CHROME_URL, Command, Composition, Cursor, Engine, EngineHost, EngineOptions, Event,
+    FileRequest, MouseButton, Painted, SPIKE_URL, TabId, View,
 };
 use hune_platform_win::{ClientRect, MaximizeButtonEvent, SnapLayouts};
 use keyboard_types::KeyboardEvent;
 use url::Url;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
-use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, Ime, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::ModifiersState;
 use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawWindowHandle};
@@ -207,6 +208,23 @@ struct Running {
     /// A tab switch waiting for its first frame: when it started and the
     /// content frames counted then.
     switch_started: Option<(Instant, u64)>,
+    /// Dialogs, menus and pickers of the tabs (`hune_core::controls`).
+    controls: Controls,
+    /// The control the chrome was last told about: the tab and its id.
+    control_sent: Option<(TabId, Option<ControlId>)>,
+    /// Tabs whose page crashed, until they load again.
+    crashed: HashSet<TabId>,
+    /// An IME composition is going on.
+    composing: bool,
+}
+
+/// What Servo's callbacks left for after its work.
+enum Note {
+    ControlShown(TabId, ControlId, Control),
+    ControlHidden(TabId, ControlId),
+    Files(TabId, ControlId, FileRequest),
+    InputMethod(View, Option<[i32; 4]>),
+    Crashed(TabId),
 }
 
 struct Host {
@@ -230,6 +248,8 @@ struct Host {
     closed_by_page: RefCell<Vec<TabId>>,
     /// New frames of the active tab, to time tab switches.
     content_frames: Cell<u64>,
+    /// Controls, IME requests and crashes, handled after Servo's work.
+    notes: RefCell<Vec<Note>>,
 }
 
 /// What is under the pointer, for the cursor.
@@ -300,6 +320,33 @@ impl EngineHost for Host {
 
     fn tab_closed_by_page(&self, tab: TabId) {
         self.closed_by_page.borrow_mut().push(tab);
+        self.window.request_redraw();
+    }
+
+    fn control_shown(&self, tab: TabId, id: ControlId, control: Control) {
+        self.note(Note::ControlShown(tab, id, control));
+    }
+
+    fn control_hidden(&self, tab: TabId, id: ControlId) {
+        self.note(Note::ControlHidden(tab, id));
+    }
+
+    fn file_picker(&self, tab: TabId, id: ControlId, request: FileRequest) {
+        self.note(Note::Files(tab, id, request));
+    }
+
+    fn input_method(&self, view: View, area: Option<[i32; 4]>) {
+        self.note(Note::InputMethod(view, area));
+    }
+
+    fn crashed(&self, tab: TabId) {
+        self.note(Note::Crashed(tab));
+    }
+}
+
+impl Host {
+    fn note(&self, note: Note) {
+        self.notes.borrow_mut().push(note);
         self.window.request_redraw();
     }
 }
@@ -459,6 +506,10 @@ impl Running {
         for tab in closed {
             self.close_tab(tab, event_loop);
         }
+        let notes = std::mem::take(&mut *self.host.notes.borrow_mut());
+        for note in notes {
+            self.handle_note(note);
+        }
         if !self.chrome_synced && self.host.chrome_loaded.get() {
             self.chrome_synced = true;
             self.send(Event::Maximized {
@@ -512,6 +563,141 @@ impl Running {
             }
             for event in events {
                 self.send(event);
+            }
+            self.sync_control();
+        }
+    }
+
+    fn handle_note(&mut self, note: Note) {
+        match note {
+            Note::ControlShown(tab, id, control) => {
+                if !self.tabs.contains(tab) {
+                    self.engine.dismiss_control(id);
+                    return;
+                }
+                for id in self.controls.push(tab, id, control, Instant::now()) {
+                    self.engine.dismiss_control(id);
+                }
+            }
+            Note::ControlHidden(tab, id) => self.controls.remove(tab, id),
+            Note::Files(tab, id, request) => {
+                // Only the tab on screen, after a click in it, gets a dialog.
+                let paths = (self.tabs.active() == Some(tab))
+                    .then(|| self.pick_files(&request))
+                    .flatten();
+                self.engine.resolve_files(id, paths);
+            }
+            Note::InputMethod(view, area) => {
+                let window = &self.host.window;
+                window.set_ime_allowed(area.is_some());
+                if let Some([x, y, width, height]) = area {
+                    let (dx, dy) = match view {
+                        View::Content => (self.content_rect.x, self.content_rect.y),
+                        View::Chrome => (0, 0),
+                    };
+                    window.set_ime_cursor_area(
+                        PhysicalPosition::new(x + dx, y + dy),
+                        PhysicalSize::new(width.max(1) as u32, height.max(1) as u32),
+                    );
+                }
+            }
+            Note::Crashed(tab) => {
+                self.crashed.insert(tab);
+                for id in self.controls.close_tab(tab) {
+                    self.engine.dismiss_control(id);
+                }
+                self.send(Event::Tab {
+                    tab,
+                    events: vec![Event::Crashed { on: true }],
+                });
+            }
+        }
+    }
+
+    /// The system's file dialog, modal to the window. Nothing is chosen
+    /// unless the user picks it.
+    #[cfg(not(windows))]
+    fn pick_files(&self, _request: &FileRequest) -> Option<Vec<std::path::PathBuf>> {
+        None
+    }
+
+    #[cfg(windows)]
+    fn pick_files(&self, request: &FileRequest) -> Option<Vec<std::path::PathBuf>> {
+        let mut dialog = rfd::FileDialog::new().set_parent(&self.host.window);
+        if !request.extensions.is_empty() {
+            dialog = dialog.add_filter("Accepted files", &request.extensions);
+        }
+        if request.multiple {
+            dialog.pick_files()
+        } else {
+            dialog.pick_file().map(|path| vec![path])
+        }
+    }
+
+    /// Tells the chrome which control the active tab shows, when it
+    /// changed. The chrome takes the keyboard while one is shown.
+    fn sync_control(&mut self) {
+        if !self.chrome_synced {
+            return;
+        }
+        let Some(tab) = self.tabs.active() else {
+            return;
+        };
+        let front = self.controls.front(tab);
+        let id = front.map(|(id, _)| id);
+        if self.control_sent == Some((tab, id)) {
+            return;
+        }
+        let control = front.map(|(_, control)| control.clone());
+        self.control_sent = Some((tab, id));
+        if control.is_some()
+            && let Some(view) = self.pointer.focus(View::Chrome)
+        {
+            self.engine.set_focus(view);
+        }
+        self.send(Event::Control { tab, id, control });
+    }
+
+    /// The user navigates tab `tab`: its dialogs and menus go, and a
+    /// crashed page is given another try.
+    fn user_navigated(&mut self, tab: TabId) {
+        for id in self.controls.navigated(tab) {
+            self.engine.dismiss_control(id);
+        }
+        if self.crashed.remove(&tab) {
+            self.send(Event::Tab {
+                tab,
+                events: vec![Event::Crashed { on: false }],
+            });
+        }
+    }
+
+    /// A step of the system IME, to the webview with the keyboard.
+    fn ime(&mut self, ime: Ime) {
+        let view = self.pointer.focused();
+        match ime {
+            Ime::Enabled => {}
+            Ime::Preedit(text, _) => {
+                if !self.composing {
+                    if text.is_empty() {
+                        return;
+                    }
+                    self.composing = true;
+                    self.engine.composition(view, Composition::Start);
+                }
+                self.engine.composition(view, Composition::Update(text));
+            }
+            Ime::Commit(text) => {
+                if !self.composing {
+                    self.engine.composition(view, Composition::Start);
+                }
+                self.composing = false;
+                self.engine.composition(view, Composition::End(text));
+            }
+            Ime::Disabled => {
+                if std::mem::take(&mut self.composing) {
+                    self.engine.composition(view, Composition::Dismissed);
+                }
             }
         }
     }
@@ -598,6 +784,10 @@ impl Running {
             self.open_empty_tab();
         }
         self.tabs.close(tab, &url, &title);
+        for id in self.controls.close_tab(tab) {
+            self.engine.dismiss_control(id);
+        }
+        self.crashed.remove(&tab);
         self.engine.close_tab(tab);
         self.navs.remove(&tab);
         self.show_active();
@@ -634,6 +824,7 @@ impl Running {
         let Some(tab) = self.tabs.active() else {
             return Err(ipc::Error::Refused("no tab".to_owned()));
         };
+        self.user_navigated(tab);
         self.engine.load(tab, url.clone());
         if let Some(nav) = self.navs.get_mut(&tab) {
             nav.user_opened(url);
@@ -649,20 +840,23 @@ impl Running {
         let Some(tab) = self.tabs.active() else {
             return;
         };
+        self.user_navigated(tab);
         self.engine.reload(tab);
         if let Some(nav) = self.navs.get_mut(&tab) {
             nav.user_started();
         }
     }
 
-    fn go_back(&self) {
+    fn go_back(&mut self) {
         if let Some(tab) = self.tabs.active() {
+            self.user_navigated(tab);
             self.engine.go_back(tab);
         }
     }
 
-    fn go_forward(&self) {
+    fn go_forward(&mut self) {
         if let Some(tab) = self.tabs.active() {
+            self.user_navigated(tab);
             self.engine.go_forward(tab);
         }
     }
@@ -742,6 +936,24 @@ impl Running {
                     return Err(ipc::Error::Refused("no such tab".to_owned()));
                 }
                 self.close_tab(tab, event_loop);
+            }
+            Command::ControlAnswer(ControlAnswer {
+                tab,
+                control,
+                answer,
+            }) => {
+                let resolution = self
+                    .controls
+                    .answer(TabId(tab), control, answer, Instant::now())
+                    .map_err(|_| ipc::Error::Refused("no such control".to_owned()))?;
+                self.engine.resolve_control(control, resolution);
+                // The keyboard goes back to the page.
+                if self.controls.front(TabId(tab)).is_none()
+                    && let Some(view) = self.pointer.focus(View::Content)
+                {
+                    self.engine.set_focus(view);
+                }
+                self.sync_control();
             }
             Command::MoveTab(MoveTab { tab, to }) => {
                 if !self.tabs.move_to(TabId(tab), to) {
@@ -1073,6 +1285,7 @@ impl ApplicationHandler<UserEvent> for App {
             page_changes: RefCell::default(),
             closed_by_page: RefCell::default(),
             content_frames: Cell::new(0),
+            notes: RefCell::default(),
         });
         let proxy = self.proxy.clone();
         let waker = Arc::new(move || {
@@ -1160,6 +1373,10 @@ impl ApplicationHandler<UserEvent> for App {
             navs: HashMap::new(),
             tabs_dirty: true,
             switch_started: None,
+            controls: Controls::new(),
+            control_sent: None,
+            crashed: HashSet::new(),
+            composing: false,
         };
         let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);
         running.set_dark(dark);
@@ -1291,6 +1508,7 @@ impl ApplicationHandler<UserEvent> for App {
                 let event = keyutils::keyboard_event_from_winit(&event, running.modifiers);
                 running.key(event, event_loop);
             }
+            WindowEvent::Ime(ime) => running.ime(ime),
             _ => {}
         }
         running.after_spin(event_loop);

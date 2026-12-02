@@ -92,6 +92,8 @@ mod tests {
         assert_eq!(
             commands,
             [
+                // The crashed page's Reload.
+                "reload",
                 "back",
                 "forward",
                 "reload",
