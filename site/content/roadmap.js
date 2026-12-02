@@ -81,6 +81,14 @@ export const today = [
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
   {
+    milestone: 'Prototype',
+    date: '2026-12-02',
+    title: 'Servo in a window',
+    summary: 'The first Hune code: a Rust workspace where Servo opens a real page in its own window on Windows, with audio, video and WebGL. Builds are quick to repeat, and every library shipped next to the browser comes with its licence.',
+    points: ['A page rendered by Servo in a Hune window', 'Audio and video through GStreamer', 'Fewer background threads than Servo’s defaults', 'A build guide for contributors', 'Third-party notices next to the program'],
+    sha: '350cdee',
+  },
+  {
     milestone: 'Identity',
     date: '2026-12-02',
     title: 'A clearer roadmap',
