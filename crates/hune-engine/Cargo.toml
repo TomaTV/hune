@@ -8,14 +8,28 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+hune-chrome.workspace = true
 servo.workspace = true
 # Types of Servo's public API that it does not re-export, at the versions it uses.
 dpi = "0.1"
 euclid = "0.22"
 raw-window-handle = "0.6"
 url = "2"
+# `RenderingContext` methods name these types: GL bindings (gleam, glow), the
+# surfman context types WebGL goes through, and the response headers of the
+# `hune://` handler.
+gleam = "0.15"
+glow = "=0.17.0"
+surfman = { version = "=0.14.0", default-features = false }
+http = "1"
+# Read-back frames (`RgbaImage`), saved as PNG by the tests and the capture mode.
+image = { version = "0.25", default-features = false, features = ["png"] }
 # Servo's network stack needs a process-wide crypto provider; aws-lc-rs is the one Servo uses.
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
+
+[dev-dependencies]
+# The pixel test opens a hidden window to get a GL context on the real GPU.
+winit = "=0.30.13"
 
 [lints]
 workspace = true

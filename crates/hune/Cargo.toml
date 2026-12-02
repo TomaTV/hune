@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+hune-compositor.workspace = true
 hune-core.workspace = true
 hune-engine.workspace = true
 # Same version as Servo 0.8.0 uses in its own examples and servoshell.

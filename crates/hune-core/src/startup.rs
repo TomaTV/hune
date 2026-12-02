@@ -10,6 +10,8 @@ pub enum Mark {
     FirstFrame,
     LoadComplete,
     FirstFrameAfterLoad,
+    ChromeLoadComplete,
+    ChromeFirstFrameAfterLoad,
 }
 
 impl Mark {
@@ -20,6 +22,8 @@ impl Mark {
             Mark::FirstFrame => "first_frame",
             Mark::LoadComplete => "load_complete",
             Mark::FirstFrameAfterLoad => "first_frame_after_load",
+            Mark::ChromeLoadComplete => "chrome_load_complete",
+            Mark::ChromeFirstFrameAfterLoad => "chrome_first_frame_after_load",
         }
     }
 }

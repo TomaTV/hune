@@ -1,28 +1,53 @@
 //! The only crate that depends on Servo. The rest of Hune talks to the engine
 //! through the types in this crate, so a Servo upgrade (and later the WebView2
 //! fallback) touches one place.
+//!
+//! Each webview draws into its own `HuneSurface`: a texture in the window's
+//! GL context. Hune's compositor then draws the textures into the window.
 
+mod protocol;
+mod surface;
+
+use std::cell::Cell;
 use std::fmt;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use dpi::PhysicalSize;
 use euclid::Scale;
+use gleam::gl;
+pub use image::RgbaImage;
 use raw_window_handle::{DisplayHandle, WindowHandle};
+use servo::protocol_handler::ProtocolRegistry;
 use servo::{
-    DevicePoint, EventLoopWaker, InputEvent, LoadStatus, MouseButton, MouseButtonAction,
-    MouseButtonEvent, MouseMoveEvent, PrefValue, Preferences, RenderingContext, Servo,
-    ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
-    WindowRenderingContext,
+    DeviceIntRect, DevicePoint, EventLoopWaker, InputEvent, LoadStatus, MouseButton,
+    MouseButtonAction, MouseButtonEvent, MouseMoveEvent, PrefValue, Preferences, RenderingContext,
+    Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent,
+    WheelMode, WindowRenderingContext,
 };
 use url::Url;
 
+use crate::protocol::{HuneProtocol, SCHEME};
+use crate::surface::HuneSurface;
+
+/// The interface page drawn over the content.
+pub const CHROME_URL: &str = "hune://chrome/spike.html";
+
+/// A webview of the window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum View {
+    /// The web page.
+    Content,
+    /// Hune's interface, drawn over the content with transparency.
+    Chrome,
+}
+
 /// Called by the engine on the main thread.
 pub trait EngineHost {
-    /// A new frame is ready: the host should request a redraw.
-    fn new_frame_ready(&self);
-    /// The page and all its subresources have loaded.
-    fn load_complete(&self);
+    /// `view` has a new frame: the host should request a redraw.
+    fn new_frame_ready(&self, view: View);
+    /// The page of `view` and all its subresources have loaded.
+    fn load_complete(&self, view: View);
 }
 
 /// Wakes the host's event loop from any thread, so it calls [`Engine::spin`].
@@ -47,55 +72,115 @@ impl fmt::Display for EngineError {
 
 impl std::error::Error for EngineError {}
 
-/// One Servo instance drawing one webview into a native window.
+pub struct EngineOptions<'a> {
+    /// Window size in physical pixels.
+    pub size: (u32, u32),
+    pub scale_factor: f32,
+    pub content_url: &'a str,
+    /// `None` opens the content webview alone.
+    pub chrome_url: Option<&'a str>,
+}
+
+/// A surface texture for the compositor, in the window's GL context.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SurfaceTexture {
+    /// GL texture name. Its rows go bottom up, as GL draws them.
+    pub texture: u32,
+    pub size: (u32, u32),
+}
+
+/// Which webviews [`Engine::paint`] repainted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Painted {
+    pub content: bool,
+    pub chrome: bool,
+}
+
+/// One Servo instance drawing a content webview and an optional chrome
+/// webview into textures of a native window's GL context.
 ///
-/// Fields drop in order: the webview closes before Servo shuts down.
+/// Fields drop in order: the webviews close before Servo shuts down, and the
+/// window context outlives the surfaces Servo still holds.
 pub struct Engine {
-    webview: WebView,
+    content: Page,
+    chrome: Option<Page>,
     servo: Servo,
-    rendering_context: Rc<WindowRenderingContext>,
+    window: Rc<WindowRenderingContext>,
+}
+
+struct Page {
+    webview: WebView,
+    surface: Rc<HuneSurface>,
+    /// A new frame is ready and not painted yet.
+    dirty: Rc<Cell<bool>>,
 }
 
 impl Engine {
     pub fn new(
         display: DisplayHandle<'_>,
         window: WindowHandle<'_>,
-        (width, height): (u32, u32),
-        scale_factor: f32,
-        url: &str,
+        options: EngineOptions<'_>,
         waker: Waker,
         host: Rc<dyn EngineHost>,
     ) -> Result<Self, EngineError> {
-        let url = Url::parse(url).map_err(EngineError::InvalidUrl)?;
+        let content_url = Url::parse(options.content_url).map_err(EngineError::InvalidUrl)?;
+        let chrome_url = options
+            .chrome_url
+            .map(Url::parse)
+            .transpose()
+            .map_err(EngineError::InvalidUrl)?;
 
         // Fails only if a provider is already installed, which is fine.
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
-        let rendering_context = Rc::new(
-            WindowRenderingContext::new(display, window, PhysicalSize::new(width, height))
+        let size = PhysicalSize::new(options.size.0.max(1), options.size.1.max(1));
+        let window_context = Rc::new(
+            WindowRenderingContext::new(display, window, size)
                 .map_err(|error| EngineError::RenderingContext(format!("{error:?}")))?,
         );
-        rendering_context
+        window_context
             .make_current()
             .map_err(|error| EngineError::RenderingContext(format!("{error:?}")))?;
 
+        let mut protocols = ProtocolRegistry::default();
+        // Fails only for the schemes Servo reserves, which `hune` is not.
+        let _ = protocols.register(SCHEME, HuneProtocol);
+
         let servo = ServoBuilder::default()
             .preferences(preferences())
+            .protocol_registry(protocols)
             .event_loop_waker(Box::new(ServoWaker(waker)))
             .build();
         servo.setup_logging();
 
-        let webview = WebViewBuilder::new(&servo, rendering_context.clone())
-            .url(url)
-            .hidpi_scale_factor(Scale::new(scale_factor))
-            .delegate(Rc::new(Delegate { host }))
-            .build();
-        webview.set_focused(true);
+        let scale = Scale::new(options.scale_factor);
+        let page = |view: View, url: Url| {
+            let surface = Rc::new(HuneSurface::new(window_context.clone(), size));
+            let dirty = Rc::new(Cell::new(false));
+            let webview = WebViewBuilder::new(&servo, surface.clone())
+                .url(url)
+                .hidpi_scale_factor(scale)
+                .delegate(Rc::new(Delegate {
+                    view,
+                    dirty: dirty.clone(),
+                    host: host.clone(),
+                }))
+                .build();
+            Page {
+                webview,
+                surface,
+                dirty,
+            }
+        };
+        let content = page(View::Content, content_url);
+        let chrome = chrome_url.map(|url| page(View::Chrome, url));
+        content.webview.set_focused(true);
 
         Ok(Self {
-            webview,
+            content,
+            chrome,
             servo,
-            rendering_context,
+            window: window_context,
         })
     }
 
@@ -104,24 +189,94 @@ impl Engine {
         self.servo.spin_event_loop();
     }
 
-    /// Paints the webview and presents the frame.
-    pub fn paint(&self) {
-        self.webview.paint();
-        self.rendering_context.present();
+    /// `GL_RENDERER` of the window's context: the GPU, through ANGLE.
+    pub fn gl_renderer(&self) -> String {
+        self.window.gleam_gl_api().get_string(gl::RENDERER)
+    }
+
+    /// The window's GL context, for the compositor.
+    pub fn gl(&self) -> Arc<glow::Context> {
+        self.window.glow_gl_api()
+    }
+
+    /// Paints into its texture each webview that has a new frame, and only those.
+    pub fn paint(&self) -> Painted {
+        let paint = |page: &Page| {
+            let dirty = page.dirty.replace(false);
+            if dirty {
+                page.webview.paint();
+            }
+            dirty
+        };
+        Painted {
+            content: paint(&self.content),
+            chrome: self.chrome.as_ref().is_some_and(paint),
+        }
+    }
+
+    /// The texture `view` draws into, if that view exists.
+    pub fn texture(&self, view: View) -> Option<SurfaceTexture> {
+        let surface = &self.page(view)?.surface;
+        let size = surface.size();
+        Some(SurfaceTexture {
+            texture: surface.texture(),
+            size: (size.width, size.height),
+        })
+    }
+
+    /// Makes the window's context current and binds its framebuffer, for the
+    /// compositor. Returns its size in pixels.
+    pub fn begin_window_frame(&self) -> (u32, u32) {
+        self.make_current();
+        self.window.prepare_for_rendering();
+        let size = self.window.size();
+        (size.width, size.height)
+    }
+
+    /// Shows the frame the compositor drew.
+    pub fn present(&self) {
+        self.window.present();
+    }
+
+    /// Reads back the window's frame; call before [`Engine::present`].
+    pub fn read_window(&self) -> Option<RgbaImage> {
+        self.make_current();
+        read_all(&*self.window)
+    }
+
+    /// Reads back the texture of `view`: its last painted frame.
+    pub fn read_surface(&self, view: View) -> Option<RgbaImage> {
+        self.make_current();
+        read_all(&*self.page(view)?.surface)
+    }
+
+    /// Runs `script` in the chrome page, ignoring its result.
+    pub fn run_in_chrome(&self, script: &str) {
+        if let Some(chrome) = &self.chrome {
+            chrome.webview.evaluate_javascript(script, |_| {});
+        }
     }
 
     pub fn resize(&self, width: u32, height: u32) {
-        self.webview.resize(PhysicalSize::new(width, height));
+        let size = PhysicalSize::new(width.max(1), height.max(1));
+        self.make_current();
+        self.window.resize(size);
+        for page in self.pages() {
+            page.webview.resize(size);
+        }
     }
 
     pub fn set_scale_factor(&self, scale_factor: f32) {
-        self.webview
-            .set_hidpi_scale_factor(Scale::new(scale_factor));
+        for page in self.pages() {
+            page.webview
+                .set_hidpi_scale_factor(Scale::new(scale_factor));
+        }
     }
 
     /// Pointer position in physical pixels from the top left of the webview.
     pub fn pointer_moved(&self, x: f32, y: f32) {
-        self.webview
+        self.content
+            .webview
             .notify_input_event(InputEvent::MouseMove(MouseMoveEvent::new(
                 DevicePoint::new(x, y).into(),
             )));
@@ -133,7 +288,8 @@ impl Engine {
         } else {
             MouseButtonAction::Up
         };
-        self.webview
+        self.content
+            .webview
             .notify_input_event(InputEvent::MouseButton(MouseButtonEvent::new(
                 action,
                 MouseButton::Primary,
@@ -148,7 +304,8 @@ impl Engine {
         } else {
             WheelMode::DeltaPixel
         };
-        self.webview
+        self.content
+            .webview
             .notify_input_event(InputEvent::Wheel(WheelEvent::new(
                 WheelDelta {
                     x: dx,
@@ -159,6 +316,28 @@ impl Engine {
                 DevicePoint::new(x, y).into(),
             )));
     }
+
+    fn make_current(&self) {
+        if let Err(error) = self.window.make_current() {
+            eprintln!("hune: could not make the window's GL context current: {error:?}");
+        }
+    }
+
+    fn page(&self, view: View) -> Option<&Page> {
+        match view {
+            View::Content => Some(&self.content),
+            View::Chrome => self.chrome.as_ref(),
+        }
+    }
+
+    fn pages(&self) -> impl Iterator<Item = &Page> {
+        std::iter::once(&self.content).chain(self.chrome.as_ref())
+    }
+}
+
+fn read_all(context: &dyn RenderingContext) -> Option<RgbaImage> {
+    let size = context.size2d().to_i32();
+    context.read_to_image(DeviceIntRect::from_size(size))
 }
 
 /// Servo's preferences with Hune's defaults, then overrides from `HUNE_PREFS`
@@ -170,6 +349,10 @@ fn preferences() -> Preferences {
     // Smaller pools: 8 fewer threads, same load and scroll times on a 4000-card
     // page (docs/research/14-phase1-plan.md, "Runtime after M0").
     let mut preferences = Preferences {
+        // Transparent until a page paints: the chrome page shows the content
+        // through its empty areas, and the compositor draws an opaque underlay
+        // under the content (docs/research/14-phase1-plan.md, 1.6).
+        shell_background_color_rgba: [0.0, 0.0, 0.0, 0.0],
         thread_pool_workers_max: 2,
         thread_pool_async_runtime_workers_max: 2,
         thread_pool_webrender_workers_max: 2,
@@ -232,17 +415,20 @@ impl EventLoopWaker for ServoWaker {
 }
 
 struct Delegate {
+    view: View,
+    dirty: Rc<Cell<bool>>,
     host: Rc<dyn EngineHost>,
 }
 
 impl WebViewDelegate for Delegate {
     fn notify_new_frame_ready(&self, _webview: WebView) {
-        self.host.new_frame_ready();
+        self.dirty.set(true);
+        self.host.new_frame_ready(self.view);
     }
 
     fn notify_load_status_changed(&self, _webview: WebView, status: LoadStatus) {
         if matches!(status, LoadStatus::Complete) {
-            self.host.load_complete();
+            self.host.load_complete(self.view);
         }
     }
 }
