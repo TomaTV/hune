@@ -18,7 +18,7 @@ use bench::{Bench, Phase};
 use hune_compositor::{Alpha, Compositor, Layer};
 use hune_core::frame::{Frame, PixelRect, ResizeEdge};
 use hune_core::ipc::{self, Address, MoveTab, Regions, TabArgument};
-use hune_core::nav::{self, Change, Navigation};
+use hune_core::nav::{Change, Navigation};
 use hune_core::omnibox::{self, Refused, Resolved};
 use hune_core::pointer::{Action, Delivery, Pointer, Route};
 use hune_core::shortcuts::{self, Shortcut};
@@ -429,12 +429,7 @@ impl Running {
     /// Work left by Servo's callbacks: the chrome's commands, keys the page
     /// did not use.
     fn after_spin(&mut self, event_loop: &ActiveEventLoop) {
-        let changes = std::mem::take(&mut *self.host.page_changes.borrow_mut());
-        for (tab, change) in changes {
-            if let Some(nav) = self.navs.get_mut(&tab) {
-                nav.apply(change);
-            }
-        }
+        // Tabs pages opened first: their pages' first changes follow.
         for opened in self.engine.take_opened_tabs() {
             if self
                 .tabs
@@ -442,9 +437,18 @@ impl Running {
                 .is_some()
             {
                 self.navs.insert(opened.tab, Navigation::new());
-                self.activate(opened.tab);
+                self.tabs_dirty = true;
+                if !opened.background {
+                    self.activate(opened.tab);
+                }
             } else {
                 self.engine.close_tab(opened.tab);
+            }
+        }
+        let changes = std::mem::take(&mut *self.host.page_changes.borrow_mut());
+        for (tab, change) in changes {
+            if let Some(nav) = self.navs.get_mut(&tab) {
+                nav.apply(change);
             }
         }
         let closed = std::mem::take(&mut *self.host.closed_by_page.borrow_mut());
@@ -603,28 +607,6 @@ impl Running {
                 return;
             }
         }
-    }
-
-    /// A middle click on a link opens it in a background tab after the
-    /// active one. The link is the one the page reported under the pointer
-    /// (its status text); the page's own rules apply (`nav::page_may_open`).
-    fn open_link_in_background(&mut self) -> bool {
-        let Some(active) = self.tabs.active() else {
-            return false;
-        };
-        let Some(nav) = self.navs.get(&active) else {
-            return false;
-        };
-        let Some(url) = nav.status().and_then(|text| Url::parse(text).ok()) else {
-            return false;
-        };
-        let allowed = ipc::may_navigate(View::Content, url.scheme(), url.host_str())
-            && nav::page_may_open(nav.url(), &url)
-            && matches!(url.scheme(), "http" | "https" | "file");
-        if !allowed {
-            return false;
-        }
-        self.new_tab(url, Place::After(active), false).is_some()
     }
 
     /// Opens what the user typed or pasted, resolved to an address or a
@@ -887,12 +869,6 @@ impl Running {
         self.deliver(route, |engine, at| {
             engine.mouse_button(at.view, button, pressed, at.x, at.y);
         });
-        if button == MouseButton::Middle
-            && pressed
-            && route.delivery.is_some_and(|at| at.view == View::Content)
-        {
-            self.open_link_in_background();
-        }
         let window = &self.host.window;
         let result = match route.action {
             None => Ok(()),

@@ -177,6 +177,16 @@ pub struct Painted {
 pub struct OpenedTab {
     pub opener: TabId,
     pub tab: TabId,
+    /// Opened by a middle click: it stays in the background.
+    pub background: bool,
+}
+
+/// The user's last click or key in a page.
+#[derive(Clone, Copy, Debug)]
+struct UserInput {
+    at: Instant,
+    /// A middle button press.
+    middle: bool,
 }
 
 /// One Servo instance drawing the tabs' webviews and an optional chrome
@@ -206,7 +216,7 @@ struct Page {
     pending_keys: PendingKeys,
     /// The user's last click or key in the page: it may open a tab shortly
     /// after (`hune_core::tabs::may_open_tab`).
-    last_input: Rc<Cell<Option<Instant>>>,
+    last_input: Rc<Cell<Option<UserInput>>>,
 }
 
 type PendingKeys = Rc<RefCell<HashMap<InputEventId, KeyboardEvent>>>;
@@ -681,7 +691,10 @@ impl Engine {
             MouseButton::Forward => servo::MouseButton::Forward,
         };
         if let Some(page) = self.page(view) {
-            page.last_input.set(Some(Instant::now()));
+            page.last_input.set(Some(UserInput {
+                at: Instant::now(),
+                middle: matches!(button, servo::MouseButton::Auxiliary),
+            }));
         }
         self.input(
             view,
@@ -721,7 +734,10 @@ impl Engine {
         let Some(page) = self.page(view) else {
             return;
         };
-        page.last_input.set(Some(Instant::now()));
+        page.last_input.set(Some(UserInput {
+            at: Instant::now(),
+            middle: false,
+        }));
         let id = page
             .webview
             .notify_input_event(InputEvent::Keyboard(servo::KeyboardEvent::new(
@@ -842,7 +858,7 @@ struct Delegate {
     source: Source,
     dirty: Rc<Cell<bool>>,
     pending_keys: PendingKeys,
-    last_input: Rc<Cell<Option<Instant>>>,
+    last_input: Rc<Cell<Option<UserInput>>>,
     shared: Rc<Shared>,
 }
 
@@ -924,14 +940,18 @@ impl WebViewDelegate for Delegate {
     /// A page opens a tab (`window.open`, `target=_blank`): only shortly
     /// after the user clicked or typed in it (Servo 0.8.0 has no popup
     /// blocker), never from the chrome. The new tab shares the content
-    /// surface; its first page comes through `request_navigation`.
+    /// surface; its first page comes through `request_navigation`. Servo
+    /// opens a link clicked with the middle button this way too: that tab
+    /// stays in the background.
     fn request_create_new(&self, _parent: WebView, request: CreateNewWebViewRequest) {
         let Source::Tab(opener) = self.source else {
             eprintln!("{SECURITY_LOG} a new window from the chrome");
             return;
         };
         let shared = &self.shared;
-        if !shared.allow_popups && !tabs::may_open_tab(self.last_input.get(), Instant::now()) {
+        let input = self.last_input.get();
+        if !shared.allow_popups && !tabs::may_open_tab(input.map(|input| input.at), Instant::now())
+        {
             eprintln!("hune: blocked a tab opened without a click or a key in the page");
             return;
         }
@@ -945,10 +965,14 @@ impl WebViewDelegate for Delegate {
         let tab = shared.new_tab_id();
         let size = shared.content_size.get();
         let page = shared.page(Source::Tab(tab), size, |surface| request.builder(surface));
-        shared
-            .opened
-            .borrow_mut()
-            .push((OpenedTab { opener, tab }, page));
+        shared.opened.borrow_mut().push((
+            OpenedTab {
+                opener,
+                tab,
+                background: input.is_some_and(|input| input.middle),
+            },
+            page,
+        ));
         shared.host.tab_opened();
     }
 

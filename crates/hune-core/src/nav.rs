@@ -130,11 +130,6 @@ impl Navigation {
         self.url.as_ref()
     }
 
-    /// The link under the pointer, as the page reported it.
-    pub fn status(&self) -> Option<&str> {
-        self.status.as_deref()
-    }
-
     pub fn loading(&self) -> bool {
         self.state.load.loading()
     }

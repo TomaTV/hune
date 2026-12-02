@@ -98,7 +98,8 @@ mod tests {
                 "stop",
                 "minimize",
                 "toggle-maximize",
-                "close"
+                "close",
+                "new-tab"
             ]
         );
         for command in commands {
