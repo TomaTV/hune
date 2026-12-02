@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::View;
 use crate::frame::{HitRegions, Rect, Region};
+use crate::nav::PageState;
 
 /// The scheme of Hune's own pages.
 pub const SCHEME: &str = "hune";
@@ -61,7 +62,15 @@ pub enum Command {
     Close,
     /// The page goes back one entry in its history.
     Back,
+    Forward,
     Reload,
+    /// Stops the page's load.
+    Stop,
+    /// Opens what the user typed in the address field: an address or a
+    /// search (`omnibox::resolve`). Replies `{"url": …}`, or `refused`.
+    Navigate(Address),
+    /// Opens the text of the system clipboard, as [`Command::Navigate`].
+    PasteAndGo,
     /// Development only (`HUNE_IPC_BENCH`): the round trips the chrome
     /// measured, in milliseconds.
     IpcBench(BenchSamples),
@@ -116,6 +125,14 @@ impl TryFrom<RegionsJson> for Regions {
     }
 }
 
+/// The `navigate` arguments: `{"input": "<text of the address field>"}`.
+/// Its length is bounded by [`MAX_ARGUMENTS`], like every command's.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Address {
+    pub input: String,
+}
+
 /// The `ipc-bench` arguments: `{"samples": [0.41, 0.38, …]}`.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -136,6 +153,9 @@ pub enum Error {
     Malformed(String),
     /// A known command this build does not run (a development switch is off).
     Disabled,
+    /// A valid command Hune will not carry out (an address the address field
+    /// never opens, an empty clipboard).
+    Refused(String),
 }
 
 impl Error {
@@ -145,7 +165,7 @@ impl Error {
             Error::Version | Error::UnknownCommand => 404,
             Error::TooLarge => 413,
             Error::Malformed(_) => 400,
-            Error::Disabled => 403,
+            Error::Disabled | Error::Refused(_) => 403,
         }
     }
 
@@ -158,9 +178,15 @@ impl Error {
             Error::TooLarge => ("too-large", ""),
             Error::Malformed(message) => ("malformed", message.as_str()),
             Error::Disabled => ("disabled", ""),
+            Error::Refused(message) => ("refused", message.as_str()),
         };
         serde_json::json!({ "error": code, "message": message }).to_string()
     }
+}
+
+/// The reply to `navigate` and `paste-and-go`: `{"url": "<what opens>"}`.
+pub fn opened_reply(url: &str) -> String {
+    serde_json::json!({ "url": url }).to_string()
 }
 
 /// Parses a request for `hune://ipc<path>?<query>`.
@@ -215,13 +241,24 @@ pub fn caller<Id: PartialEq>(webview: Option<Id>, chrome: Option<Id>) -> Caller 
     }
 }
 
+/// Whether `host` (of a `hune://` URL) is `name`. The URL parser keeps the
+/// case of hosts in non-special schemes such as `hune:`: compare without it.
+pub fn host_is(host: Option<&str>, name: &str) -> bool {
+    host.is_some_and(|host| host.eq_ignore_ascii_case(name))
+}
+
+fn content_page(host: &str) -> bool {
+    CONTENT_PAGES
+        .iter()
+        .any(|page| page.eq_ignore_ascii_case(host))
+}
+
 /// Whether `caller` may load `hune://<host>/…` (a page, a font, a `fetch`).
 pub fn may_load(caller: Caller, host: Option<&str>) -> bool {
-    match host {
-        Some(CHROME_HOST | IPC_HOST) => caller == Caller::Chrome,
-        Some(host) => CONTENT_PAGES.contains(&host),
-        None => false,
+    if host_is(host, CHROME_HOST) || host_is(host, IPC_HOST) {
+        return caller == Caller::Chrome;
     }
+    host.is_some_and(content_page)
 }
 
 /// Whether `view` may navigate to `<scheme>://<host>`. The chrome never
@@ -231,8 +268,8 @@ pub fn may_load(caller: Caller, host: Option<&str>) -> bool {
 pub fn may_navigate(view: View, scheme: &str, host: Option<&str>) -> bool {
     let hune = scheme.eq_ignore_ascii_case(SCHEME);
     match view {
-        View::Chrome => hune && host == Some(CHROME_HOST),
-        View::Content => !hune || host.is_some_and(|host| CONTENT_PAGES.contains(&host)),
+        View::Chrome => hune && host_is(host, CHROME_HOST),
+        View::Content => !hune || host.is_some_and(content_page),
     }
 }
 
@@ -247,6 +284,14 @@ pub enum Event {
     MaximizeHover { on: bool },
     /// Focus the address field and select its text (Ctrl+L).
     FocusAddress,
+    /// The content page: URL, title, load, history, security.
+    Page(PageState),
+    /// The page's favicon as a `data:image/png` URL, or none.
+    Favicon { url: Option<String> },
+    /// The link under the pointer, or none.
+    Status { text: Option<String> },
+    /// The page's clean URL went to the clipboard (Ctrl+Shift+C).
+    UrlCopied,
     /// Development only: run `count` pings and report them (`ipc-bench`).
     IpcBench { count: u32 },
 }
@@ -288,7 +333,56 @@ mod tests {
         assert_eq!(post("/v1/close", None), Ok(Command::Close));
         assert_eq!(post("/v1/back", None), Ok(Command::Back));
         assert_eq!(post("/v1/reload", None), Ok(Command::Reload));
+        assert_eq!(post("/v1/forward", None), Ok(Command::Forward));
+        assert_eq!(post("/v1/stop", None), Ok(Command::Stop));
+        assert_eq!(post("/v1/paste-and-go", None), Ok(Command::PasteAndGo));
         assert_eq!(post("/v1/ping", Some(&encode("null"))), Ok(Command::Ping));
+    }
+
+    #[test]
+    fn navigate_carries_the_typed_text() {
+        let input = "dunes & wind / 100% \"night\" \u{2028}é";
+        let json = serde_json::json!({ "input": input }).to_string();
+        assert_eq!(
+            post("/v1/navigate", Some(&encode(&json))),
+            Ok(Command::Navigate(Address {
+                input: input.to_owned()
+            }))
+        );
+        let malformed = |json: &str| {
+            assert!(
+                matches!(
+                    post("/v1/navigate", Some(&encode(json))),
+                    Err(Error::Malformed(_))
+                ),
+                "{json}"
+            );
+        };
+        malformed("{}");
+        malformed(r#"{"input":1}"#);
+        malformed(r#"{"input":"a","url":"b"}"#);
+        malformed(r#""servo.org""#);
+        malformed(r#"{"input":"a""#);
+        assert!(matches!(
+            post("/v1/navigate", None),
+            Err(Error::Malformed(_))
+        ));
+        assert!(matches!(
+            post("/v1/stop", Some(&encode("{}"))),
+            Err(Error::Malformed(_))
+        ));
+        // URLs travel in the query: 16 KiB once encoded, no more.
+        let fits = "a".repeat(MAX_ARGUMENTS - encode(r#"{"input":""}"#).len());
+        let json = serde_json::json!({ "input": fits }).to_string();
+        assert!(post("/v1/navigate", Some(&encode(&json))).is_ok());
+        let json = serde_json::json!({ "input": format!("{fits}a") }).to_string();
+        assert_eq!(
+            post("/v1/navigate", Some(&encode(&json))),
+            Err(Error::TooLarge)
+        );
+        let refused = Error::Refused("javascript".into());
+        assert_eq!(refused.status(), 403);
+        assert!(refused.to_json().contains("\"refused\""));
     }
 
     #[test]
@@ -410,6 +504,12 @@ mod tests {
         assert!(!may_load(Caller::Other, Some("config")));
         assert!(!may_load(Caller::Chrome, Some("elsewhere")));
         assert!(!may_load(Caller::Other, None));
+        // Hosts of `hune:` URLs keep their case: compare without it.
+        assert!(!may_load(Caller::Other, Some("CHROME")));
+        assert!(!may_load(Caller::Other, Some("Ipc")));
+        assert!(may_load(Caller::Chrome, Some("Chrome")));
+        assert!(host_is(Some("IPC"), IPC_HOST));
+        assert!(!host_is(None, IPC_HOST));
     }
 
     #[test]
@@ -419,6 +519,8 @@ mod tests {
         assert!(!content("hune", Some("ipc")));
         assert!(!content("HUNE", Some("chrome")));
         assert!(!content("hune", Some("other")));
+        assert!(!content("hune", Some("CHROME")));
+        assert!(!content("Hune", Some("Ipc")));
         assert!(!content("hune", None));
         assert!(content("https", Some("servo.org")));
         assert!(content("file", None));
@@ -430,6 +532,7 @@ mod tests {
         let chrome = |scheme, host| may_navigate(View::Chrome, scheme, host);
         assert!(chrome("hune", Some("chrome")));
         assert!(!chrome("hune", Some("ipc")));
+        assert!(chrome("hune", Some("CHROME")));
         assert!(!chrome("https", Some("servo.org")));
         assert!(!chrome("javascript", None));
     }
@@ -439,6 +542,21 @@ mod tests {
         assert_eq!(
             dispatch_script(&[Event::Maximized { on: true }, Event::FocusAddress]),
             r#"window.hune?.dispatch([{"type":"maximized","on":true},{"type":"focus-address"}])"#
+        );
+        let page = dispatch_script(&[Event::Page(PageState {
+            url: "https://servo.org/".into(),
+            address: "servo.org".into(),
+            title: "Servo".into(),
+            can_go_back: true,
+            ..PageState::default()
+        })]);
+        assert_eq!(
+            page,
+            r#"window.hune?.dispatch([{"type":"page","url":"https://servo.org/","address":"servo.org","title":"Servo","load":"idle","canGoBack":true,"canGoForward":false,"security":"other"}])"#
+        );
+        assert_eq!(
+            dispatch_script(&[Event::Favicon { url: None }, Event::UrlCopied]),
+            r#"window.hune?.dispatch([{"type":"favicon","url":null},{"type":"url-copied"}])"#
         );
         let hostile = ["\"]); alert(1); (\"", "</script>\u{2028}\u{2029}\\", "\n"];
         let script = dispatch_script(&hostile);

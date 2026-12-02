@@ -19,6 +19,7 @@ use euclid::Scale;
 use gleam::gl;
 use hune_core::ipc;
 pub use hune_core::ipc::{Command, Event};
+use hune_core::nav::{self, Change, Load};
 pub use hune_core::{Cursor, View};
 pub use image::RgbaImage;
 use keyboard_types::KeyboardEvent;
@@ -52,6 +53,9 @@ pub trait EngineHost {
     /// `view` handled a key without consuming it or preventing its default:
     /// the browser may use it (page-first shortcuts).
     fn key_unhandled(&self, _view: View, _event: KeyboardEvent) {}
+    /// The page of `view` changed: URL, title, load, history, favicon, hover
+    /// text.
+    fn page_changed(&self, _view: View, _change: Change) {}
 }
 
 /// A mouse button.
@@ -405,6 +409,13 @@ impl Engine {
         self.content.webview.url().map(String::from)
     }
 
+    /// Opens `url` in the content webview, as a new history entry. The
+    /// engine's own loads skip `request_navigation`: the caller checks the
+    /// URL (the address field's rules, `hune_core::omnibox`).
+    pub fn load(&self, url: Url) {
+        self.content.webview.load(url);
+    }
+
     pub fn go_back(&self) {
         if self.content.webview.can_go_back() {
             self.content.webview.go_back(1);
@@ -419,6 +430,19 @@ impl Engine {
 
     pub fn reload(&self) {
         self.content.webview.reload();
+    }
+
+    /// Stops the content page's load. Servo 0.8.0 has no `WebView::stop`:
+    /// this runs the page's `window.stop()`, which aborts the current
+    /// document's loading (parser, subresources) and reports
+    /// `LoadStatus::Stopped`. A navigation whose response has not arrived
+    /// yet is not cancelled (Servo's `stop_loading` has a TODO to send
+    /// `AbortLoadUrl`). Call it only while the page loads: on a loaded page
+    /// it would abort the page's own fetches.
+    pub fn stop(&self) {
+        self.content
+            .webview
+            .evaluate_javascript("window.stop()", |_| {});
     }
 
     /// Pointer position in physical pixels from the top left of the webview.
@@ -618,7 +642,7 @@ impl WebViewDelegate for Delegate {
     /// files are checked again by the scheme's handler.
     fn load_web_resource(&self, webview: WebView, load: WebResourceLoad) {
         let url = load.request().url.as_url().clone();
-        if url.scheme() != SCHEME || url.host_str() != Some(ipc::IPC_HOST) {
+        if url.scheme() != SCHEME || !ipc::host_is(url.host_str(), ipc::IPC_HOST) {
             return;
         }
         let caller = ipc::caller(Some(webview.id()), self.chrome_id.get().copied().flatten());
@@ -642,9 +666,14 @@ impl WebViewDelegate for Delegate {
 
     /// Content pages never reach `hune://chrome` or `hune://ipc`, and the
     /// chrome never leaves `hune://chrome` (`hune_core::ipc::may_navigate`).
-    fn request_navigation(&self, _webview: WebView, request: NavigationRequest) {
+    /// Content pages open no `data:` URL, and `file:` URLs only from a
+    /// `file:` page (`hune_core::nav::page_may_open`). Servo asks here for
+    /// the page's own navigations only: links, `location`, forms.
+    fn request_navigation(&self, webview: WebView, request: NavigationRequest) {
         let url = &request.url;
-        if ipc::may_navigate(self.view, url.scheme(), url.host_str()) {
+        let allowed = ipc::may_navigate(self.view, url.scheme(), url.host_str())
+            && (self.view == View::Chrome || nav::page_may_open(webview.url().as_ref(), url));
+        if allowed {
             request.allow();
         } else {
             eprintln!(
@@ -666,6 +695,37 @@ impl WebViewDelegate for Delegate {
         if matches!(status, LoadStatus::Complete) {
             self.host.load_complete(self.view);
         }
+        let load = match status {
+            LoadStatus::Started => Load::Started,
+            LoadStatus::HeadParsed => Load::HeadParsed,
+            LoadStatus::Complete => Load::Complete,
+            LoadStatus::Stopped => Load::Stopped,
+        };
+        self.host.page_changed(self.view, Change::Load(load));
+    }
+
+    fn notify_url_changed(&self, _webview: WebView, url: Url) {
+        self.host.page_changed(self.view, Change::Url(url));
+    }
+
+    fn notify_page_title_changed(&self, _webview: WebView, title: Option<String>) {
+        self.host.page_changed(self.view, Change::Title(title));
+    }
+
+    fn notify_history_changed(&self, _webview: WebView, entries: Vec<Url>, current: usize) {
+        self.host
+            .page_changed(self.view, Change::History { entries, current });
+    }
+
+    fn notify_favicon_changed(&self, webview: WebView) {
+        let favicon = webview.favicon().and_then(|image| {
+            favicon_data_url(image.width, image.height, image.format, image.data())
+        });
+        self.host.page_changed(self.view, Change::Favicon(favicon));
+    }
+
+    fn notify_status_text_changed(&self, _webview: WebView, status: Option<String>) {
+        self.host.page_changed(self.view, Change::Status(status));
     }
 
     fn notify_cursor_changed(&self, _webview: WebView, new_cursor: servo::Cursor) {
@@ -688,6 +748,67 @@ impl WebViewDelegate for Delegate {
             self.host.key_unhandled(self.view, event);
         }
     }
+}
+
+/// Largest side of a favicon sent to the chrome, in pixels (16 CSS pixels
+/// at 200 %).
+const FAVICON_SIZE: u32 = 32;
+/// Most bytes of a favicon's `data:` URL.
+const FAVICON_MAX: usize = 16 * 1024;
+/// Larger favicons are not shown: scaling one down would cost more than it
+/// is worth.
+const FAVICON_SOURCE_MAX: u32 = 1024;
+
+/// A favicon as a `data:image/png;base64,…` URL, at most [`FAVICON_SIZE`]
+/// pixels a side and [`FAVICON_MAX`] bytes. `None` if the pixels do not
+/// match the size and format.
+fn favicon_data_url(
+    width: u32,
+    height: u32,
+    format: servo::PixelFormat,
+    data: &[u8],
+) -> Option<String> {
+    use base64::Engine as _;
+    use servo::PixelFormat as F;
+
+    if width.max(height) > FAVICON_SOURCE_MAX {
+        return None;
+    }
+    let pixels = width as usize * height as usize;
+    if pixels == 0 {
+        return None;
+    }
+    let channels = match format {
+        F::K8 => 1,
+        F::KA8 => 2,
+        F::RGB8 => 3,
+        F::RGBA8 | F::BGRA8 => 4,
+    };
+    let data = data.get(..pixels.checked_mul(channels)?)?;
+    let rgba: Vec<u8> = data
+        .chunks_exact(channels)
+        .flat_map(|p| match format {
+            F::K8 => [p[0], p[0], p[0], 255],
+            F::KA8 => [p[0], p[0], p[0], p[1]],
+            F::RGB8 => [p[0], p[1], p[2], 255],
+            F::RGBA8 => [p[0], p[1], p[2], p[3]],
+            F::BGRA8 => [p[2], p[1], p[0], p[3]],
+        })
+        .collect();
+    let mut image = RgbaImage::from_raw(width, height, rgba)?;
+    if width.max(height) > FAVICON_SIZE {
+        let scale = f64::from(FAVICON_SIZE) / f64::from(width.max(height));
+        let w = ((f64::from(width) * scale).round() as u32).max(1);
+        let h = ((f64::from(height) * scale).round() as u32).max(1);
+        image = image::imageops::resize(&image, w, h, image::imageops::FilterType::Triangle);
+    }
+    let mut png = std::io::Cursor::new(Vec::new());
+    image.write_to(&mut png, image::ImageFormat::Png).ok()?;
+    let url = format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(png.into_inner())
+    );
+    (url.len() <= FAVICON_MAX).then_some(url)
 }
 
 fn cursor(cursor: servo::Cursor) -> Cursor {
@@ -755,6 +876,37 @@ mod tests {
         );
         assert_eq!(preferences.thread_pool_workers_max, 3);
         assert!(!preferences.js_offthread_compilation_enabled);
+    }
+
+    #[test]
+    fn favicons_become_small_png_data_urls() {
+        use base64::Engine as _;
+        use servo::PixelFormat as F;
+        let decode = |url: String| {
+            let png = url
+                .strip_prefix("data:image/png;base64,")
+                .unwrap()
+                .to_owned();
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(png)
+                .unwrap();
+            image::load_from_memory(&bytes).unwrap().to_rgba8()
+        };
+        let red_bgra = [0u8, 0, 255, 255].repeat(16 * 16);
+        let image = decode(favicon_data_url(16, 16, F::BGRA8, &red_bgra).unwrap());
+        assert_eq!(image.dimensions(), (16, 16));
+        assert_eq!(image.get_pixel(3, 3).0, [255, 0, 0, 255]);
+
+        let big = [10u8, 20, 30].repeat(256 * 128);
+        let image = decode(favicon_data_url(256, 128, F::RGB8, &big).unwrap());
+        assert_eq!(image.dimensions(), (32, 16));
+
+        assert!(favicon_data_url(2, 2, F::K8, &[128; 4]).is_some());
+        // Too few bytes for the size, or no pixels.
+        assert!(favicon_data_url(16, 16, F::RGBA8, &[0; 10]).is_none());
+        assert!(favicon_data_url(0, 16, F::RGBA8, &[]).is_none());
+        assert!(favicon_data_url(u32::MAX, u32::MAX, F::RGBA8, &[]).is_none());
+        assert!(favicon_data_url(2048, 1, F::K8, &[0; 2048]).is_none());
     }
 
     #[test]

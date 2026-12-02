@@ -18,6 +18,9 @@ keyboard-types = "0.8"
 winit = "=0.30.13"
 # Parses the URL given on the command line. Already used by Servo.
 url = "2"
+# Paste and go, copy clean URL: the system clipboard, with the crate Servo
+# uses for its own clipboard delegate, text only.
+arboard = { version = "3", default-features = false }
 
 [lints]
 workspace = true

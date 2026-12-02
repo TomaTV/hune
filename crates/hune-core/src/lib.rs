@@ -2,6 +2,8 @@
 
 pub mod frame;
 pub mod ipc;
+pub mod nav;
+pub mod omnibox;
 pub mod pointer;
 pub mod shortcuts;
 pub mod startup;

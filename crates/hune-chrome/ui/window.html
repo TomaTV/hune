@@ -1,8 +1,9 @@
 <!doctype html>
 <!--
-  Hune's window frame (M2): a title bar with back, reload, the address field
-  and the window buttons; a sidebar with the tabs and the space switcher; the
-  page as an inset card. The tabs are static until M5.
+  Hune's window frame: a title bar with back, forward, reload or stop, the
+  address field and the window buttons; a sidebar with the tab and the space
+  switcher; the page as an inset card, with the load's gust line along its
+  top and the hovered link at its bottom left. One tab until M5.
 
   The content webview is drawn under this page. The card is a transparent
   hole: its spread box-shadow paints the frame colour everywhere else.
@@ -177,6 +178,39 @@
     transform: rotate(10deg);
   }
 
+  .i-forward::before {
+    left: 3px; top: 4.5px; width: 7px; height: 7px;
+    border-right: 1.6px solid currentColor;
+    border-top: 1.6px solid currentColor;
+    border-radius: 0 1.5px 0 0;
+    transform: rotate(45deg);
+  }
+
+  .i-stop::before, .i-stop::after {
+    left: 2.5px; top: 7.2px; width: 11px; height: 1.6px;
+    border-radius: 1px;
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+
+  .i-stop::after { transform: rotate(-45deg); }
+
+  /* A padlock: the shackle, then the body. */
+  .i-lock { width: 12px; height: 14px; }
+
+  .i-lock::before {
+    left: 2.6px; top: 1px; width: 6.8px; height: 7px;
+    border: 1.4px solid currentColor;
+    border-bottom: 0;
+    border-radius: 3.4px 3.4px 0 0;
+  }
+
+  .i-lock::after {
+    left: 1px; top: 6px; width: 10px; height: 7.5px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
   .i-search { width: 14px; height: 14px; }
 
   .i-search::before {
@@ -288,6 +322,12 @@
 
   .icon-btn:hover { background: var(--hover); }
   .icon-btn:active { background: var(--press); }
+  .icon-btn:disabled { opacity: .32; background: none; }
+
+  /* Reload and stop share a place: stop while the page loads. */
+  .icon-btn.stop { display: none; }
+  :root.loading .icon-btn.stop { display: grid; }
+  :root.loading .icon-btn.reload { display: none; }
 
   .center {
     flex: 1;
@@ -311,7 +351,7 @@
     transition: background-color .15s var(--ease-soft), box-shadow .15s var(--ease-soft);
   }
 
-  .address:focus-within {
+  .address.focused {
     background: var(--field-focus);
     box-shadow: inset 0 0 0 1px var(--card-ring), 0 0 0 3px color-mix(in srgb, var(--dusk) 28%, transparent);
   }
@@ -335,6 +375,109 @@
 
   .address input:focus { text-align: left; }
   .address input::placeholder { color: var(--muted); font-weight: 400; }
+
+  .address.refused {
+    box-shadow: inset 0 0 0 1px var(--card-ring), 0 0 0 3px color-mix(in srgb, var(--tint-rose-ink) 30%, transparent);
+  }
+
+  /* What the connection is: a padlock for https, words for the rest.
+     The search icon while typing or with nothing loaded. */
+  .security { display: none; flex: none; align-items: center; }
+  .chip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .chip.insecure { background: var(--tint-rose); color: var(--tint-rose-ink); }
+  .chip.local { background: var(--tint-sage); color: var(--tint-sage-ink); }
+  .security .i-lock, .security .chip { display: none; }
+  :root[data-security="secure"] .security .i-lock,
+  :root[data-security="insecure"] .security .insecure,
+  :root[data-security="local"] .security .local { display: block; }
+  :root[data-security="secure"] .security,
+  :root[data-security="insecure"] .security,
+  :root[data-security="local"] .security { display: flex; }
+  :root[data-security="secure"] .address .i-search,
+  :root[data-security="insecure"] .address .i-search,
+  :root[data-security="local"] .address .i-search { display: none; }
+  :root .address.focused .security { display: none; }
+  :root .address.focused .i-search { display: block; }
+
+  .copied {
+    display: none;
+    flex: none;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--tint-sage-ink);
+  }
+  .address.copied-now .copied { display: block; }
+
+  /* Load progress: a gust line along the top of the page. */
+  .progress {
+    position: fixed;
+    top: calc(var(--bar) - 1px);
+    left: calc(var(--side) + var(--card-radius));
+    right: calc(var(--gap) + var(--card-radius));
+    height: 2px;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity .5s var(--ease-soft) .2s;
+  }
+
+  .progress .done {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--dusk) 55%, transparent));
+    transition: width .6s var(--ease-wind);
+  }
+
+  .progress .gust {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 36%;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, var(--dusk) 70%, transparent);
+    transform: translateX(-100%);
+  }
+
+  :root.loading .progress { opacity: 1; transition-delay: 0s; }
+  :root.loading .progress .gust { animation: gust 1.4s var(--ease-wind) infinite; }
+  :root[data-load="started"] .progress .done { width: 18%; }
+  :root[data-load="head-parsed"] .progress .done { width: 64%; }
+  :root[data-load="complete"] .progress .done { width: 100%; }
+
+  @keyframes gust {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(290%); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root.loading .progress .gust { animation: none; }
+  }
+
+  /* The link under the pointer, over the page's bottom left corner. */
+  .status {
+    position: fixed;
+    left: calc(var(--side) + 8px);
+    bottom: calc(var(--gap) + 8px);
+    max-width: 50%;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--frame);
+    box-shadow: 0 0 0 1px var(--card-ring), 0 4px 12px -6px var(--card-shadow);
+    color: var(--text-2);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status:empty { display: none; }
 
   .window {
     display: flex;
@@ -427,6 +570,11 @@
     font-weight: 700;
   }
 
+  .fav img { width: 16px; height: 16px; display: none; }
+  .fav.has-icon { background: none; }
+  .fav.has-icon img { display: block; }
+  .fav.has-icon .letter { display: none; }
+
   .fav.sand { background: var(--tint-sand); color: var(--tint-sand-ink); }
   .fav.rose { background: var(--tint-rose); color: var(--tint-rose-ink); }
   .fav.sage { background: var(--tint-sage); color: var(--tint-sage-ink); }
@@ -490,20 +638,34 @@
 <body>
   <div class="card" data-hit="content"></div>
   <div class="glow"></div>
+  <div class="progress"><div class="done"></div><div class="gust"></div></div>
+  <div class="status" id="status"></div>
 
   <header class="bar" data-hit="drag">
     <div class="nav">
-      <button class="icon-btn" data-hit="button" data-command="back" title="Back">
+      <button class="icon-btn" data-hit="button" data-command="back" title="Back" disabled>
         <i class="i i-back"></i>
       </button>
-      <button class="icon-btn" data-hit="button" data-command="reload" title="Reload">
+      <button class="icon-btn" data-hit="button" data-command="forward" title="Forward" disabled>
+        <i class="i i-forward"></i>
+      </button>
+      <button class="icon-btn reload" data-hit="button" data-command="reload" title="Reload">
         <i class="i i-reload"></i>
+      </button>
+      <button class="icon-btn stop" data-hit="button" data-command="stop" title="Stop">
+        <i class="i i-stop"></i>
       </button>
     </div>
     <div class="center">
       <label class="address" data-hit="chrome">
         <i class="i i-search"></i>
+        <span class="security">
+          <i class="i i-lock" title="Secure connection"></i>
+          <span class="chip insecure">Not secure</span>
+          <span class="chip local">File</span>
+        </span>
         <input id="address" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter an address">
+        <span class="copied">Link copied</span>
       </label>
     </div>
     <div class="window">
@@ -523,14 +685,10 @@
   <aside class="side" data-hit="drag">
     <div class="label">Today</div>
     <nav class="tabs" data-hit="chrome">
-      <div class="tab active"><span class="fav sand">S</span><span class="title">Servo, the embeddable web engine</span></div>
-      <div class="tab"><span class="fav rose">H</span><span class="title">Hune notes</span></div>
-      <div class="tab folder">
-        <i class="i i-chevron"></i>
-        <span class="title">Reading</span>
+      <div class="tab active" id="tab">
+        <span class="fav sand"><img alt=""><span class="letter"></span></span>
+        <span class="title">New tab</span>
       </div>
-      <div class="tab nested"><span class="fav sage">W</span><span class="title">Wind over dunes</span></div>
-      <div class="tab nested"><span class="fav sand">R</span><span class="title">Rust in the desert</span></div>
       <div class="tab new-tab">
         <i class="i i-plus"></i>
         <span class="title">New tab</span>

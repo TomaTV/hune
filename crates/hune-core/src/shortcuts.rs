@@ -15,6 +15,10 @@ pub enum Shortcut {
     Reload,
     Back,
     Forward,
+    /// Stops the page's load (Escape, when the page leaves it alone).
+    Stop,
+    /// Copies the page's URL without its trackers.
+    CopyCleanUrl,
 }
 
 /// When a shortcut is looked up.
@@ -76,6 +80,18 @@ const TABLE: &[(Phase, Modifiers, Binding, Shortcut)] = &[
         Modifiers::CONTROL,
         Binding::Named(NamedKey::F4),
         Shortcut::CloseTab,
+    ),
+    (
+        Phase::BeforePage,
+        Modifiers::CONTROL.union(Modifiers::SHIFT),
+        Binding::Character('c'),
+        Shortcut::CopyCleanUrl,
+    ),
+    (
+        Phase::AfterPage,
+        Modifiers::empty(),
+        Binding::Named(NamedKey::Escape),
+        Shortcut::Stop,
     ),
     (
         Phase::AfterPage,
@@ -196,6 +212,22 @@ mod tests {
         assert_eq!(shortcut(&back, Phase::AfterPage), Some(Shortcut::Back));
         let ctrl_r = press(char_key("r"), Modifiers::CONTROL);
         assert_eq!(shortcut(&ctrl_r, Phase::AfterPage), Some(Shortcut::Reload));
+        let escape = press(Key::Named(NamedKey::Escape), Modifiers::empty());
+        assert_eq!(shortcut(&escape, Phase::BeforePage), None);
+        assert_eq!(shortcut(&escape, Phase::AfterPage), Some(Shortcut::Stop));
+    }
+
+    #[test]
+    fn copy_clean_url_needs_control_and_shift() {
+        let both = Modifiers::CONTROL | Modifiers::SHIFT;
+        assert_eq!(
+            shortcut(&press(char_key("C"), both), Phase::BeforePage),
+            Some(Shortcut::CopyCleanUrl)
+        );
+        assert_eq!(
+            shortcut(&press(char_key("c"), Modifiers::CONTROL), Phase::BeforePage),
+            None
+        );
     }
 
     #[test]

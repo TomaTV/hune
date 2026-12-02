@@ -91,7 +91,15 @@ mod tests {
             .collect();
         assert_eq!(
             commands,
-            ["back", "reload", "minimize", "toggle-maximize", "close"]
+            [
+                "back",
+                "forward",
+                "reload",
+                "stop",
+                "minimize",
+                "toggle-maximize",
+                "close"
+            ]
         );
         for command in commands {
             let parsed = hune_core::ipc::parse("POST", &format!("/v1/{command}"), None);

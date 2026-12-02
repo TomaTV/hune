@@ -1,7 +1,9 @@
 //! The `hune://` scheme. It serves the interface files of `hune-chrome`
 //! under `hune://chrome/`, to the chrome webview only; everything else is a
-//! network error. Commands to `hune://ipc/` never reach it: the chrome's
-//! delegate intercepts them first (`lib.rs`, `load_web_resource`).
+//! network error. Requests to `hune://ipc/` from a webview are answered or
+//! cancelled by its delegate first (`lib.rs`, `load_web_resource`); those
+//! that belong to no webview (a service worker's, for instance) reach this
+//! handler and get a network error like any unknown page.
 
 use std::future::{Future, ready};
 use std::pin::Pin;
@@ -52,9 +54,10 @@ impl ProtocolHandler for HuneProtocol {
         let chrome = *self.chrome.wait();
         let caller = ipc::caller(request.target_webview_id, chrome);
         let host = url.host_str();
-        let asset = match host {
-            Some(CHROME_HOST) if ipc::may_load(caller, host) => hune_chrome::get(url.path()),
-            _ => None,
+        let asset = if ipc::host_is(host, CHROME_HOST) && ipc::may_load(caller, host) {
+            hune_chrome::get(url.path())
+        } else {
+            None
         };
         let response = match asset {
             Some(asset) => {

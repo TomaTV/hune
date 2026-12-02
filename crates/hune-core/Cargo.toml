@@ -18,6 +18,9 @@ serde_json = "1"
 # Decodes a command's arguments from the request URL (`encodeURIComponent`).
 # Already in the tree through `url`.
 percent-encoding = "2"
+# The address field resolves text to URLs with the WHATWG parser the engine
+# uses (IDN, IPv6, ports). Already in the tree through Servo.
+url = "2"
 
 [lints]
 workspace = true

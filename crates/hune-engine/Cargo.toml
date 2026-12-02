@@ -27,6 +27,9 @@ surfman = { version = "=0.14.0", default-features = false }
 http = "1"
 # Read-back frames (`RgbaImage`), saved as PNG by the tests and the capture mode.
 image = { version = "0.25", default-features = false, features = ["png"] }
+# Favicons go to the chrome as `data:image/png;base64,…` URLs. Already in the
+# tree through Servo.
+base64 = "0.22"
 # Servo's network stack needs a process-wide crypto provider; aws-lc-rs is the one Servo uses.
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
 

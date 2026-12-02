@@ -16,7 +16,9 @@ use std::time::{Duration, Instant};
 use bench::{Bench, Phase};
 use hune_compositor::{Alpha, Compositor, Layer};
 use hune_core::frame::{Frame, PixelRect, ResizeEdge};
-use hune_core::ipc::{self, Regions};
+use hune_core::ipc::{self, Address, Regions};
+use hune_core::nav::{Change, Navigation};
+use hune_core::omnibox::{self, Refused};
 use hune_core::pointer::{Action, Delivery, Pointer, Route};
 use hune_core::shortcuts::{self, Shortcut};
 use hune_core::startup::{Mark, StartupTimeline};
@@ -170,6 +172,8 @@ struct Running {
     /// `HUNE_IPC_BENCH`, and whether the chrome was asked to run it.
     ipc_bench: bool,
     ipc_bench_started: bool,
+    /// The content page as the chrome shows it.
+    nav: Navigation,
 }
 
 struct Host {
@@ -187,6 +191,8 @@ struct Host {
     cursors: Cell<[Cursor; 2]>,
     /// Keys the page left alone, for the page-first shortcuts.
     unhandled_keys: RefCell<Vec<KeyboardEvent>>,
+    /// Changes of the content page, applied after Servo's work.
+    page_changes: RefCell<Vec<Change>>,
 }
 
 /// What is under the pointer, for the cursor.
@@ -241,6 +247,12 @@ impl EngineHost for Host {
         self.unhandled_keys.borrow_mut().push(event);
         // Handled after Servo's work, in `user_event`.
         self.window.request_redraw();
+    }
+
+    fn page_changed(&self, view: View, change: Change) {
+        if view == View::Content {
+            self.page_changes.borrow_mut().push(change);
+        }
     }
 }
 
@@ -363,11 +375,18 @@ impl Running {
     /// Work left by Servo's callbacks: the chrome's commands, keys the page
     /// did not use.
     fn after_spin(&mut self, event_loop: &ActiveEventLoop) {
+        let changes = std::mem::take(&mut *self.host.page_changes.borrow_mut());
+        for change in changes {
+            self.nav.apply(change);
+        }
         if !self.chrome_synced && self.host.chrome_loaded.get() {
             self.chrome_synced = true;
             self.send(Event::Maximized {
                 on: self.frame.maximized(),
             });
+            for event in self.nav.all_events() {
+                self.send(event);
+            }
         }
         if self.ipc_bench && !self.ipc_bench_started && self.host.ready_at.get().is_some() {
             self.ipc_bench_started = true;
@@ -377,13 +396,63 @@ impl Running {
         }
         for request in self.engine.take_ipc_requests() {
             let result = self.command(request.command.clone(), event_loop);
-            request.reply(result.map(|()| "{}".to_owned()));
+            request.reply(result);
         }
         let keys = std::mem::take(&mut *self.host.unhandled_keys.borrow_mut());
         for key in keys {
             if let Some(shortcut) = shortcuts::shortcut(&key, shortcuts::Phase::AfterPage) {
                 self.run_shortcut(shortcut, event_loop);
             }
+        }
+        if self.chrome_synced {
+            for event in self.nav.take_events() {
+                self.send(event);
+            }
+        }
+    }
+
+    /// Opens what the user typed or pasted: an address or a search. Replies
+    /// with the URL it opens.
+    fn open(&mut self, input: &str) -> Result<String, ipc::Error> {
+        let resolved = omnibox::resolve(input).map_err(|refused| {
+            ipc::Error::Refused(match refused {
+                Refused::Empty => "nothing to open".to_owned(),
+                Refused::Scheme(scheme) => {
+                    format!("{scheme}: URLs do not open from the address field")
+                }
+            })
+        })?;
+        let url = resolved.url().clone();
+        let reply = ipc::opened_reply(url.as_str());
+        self.engine.load(url.clone());
+        self.nav.user_opened(url);
+        // The keyboard goes to the page, as after Enter in any browser.
+        if let Some(view) = self.pointer.focus(View::Content) {
+            self.engine.set_focus(view);
+        }
+        Ok(reply)
+    }
+
+    fn reload(&mut self) {
+        self.engine.reload();
+        self.nav.user_started();
+    }
+
+    fn stop(&mut self) {
+        if self.nav.loading() {
+            self.engine.stop();
+            self.nav.user_stopped();
+        }
+    }
+
+    /// Copies the page's URL without its trackers (`omnibox::clean_url`).
+    fn copy_clean_url(&mut self) {
+        let Some(url) = self.nav.url().map(omnibox::clean_url) else {
+            return;
+        };
+        match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(url.as_str())) {
+            Ok(()) => self.send(Event::UrlCopied),
+            Err(error) => eprintln!("hune: could not copy the URL: {error}"),
         }
     }
 
@@ -392,9 +461,16 @@ impl Running {
         &mut self,
         command: Command,
         event_loop: &ActiveEventLoop,
-    ) -> Result<(), ipc::Error> {
+    ) -> Result<String, ipc::Error> {
         let window = &self.host.window;
         match command {
+            Command::Navigate(Address { input }) => return self.open(&input),
+            Command::PasteAndGo => {
+                let text = arboard::Clipboard::new()
+                    .and_then(|mut clipboard| clipboard.get_text())
+                    .map_err(|_| ipc::Error::Refused("no text in the clipboard".to_owned()))?;
+                return self.open(&text);
+            }
             Command::Ping => {}
             Command::HitRegions(Regions(regions)) => {
                 self.frame.set_regions(regions);
@@ -404,7 +480,9 @@ impl Running {
             Command::ToggleMaximize => window.set_maximized(!window.is_maximized()),
             Command::Close => event_loop.exit(),
             Command::Back => self.engine.go_back(),
-            Command::Reload => self.engine.reload(),
+            Command::Forward => self.engine.go_forward(),
+            Command::Reload => self.reload(),
+            Command::Stop => self.stop(),
             Command::IpcBench(report) => {
                 if !self.ipc_bench {
                     return Err(ipc::Error::Disabled);
@@ -412,8 +490,7 @@ impl Running {
                 let samples = report
                     .samples
                     .iter()
-                    .filter(|ms| ms.is_finite() && **ms >= 0.0)
-                    .map(|ms| Duration::from_secs_f64(ms / 1000.0))
+                    .filter_map(|ms| Duration::try_from_secs_f64(ms / 1000.0).ok())
                     .take(ipc::MAX_SAMPLES)
                     .collect::<Vec<_>>();
                 let summary = Summary::of(&samples)
@@ -428,7 +505,7 @@ impl Running {
                 event_loop.exit();
             }
         }
-        Ok(())
+        Ok("{}".to_owned())
     }
 
     /// Places the content webview in the chrome's card, and the maximize
@@ -564,9 +641,11 @@ impl Running {
             // closes the window, a new tab has nowhere to go yet.
             Shortcut::CloseTab => event_loop.exit(),
             Shortcut::NewTab => eprintln!("hune: new tab (Ctrl+T): tabs arrive in M5"),
-            Shortcut::Reload => self.engine.reload(),
+            Shortcut::Reload => self.reload(),
             Shortcut::Back => self.engine.go_back(),
             Shortcut::Forward => self.engine.go_forward(),
+            Shortcut::Stop => self.stop(),
+            Shortcut::CopyCleanUrl => self.copy_clean_url(),
         }
     }
 
@@ -711,6 +790,7 @@ impl ApplicationHandler<UserEvent> for App {
             hover: Cell::new(Hover::Nothing),
             cursors: Cell::new([Cursor::Default; 2]),
             unhandled_keys: RefCell::default(),
+            page_changes: RefCell::default(),
         });
         let proxy = self.proxy.clone();
         let waker = Arc::new(move || {
@@ -792,6 +872,7 @@ impl ApplicationHandler<UserEvent> for App {
             forced_dark: self.switches.dark,
             ipc_bench: self.switches.ipc_bench && has_chrome && !self.switches.spike,
             ipc_bench_started: false,
+            nav: Navigation::new(),
         };
         let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);
         running.set_dark(dark);
