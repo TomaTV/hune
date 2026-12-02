@@ -672,3 +672,28 @@ Xvfb available, no Windows.
   branding, mods, the policies runtime fix), and this run is the first to
   run `hune/check.ts` and `hune/session-smoke.ts` on Windows. It is the
   build Thomas tests. Runs left after this one: 4.
+
+## 2026-12-02 23:26 — CI run 4/8 result
+
+- **Failure** in 1 min 12 s, no artifact:
+  https://github.com/TomaTV/hune/actions/runs/46994300429. The new step
+  `hune/check.ts` failed at `format` only ("Text differed by line
+  endings", 24 files); lint, types and the three test suites passed on
+  Windows. Cause: Floorp's `.gitattributes` has `* text=auto`, so the
+  Windows checkout turns files into CRLF, and `deno fmt` wants LF. Thomas
+  would have hit it too.
+- **My mistake:** I put the checks before the package step, so a check
+  failure blocked the build. Fixed: the checks now run after the upload
+  and the smoke tests (`if: always()`), and the session smoke runs even
+  if the first smoke fails.
+- Fix: nested `.gitattributes` (`*.ts text eol=lf`) in `hune/` and the
+  four `hune-*` features; Floorp's file untouched; binaries untouched
+  (first try `* text eol=lf` would have converted PNGs, caught before
+  commit). Checked with a worktree checked out with `core.eol=crlf`:
+  `.ts` files LF, `settings.js` CRLF, PNG intact, `deno fmt --check`
+  → "Checked 24 files".
+
+## 2026-12-02 23:26 — CI run 5/8
+
+- Requested: run 4 produced no build and Thomas tests tomorrow. Runs left
+  after this one: 3.
