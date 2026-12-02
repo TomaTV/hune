@@ -83,6 +83,22 @@ l'icône de `hune.exe` reste celle de Floorp (le reste est à jour).
 - [ ] Police Red Hat Display dans les onglets et la barre d'adresse (pas
       Segoe UI).
 
+## 3 ter. Disposition (5 min)
+
+- [ ] Onglets verticaux à gauche, « New Tab » en haut, titre « TODAY »
+      au-dessus des onglets du jour (« EARLIER » pour ceux restaurés d'un
+      autre jour).
+- [ ] En haut : bouton barre latérale + recharger à gauche, barre d'adresse
+      large et centrée, puis extensions, thème, menu, et les boutons
+      **réduire / agrandir / fermer** de Windows à droite (non visibles dans
+      le cloud : pas de gestionnaire de fenêtres).
+- [ ] Précédent/suivant n'apparaissent que quand on peut revenir en arrière.
+- [ ] Ctrl+Maj+S : mode compact, barre latérale et barre du haut cachées ;
+      la souris au bord gauche fait revenir les onglets, au bord haut la
+      barre d'adresse. Ctrl+Maj+S à nouveau pour sortir.
+- [ ] La page est une carte aux coins arrondis, avec une marge autour ;
+      en plein écran (F11) ou vidéo plein écran, plus de marge.
+
 ## 4. Mémoire (20 min, plus tard)
 
 Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.

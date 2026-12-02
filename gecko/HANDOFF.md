@@ -15,6 +15,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 | No "Floorp" left in visible strings (credits kept) | `deno run -A hune/strings.ts --check` → `0 visible "Floorp" string(s) left` |
 | Privacy: 6 hosts at idle, all explained | `DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120` → see `docs/connections.md` |
 | Theme day/night/system, switch button, new tab, pages colours | `docs/shots/g4-*.png`; live: `hune.theme.mode` pref |
+| Layout: vertical tabs, day headings, quiet top bar, compact mode | `docs/shots/g5-*.png`; `hune.compact.enabled`, Ctrl+Shift+S |
 
 ## Broken or unverified
 
@@ -30,13 +31,15 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
   testing on Windows). Listed in TESTER.md.
 - `deno check` on any feature fails on `#features-chrome/utils/base`
   (extensionless import that only Vite resolves); not Hune-specific.
+- Window controls (min/max/close) not visible under Xvfb (no window
+  manager); expected at the right of the top bar on Windows.
 - The settings hub keeps Floorp's layout (only colours and font are Hune's)
   and still shows a "Firefox Settings" entry: G9.
 
 ## Next step
 
-G5 layout (vertical tabs sidebar details, compact mode, back/forward rules),
-then G6–G15 in order. Run CI again (`echo "<reason>" > gecko/ci/RUN`, commit,
+G6 (spaces switcher at the bottom left of the sidebar, Ctrl+Tab
+previews, split view, command palette, tab folders), then G7–G15. Run CI again (`echo "<reason>" > gecko/ci/RUN`, commit,
 push) after G5 so Thomas gets a styled Windows build; 7 of 8 runs left.
 
 ## Commands

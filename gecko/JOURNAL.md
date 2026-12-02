@@ -236,7 +236,7 @@ Xvfb available, no Windows.
   the optional app-icon picker assets `static/gecko/custom-app-icons/floorp-*.png`
   (user opt-in feature; to restyle in G4/G12).
 
-## 2026-12-02 21:45–22:10 — G4 Hune theme, day and night
+## 2026-12-02 21:45–21:57 — G4 Hune theme, day and night
 
 - Floorp's own theming (`browser-features/chrome/common/designs`) registers
   Lepton-style sheets. **Decision:** keep it untouched and add one author
@@ -287,3 +287,42 @@ Xvfb available, no Windows.
   served on 127.0.0.1), the main menu and the settings hub, each by day and
   by night. The striped pink address bar in them is Firefox's "under remote
   control" mark (Marionette), not the theme.
+
+## 2026-12-02 21:57–22:05 — G5 Hune layout
+
+- Base: Firefox's own vertical tabs (`sidebar.revamp`, `sidebar.verticalTabs`,
+  `sidebar.visibility = always-show`), not Floorp's panel sidebar
+  (`floorp.panelSidebar.enabled = false`). **Decision:** reuse Firefox's
+  sidebar rather than draw a new one: tab drag and drop, pinning, tab
+  groups and accessibility come with it, and it survives upstream updates.
+- Layout prefs added to `hune/prefs/hune.js` (section "Layout (G5)").
+- Top bar cleaned once per profile by `hune-theme/layout.ts`
+  (`hune.layout.version` = 1): Firefox account, all-tabs, Floorp profile
+  manager and undo-closed-tab buttons go to the customisation palette.
+  First try ran before Floorp created its buttons (they came back); now it
+  waits for `CustomizableUI.readyPromise` plus 3 s. Result on a fresh
+  profile: `sidebar-button, stop-reload-button, urlbar-container,
+  unified-extensions-button, hune-theme-button` and the menu.
+- "Today" / "Earlier" headings above the tab groups (`hune-group`
+  attribute, from `tab.lastAccessed`, relabelled on tab events and every
+  10 min). Logic in `controller.ts` `dayGroups`, unit-tested
+  (`test/huneTheme.test.ts`) and checked with a Deno run:
+  `Today,,Earlier, | Earlier,Today`.
+- Compact mode (Ctrl+Shift+S, pref `hune.compact.enabled`): first try left
+  the sidebar visible: Firefox's `<sidebar-main>` has no id, so
+  `#sidebar-main` matched nothing (`hune/chrome/theme/hune.css`). Fixed by
+  targeting `#sidebar-container`. Checked with a real pointer (xdotool,
+  installed in the sandbox only): moving to x=2 slides the sidebar in, to
+  y=2 brings the top bar back.
+- Back/forward hidden while disabled; reload next to the sidebar button.
+- Window controls: under Xvfb (no window manager) Firefox does not draw its
+  own titlebar (`customtitlebar` unset), so min/max/close are not in the
+  shots. On Windows they sit at the right of the top bar; in TESTER.md.
+- Spaces switcher at the bottom left: G6 (Floorp workspaces restyle).
+- Shots: `docs/shots/g5-normal-{day,night}.png`,
+  `g5-compact-{day,night}.png`, `g5-compact-hover-{day,night}.png`.
+
+## 2026-12-02 22:05 — CI run 2/8
+
+- Reason: give Thomas a Windows build with the G4 theme and G5 layout.
+  Triggered by the commit that changes `gecko/ci/RUN`.
