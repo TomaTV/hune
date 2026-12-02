@@ -83,6 +83,14 @@ export const releases = [
   {
     milestone: 'Prototype',
     date: '2026-12-02',
+    title: 'The interface talks to the engine',
+    summary: 'Hune’s interface now sends its commands to the Rust core through a private channel that only the interface can use. Web pages cannot reach it, open it or read it, and every message is checked before anything happens.',
+    points: ['Back, reload and the window buttons go through the new channel', 'Web pages are refused at every door we tried', 'A round trip takes a fraction of a millisecond'],
+    sha: 'eeae715',
+  },
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
     title: 'A window of its own',
     summary: 'Hune now draws its own window: no Windows title bar, a sidebar for tabs on the left, back and reload at the top, and the page in a rounded card. Clicks and typing reach the interface or the page depending on where they land, by day and by night.',
     points: ['A frameless window you can move, resize and maximise', 'A first sidebar and toolbar in Hune’s colours', 'Keyboard shortcuts caught before the page', 'Red Hat Display in all its weights'],
