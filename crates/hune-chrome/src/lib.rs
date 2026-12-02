@@ -9,6 +9,13 @@ pub struct Asset {
 
 const ASSETS: &[(&str, Asset)] = &[
     (
+        "window.html",
+        Asset {
+            bytes: include_bytes!("../ui/window.html"),
+            mime: "text/html; charset=utf-8",
+        },
+    ),
+    (
         "spike.html",
         Asset {
             bytes: include_bytes!("../ui/spike.html"),
@@ -39,10 +46,32 @@ mod tests {
 
     #[test]
     fn serves_known_files() {
-        let page = get("/spike.html").unwrap();
-        assert!(page.mime.starts_with("text/html"));
-        assert!(page.bytes.starts_with(b"<!doctype html>"));
+        for path in ["/window.html", "/spike.html"] {
+            let page = get(path).unwrap();
+            assert!(page.mime.starts_with("text/html"));
+            assert!(page.bytes.starts_with(b"<!doctype html>"));
+        }
         assert_eq!(get("fonts/RedHatDisplay.ttf").unwrap().mime, "font/ttf");
+    }
+
+    #[test]
+    fn hit_regions_of_the_window_page_are_known_to_hune() {
+        let page = std::str::from_utf8(get("/window.html").unwrap().bytes).unwrap();
+        let names: Vec<&str> = page
+            .split("data-hit=\"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next())
+            .collect();
+        assert!(names.len() >= 8, "{names:?}");
+        for name in names {
+            assert!(
+                hune_core::frame::Region::from_name(name).is_some(),
+                "unknown data-hit {name:?}"
+            );
+        }
+        for needed in ["content", "drag", "minimize", "maximize", "close"] {
+            assert!(page.contains(&format!("data-hit=\"{needed}\"")));
+        }
     }
 
     #[test]

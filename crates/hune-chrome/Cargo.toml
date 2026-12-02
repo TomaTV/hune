@@ -9,5 +9,9 @@ publish.workspace = true
 
 [dependencies]
 
+[dev-dependencies]
+# Checks that the window page only uses hit regions Hune knows.
+hune-core.workspace = true
+
 [lints]
 workspace = true
