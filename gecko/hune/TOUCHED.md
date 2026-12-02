@@ -7,7 +7,7 @@ Floorp release, these are the only files that can conflict.
 | File | Why | Milestone |
 | --- | --- | --- |
 | `browser-features/modules/modules/experiments/Experiments.sys.mts` | No remote experiments manifest | G2 |
-| `browser-features/modules/modules/NoranekoStartup.sys.mts` | No Floorp release notes tab | G2 |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | No Floorp release notes tab (G2); Hune new tab page as about:newtab and about:home unless `hune.newtab.page` = `floorp` (G4) | G2, G4 |
 | `browser-features/chrome/common/panel-sidebar/utils/favicon-getter.ts` | Favicons from the local cache, not Google | G2 |
 | `browser-features/chrome/common/panel-sidebar/utils/default-prerf.ts` | No Google Translate / Floorp docs default panels | G2 |
 | `browser-features/pages-newtab/src/components/TopSites/TopSiteTile.tsx` | Favicons from the local cache, not Google | G2 |
@@ -17,3 +17,13 @@ Floorp release, these are the only files that can conflict.
 | `browser-features/pages-welcome/src/app/whatsnew/page.tsx` | Default title | G1 |
 | `libs/ui/assets/Floorp_Logo_B_{Light,Dark}.svg`, `libs/ui/brand.tsx` | Hune mark and wordmark (file names kept so no import changes) | G1 |
 | `browser-features/pages-{settings,newtab}/src/assets/favicon/favicon.svg` | Hune icon | G1 |
+
+Added by Hune (new files, no merge conflict possible):
+
+| Path | What | Milestone |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-theme/` | Loads the theme, day/night/system, theme switch button, compact mode (Ctrl+Shift+S) | G4, G5 |
+| `hune/chrome/theme/hune.css` | Browser chrome theme (tokens → Firefox variables, layout) | G4, G5 |
+| `hune/chrome/theme/pages.css` | Hune colours for Floorp's pages (settings hub, welcome) | G4 |
+| `hune/chrome/pages/newtab.*` | Hune new tab page | G4 |
+| `hune/chrome/fonts/` | Red Hat Display, Instrument Serif italic (OFL) | G4 |

@@ -6,6 +6,12 @@
   font-weight: 300 900;
 }
 
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("chrome://hune-fonts/content/InstrumentSerif-Italic.ttf") format("truetype");
+  font-style: italic;
+}
+
 :root {
   --ease-wind: cubic-bezier(.16, .9, .24, 1);
   --ease-soft: cubic-bezier(.2, .8, .2, 1);
@@ -94,7 +100,8 @@ main {
   margin: 18px 0 26px;
   font-family: "Instrument Serif", Georgia, serif;
   font-style: italic;
-  font-size: 30px;
+  font-size: 34px;
+  font-weight: 400;
   color: var(--text-2);
   animation: rise .9s .5s var(--ease-soft) both;
 }

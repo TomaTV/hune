@@ -64,6 +64,25 @@ l'icône de `hune.exe` reste celle de Floorp (le reste est à jour).
       `media.eme.enabled = false`). On peut l'activer dans les paramètres :
       c'est un test de l'interrupteur, pas une demande de licence par Hune.
 
+## 3 bis. Thème jour et nuit (5 min)
+
+- [ ] Au premier lancement, le thème suit Windows (Paramètres → Personnalisation
+      → Couleurs → mode clair/sombre). Change le mode Windows : Hune suit sans
+      redémarrer.
+- [ ] Le bouton demi-disque en haut à droite fait défiler
+      système → jour → nuit ; les pages web suivent aussi (un site avec un
+      mode sombre change avec).
+- [ ] Nouvel onglet (Ctrl+T) : le logo Hune, « Good evening » en italique,
+      le champ de recherche ; après quelques visites, les sites fréquents
+      apparaissent dessous avec leur icône.
+- [ ] Menu principal (≡) la nuit : fond sombre dès la **première** ouverture.
+      Dans le cloud (sans compositeur), la première ouverture était claire,
+      la deuxième correcte : dis-moi ce que tu vois sur Windows.
+- [ ] La page Hune Hub (menu → Hune Hub) est aux couleurs Hune (sable le
+      jour, nuit sombre), plus de violet Floorp.
+- [ ] Police Red Hat Display dans les onglets et la barre d'adresse (pas
+      Segoe UI).
+
 ## 4. Mémoire (20 min, plus tard)
 
 Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.

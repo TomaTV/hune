@@ -235,3 +235,55 @@ Xvfb available, no Windows.
   `chrome://noraneko`, `FloorpBrand` component name, asset file names), and
   the optional app-icon picker assets `static/gecko/custom-app-icons/floorp-*.png`
   (user opt-in feature; to restyle in G4/G12).
+
+## 2026-12-02 21:45–22:10 — G4 Hune theme, day and night
+
+- Floorp's own theming (`browser-features/chrome/common/designs`) registers
+  Lepton-style sheets. **Decision:** keep it untouched and add one author
+  sheet, `hune/chrome/theme/hune.css`, loaded by a new feature
+  `browser-features/chrome/common/hune-theme/` (no Floorp file changed for
+  the theme). The sheet maps `.da/tokens.css` onto Firefox's chrome
+  variables (`--toolbox-bgcolor`, `--toolbar-field-*`, `--tab-selected-*`,
+  `--arrowpanel-*`, …) under `:root[hune-theme="day|night"]`.
+- Theme choice: pref `hune.theme.mode` = `system` (default) | `day` |
+  `night`. The feature resolves it with `matchMedia("(prefers-color-scheme:
+  dark)")`, and also sets `layout.css.prefers-color-scheme.content-override`
+  so web pages follow a manual choice. Manual switch: a half-disc button at
+  the end of the top bar cycles system → day → night (CustomizableUI widget
+  `hune-theme-button`, removable).
+- Iterated by hot-loading the sheet into the packaged Linux build through
+  Marionette (`windowUtils.loadSheetUsingURIString`), Xvfb `:99`.
+- Popups: computed styles were dark but `import -window root` showed the
+  night menu white with dark text. Test with a red/blue sheet showed only the
+  opaque `panelview` reached the screen: a translucent popup window
+  (`rgba(…, .97)`) renders white without a compositor. Fix: opaque
+  `--hune-panel` and `panelview` background (`hune/chrome/theme/hune.css`,
+  "popups, forced"). Also seen: the very first opening of the menu after a
+  start still paints light in Xvfb; the second is right. Logged in TESTER.md
+  to check on Windows.
+- New tab: **Decision:** Hune's own page, `hune/chrome/pages/newtab.html`
+  (`chrome://hune-pages/content/`), instead of restyling Floorp Start
+  (background photos, sponsor tile, Floorp support tile). Mark with the
+  gust animation, greeting in Instrument Serif italic, a search field (an
+  address opens directly, the rest goes to the default engine), the eight
+  most visited sites from local history (`NewTabUtils`, `page-icon:`
+  favicons, no network request), an empty state. Registered as
+  about:newtab/about:home in `NoranekoStartup.sys.mts`; `hune.newtab.page` =
+  `floorp` restores Floorp Start.
+- Fonts: Red Hat Display (variable) and Instrument Serif italic bundled
+  under `hune/chrome/fonts/` (OFL, licences next to them, `README.md`).
+  Copied from the local canvas-fonts collection, no download.
+- Floorp's pages (hub, welcome): `hune/chrome/theme/pages.css`, a user sheet
+  registered once by the feature, swaps Floorp's purple tokens and Chakra
+  colours for Hune's. Their full redesign is G9.
+- Lint fix: my G2 edit left `NoranekoConstants` unused in
+  `NoranekoStartup.sys.mts:43`; import removed.
+- Checks: `deno lint` and `deno fmt --check` on the feature and the edited
+  module pass; `deno check browser-features/chrome/common/hune-theme/index.ts`
+  reports only the `#features-chrome/utils/base` resolution error that every
+  Floorp feature has outside Vite (sloppy import).
+- Rebuilt: `deno run -A hune/package.ts --target linux` 77 s.
+- Screenshots (`docs/shots/g4-*`): new tab, a page (`.da/landing.html`
+  served on 127.0.0.1), the main menu and the settings hub, each by day and
+  by night. The striped pink address bar in them is Firefox's "under remote
+  control" mark (Marionette), not the theme.

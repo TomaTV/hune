@@ -1,0 +1,66 @@
+# Handoff: Hune on Gecko
+
+State of the `gecko` branch for whoever picks it up next. Plan:
+`docs/plans/gecko.md`. History and decisions: `JOURNAL.md`. One line per
+milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
+
+## Done and verified
+
+| What | Proof (command) |
+| --- | --- |
+| Floorp v12.21.4 imported in `gecko/`, builds its UI | `cd gecko && deno install && deno task feles-build build --phase before-mach` (33 s) |
+| Portable package on the prebuilt Firefox 161 runtime, no Gecko compile | `deno run -A hune/package.ts --target linux` (≈80 s) → `_dist/hune-package/Hune-<version>-linux-x86_64-portable.zip` |
+| Windows package and smoke test in CI | run 1/8 https://github.com/TomaTV/hune/actions/runs/46974191733 (green, 3 min) |
+| Branding: `hune.exe`, profile in `%APPDATA%\Hune` / `~/.hune`, icons, names | `deno run -A hune/smoke.ts --target linux --url about:blank` → `"huneProfile": true, "noFloorpProfile": true` |
+| No "Floorp" left in visible strings (credits kept) | `deno run -A hune/strings.ts --check` → `0 visible "Floorp" string(s) left` |
+| Privacy: 6 hosts at idle, all explained | `DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120` → see `docs/connections.md` |
+| Theme day/night/system, switch button, new tab, pages colours | `docs/shots/g4-*.png`; live: `hune.theme.mode` pref |
+
+## Broken or unverified
+
+- First opening of the main menu after a start paints with light colours in
+  Xvfb (the second is right): `hune/chrome/theme/hune.css` "popups, forced".
+  Probably a no-compositor artefact; check on Windows (TESTER.md).
+- uBlock Origin install from AMO not verified here (AMO blocked in the
+  sandbox).
+- `private_browsing.exe` in the runtime may still look for `floorp.exe`
+  (not tested).
+- The runtime ships Microsoft Windows App SDK DLLs (`Microsoft.*.dll`) used
+  by Firefox for Windows notifications/integration; not removed (would need
+  testing on Windows). Listed in TESTER.md.
+- `deno check` on any feature fails on `#features-chrome/utils/base`
+  (extensionless import that only Vite resolves); not Hune-specific.
+- The settings hub keeps Floorp's layout (only colours and font are Hune's)
+  and still shows a "Firefox Settings" entry: G9.
+
+## Next step
+
+G5 layout (vertical tabs sidebar details, compact mode, back/forward rules),
+then G6–G15 in order. Run CI again (`echo "<reason>" > gecko/ci/RUN`, commit,
+push) after G5 so Thomas gets a styled Windows build; 7 of 8 runs left.
+
+## Commands
+
+```bash
+cd gecko
+deno install
+deno run -A hune/package.ts --target linux            # full package
+deno run -A hune/package.ts --target linux --skip-ui-build
+deno run -A hune/apply.ts _dist/hune-package/linux/Hune   # re-apply Hune layer only
+deno run -A hune/smoke.ts --target linux --url about:blank
+DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120
+deno run -A hune/strings.ts --check
+```
+
+Live inspection of the packaged build (Xvfb on `:99`):
+
+```bash
+HOME=/tmp/hhome DISPLAY=:99 MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 \
+  _dist/hune-package/linux/Hune/hune-bin --marionette --no-remote &
+echo 2828 > _dist/marionette-port.txt
+deno task dev-tool eval "[document.documentElement.getAttribute('hune-theme')]"
+DISPLAY=:99 import -window root shot.png
+```
+
+`dev-tool eval` wraps the code in `return (...)`: write statements as an
+array expression. `navigate` needs `-c content`.

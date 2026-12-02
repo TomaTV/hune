@@ -52,7 +52,7 @@
   --hune-field-focus: #FFFCF7;
   --hune-card-ring: rgba(43, 33, 24, .10);
   --hune-card-shadow: rgba(80, 50, 20, .18);
-  --hune-panel: rgba(255, 250, 243, .96);
+  --hune-panel: #FFFAF3;
   --hune-close-hover: #C8553D;
   --hune-tint-sand: #F6E3C8;
   --hune-tint-rose: #F5DAD3;
@@ -80,7 +80,7 @@
   --hune-field-focus: rgba(243, 234, 223, .10);
   --hune-card-ring: rgba(243, 234, 223, .08);
   --hune-card-shadow: rgba(0, 0, 0, .5);
-  --hune-panel: rgba(26, 23, 32, .97);
+  --hune-panel: #1A1720;
   --hune-close-hover: #E5A497;
   --hune-tint-sand: #251E17;
   --hune-tint-rose: #2A1D1F;
@@ -481,4 +481,43 @@
 
 :root[hune-theme] #hune-theme-button[hune-mode="night"] .toolbarbutton-icon {
   transform: scaleX(-1);
+}
+
+/* ------------------------------------------------------------ popups, forced */
+
+/* Popups carry their own colour scheme ("light dark") and draw their
+   content part with system colours: set both from the Hune theme so a
+   manual night (or day) choice reaches the menus too. */
+:root[hune-theme="day"] :is(panel, menupopup, tooltip) {
+  color-scheme: light !important;
+}
+
+:root[hune-theme="night"] :is(panel, menupopup, tooltip) {
+  color-scheme: dark !important;
+}
+
+:root[hune-theme] :is(panel, menupopup)::part(content) {
+  background-color: var(--hune-panel) !important;
+  color: var(--hune-text) !important;
+  border-color: var(--hune-border) !important;
+  border-radius: var(--hune-r-tile) !important;
+}
+
+:root[hune-theme] menupopup::part(content) {
+  border-radius: var(--hune-r-control) !important;
+  padding: 4px !important;
+}
+
+:root[hune-theme] tooltip {
+  background-color: var(--hune-panel) !important;
+  color: var(--hune-text) !important;
+  border-color: var(--hune-border) !important;
+  border-radius: 8px !important;
+}
+
+/* Popup windows are drawn opaque: a translucent popup shows white on
+   systems without a compositor. */
+:root[hune-theme] :is(panel, menupopup) panelview,
+:root[hune-theme] :is(panel, menupopup) panelmultiview {
+  background-color: var(--hune-panel) !important;
 }

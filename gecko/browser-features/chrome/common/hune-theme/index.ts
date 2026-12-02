@@ -19,6 +19,7 @@ import {
   COMPACT_ATTR,
   COMPACT_PREF,
   CONTENT_SCHEME_PREF,
+  PAGES_SHEET,
   SWITCH_WIDGET,
   THEME_ATTR,
   THEME_MODE_PREF,
@@ -49,6 +50,20 @@ export default class HuneTheme extends NoraComponentBase {
       }
     } catch (e) {
       console.error("[HuneTheme] could not load the theme sheet", e);
+    }
+
+    // Floorp's pages (settings hub, welcome) in Hune's colours: one user
+    // sheet for the whole app, registered by the first window.
+    try {
+      const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(
+        Ci.nsIStyleSheetService,
+      );
+      const uri = Services.io.newURI(PAGES_SHEET);
+      if (!sss.sheetRegistered(uri, sss.USER_SHEET ?? 1)) {
+        sss.loadAndRegisterSheet(uri, sss.USER_SHEET ?? 1);
+      }
+    } catch (e) {
+      console.error("[HuneTheme] could not register the pages sheet", e);
     }
 
     const dark = win.matchMedia("(prefers-color-scheme: dark)");
