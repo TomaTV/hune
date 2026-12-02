@@ -9,11 +9,15 @@ publish.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # Win32 bindings (already in the tree through winit and others): subclassing
-# the window procedure to answer WM_NCHITTEST.
+# the window procedure to answer WM_NCHITTEST; the profile folder's access
+# list (Security, Threading for the process token).
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Security_Authorization",
     "Win32_System_Console",
+    "Win32_System_Threading",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

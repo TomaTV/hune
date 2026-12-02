@@ -304,9 +304,180 @@ pub fn detach_stdout() {
     }
 }
 
+/// Gives the folder `path` an access list of its own, inherited by what is
+/// created inside: the current user and SYSTEM, nobody else. For a profile
+/// folder Hune has just created, whatever its parent allows. Does nothing
+/// on other systems.
+pub fn restrict_to_user(path: &std::path::Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    return acl::restrict_to_user(path);
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+mod acl {
+    use std::ffi::OsStr;
+    use std::io;
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::Path;
+    use std::ptr::null_mut;
+
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LocalFree};
+    use windows_sys::Win32::Security::Authorization::{
+        ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
+        SDDL_REVISION_1, SE_FILE_OBJECT, SetNamedSecurityInfoW,
+    };
+    use windows_sys::Win32::Security::{
+        ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetTokenInformation,
+        PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, TOKEN_QUERY, TOKEN_USER,
+        TokenUser,
+    };
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    fn wide(text: &OsStr) -> Vec<u16> {
+        text.encode_wide().chain(Some(0)).collect()
+    }
+
+    /// The current user's SID as a string (`S-1-5-21-…`).
+    fn user_sid() -> io::Result<String> {
+        let mut token: HANDLE = null_mut();
+        // SAFETY: the pseudo handle of the current process needs no
+        // closing; `token` is closed below.
+        if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let mut size = 0u32;
+        // SAFETY: a first call with no buffer only reports the size.
+        unsafe { GetTokenInformation(token, TokenUser, null_mut(), 0, &mut size) };
+        // u64 elements: aligned for TOKEN_USER.
+        let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
+        // SAFETY: the buffer holds `size` bytes.
+        let ok = unsafe {
+            GetTokenInformation(
+                token,
+                TokenUser,
+                buffer.as_mut_ptr().cast(),
+                size,
+                &mut size,
+            )
+        };
+        let error = io::Error::last_os_error();
+        // SAFETY: `token` came from OpenProcessToken.
+        unsafe { CloseHandle(token) };
+        if ok == 0 {
+            return Err(error);
+        }
+        // SAFETY: GetTokenInformation filled a TOKEN_USER at the start of
+        // the buffer; its SID points inside the buffer, alive here.
+        let sid = unsafe { (*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid };
+        let mut text = null_mut();
+        // SAFETY: `sid` is valid; the string is freed with LocalFree.
+        if unsafe { ConvertSidToStringSidW(sid, &mut text) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: a NUL-terminated string from ConvertSidToStringSidW.
+        let length = (0..).take_while(|&n| unsafe { *text.add(n) } != 0).count();
+        // SAFETY: `length` u16s before the NUL.
+        let sid = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, length) });
+        // SAFETY: allocated by ConvertSidToStringSidW.
+        unsafe { LocalFree(text.cast()) };
+        Ok(sid)
+    }
+
+    pub fn restrict_to_user(path: &Path) -> io::Result<()> {
+        let sid = user_sid()?;
+        // A protected list (P): nothing inherited from the parent. Full
+        // access (FA) for SYSTEM and the user, inherited by files (OI) and
+        // folders (CI).
+        let sddl = wide(OsStr::new(&format!(
+            "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;{sid})"
+        )));
+        let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
+        // SAFETY: `sddl` is NUL-terminated; `descriptor` is freed below.
+        let ok = unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                sddl.as_ptr(),
+                SDDL_REVISION_1,
+                &mut descriptor,
+                null_mut(),
+            )
+        };
+        if ok == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let mut present = 0;
+        let mut defaulted = 0;
+        let mut dacl: *mut ACL = null_mut();
+        // SAFETY: `descriptor` is valid; `dacl` points inside it.
+        let ok = unsafe {
+            GetSecurityDescriptorDacl(descriptor, &mut present, &mut dacl, &mut defaulted)
+        };
+        let result = if ok == 0 || present == 0 {
+            Err(io::Error::last_os_error())
+        } else {
+            let name = wide(path.as_os_str());
+            // SAFETY: `name` is NUL-terminated, `dacl` valid until the
+            // descriptor is freed.
+            let error = unsafe {
+                SetNamedSecurityInfoW(
+                    name.as_ptr(),
+                    SE_FILE_OBJECT,
+                    DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                    null_mut(),
+                    null_mut(),
+                    dacl,
+                    null_mut(),
+                )
+            };
+            if error == 0 {
+                Ok(())
+            } else {
+                Err(io::Error::from_raw_os_error(error as i32))
+            }
+        };
+        // SAFETY: allocated by ConvertStringSecurityDescriptorToSecurityDescriptorW.
+        unsafe { LocalFree(descriptor) };
+        result
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::ClientRect;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_restricted_folder_lists_the_user_and_system_only() {
+        let dir = std::env::temp_dir().join(format!("hune-acl-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir(&dir).unwrap();
+        super::restrict_to_user(&dir).unwrap();
+        std::fs::write(dir.join("file"), "x").unwrap();
+        // icacls lists one line per entry; well-known names are localized,
+        // so count entries rather than read them.
+        let listing = |path: &std::path::Path| {
+            let out = std::process::Command::new("icacls")
+                .arg(path)
+                .output()
+                .unwrap();
+            String::from_utf8_lossy(&out.stdout).into_owned()
+        };
+        let folder = listing(&dir);
+        let entries = folder.lines().filter(|l| l.contains(":(")).count();
+        assert_eq!(entries, 2, "{folder}");
+        assert!(!folder.contains("(I)"), "nothing inherited: {folder}");
+        let file = listing(&dir.join("file"));
+        assert_eq!(
+            file.lines().filter(|l| l.contains(":(")).count(),
+            2,
+            "{file}"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn rectangles_exclude_their_right_and_bottom_edges() {

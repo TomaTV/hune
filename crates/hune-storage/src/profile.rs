@@ -32,6 +32,7 @@ const ENGINE_VERSION: &str = "engine-version";
 pub struct Profile {
     root: PathBuf,
     ephemeral: bool,
+    created: bool,
 }
 
 #[derive(Debug)]
@@ -82,11 +83,12 @@ impl Profile {
             .join("default"))
     }
 
-    /// The profile in `root`, created if missing. Its files inherit the
-    /// folder's permissions: under `%LOCALAPPDATA%`, the user's alone (with
-    /// SYSTEM and the administrators), never broader.
+    /// The profile in `root`, created if missing. Files inside inherit the
+    /// folder's permissions: the caller restricts a folder it just created
+    /// ([`Profile::created`]) to the user.
     pub fn open(root: impl Into<PathBuf>) -> Result<Profile, ProfileError> {
         let root = root.into();
+        let created = !root.exists();
         fs::create_dir_all(&root).map_err(|error| ProfileError::Io(root.clone(), error))?;
         let root = std::path::absolute(&root).map_err(|error| ProfileError::Io(root, error))?;
         check_dir(&root)?;
@@ -96,7 +98,13 @@ impl Profile {
         Ok(Profile {
             root,
             ephemeral: false,
+            created,
         })
+    }
+
+    /// [`Profile::open`] created the folder.
+    pub fn created(&self) -> bool {
+        self.created
     }
 
     /// A profile that leaves nothing behind: Hune's database in memory and
@@ -111,6 +119,7 @@ impl Profile {
         Ok(Profile {
             root,
             ephemeral: true,
+            created: true,
         })
     }
 
@@ -214,7 +223,8 @@ mod tests {
     fn a_profile_is_created_with_its_engine_folder() {
         let dir = tempfile::tempdir().unwrap();
         let profile = Profile::open(dir.path().join("p")).unwrap();
-        assert!(profile.root().is_dir());
+        assert!(profile.root().is_dir() && profile.created());
+        assert!(!Profile::open(dir.path().join("p")).unwrap().created());
         let servo = profile.engine_dir("servo", "0.8.0").unwrap();
         assert_eq!(servo.path, profile.path("servo"));
         assert_eq!(servo.reset_from, None);
