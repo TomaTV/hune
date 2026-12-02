@@ -10,8 +10,8 @@ export const phases = [
     n: 1,
     name: 'Prototype',
     outcome: 'A window that opens real pages with Servo, and the answer to how the interface is drawn.',
-    done: ['Servo in a window', 'The transparency test: a see-through interface page drawn over the content'],
-    progress: 40,
+    done: ['Servo in a window', 'An address bar', 'The transparency test: a see-through interface page drawn over the content'],
+    progress: 70,
     summary: 'Servo in a window, an address bar, tabs, and the transparency test.',
     status: 'now',
     items: ['Servo in a window', 'An address bar', 'Tabs', 'The transparency test: a see-through interface page drawn over the content'],
@@ -59,7 +59,7 @@ export const phases = [
 ];
 
 // What is being worked on right now, shown at the top of the roadmap
-export const focus = 'The Servo prototype: Hune has its own window and interface, next the interface talks to the engine, then the address bar and tabs.';
+export const focus = 'The Servo prototype: Hune has its own window, interface and address bar; tabs come next.'
 
 // The Gantt chart on the roadmap page: where each phase sits on a relative scale, in rough units of work,
 // 0 being today. An estimate of the order and overlap, not a schedule: no dates until they can be kept.
@@ -80,6 +80,14 @@ export const today = [
 // Release notes, newest first, grouped by milestone. Written for people, not as a commit list:
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
+    title: 'An address bar that goes places',
+    summary: 'Type an address or a search and Hune takes you there. Back, forward, reload and stop follow the page, the tab shows its title and icon, and a thin gust line tracks the load. Addresses that could run code or reach another machine are refused.',
+    points: ['Addresses and searches from one field, with bangs', 'Paste and go, and copy a link without its tracking', 'A padlock for https, a clear mark for http and files', 'An automatic security run against Hune’s own pages'],
+    sha: '1cebcb8',
+  },
   {
     milestone: 'Prototype',
     date: '2026-12-02',
