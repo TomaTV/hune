@@ -69,6 +69,12 @@ as used in that release, on request: open an issue at
 The FFmpeg build decodes formats covered by patents in some countries,
 H.264 and AAC among them. This notice grants no patent licence.
 
+## Fonts embedded in `hune.exe`
+
+| Font | Licence | `licenses/` folder |
+|---|---|---|
+| Red Hat Display (variable, from <https://github.com/google/fonts/tree/main/ofl/redhatdisplay>) | SIL Open Font License 1.1 | `red-hat-display` |
+
 ## Rust crates linked into `hune.exe`
 
 `hune.exe` statically links Servo (MPL-2.0) and its Rust dependencies, under

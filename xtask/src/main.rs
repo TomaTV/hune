@@ -201,10 +201,14 @@ fn build(cargo_args: &[String]) -> Result<PathBuf, String> {
             &angle_source.join("gfx/angle/checkout/LICENSE"),
             "licenses/angle/LICENSE",
         )?;
-        copy_gstreamer(&exe, &mut bundle)?;
         let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .ok_or("xtask has no parent directory")?;
+        bundle.copy(
+            &workspace.join("crates/hune-chrome/ui/fonts/OFL.txt"),
+            "licenses/red-hat-display/OFL.txt",
+        )?;
+        copy_gstreamer(&exe, &mut bundle)?;
         bundle.copy(&workspace.join(NOTICES), NOTICES)?;
         bundle.finish()?;
     }
