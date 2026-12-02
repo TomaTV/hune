@@ -11,8 +11,9 @@ use euclid::Scale;
 use raw_window_handle::{DisplayHandle, WindowHandle};
 use servo::{
     DevicePoint, EventLoopWaker, InputEvent, LoadStatus, MouseButton, MouseButtonAction,
-    MouseButtonEvent, MouseMoveEvent, RenderingContext, Servo, ServoBuilder, WebView,
-    WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
+    MouseButtonEvent, MouseMoveEvent, PrefValue, Preferences, RenderingContext, Servo,
+    ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
+    WindowRenderingContext,
 };
 use url::Url;
 
@@ -77,6 +78,7 @@ impl Engine {
             .map_err(|error| EngineError::RenderingContext(format!("{error:?}")))?;
 
         let servo = ServoBuilder::default()
+            .preferences(preferences())
             .event_loop_waker(Box::new(ServoWaker(waker)))
             .build();
         servo.setup_logging();
@@ -155,6 +157,27 @@ impl Engine {
                 DevicePoint::new(x, y).into(),
             )));
     }
+}
+
+/// Servo's preferences, with overrides from `HUNE_PREFS`
+/// (`name=value;name=value`, Servo's field names). For measurements only:
+/// settings will get their own UI.
+fn preferences() -> Preferences {
+    let mut preferences = Preferences::default();
+    let overrides = std::env::var("HUNE_PREFS").unwrap_or_default();
+    for item in overrides.split(';').filter(|item| !item.trim().is_empty()) {
+        let Some((name, value)) = item.split_once('=') else {
+            eprintln!("HUNE_PREFS: ignored {item:?}, expected name=value");
+            continue;
+        };
+        let name = name.trim();
+        if Preferences::exists(name) {
+            preferences.set_value(name, PrefValue::from_booleanish_str(value.trim()));
+        } else {
+            eprintln!("HUNE_PREFS: unknown preference {name:?}");
+        }
+    }
+    preferences
 }
 
 struct ServoWaker(Waker);
