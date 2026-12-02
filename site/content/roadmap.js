@@ -83,6 +83,14 @@ export const releases = [
   {
     milestone: 'Prototype',
     date: '2026-12-02',
+    title: 'Calmer from the first frame',
+    summary: 'Hune now opens straight onto its interface, with no white or black flash, on an empty tab ready for an address. The address bar is wider and lets go when you click elsewhere, new tabs sit at the top, and the browser rests at zero CPU when you do nothing.',
+    points: ['No flash at start-up, an empty tab instead of a demo page', 'A wider address bar that behaves', 'New tab at the top of the sidebar, cleaner icons', 'Smooth wheel scrolling at any screen scale'],
+    sha: '0ebf618',
+  },
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
     title: 'Dialogs, menus and files',
     summary: 'Pages can ask, warn and confirm again: alerts, confirms and prompts appear in Hune’s own style, on their tab only. Right-click menus, drop-down lists and the Windows file picker work, and a page cannot flood you with dialogs or open a file picker on its own.',
     points: ['Alert, confirm and prompt, per tab', 'Right-click menu and drop-down lists', 'The native file picker, only after a real click', 'A calm screen when a page stops'],
