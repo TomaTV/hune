@@ -53,6 +53,8 @@ cargo xtask build --release    :: release
 cargo xtask run --release -- https://servo.org
 ```
 
+Without a URL, Hune opens an empty tab with the address field focused.
+
 A first build takes 15 to 25 minutes and about 15 GB of disk.
 
 Before a commit:
@@ -76,8 +78,10 @@ Read in debug builds; in release builds only where noted.
 - `HUNE_STARTUP_LOG=1` writes the startup timeline to stderr and
   `%LOCALAPPDATA%\Hune\startup.log` in release builds too (always on in
   debug). The log names pages by scheme and host only.
-  It also names the GPU (`GL_RENDERER`, which adapter ANGLE picked) and
-  the chrome page's load and first frame.
+  It also names the GPU (`GL_RENDERER`, which adapter ANGLE picked), the
+  chrome page's load and first frame, and when the window was created
+  (hidden) and shown (on the chrome's first frame, or 1.5 s later at most:
+  "window shown by timeout" on stderr).
 - `HUNE_BENCH=1` runs the measurement phases of the transparency spike
   (chrome animating, content scrolling, both, resizes), prints frame costs
   and paint counts, appends them to `%LOCALAPPDATA%\Hune\bench.log` and
@@ -93,7 +97,10 @@ Read in debug builds; in release builds only where noted.
 - `HUNE_THEME=day|night` ignores the system's dark mode (chrome and page).
   `HUNE_CHROME=spike` draws the M1 transparency page instead of the window
   frame (the bench always does). Same rule for release builds.
-- `HUNE_TABS=N` opens N tabs of the start page, the last one shown
+- `HUNE_TEST_CHROME_DELAY=<ms>`: the chrome's frames do not show the
+  window before this many milliseconds, to test the timeout that shows it
+  anyway. Same rule for release builds.
+- `HUNE_TABS=N` (1 to 50) opens N tabs of the start page, the last one shown
   (`HUNE_TABS_BLANK=1`: the first one and N − 1 empty tabs), to measure
   memory per tab and the throttling of hidden tabs. `HUNE_SURFACE_PER_TAB=1`
   gives each tab its own surface (a WebRender instance each), for

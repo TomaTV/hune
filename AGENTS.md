@@ -10,9 +10,12 @@ Code, comments, commits and documentation are in English.
 
 ## Status
 
-Pre-alpha. The repository holds the product brief (this file), the design
-direction (`.da/`), research notes (`docs/research/`) and plans (`docs/plans/`). Phase 1 starts
-the Cargo workspace.
+Pre-alpha, phase 1. The Cargo workspace (`crates/`, `xtask/`) runs Servo
+in a frameless window with an HTML/CSS chrome: address bar, tabs, dialogs
+and menus (milestones M0 to M6, results in
+`docs/research/14-phase1-plan.md`). The repository also holds the design
+direction (`.da/`), research notes (`docs/research/`), plans (`docs/plans/`)
+and the site (`site/`). Build instructions: `docs/building.md`.
 
 ## Principles
 
