@@ -3029,6 +3029,7 @@ dependencies = [
  "hune-core",
  "hune-engine",
  "hune-platform-win",
+ "hune-storage",
  "image",
  "keyboard-types",
  "rfd",
@@ -3090,6 +3091,17 @@ name = "hune-platform-win"
 version = "0.0.0"
 dependencies = [
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "hune-storage"
+version = "0.0.0"
+dependencies = [
+ "hune-core",
+ "rusqlite",
+ "serde",
+ "tempfile",
+ "toml 1.2.3+spec-1.1.0",
 ]
 
 [[package]]

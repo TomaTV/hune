@@ -37,17 +37,66 @@ use url::{Host, Url};
 /// `url`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SearchEngine {
+    /// The name `config.toml` uses (`search = "duckduckgo"`).
+    pub id: &'static str,
     pub name: &'static str,
     pub url: &'static str,
     pub parameter: &'static str,
 }
 
-/// The default search engine. One constant until search settings exist.
+/// The default search engine.
 pub const SEARCH_ENGINE: SearchEngine = SearchEngine {
+    id: "duckduckgo",
     name: "DuckDuckGo",
     url: "https://duckduckgo.com/",
     parameter: "q",
 };
+
+/// The search engines the setting offers, the default first.
+pub const SEARCH_ENGINES: &[SearchEngine] = &[
+    SEARCH_ENGINE,
+    SearchEngine {
+        id: "brave",
+        name: "Brave Search",
+        url: "https://search.brave.com/search",
+        parameter: "q",
+    },
+    SearchEngine {
+        id: "startpage",
+        name: "Startpage",
+        url: "https://www.startpage.com/do/search",
+        parameter: "query",
+    },
+    SearchEngine {
+        id: "ecosia",
+        name: "Ecosia",
+        url: "https://www.ecosia.org/search",
+        parameter: "q",
+    },
+    SearchEngine {
+        id: "qwant",
+        name: "Qwant",
+        url: "https://www.qwant.com/",
+        parameter: "q",
+    },
+    SearchEngine {
+        id: "google",
+        name: "Google",
+        url: "https://www.google.com/search",
+        parameter: "q",
+    },
+    SearchEngine {
+        id: "bing",
+        name: "Bing",
+        url: "https://www.bing.com/search",
+        parameter: "q",
+    },
+];
+
+/// The search engine named `id` in [`SEARCH_ENGINES`].
+pub fn search_engine(id: &str) -> Option<&'static SearchEngine> {
+    SEARCH_ENGINES.iter().find(|engine| engine.id == id)
+}
 
 /// What the address field resolved to.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -109,7 +158,11 @@ pub fn resolve(input: &str) -> Result<Resolved, Refused> {
 /// paragraph (more than [`MAX_PASTED_LINES`] lines or [`MAX_PASTED_SEARCH`]
 /// bytes) opens only if it is an address, never as a search.
 pub fn resolve_pasted(input: &str) -> Result<Resolved, Refused> {
-    let resolved = resolve(input)?;
+    resolve_pasted_with(input, &SEARCH_ENGINE)
+}
+
+pub fn resolve_pasted_with(input: &str, engine: &SearchEngine) -> Result<Resolved, Refused> {
+    let resolved = resolve_with(input, engine)?;
     let lines = input.trim().lines().count();
     let long = lines > MAX_PASTED_LINES || input.trim().len() > MAX_PASTED_SEARCH;
     match resolved {
@@ -565,6 +618,7 @@ mod tests {
         };
         assert_eq!(url.as_str(), "https://duckduckgo.com/?q=a%26b%3Dc+%23d");
         let other = SearchEngine {
+            id: "example",
             name: "Example",
             url: "https://search.example/find",
             parameter: "s",
@@ -573,6 +627,24 @@ mod tests {
             resolve_with("dunes", &other).unwrap().url().as_str(),
             "https://search.example/find?s=dunes"
         );
+    }
+
+    #[test]
+    fn every_search_engine_searches_over_https() {
+        for (n, engine) in SEARCH_ENGINES.iter().enumerate() {
+            assert_eq!(search_engine(engine.id), Some(engine));
+            assert!(SEARCH_ENGINES[..n].iter().all(|e| e.id != engine.id));
+            let Ok(Resolved::Search(url)) = resolve_with("dune sea", engine) else {
+                panic!("{} does not search", engine.id)
+            };
+            assert_eq!(url.scheme(), "https");
+            assert!(
+                url.as_str()
+                    .ends_with(&format!("{}=dune+sea", engine.parameter))
+            );
+        }
+        assert_eq!(search_engine("altavista"), None);
+        assert_eq!(SEARCH_ENGINES[0], SEARCH_ENGINE);
     }
 
     #[test]
