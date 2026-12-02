@@ -51,6 +51,15 @@
     observer.observe(element);
   }
   addEventListener("resize", pushRegions);
+  // Compact mode's panels move by transform, which a ResizeObserver does
+  // not see: their regions follow once they have moved.
+  for (const panel of document.querySelectorAll(".side, .bar")) {
+    panel.addEventListener("transitionend", (event) => {
+      if (event.target === panel && event.propertyName === "transform") {
+        pushRegions();
+      }
+    });
+  }
 
   for (const button of document.querySelectorAll("[data-command]")) {
     button.addEventListener("click", () => send(button.dataset.command).catch(report));
@@ -144,8 +153,11 @@
       showAddress();
     }
     selectAddress();
+    // In compact mode the title bar stays while the field has the keyboard.
+    send("address-focus", { on: true }).catch(report);
   });
   address.addEventListener("blur", () => {
+    send("address-focus", { on: false }).catch(report);
     focused = false;
     address.placeholder = placeholder;
     field.classList.remove("focused");
@@ -612,6 +624,92 @@
     }
   });
 
+  // The Ctrl+Tab switcher: a card per tab of the cycle, in its order. Each
+  // card shows the tab's title, host and favicon as the sidebar has them,
+  // and the thumbnail Hune sends (a data: URL it made), else a tinted tile.
+  const switcher = document.getElementById("cards");
+  const pickTemplate = document.getElementById("pick");
+  const picks = new Map();
+  let picked = null;
+
+  const hostOf = (url) => {
+    try {
+      return new URL(url).host;
+    } catch {
+      return "";
+    }
+  };
+
+  const copyFavicon = (row, fav, tint) => {
+    const source = row && row.querySelector(".fav");
+    const icon = source && source.classList.contains("has-icon") && source.querySelector("img").src;
+    fav.classList.toggle("has-icon", Boolean(icon));
+    if (icon) {
+      fav.querySelector("img").src = icon;
+    }
+    fav.querySelector(".letter").textContent = (source && source.querySelector(".letter").textContent) || "";
+    if (tint) {
+      fav.classList.add(tint);
+    }
+  };
+
+  const select = (id) => {
+    if (picked) {
+      picked.classList.remove("selected");
+      picked.removeAttribute("aria-selected");
+    }
+    picked = picks.get(id) || null;
+    if (picked) {
+      picked.classList.add("selected");
+      picked.setAttribute("aria-selected", "true");
+      picked.scrollIntoView({ block: "nearest" });
+    }
+  };
+
+  const closeSwitcher = () => {
+    if (!root.classList.contains("switching")) {
+      return;
+    }
+    root.classList.remove("switching");
+    switcher.replaceChildren();
+    picks.clear();
+    picked = null;
+    pushRegions();
+  };
+
+  const openSwitcher = ({ cards, selected }) => {
+    switcher.replaceChildren();
+    picks.clear();
+    for (const { tab: id, thumbnail } of cards) {
+      const tab = tabs.get(id);
+      const state = tab && tab.page;
+      const empty = !state || state.blank;
+      const element = pickTemplate.content.firstElementChild.cloneNode(true);
+      const tint = tints[id % tints.length];
+      const title = (!empty && state.title) || "New tab";
+      element.querySelector(".title").textContent = title;
+      element.title = title;
+      element.querySelector(".host").textContent = empty ? "" : hostOf(state.url);
+      const shot = element.querySelector(".shot");
+      if (thumbnail) {
+        shot.classList.add("has-shot");
+        shot.querySelector(":scope > img").src = thumbnail;
+      } else {
+        shot.classList.add(tint);
+      }
+      copyFavicon(tab && tab.row, shot.querySelector(".fav"));
+      copyFavicon(tab && tab.row, element.querySelector(".line .fav"), tint);
+      element.addEventListener("click", () => send("activate-tab", { tab: id }).catch(report));
+      picks.set(id, element);
+      switcher.append(element);
+    }
+    root.classList.add("switching");
+    select(selected);
+    pushRegions();
+  };
+
+  const compactButton = document.querySelector(".compact-btn");
+
   // Events from Hune (hune-core's ipc::Event), by type.
   const handlers = {
     "maximized": ({ on }) => {
@@ -685,6 +783,18 @@
       }
     },
     "control": (event) => showControl(event),
+    "switcher": (event) => openSwitcher(event),
+    "switcher-select": ({ tab }) => select(tab),
+    "switcher-close": () => closeSwitcher(),
+    "compact": ({ mode, side, bar }) => {
+      setClass(root, "compact-side", mode !== "off");
+      setClass(root, "compact-bar", mode === "all");
+      setClass(root, "reveal-side", side);
+      setClass(root, "reveal-bar", bar);
+      compactButton.setAttribute("aria-pressed", String(mode !== "off"));
+      compactButton.title = mode === "off" ? "Compact mode (Ctrl+Shift+S)" : "Leave compact mode (Ctrl+Shift+S)";
+      pushRegions();
+    },
     "url-copied": () => flash("copied-now", 1400),
     // Development only (HUNE_IPC_BENCH): round trips of a command that does
     // nothing, one after the other.

@@ -94,14 +94,15 @@ mod tests {
             [
                 // The crashed page's Reload.
                 "reload",
+                "new-tab",
+                "toggle-compact",
                 "back",
                 "forward",
                 "reload",
                 "stop",
                 "minimize",
                 "toggle-maximize",
-                "close",
-                "new-tab"
+                "close"
             ]
         );
         for command in commands {
