@@ -1,0 +1,2 @@
+# TypeScript keeps LF on every platform: deno fmt checks LF (hune/check.ts).
+*.ts text eol=lf
