@@ -64,15 +64,47 @@
   const page = { url: "", address: "" };
   let editing = false;
   let selectOnClick = false;
+  // Kept from the field's own focus and blur events: activeElement stays on
+  // the field when the chrome webview loses the keyboard to the page.
+  let focused = false;
 
+  // Written only when it changes: a write moves the caret and drops the
+  // selection.
   const showAddress = () => {
-    address.value = document.activeElement === address ? page.url : page.address;
+    const value = focused ? page.url : page.address;
+    if (address.value !== value) {
+      address.value = value;
+    }
+  };
+
+  // Lets go of the field: no focus, no selection, the page's address.
+  const dropAddress = () => {
+    editing = false;
+    // Servo keeps painting the selection of a field that lost the focus.
+    address.setSelectionRange(0, 0);
+    if (focused) {
+      address.blur();
+    }
+    focused = false;
+    address.placeholder = placeholder;
+    field.classList.remove("focused");
+    showAddress();
   };
 
   const flash = (name, ms) => {
     field.classList.add(name);
     setTimeout(() => field.classList.remove(name), ms);
   };
+
+  // Servo 0.8.0 paints a selection of an empty field over its placeholder.
+  const selectAddress = () => {
+    if (address.value) {
+      address.select();
+    }
+  };
+  // And it paints a focused empty field's placeholder as if selected: the
+  // placeholder shows at rest only.
+  const placeholder = address.placeholder;
 
   // Hune resolves the text (an address or a search), opens it and sends
   // the new page state; the field shows it once it loses the focus.
@@ -92,30 +124,43 @@
   };
 
   address.addEventListener("mousedown", () => {
-    selectOnClick = document.activeElement !== address;
+    selectOnClick = !focused;
   });
   // A click that focuses the field selects all of it; the next places the
   // caret.
   address.addEventListener("mouseup", (event) => {
     if (selectOnClick) {
       event.preventDefault();
-      address.select();
+      selectAddress();
       selectOnClick = false;
     }
   });
   // A class rather than :focus-within, which Servo 0.8.0 does not match.
   address.addEventListener("focus", () => {
+    focused = true;
+    address.placeholder = "";
     field.classList.add("focused");
     if (!editing) {
       showAddress();
     }
-    address.select();
+    selectAddress();
   });
   address.addEventListener("blur", () => {
+    focused = false;
+    address.placeholder = placeholder;
     field.classList.remove("focused");
     editing = false;
     showAddress();
+    address.setSelectionRange(0, 0);
   });
+  // A press anywhere else in the chrome lets go of the field. Presses in
+  // the page and on drag regions never reach this page: Hune sends
+  // "blur-address" for those.
+  addEventListener("mousedown", (event) => {
+    if (focused && !event.target.closest(".address")) {
+      dropAddress();
+    }
+  }, true);
   address.addEventListener("input", () => {
     editing = true;
   });
@@ -131,9 +176,9 @@
       if (editing) {
         editing = false;
         showAddress();
-        address.select();
+        selectAddress();
       } else {
-        address.blur();
+        dropAddress();
       }
     } else if (event.ctrlKey && event.shiftKey && !event.altKey && key.toLowerCase() === "v") {
       // Paste and go: Hune reads the clipboard and opens it.
@@ -153,7 +198,7 @@
   const tabs = new Map();
   let active = null;
   const tints = ["sand", "rose", "sage"];
-  // A new tab shows about:blank under its empty state: no address.
+  // A new tab shows about:blank: no address.
   const blank = (url) => !url || url === "about:blank";
 
   const tabFor = (id) => {
@@ -169,36 +214,67 @@
     return tab;
   };
 
+  const loading = (state) => Boolean(state) && (state.load === "started" || state.load === "head-parsed");
+
+  // DOM writes only for what changed: each one restyles the chrome.
+  const setText = (element, text) => {
+    if (element.textContent !== text) {
+      element.textContent = text;
+    }
+  };
+  const setClass = (element, name, on) => {
+    if (element.classList.contains(name) !== on) {
+      element.classList.toggle(name, on);
+    }
+  };
+
   const renderRow = (tab) => {
     const state = tab.page;
-    const empty = !state || blank(state.url);
+    const empty = !state || state.blank;
     const title = (!empty && state.title) || "New tab";
-    tab.row.querySelector(".title").textContent = title;
-    tab.row.title = title;
-    tab.row.querySelector(".letter").textContent = empty ? "" : title.trim().charAt(0).toUpperCase();
-    tab.row.classList.toggle("loading", Boolean(state) && (state.load === "started" || state.load === "head-parsed"));
+    setText(tab.row.querySelector(".title"), title);
+    if (tab.row.title !== title) {
+      tab.row.title = title;
+    }
+    setText(tab.row.querySelector(".letter"), empty ? "" : title.trim().charAt(0).toUpperCase());
+    setClass(tab.row, "loading", loading(state));
   };
 
   // The title bar, the address field and the page's overlays follow the
-  // active tab.
+  // active tab. The empty state shows on an empty tab, until a load the
+  // user started there (the progress line shows it).
   const renderActive = () => {
     const tab = tabs.get(active);
-    const state = (tab && tab.page) || { url: "", address: "", load: "idle", security: "other" };
-    const empty = blank(state.url);
-    page.url = empty ? "" : state.url;
-    page.address = empty ? "" : state.address;
+    const state = (tab && tab.page) || { url: "", address: "", load: "idle", security: "other", blank: true };
+    const none = blank(state.url);
+    page.url = none ? "" : state.url;
+    page.address = none ? "" : state.address;
     if (!editing) {
       showAddress();
     }
-    root.dataset.load = state.load;
-    root.dataset.security = empty ? "other" : state.security;
-    root.classList.toggle("loading", state.load === "started" || state.load === "head-parsed");
-    root.classList.toggle("blank", Boolean(tab) && empty);
-    buttons("back").disabled = !state.canGoBack;
-    buttons("forward").disabled = !state.canGoForward;
-    status.textContent = (tab && tab.status) || "";
-    root.classList.toggle("crashed", Boolean(tab && tab.crashed));
-    pushRegions();
+    if (root.dataset.load !== state.load) {
+      root.dataset.load = state.load;
+    }
+    const security = none ? "other" : state.security;
+    if (root.dataset.security !== security) {
+      root.dataset.security = security;
+    }
+    setClass(root, "loading", loading(state));
+    setClass(root, "blank", Boolean(tab) && state.blank && !loading(state));
+    const back = buttons("back");
+    if (back.disabled !== !state.canGoBack) {
+      back.disabled = !state.canGoBack;
+    }
+    const forward = buttons("forward");
+    if (forward.disabled !== !state.canGoForward) {
+      forward.disabled = !state.canGoForward;
+    }
+    setText(status, (tab && tab.status) || "");
+    const crashed = Boolean(tab && tab.crashed);
+    if (root.classList.contains("crashed") !== crashed) {
+      root.classList.toggle("crashed", crashed);
+      pushRegions();
+    }
   };
 
   // Dialogs, menus and pickers of the active tab (hune-core/src/controls.rs).
@@ -513,7 +589,7 @@
       const r = row.getBoundingClientRect();
       return row !== drag.tab.row && event.clientY < r.y + r.height / 2;
     });
-    list.insertBefore(drag.tab.row, before || list.querySelector(".new-tab"));
+    list.insertBefore(drag.tab.row, before || null);
   });
 
   addEventListener("mouseup", (event) => {
@@ -548,8 +624,9 @@
     },
     "focus-address": () => {
       address.focus();
-      address.select();
+      selectAddress();
     },
+    "blur-address": () => dropAddress(),
     "tabs": (event) => {
       // Rows moving under the pointer would fight the drag: wait for it.
       if (drag && drag.moved) {
@@ -565,11 +642,15 @@
           tabs.delete(id);
         }
       }
-      const end = list.querySelector(".new-tab");
+      const rows = list.children;
+      const same = rows.length === order.length
+        && order.every((id, index) => rows[index].dataset.tab === String(id));
       for (const id of order) {
         const tab = tabFor(id);
-        list.insertBefore(tab.row, end);
-        tab.row.classList.toggle("active", id === shown);
+        if (!same) {
+          list.append(tab.row);
+        }
+        setClass(tab.row, "active", id === shown);
       }
       if (active !== shown) {
         // The text typed in another tab's address field does not follow.

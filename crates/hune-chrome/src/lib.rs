@@ -110,6 +110,34 @@ mod tests {
         }
     }
 
+    /// "New tab" heads the sidebar, above the tab list and its "Today"
+    /// label.
+    #[test]
+    fn new_tab_is_the_first_control_of_the_sidebar() {
+        let page = std::str::from_utf8(get("/window.html").unwrap().bytes).unwrap();
+        let side = &page[page.find("<aside").unwrap()..];
+        let first = side.find("<button").unwrap();
+        let tag = &side[first..first + side[first..].find('>').unwrap()];
+        assert!(tag.contains("data-command=\"new-tab\""), "{tag}");
+        assert!(first < side.find("Today").unwrap());
+        assert!(first < side.find("id=\"tab-list\"").unwrap());
+    }
+
+    /// The chrome's `--bg`, day then night, is the one of `.da/tokens.css`
+    /// (the window's colour before the chrome paints follows it too).
+    #[test]
+    fn background_tokens_match_the_design() {
+        let backgrounds = |text: &str| -> Vec<String> {
+            text.lines()
+                .filter_map(|line| line.trim().strip_prefix("--bg: #"))
+                .map(|rest| rest[..6].to_ascii_uppercase())
+                .collect()
+        };
+        let page = std::str::from_utf8(get("/window.html").unwrap().bytes).unwrap();
+        let tokens = backgrounds(include_str!("../../../.da/tokens.css"));
+        assert_eq!(backgrounds(page), tokens[..2]);
+    }
+
     /// The pages are served with a CSP that refuses inline scripts and
     /// event handler attributes: keep the code in `.js` files.
     #[test]
