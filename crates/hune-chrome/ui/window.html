@@ -164,8 +164,9 @@
     transform: rotate(45deg);
   }
 
-  /* Three quarters of a ring, open at the top right, and an arrowhead
-     at its end pointing on round. Smaller than its box: air around it. */
+  /* Three quarters of a ring, open at the top right (from 12 to 3
+     o'clock), and an open arrowhead of two strokes at its 12 o'clock end,
+     pointing on round. Smaller than its box: air around it. */
   .i-reload::before {
     left: 3px; top: 3px; width: 10px; height: 10px;
     border: 1.5px solid currentColor;
@@ -175,10 +176,11 @@
   }
 
   .i-reload::after {
-    left: 7.5px; top: 0.75px; width: 0; height: 0;
-    border-left: 4px solid currentColor;
-    border-top: 3px solid transparent;
-    border-bottom: 3px solid transparent;
+    left: 5.25px; top: 1px; width: 4.5px; height: 4.5px;
+    border-top: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    border-radius: 0 1px 0 0;
+    transform: rotate(45deg);
   }
 
   .i-forward::before {
@@ -330,7 +332,9 @@
 
   .icon-btn:hover { background: var(--hover); }
   .icon-btn:active { background: var(--press); }
-  .icon-btn:disabled { opacity: .32; background: none; }
+  /* Back and forward only show when there is somewhere to go; hidden, they
+     keep their place so reload stays where it is. */
+  .icon-btn:disabled { visibility: hidden; }
 
   /* Reload and stop share a place: stop while the page loads. */
   .icon-btn.stop { display: none; }
@@ -363,7 +367,7 @@
 
   .address.focused {
     background: var(--field-focus);
-    box-shadow: inset 0 0 0 1px var(--card-ring), 0 0 0 3px color-mix(in srgb, var(--dusk) 28%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dusk) 45%, transparent), 0 6px 16px -10px var(--card-shadow);
   }
 
   .address input {
@@ -387,7 +391,7 @@
   .address input::placeholder { color: var(--muted); font-weight: 400; }
 
   .address.refused {
-    box-shadow: inset 0 0 0 1px var(--card-ring), 0 0 0 3px color-mix(in srgb, var(--tint-rose-ink) 30%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint-rose-ink) 55%, transparent);
   }
 
   /* What the connection is: a padlock for https, words for the rest.

@@ -97,6 +97,9 @@ pub enum Command {
     /// The address field got (`true`) or lost the keyboard: in compact
     /// mode the title bar stays while it has it.
     AddressFocus(OnArgument),
+    /// The address field let go (Escape): a tab with a page gets the
+    /// keyboard back, an empty tab keeps it in the chrome.
+    FocusPage,
     /// "Clear browsing data": `{"kinds": ["cookies", "site-data"]}`, all
     /// time (Servo 0.8.0 clears no time range).
     ClearData(ClearData),
@@ -500,6 +503,7 @@ mod tests {
         assert_eq!(post("/v1/new-tab", None), Ok(Command::NewTab));
         assert_eq!(post("/v1/reopen-tab", None), Ok(Command::ReopenTab));
         assert_eq!(post("/v1/toggle-compact", None), Ok(Command::ToggleCompact));
+        assert_eq!(post("/v1/focus-page", None), Ok(Command::FocusPage));
         assert_eq!(post("/v1/ping", Some(&encode("null"))), Ok(Command::Ping));
     }
 

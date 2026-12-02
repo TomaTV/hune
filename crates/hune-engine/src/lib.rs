@@ -178,6 +178,9 @@ pub struct EngineOptions<'a> {
     /// localStorage and IndexedDB (SQLite, written as pages write). `None`:
     /// all in memory, except IndexedDB in a temporary folder.
     pub data_dir: Option<PathBuf>,
+    /// The text caret's blink half cycle in milliseconds; `None`: it stays
+    /// lit (the system turned the blink off).
+    pub caret_blink_ms: Option<u32>,
 }
 
 /// A surface texture for the compositor, in the window's GL context.
@@ -438,7 +441,7 @@ impl Engine {
         };
         let servo = ServoBuilder::default()
             .opts(opts)
-            .preferences(preferences())
+            .preferences(preferences(options.caret_blink_ms))
             .protocol_registry(protocols)
             .event_loop_waker(Box::new(ServoWaker(waker)))
             .build();
@@ -990,7 +993,7 @@ fn read_all(context: &dyn RenderingContext) -> Option<RgbaImage> {
 /// read in debug builds, or in release builds when `HUNE_DEV_PREFS=1`, so a
 /// variable left in the environment cannot change a user's build. Settings
 /// will get their own UI.
-fn preferences() -> Preferences {
+fn preferences(caret_blink_ms: Option<u32>) -> Preferences {
     // Smaller pools: 8 fewer threads, same load and scroll times on a 4000-card
     // page (docs/research/14-phase1-plan.md, "Runtime after M0").
     let mut preferences = Preferences {
@@ -1003,6 +1006,8 @@ fn preferences() -> Preferences {
         // Display renders every weight alike (M1).
         layout_css_font_variations_enabled: true,
         user_agent: compat::user_agent(),
+        // The system's blink rate; zero or less: a steady caret.
+        editing_caret_blink_time: caret_blink_ms.map_or(0, i64::from),
         thread_pool_workers_max: 2,
         thread_pool_async_runtime_workers_max: 2,
         thread_pool_webrender_workers_max: 2,

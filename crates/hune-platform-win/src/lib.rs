@@ -304,6 +304,25 @@ pub fn detach_stdout() {
     }
 }
 
+/// The system's caret blink half cycle in milliseconds
+/// (`GetCaretBlinkTime`), or `None` when the user turned the blink off
+/// (Settings, Accessibility, Text cursor) or the system cannot say.
+pub fn caret_blink_ms() -> Option<u32> {
+    #[cfg(windows)]
+    // SAFETY: GetCaretBlinkTime takes no argument and reads a system setting.
+    return blink_from_raw(unsafe {
+        windows_sys::Win32::UI::WindowsAndMessaging::GetCaretBlinkTime()
+    });
+    #[cfg(not(windows))]
+    None
+}
+
+/// `GetCaretBlinkTime`: zero when the call failed, `INFINITE` for no blink.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn blink_from_raw(raw: u32) -> Option<u32> {
+    (raw != 0 && raw != u32::MAX).then_some(raw)
+}
+
 /// Gives the folder `path` an access list of its own, inherited by what is
 /// created inside: the current user and SYSTEM, nobody else, whatever its
 /// parent allows. Reads the list first and writes nothing when it is
@@ -525,6 +544,13 @@ mod acl {
 #[cfg(test)]
 mod tests {
     use super::ClientRect;
+
+    #[test]
+    fn the_caret_blinks_unless_the_system_says_otherwise() {
+        assert_eq!(super::blink_from_raw(530), Some(530));
+        assert_eq!(super::blink_from_raw(0), None);
+        assert_eq!(super::blink_from_raw(u32::MAX), None);
+    }
 
     #[cfg(windows)]
     #[test]

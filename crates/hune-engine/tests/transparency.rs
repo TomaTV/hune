@@ -67,6 +67,7 @@ fn chrome_surface_keeps_its_alpha() {
             allow_popups: false,
             gesture_on_load: false,
             data_dir: None,
+            caret_blink_ms: Some(600),
         },
         Arc::new(|| {}),
         host.clone(),

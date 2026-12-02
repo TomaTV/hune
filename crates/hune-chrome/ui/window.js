@@ -48,7 +48,8 @@
     viewport: [innerWidth, innerHeight],
     regions: Array.from(document.querySelectorAll("[data-hit]"), (element) => {
       const shift = panelShift(element);
-      if (!shift) {
+      // A hidden (disabled) button leaves its place to the title bar's drag.
+      if (!shift || element.disabled) {
         return null;
       }
       const r = element.getBoundingClientRect();
@@ -205,6 +206,8 @@
         selectAddress();
       } else {
         dropAddress();
+        // A tab with a page takes the keyboard back; an empty one keeps it.
+        send("focus-page").catch(report);
       }
     } else if (event.ctrlKey && event.shiftKey && !event.altKey && key.toLowerCase() === "v") {
       // Paste and go: Hune reads the clipboard and opens it.
@@ -290,10 +293,12 @@
     const back = buttons("back");
     if (back.disabled !== !state.canGoBack) {
       back.disabled = !state.canGoBack;
+      pushRegions();
     }
     const forward = buttons("forward");
     if (forward.disabled !== !state.canGoForward) {
       forward.disabled = !state.canGoForward;
+      pushRegions();
     }
     setText(status, (tab && tab.status) || "");
     const crashed = Boolean(tab && tab.crashed);

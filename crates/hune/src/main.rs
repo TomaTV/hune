@@ -856,9 +856,13 @@ impl Running {
                     events: nav.all_events(),
                 });
             }
-            // A start without a URL: typing goes to the address field.
+            // A start without a URL: typing goes to the address field; with
+            // one, to the page (the chrome webview starts focused).
             if self.active_nav().is_some_and(Navigation::blank) {
                 self.focus_address();
+            } else {
+                self.engine.set_focus(View::Content);
+                self.blur_address();
             }
         }
         if self.ipc_bench && !self.ipc_bench_started && self.host.ready_at.get().is_some() {
@@ -1367,6 +1371,11 @@ impl Running {
             Command::ToggleCompact => self.toggle_compact(),
             Command::AddressFocus(OnArgument { on }) => {
                 self.compact.hold(Part::Bar, on, Instant::now());
+            }
+            Command::FocusPage => {
+                if self.active_nav().is_some_and(|nav| !nav.blank()) {
+                    self.focus_page();
+                }
             }
             Command::IpcBench(report) => {
                 if !self.ipc_bench {
@@ -1918,6 +1927,7 @@ impl ApplicationHandler<UserEvent> for App {
                     allow_popups: self.switches.allow_popups,
                     gesture_on_load: self.switches.gesture_on_load,
                     data_dir: Some(self.profile.servo_dir.clone()),
+                    caret_blink_ms: hune_platform_win::caret_blink_ms(),
                 },
                 waker,
                 host.clone(),
