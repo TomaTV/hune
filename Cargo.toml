@@ -17,7 +17,18 @@ hune-core = { path = "crates/hune-core" }
 hune-engine = { path = "crates/hune-engine" }
 
 # Servo's embedding API changes every month: upgrade on purpose, one PR per bump.
-servo = { version = "=0.8.0", default-features = false, features = ["bundled", "clipboard", "js_jit", "no-wgl"] }
+# No multiprocess, devtools, WebGPU, WebXR or Bluetooth yet. WebGL, Web Crypto
+# and the brotli compression stream are web features sites expect. Audio and
+# video (`media-gstreamer`) need the GStreamer runtime and SDK: not yet.
+servo = { version = "=0.8.0", default-features = false, features = [
+    "brotli-compression-stream",
+    "bundled",
+    "clipboard",
+    "js_jit",
+    "no-wgl",
+    "subtlecrypto",
+    "webgl",
+] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
