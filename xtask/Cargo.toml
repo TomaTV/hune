@@ -10,6 +10,9 @@ publish.workspace = true
 [dependencies]
 # Parses `cargo build --message-format=json`.
 serde_json = "1"
+# Reads the import tables of GStreamer's DLLs to copy only those Hune loads.
+# Already in the lock file through Servo's dependencies.
+object = { version = "0.40", default-features = false, features = ["read_core", "pe", "std"] }
 
 [lints]
 workspace = true

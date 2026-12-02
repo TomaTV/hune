@@ -6,14 +6,64 @@
 //! to the executable. A build script cannot copy them reliably: Cargo does not
 //! order it after mozangle's. Cargo's JSON messages give both paths once the
 //! build is done.
+//!
+//! On Windows Servo loads its GStreamer plugins from the executable's
+//! directory, so the build also copies them there with the GStreamer DLLs
+//! they need, read from their import tables, from the installation that
+//! `GSTREAMER_1_0_ROOT_MSVC_X86_64` names.
 
+use std::collections::HashSet;
 use std::env;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
+use object::read::Object;
+use object::read::pe::PeFile64;
+
 const DLLS: [&str; 2] = ["libEGL.dll", "libGLESv2.dll"];
+
+/// Servo 0.8.0's plugin list for Windows (`gstreamer_plugin_lists/` in the
+/// `servo` crate). Check it again on every Servo upgrade.
+const GSTREAMER_PLUGINS: [&str; 36] = [
+    "gstcoreelements",
+    "gstnice",
+    "gstapp",
+    "gstaudioconvert",
+    "gstaudioresample",
+    "gstgio",
+    "gstogg",
+    "gstopengl",
+    "gstopus",
+    "gstplayback",
+    "gsttheora",
+    "gsttypefindfunctions",
+    "gstvideoconvertscale",
+    "gstvolume",
+    "gstvorbis",
+    "gstaudiofx",
+    "gstaudioparsers",
+    "gstautodetect",
+    "gstdeinterlace",
+    "gstid3demux",
+    "gstinterleave",
+    "gstisomp4",
+    "gstmatroska",
+    "gstrtp",
+    "gstrtpmanager",
+    "gstvideofilter",
+    "gstvpx",
+    "gstwavparse",
+    "gstaudiobuffersplit",
+    "gstdtls",
+    "gstid3tag",
+    "gstproxy",
+    "gstvideoparsersbad",
+    "gstwebrtc",
+    "gstlibav",
+    "gstwasapi",
+];
 
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
@@ -87,23 +137,66 @@ fn build(cargo_args: &[String]) -> Result<PathBuf, String> {
     if cfg!(windows) {
         let angle_dir = angle_dir.ok_or("cargo reported no mozangle build output")?;
         let exe_dir = exe.parent().ok_or("executable has no parent directory")?;
-        copy_dlls(&angle_dir, exe_dir)?;
+        for dll in DLLS {
+            copy(&angle_dir.join(dll), &exe_dir.join(dll))?;
+        }
+        copy_gstreamer(&exe, exe_dir)?;
     }
     Ok(exe)
 }
 
-fn copy_dlls(from: &Path, to: &Path) -> Result<(), String> {
-    for dll in DLLS {
-        let source = from.join(dll);
-        let target = to.join(dll);
-        let unchanged = matches!(
-            (fs::metadata(&source), fs::metadata(&target)),
-            (Ok(a), Ok(b)) if a.len() == b.len() && a.modified().ok() <= b.modified().ok()
-        );
-        if !unchanged {
-            fs::copy(&source, &target)
-                .map_err(|error| format!("copy {}: {error}", source.display()))?;
+/// Copies Servo's GStreamer plugins and every GStreamer DLL that they or
+/// `hune.exe` import, directly or not, next to the executable.
+fn copy_gstreamer(exe: &Path, exe_dir: &Path) -> Result<(), String> {
+    let root = env::var_os("GSTREAMER_1_0_ROOT_MSVC_X86_64")
+        .map(PathBuf::from)
+        .ok_or("GSTREAMER_1_0_ROOT_MSVC_X86_64 is not set")?;
+    let bin = root.join("bin");
+    let plugins = root.join("lib").join("gstreamer-1.0");
+
+    let mut queue = vec![exe.to_path_buf()];
+    for plugin in GSTREAMER_PLUGINS {
+        let name = format!("{plugin}.dll");
+        copy(&plugins.join(&name), &exe_dir.join(&name))?;
+        queue.push(plugins.join(&name));
+    }
+    let mut copied = HashSet::new();
+    while let Some(path) = queue.pop() {
+        for library in imports(&path)? {
+            let source = bin.join(&library);
+            if source.is_file() && copied.insert(library.to_ascii_lowercase()) {
+                copy(&source, &exe_dir.join(&library))?;
+                queue.push(source);
+            }
         }
+    }
+    Ok(())
+}
+
+/// The names of the DLLs a 64-bit PE file imports.
+fn imports(path: &Path) -> Result<Vec<String>, String> {
+    let data = fs::read(path).map_err(|error| format!("read {}: {error}", path.display()))?;
+    let file = PeFile64::parse(&*data).map_err(|error| format!("{}: {error}", path.display()))?;
+    let mut libraries = Vec::new();
+    for import in file
+        .imports()
+        .map_err(|error| format!("{}: {error}", path.display()))?
+    {
+        let import = import.map_err(|error| format!("{}: {error}", path.display()))?;
+        libraries.push(String::from_utf8_lossy(import.library()).into_owned());
+    }
+    libraries.dedup();
+    Ok(libraries)
+}
+
+/// Copies `source` to `target` unless `target` is already a copy of it.
+fn copy(source: &Path, target: &Path) -> Result<(), String> {
+    let unchanged = matches!(
+        (fs::metadata(source), fs::metadata(target)),
+        (Ok(a), Ok(b)) if a.len() == b.len() && a.modified().ok() <= b.modified().ok()
+    );
+    if !unchanged {
+        fs::copy(source, target).map_err(|error| format!("copy {}: {error}", source.display()))?;
     }
     Ok(())
 }
