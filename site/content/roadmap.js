@@ -10,8 +10,8 @@ export const phases = [
     n: 1,
     name: 'Prototype',
     outcome: 'A window that opens real pages with Servo, and the answer to how the interface is drawn.',
-    done: ['Servo in a window'],
-    progress: 15,
+    done: ['Servo in a window', 'The transparency test: a see-through interface page drawn over the content'],
+    progress: 40,
     summary: 'Servo in a window, an address bar, tabs, and the transparency test.',
     status: 'now',
     items: ['Servo in a window', 'An address bar', 'Tabs', 'The transparency test: a see-through interface page drawn over the content'],
@@ -59,7 +59,7 @@ export const phases = [
 ];
 
 // What is being worked on right now, shown at the top of the roadmap
-export const focus = 'Two things side by side: the Servo prototype, which now opens a page in its own window, and the interface, designed end to end.';
+export const focus = 'The Servo prototype: the see-through interface works over a live page, next comes the window frame, the address bar and tabs.';
 
 // The Gantt chart on the roadmap page: where each phase sits on a relative scale, in rough units of work,
 // 0 being today. An estimate of the order and overlap, not a schedule: no dates until they can be kept.
@@ -80,6 +80,14 @@ export const today = [
 // Release notes, newest first, grouped by milestone. Written for people, not as a commit list:
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
+    title: 'The interface can float over the page',
+    summary: 'Hune’s interface is a web page drawn by Servo on top of the page you browse, with real transparency. The test that decided between HTML and another toolkit passed: the interface stays in HTML and CSS.',
+    points: ['A see-through sidebar and toolbar over a live page', 'Clean edges on text, shadows and rounded corners', 'Interface and page redraw independently'],
+    sha: '6e17dad',
+  },
   {
     milestone: 'Prototype',
     date: '2026-12-02',
