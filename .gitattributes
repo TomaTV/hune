@@ -1,2 +1,6 @@
 # Private notes, encrypted with git-crypt. Unreadable without the key.
 .private/** filter=git-crypt diff=git-crypt
+
+# Research notes and plans: kept for the team, not published.
+docs/research/** filter=git-crypt diff=git-crypt
+docs/plans/** filter=git-crypt diff=git-crypt
