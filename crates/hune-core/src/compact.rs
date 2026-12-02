@@ -23,9 +23,13 @@ pub const REVEAL_DELAY: Duration = Duration::from_millis(120);
 pub const HIDE_DELAY: Duration = Duration::from_millis(400);
 /// The gap around the page card, in CSS pixels (`--gap`).
 const GAP: f32 = FRAME_INSETS.2;
-/// Where the revealed sidebar ends: the gap, its width and a gap.
+/// How far from the left edge the pointer keeps the revealed sidebar. The
+/// panel ends at `--side` (240 px: the gap, then 232 px); the extra 16 px
+/// are slack, so a pointer that slips just past its edge does not start
+/// the hide.
 pub const SIDE_EXTENT: f32 = GAP + FRAME_INSETS.0 + GAP;
-/// Where the revealed title bar ends.
+/// How far from the top the pointer keeps the revealed title bar. The
+/// panel ends at 56 px (the gap and `--bar`); 8 px of slack, as above.
 pub const BAR_EXTENT: f32 = GAP + FRAME_INSETS.1 + GAP;
 
 /// What compact mode hides.

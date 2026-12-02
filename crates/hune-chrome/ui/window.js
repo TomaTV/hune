@@ -25,12 +25,35 @@
 
   // Every element with a data-hit attribute, in document order (later ones
   // sit on top), CSS pixels. See hune-core/src/frame.rs.
+  // Compact mode's panels slide by transform: their regions are where the
+  // slide ends, at once. A hidden panel has none; a revealed one is
+  // measured without its transform (offsetLeft and offsetTop ignore it).
+  const panelShift = (element) => {
+    const panel = element.closest(".side, .bar");
+    if (!panel) {
+      return [0, 0];
+    }
+    const side = panel.classList.contains("side");
+    const compact = root.classList.contains(side ? "compact-side" : "compact-bar");
+    if (!compact) {
+      return [0, 0];
+    }
+    if (!root.classList.contains(side ? "reveal-side" : "reveal-bar")) {
+      return null;
+    }
+    const r = panel.getBoundingClientRect();
+    return [r.x - panel.offsetLeft, r.y - panel.offsetTop];
+  };
   const hitRegions = () => ({
     viewport: [innerWidth, innerHeight],
     regions: Array.from(document.querySelectorAll("[data-hit]"), (element) => {
+      const shift = panelShift(element);
+      if (!shift) {
+        return null;
+      }
       const r = element.getBoundingClientRect();
-      return { hit: element.dataset.hit, rect: [r.x, r.y, r.width, r.height] };
-    }),
+      return { hit: element.dataset.hit, rect: [r.x - shift[0], r.y - shift[1], r.width, r.height] };
+    }).filter(Boolean),
   });
 
   // Pushed when the layout changes, at most once per frame.
@@ -51,15 +74,6 @@
     observer.observe(element);
   }
   addEventListener("resize", pushRegions);
-  // Compact mode's panels move by transform, which a ResizeObserver does
-  // not see: their regions follow once they have moved.
-  for (const panel of document.querySelectorAll(".side, .bar")) {
-    panel.addEventListener("transitionend", (event) => {
-      if (event.target === panel && event.propertyName === "transform") {
-        pushRegions();
-      }
-    });
-  }
 
   for (const button of document.querySelectorAll("[data-command]")) {
     button.addEventListener("click", () => send(button.dataset.command).catch(report));

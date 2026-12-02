@@ -49,26 +49,33 @@ mod tests {
     use super::*;
     use hune_core::switcher::THUMBNAIL_SIZE;
 
+    /// Random grey levels where `ink(x, y)`, white elsewhere, opaque.
+    fn image(ink: impl Fn(u32, u32) -> bool) -> Vec<u8> {
+        let (width, height) = THUMBNAIL_SIZE;
+        let mut seed = 0x2545_f491_u32;
+        let mut rgba = Vec::new();
+        for y in 0..height {
+            for x in 0..width {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                let level = if ink(x, y) { (seed >> 24) as u8 } else { 255 };
+                rgba.extend([level, level, level, 255]);
+            }
+        }
+        rgba
+    }
+
     #[test]
     fn a_busy_thumbnail_fits_the_budget() {
         let (width, height) = THUMBNAIL_SIZE;
-        // Noise: the hardest image for JPEG, harder than any page.
-        let mut seed = 0x2545_f491_u32;
-        let rgba: Vec<u8> = (0..width * height * 4)
-            .map(|i| {
-                if i % 4 == 3 {
-                    255
-                } else {
-                    seed ^= seed << 13;
-                    seed ^= seed >> 17;
-                    seed ^= seed << 5;
-                    (seed >> 24) as u8
-                }
-            })
-            .collect();
-        if let Some(jpeg) = encode(&rgba, width, height) {
-            assert!(jpeg.len() <= MAX_THUMBNAIL_BYTES);
-        }
+        // A dense page: a line of random "text" every other pair of rows.
+        let page = image(|_, y| y % 4 < 2);
+        let jpeg = encode(&page, width, height).expect("a dense page fits");
+        assert!(jpeg.len() <= MAX_THUMBNAIL_BYTES, "{}", jpeg.len());
+        // Pure noise, harder than any page, does not fit: no thumbnail
+        // rather than one over the budget.
+        assert_eq!(encode(&image(|_, _| true), width, height), None);
         // A plain page is small.
         let white = vec![255u8; (width * height * 4) as usize];
         let jpeg = encode(&white, width, height).unwrap();

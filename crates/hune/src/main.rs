@@ -133,6 +133,8 @@ struct Switches {
     /// `HUNE_TEST_CHROME_DELAY=<ms>`: the chrome's frames do not show the
     /// window before this, to test the timeout that shows it anyway.
     chrome_delay: Duration,
+    /// Development switches are on: the switcher's timings go to stderr.
+    timings: bool,
 }
 
 impl Switches {
@@ -171,6 +173,7 @@ impl Switches {
                 .and_then(|v| v.parse().ok())
                 .map(Duration::from_millis)
                 .unwrap_or_default(),
+            timings: true,
         }
     }
 }
@@ -218,6 +221,14 @@ struct Running {
     /// blank tab commits its first page, so neither the old frame nor a
     /// white underlay shows until the page paints.
     content_painted: bool,
+    /// The content surface's size when the page last painted into it: a
+    /// resize grows the surface before the page paints at the new size.
+    painted_size: (u32, u32),
+    /// Content frames counted when the active tab was shown: until one
+    /// more comes, the shared surface may still hold the tab before.
+    shown_frames: u64,
+    /// `Switches::timings`.
+    timings: bool,
     /// The theme in use, for the colour under an empty tab.
     dark: bool,
     frame: Frame,
@@ -457,6 +468,11 @@ impl Running {
         }
         self.needs_composite = false;
         self.content_painted |= painted.content;
+        if painted.content
+            && let Some(surface) = self.engine.texture(View::Content)
+        {
+            self.painted_size = surface.size;
+        }
         self.draw();
         if let Some(dir) = capture {
             self.capture(dir);
@@ -484,6 +500,7 @@ impl Running {
         }
         if painted.chrome
             && let Some(at) = self.switcher_opened.take()
+            && self.timings
         {
             eprintln!(
                 "hune: switcher: {:.1} ms to the first frame",
@@ -919,7 +936,8 @@ impl Running {
             }
             // The page left behind ends its hover state.
             self.engine.pointer_left(View::Content);
-            self.switch_started = Some((Instant::now(), self.host.content_frames.get()));
+            self.shown_frames = self.host.content_frames.get();
+            self.switch_started = Some((Instant::now(), self.shown_frames));
             self.engine.show_tab(tab);
             self.content_painted = false;
             if self.navs.get(&tab).is_some_and(Navigation::blank) {
@@ -1377,6 +1395,7 @@ impl Running {
     /// empty or crashed tab, or a page that has not painted.
     fn capture_thumbnail(&mut self, tab: TabId) {
         let page = self.content_painted
+            && self.host.content_frames.get() > self.shown_frames
             && self.engine.active_tab() == Some(tab)
             && !self.crashed.contains(&tab)
             && self.navs.get(&tab).is_some_and(|nav| !nav.blank());
@@ -1389,7 +1408,12 @@ impl Running {
         self.engine.begin_window_frame();
         let jpeg = self
             .compositor
-            .thumbnail(surface.texture, surface.size, (width, height))
+            .thumbnail(
+                surface.texture,
+                surface.size,
+                self.painted_size,
+                (width, height),
+            )
             .and_then(|rgba| thumbnail::encode(&rgba, width, height));
         let bytes = jpeg.as_ref().map_or(0, Vec::len);
         match jpeg {
@@ -1397,6 +1421,9 @@ impl Running {
                 self.thumbnails.put(tab, jpeg, self.tabs.mru());
             }
             None => self.thumbnails.remove(tab),
+        }
+        if !self.timings {
+            return;
         }
         eprintln!(
             "hune: thumbnail: {:.2} ms, {bytes} bytes, {} held, {} bytes in all",
@@ -1417,11 +1444,19 @@ impl Running {
         if let Some(active) = self.tabs.active() {
             self.capture_thumbnail(active);
         }
+        // Thumbnails while the script stays within its budget (12 of the
+        // largest size fit; the rest of the card is a few bytes).
+        let mut room = switcher::MAX_EVENT_BYTES - 64 * order.len();
         let cards = order
             .into_iter()
-            .map(|tab| Card {
-                tab,
-                thumbnail: self.thumbnails.get(tab).map(thumbnail::data_url),
+            .map(|tab| {
+                let thumbnail = self
+                    .thumbnails
+                    .get(tab)
+                    .map(thumbnail::data_url)
+                    .filter(|url| url.len() <= room);
+                room -= thumbnail.as_ref().map_or(0, String::len);
+                Card { tab, thumbnail }
             })
             .collect();
         self.switcher_opened = Some(Instant::now());
@@ -1713,6 +1748,9 @@ impl ApplicationHandler<UserEvent> for App {
             created_at,
             chrome_delay: self.switches.chrome_delay,
             content_painted: false,
+            painted_size: (0, 0),
+            shown_frames: 0,
+            timings: self.switches.timings,
             dark: false,
             // Not the frame's: `apply_layout` sizes the content below.
             content_rect: PixelRect {

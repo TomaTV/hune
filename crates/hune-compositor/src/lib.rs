@@ -156,14 +156,24 @@ impl Compositor {
     }
 
     /// A small copy of `texture` (`size` pixels, rows bottom up), for the
-    /// tab switcher: the top of the image, cropped to the aspect ratio of
-    /// `out` and scaled down to it on the GPU (linear blits, halving the
-    /// size until twice `out`, so every source pixel counts), then read
-    /// back. Returns RGBA rows, top first; `None` if GL failed. The GL
-    /// state it changes is restored.
-    pub fn thumbnail(&self, texture: u32, size: (u32, u32), out: (u32, u32)) -> Option<Vec<u8>> {
+    /// tab switcher: the top of the image the page last painted (`painted`
+    /// pixels at the texture's top left: smaller than `size` just after a
+    /// resize), cropped to the aspect ratio of `out` and scaled down to it
+    /// on the GPU (linear blits, halving the size until twice `out`, so
+    /// every source pixel counts), then read back. Returns RGBA rows, top
+    /// first; `None` if GL failed. The GL state it changes is restored.
+    pub fn thumbnail(
+        &self,
+        texture: u32,
+        size: (u32, u32),
+        painted: (u32, u32),
+        out: (u32, u32),
+    ) -> Option<Vec<u8>> {
         let texture = std::num::NonZeroU32::new(texture).map(glow::NativeTexture)?;
-        let passes = downscale_passes(size, out)?;
+        let painted = (painted.0.min(size.0), painted.1.min(size.1));
+        let mut passes = downscale_passes(painted, out)?;
+        // The painted image sits at the top of the texture.
+        passes[0].0.1 += size.1 - painted.1;
         let gl = &self.gl;
         unsafe {
             let read = gl.get_parameter_framebuffer(glow::READ_FRAMEBUFFER_BINDING);
@@ -172,10 +182,22 @@ impl Compositor {
             gl.active_texture(glow::TEXTURE0);
             let bound = gl.get_parameter_texture(glow::TEXTURE_BINDING_2D);
             let scissor = gl.is_enabled(glow::SCISSOR_TEST);
+            let restore = || {
+                gl.bind_framebuffer(glow::READ_FRAMEBUFFER, read);
+                gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, draw);
+                gl.bind_texture(glow::TEXTURE_2D, bound);
+                gl.active_texture(active_texture);
+                if scissor {
+                    gl.enable(glow::SCISSOR_TEST);
+                }
+            };
             gl.disable(glow::SCISSOR_TEST);
             while gl.get_error() != glow::NO_ERROR {}
 
-            let source = gl.create_framebuffer().ok()?;
+            let Ok(source) = gl.create_framebuffer() else {
+                restore();
+                return None;
+            };
             gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(source));
             gl.framebuffer_texture_2d(
                 glow::READ_FRAMEBUFFER,
@@ -226,13 +248,7 @@ impl Compositor {
                 target.delete(gl);
             }
             gl.delete_framebuffer(source);
-            gl.bind_framebuffer(glow::READ_FRAMEBUFFER, read);
-            gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, draw);
-            gl.bind_texture(glow::TEXTURE_2D, bound);
-            gl.active_texture(active_texture);
-            if scissor {
-                gl.enable(glow::SCISSOR_TEST);
-            }
+            restore();
             if !ok {
                 return None;
             }
