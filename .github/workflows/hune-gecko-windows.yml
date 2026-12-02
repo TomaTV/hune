@@ -1,0 +1,107 @@
+# Hune on Gecko: portable Windows x64 build.
+#
+# Budget rules (docs/plans/gecko.md): manual trigger only, Windows only,
+# one job, 45 min timeout, artifacts kept 3 days, downloads cached.
+# Every run is logged in gecko/JOURNAL.md.
+#
+# The job does not compile Gecko: it downloads Floorp's prebuilt Firefox
+# runtime (gecko/floorp-runtime.lock.json, sha256 checked), builds Hune's
+# TypeScript UI with Deno, and assembles a portable zip with
+# gecko/hune/package.ts (the same script runs on Linux in the dev session).
+
+name: "Hune Gecko: Windows portable"
+
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: "Start hune.exe headless after packaging (screenshot + profile check)"
+        type: boolean
+        default: true
+  # A workflow that only exists on a non-default branch cannot be dispatched
+  # until it has run once. Until this file is on main, a run is requested on
+  # purpose by changing gecko/ci/RUN on the gecko branch, and nothing else.
+  push:
+    branches: [gecko]
+    paths: [gecko/ci/RUN]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hune-gecko-windows
+  cancel-in-progress: true
+
+jobs:
+  windows-portable:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    steps:
+      - name: Keep line endings as committed
+        working-directory: .
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x
+          cache: true
+          cache-hash: ${{ hashFiles('gecko/deno.lock') }}
+
+      - name: Cache Firefox runtime and rcedit
+        uses: actions/cache@v4
+        with:
+          path: |
+            gecko/_dist/hune-cache
+            gecko/_tools
+          key: hune-runtime-${{ hashFiles('gecko/floorp-runtime.lock.json') }}-rcedit-2.0.0
+
+      - name: Fetch rcedit (sets the launcher icon and version strings)
+        run: |
+          mkdir -p _tools
+          if [ ! -f _tools/rcedit-x64.exe ]; then
+            curl -fsSL -o _tools/rcedit-x64.exe \
+              https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe
+          fi
+          sha256sum _tools/rcedit-x64.exe
+
+      - name: Install UI dependencies
+        run: deno install
+
+      - name: Build UI and package
+        run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")"
+
+      - name: Read artifact name
+        id: name
+        run: echo "zip=$(cat _dist/hune-package/package-name.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.zip }}
+          path: gecko/_dist/hune-package/${{ steps.name.outputs.zip }}
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Smoke test (headless start, profile in %APPDATA%\Hune)
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke }}
+        run: |
+          deno run -A hune/smoke.ts --target windows --url about:blank
+          cp _dist/hune-smoke/shot.png _dist/hune-smoke/shot-blank.png
+          deno run -A hune/smoke.ts --target windows --url https://example.org/
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: smoke-test
+          path: gecko/_dist/hune-smoke
+          retention-days: 3
+          if-no-files-found: ignore

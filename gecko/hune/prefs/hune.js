@@ -1,0 +1,262 @@
+// Hune default preferences.
+//
+// Appended at the end of browser/defaults/preferences/firefox.js by
+// hune/apply.ts, so these values win over Firefox's and Floorp's defaults.
+// They are defaults, not locks: the user can change any of them in settings
+// or hune://config.
+//
+// Reference for the privacy section: LibreWolf's settings
+// (https://codeberg.org/librewolf/settings, librewolf.cfg), checked against
+// Firefox 161's own pref names. Every remaining outgoing connection is listed
+// in gecko/docs/connections.md.
+
+// ---------------------------------------------------------------------------
+// Identity: no Floorp or Mozilla start pages, no release notes
+// ---------------------------------------------------------------------------
+pref("browser.startup.homepage", "about:home");
+pref("startup.homepage_welcome_url", "");
+pref("startup.homepage_welcome_url.additional", "");
+pref("startup.homepage_override_url", "");
+pref("browser.startup.homepage_override.mstone", "ignore");
+pref("floorp.startup.homepage_override_url.ja", "");
+pref("app.releaseNotesURL", "");
+pref("app.releaseNotesURL.aboutDialog", "");
+pref("app.update.url.manual", "");
+pref("app.update.url.details", "");
+pref("app.feedback.baseURL", "");
+pref("app.support.baseURL", "https://support.mozilla.org/kb/");
+pref("floorp.releaseNotes.mode", "off");
+pref("floorp.releaseNotes.choiceConfirmed", true);
+pref("browser.aboutwelcome.enabled", false);
+pref("trailhead.firstrun.didSeeAboutWelcome", true);
+
+// ---------------------------------------------------------------------------
+// Updates: Hune has no update server yet (G11). Floorp's would offer Floorp.
+// ---------------------------------------------------------------------------
+pref("app.update.enabled", false);
+pref("app.update.auto", false);
+pref("app.update.checkInstallTime", false);
+pref("app.update.service.enabled", false);
+pref("app.update.background.scheduling.enabled", false);
+pref("app.update.staging.enabled", false);
+
+// ---------------------------------------------------------------------------
+// Telemetry, studies, experiments, crash reports
+// ---------------------------------------------------------------------------
+pref("datareporting.policy.dataSubmissionEnabled", false);
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("datareporting.usage.uploadEnabled", false);
+pref("toolkit.telemetry.unified", false);
+pref("toolkit.telemetry.enabled", false);
+pref("toolkit.telemetry.server", "data:,");
+pref("toolkit.telemetry.archive.enabled", false);
+pref("toolkit.telemetry.newProfilePing.enabled", false);
+pref("toolkit.telemetry.shutdownPingSender.enabled", false);
+pref("toolkit.telemetry.updatePing.enabled", false);
+pref("toolkit.telemetry.bhrPing.enabled", false);
+pref("toolkit.telemetry.firstShutdownPing.enabled", false);
+pref("toolkit.telemetry.coverage.opt-out", true);
+pref("toolkit.coverage.opt-out", true);
+pref("toolkit.coverage.endpoint.base", "");
+pref("browser.ping-centre.telemetry", false);
+pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
+pref("browser.newtabpage.activity-stream.telemetry", false);
+pref("app.shield.optoutstudies.enabled", false);
+pref("app.normandy.enabled", false);
+pref("app.normandy.api_url", "");
+pref("messaging-system.rsexperimentloader.enabled", false);
+pref("nimbus.telemetry.targetingContextEnabled", false);
+pref("breakpad.reportURL", "");
+pref("browser.tabs.crashReporting.sendReport", false);
+pref("browser.crashReports.unsubmittedCheck.autoSubmit2", false);
+pref("dom.private-attribution.submission.enabled", false);
+pref("browser.urlbar.quicksuggest.dataCollection.enabled", false);
+pref("network.trr.confirmation_telemetry_enabled", false);
+pref("browser.discovery.enabled", false);
+pref("extensions.getAddons.showPane", false);
+pref("extensions.htmlaboutaddons.recommendations.enabled", false);
+pref("browser.preferences.moreFromMozilla", false);
+pref("browser.contentblocking.report.lockwise.enabled", false);
+pref("browser.contentblocking.report.monitor.enabled", false);
+
+// ---------------------------------------------------------------------------
+// New tab and address bar: no sponsored content, no remote suggestions
+// ---------------------------------------------------------------------------
+pref("browser.newtabpage.activity-stream.showSponsored", false);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+pref("browser.newtabpage.activity-stream.showSponsoredCheckboxes", false);
+pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+pref("browser.newtabpage.activity-stream.feeds.topsites", true);
+pref("browser.newtabpage.activity-stream.default.sites", "");
+pref("browser.newtabpage.activity-stream.feeds.snippets", false);
+pref("browser.newtabpage.activity-stream.feeds.weatherfeed", false);
+pref("browser.newtabpage.activity-stream.showWeather", false);
+pref("browser.newtabpage.activity-stream.system.showWeather", false);
+pref("browser.newtabpage.activity-stream.feeds.discoverystreamfeed", false);
+pref("browser.newtabpage.activity-stream.discoverystream.enabled", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
+pref(
+  "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
+  false,
+);
+pref("browser.newtabpage.activity-stream.unifiedAds.tiles.enabled", false);
+pref("browser.newtabpage.activity-stream.unifiedAds.spocs.enabled", false);
+pref("browser.topsites.contile.enabled", false);
+pref("browser.topsites.useRemoteSetting", false);
+pref("extensions.pocket.enabled", false);
+pref("browser.search.suggest.enabled", false);
+pref("browser.urlbar.suggest.searches", false);
+pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
+pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
+pref("browser.urlbar.quicksuggest.enabled", false);
+pref("browser.urlbar.suggest.trending", false);
+pref("browser.urlbar.trending.featureGate", false);
+pref("browser.urlbar.suggest.weather", false);
+pref("browser.urlbar.weather.featureGate", false);
+pref("browser.urlbar.suggest.yelp", false);
+pref("browser.urlbar.suggest.fakespot", false);
+pref("browser.urlbar.suggest.mdn", false);
+pref("browser.urlbar.suggest.addons", false);
+pref("browser.urlbar.suggest.pocket", false);
+pref("browser.urlbar.addons.featureGate", false);
+pref("browser.urlbar.mdn.featureGate", false);
+pref("browser.urlbar.yelp.featureGate", false);
+pref("browser.urlbar.speculativeConnect.enabled", false);
+pref("browser.search.update", false);
+pref("browser.search.separatePrivateDefault", false);
+
+// ---------------------------------------------------------------------------
+// Accounts, sync, Pocket, VPN and other Mozilla services
+// ---------------------------------------------------------------------------
+pref("identity.fxaccounts.enabled", false);
+pref("identity.fxaccounts.toolbar.enabled", false);
+pref("identity.fxaccounts.pairing.enabled", false);
+pref("identity.fxaccounts.commands.enabled", false);
+pref("browser.tabs.firefox-view", false);
+pref("browser.tabs.firefox-view-next", false);
+pref("browser.vpn_promo.enabled", false);
+pref("browser.promo.focus.enabled", false);
+pref("browser.promo.pin.enabled", false);
+pref("browser.contentblocking.report.vpn.enabled", false);
+pref("browser.ml.enable", false);
+pref("browser.ml.chat.enabled", false);
+pref("browser.ml.chat.shortcuts", false);
+pref("browser.ml.linkPreview.enabled", false);
+pref("browser.tabs.groups.smart.enabled", false);
+pref("extensions.webcompat-reporter.enabled", false);
+pref("browser.shopping.experience2023.enabled", false);
+pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "");
+
+// ---------------------------------------------------------------------------
+// Background connections: captive portal, connectivity checks, prefetching
+// ---------------------------------------------------------------------------
+pref("network.captive-portal-service.enabled", false);
+pref("network.connectivity-service.enabled", false);
+pref("captivedetect.canonicalURL", "");
+pref("network.prefetch-next", false);
+pref("network.dns.disablePrefetch", true);
+pref("network.dns.disablePrefetchFromHTTPS", true);
+pref("network.predictor.enabled", false);
+pref("network.predictor.enable-prefetch", false);
+pref("network.http.speculative-parallel-limit", 0);
+pref("browser.places.speculativeConnect.enabled", false);
+pref("browser.send_pings", false);
+pref("beacon.enabled", true);
+pref("browser.safebrowsing.malware.enabled", false);
+pref("browser.safebrowsing.phishing.enabled", false);
+pref("browser.safebrowsing.downloads.enabled", false);
+pref("browser.safebrowsing.downloads.remote.enabled", false);
+pref("browser.safebrowsing.downloads.remote.url", "");
+pref("browser.safebrowsing.provider.google.updateURL", "");
+pref("browser.safebrowsing.provider.google.gethashURL", "");
+pref("browser.safebrowsing.provider.google4.updateURL", "");
+pref("browser.safebrowsing.provider.google4.gethashURL", "");
+pref("browser.safebrowsing.provider.google5.updateURL", "");
+pref("browser.safebrowsing.provider.google5.gethashURL", "");
+pref("browser.safebrowsing.blockedURIs.enabled", false);
+pref("geo.provider.network.url", "");
+pref("geo.provider.use_gpsd", false);
+pref("geo.provider.use_geoclue", false);
+pref("browser.region.network.url", "");
+pref("browser.region.update.enabled", false);
+pref("media.gmp-gmpopenh264.enabled", true);
+pref("media.gmp-manager.updateEnabled", true);
+pref("browser.translations.automaticallyPopup", false);
+pref("browser.contentanalysis.enabled", false);
+pref("dom.push.connection.enabled", true);
+pref("toolkit.backgroundtasks.enabled", false);
+
+// ---------------------------------------------------------------------------
+// Tracking protection, cookies, HTTPS
+// ---------------------------------------------------------------------------
+pref("browser.contentblocking.category", "strict");
+pref("privacy.trackingprotection.enabled", true);
+pref("privacy.trackingprotection.socialtracking.enabled", true);
+pref("privacy.trackingprotection.emailtracking.enabled", true);
+pref("privacy.fingerprintingProtection", true);
+pref("network.cookie.cookieBehavior", 5);
+pref("privacy.partition.network_state.ocsp_cache", true);
+pref("privacy.query_stripping.enabled", true);
+pref("privacy.query_stripping.enabled.pbmode", true);
+pref("privacy.globalprivacycontrol.enabled", true);
+pref("privacy.donottrackheader.enabled", false);
+pref("network.http.referer.XOriginTrimmingPolicy", 2);
+pref("dom.security.https_only_mode", true);
+pref("dom.security.https_only_mode_send_http_background_request", false);
+pref("security.ssl.require_safe_negotiation", true);
+pref("security.tls.enable_0rtt_data", false);
+pref("network.trr.mode", 5);
+pref("network.IDN_show_punycode", true);
+pref("browser.urlbar.trimHttps", false);
+pref("pdfjs.enableScripting", false);
+pref("xpinstall.signatures.required", true);
+pref("extensions.enabledScopes", 5);
+pref("browser.download.start_downloads_in_tmp_dir", true);
+pref("browser.helperApps.deleteTempFileOnExit", true);
+pref("browser.uitour.enabled", false);
+pref("permissions.manager.defaultsUrl", "");
+pref("webchannel.allowObject.urlWhitelist", "");
+
+// ---------------------------------------------------------------------------
+// DRM: off by default, switchable in settings. Hune requests no licence.
+// ---------------------------------------------------------------------------
+pref("media.eme.enabled", false);
+pref("media.gmp-widevinecdm.enabled", false);
+pref("media.gmp-widevinecdm.visible", true);
+pref("browser.eme.ui.enabled", true);
+
+// ---------------------------------------------------------------------------
+// Light by default (G7): see gecko/docs/light.md for the source of each.
+// Fission (site isolation) stays on.
+// ---------------------------------------------------------------------------
+pref("dom.ipc.processPrelaunch.enabled", false);
+pref("browser.tabs.unloadOnLowMemory", true);
+pref("browser.low_commit_space_threshold_percent", 20);
+pref("browser.tabs.min_inactive_duration_before_unload", 600000);
+pref("browser.sessionstore.restore_on_demand", true);
+pref("browser.sessionstore.restore_pinned_tabs_on_demand", true);
+pref("browser.sessionstore.restore_tabs_lazily", true);
+pref("browser.sessionstore.interval", 60000);
+pref("media.autoplay.default", 1);
+pref("media.autoplay.blocking_policy", 0);
+pref("browser.newtab.preload", false);
+pref(
+  "floorp.memory.idleReclaim",
+  '{"enabled":true,"idleThresholdSec":300,"pollIntervalSec":60,"minIntervalSec":600,"minResidentMB":600,"reclaimOnGhostWindows":true}',
+);
+
+// ---------------------------------------------------------------------------
+// Interface defaults
+// ---------------------------------------------------------------------------
+pref("browser.toolbars.bookmarks.visibility", "never");
+pref("browser.startup.page", 3);
+pref("browser.tabs.warnOnClose", false);
+pref("browser.shell.checkDefaultBrowser", false);
+pref("browser.compactmode.show", true);
+pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+pref("svg.context-properties.content.enabled", true);
+pref("layout.css.prefers-color-scheme.content-override", 2);
+pref("browser.theme.toolbar-theme", 2);
+pref("browser.theme.content-theme", 2);
+pref("intl.locale.requested", "");
+pref("hune.theme.mode", "system");

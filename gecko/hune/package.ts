@@ -1,0 +1,350 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Builds a portable Hune package from Floorp's prebuilt runtime, without
+// compiling Gecko:
+//
+//   1. download the locked runtime (floorp-runtime.lock.json, sha256 checked)
+//   2. build the UI (feles-build before-mach) unless --skip-ui-build
+//   3. apply Floorp's runtime JS patches (tools/patches) and pref overrides
+//   4. copy the built UI into the runtime and register it (noraneko/)
+//   5. inject the UI loader into browser.xhtml (tools/scripts/xhtml.ts)
+//   6. apply Hune's layer (hune/apply.ts): branding, prefs, policies, theme
+//   7. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
+//
+// The target can differ from the host: the Windows zip can be assembled on
+// Linux (only the launcher icon needs rcedit, run when --rcedit is given).
+//
+//   deno run -A hune/package.ts --target windows [--skip-ui-build] [--rcedit path]
+
+import * as path from "@std/path";
+import { copySync, existsSync } from "@std/fs";
+import { encodeHex } from "@std/encoding/hex";
+import { applyHune, type Target } from "./apply.ts";
+
+const ROOT = path.resolve(
+  path.dirname(path.fromFileUrl(import.meta.url)),
+  "..",
+);
+const OUT = path.join(ROOT, "_dist", "hune-package");
+const CACHE = path.join(ROOT, "_dist", "hune-cache");
+
+interface LockArtifact {
+  platform: string;
+  architecture: string;
+  format: string;
+  asset: { name: string; size: number; sha256: string };
+  version: string;
+  buildId: string;
+}
+
+function arg(name: string): string | undefined {
+  const i = Deno.args.indexOf(name);
+  return i >= 0 ? Deno.args[i + 1] : undefined;
+}
+
+function log(message: string): void {
+  console.log(`[package] ${message}`);
+}
+
+function run(
+  cmd: string,
+  args: string[],
+  cwd = ROOT,
+  env?: Record<string, string>,
+): void {
+  log(`$ ${cmd} ${args.join(" ")}`);
+  const out = new Deno.Command(cmd, {
+    args,
+    cwd,
+    env,
+    stdout: "inherit",
+    stderr: "inherit",
+  })
+    .outputSync();
+  if (!out.success) throw new Error(`${cmd} failed with code ${out.code}`);
+}
+
+async function sha256(file: string): Promise<string> {
+  const data = await Deno.readFile(file);
+  return encodeHex(new Uint8Array(await crypto.subtle.digest("SHA-256", data)));
+}
+
+async function download(
+  lock: { source: { repository: string; ref: string } },
+  a: LockArtifact,
+) {
+  Deno.mkdirSync(CACHE, { recursive: true });
+  const file = path.join(CACHE, a.asset.name);
+  if (existsSync(file) && (await sha256(file)) === a.asset.sha256) {
+    log(`runtime cached: ${a.asset.name}`);
+    return file;
+  }
+  const url = `https://github.com/${lock.source.repository}/releases/download/${
+    encodeURIComponent(lock.source.ref)
+  }/${encodeURIComponent(a.asset.name)}`;
+  log(`downloading ${url} (${(a.asset.size / 1e6).toFixed(0)} MB)`);
+  const res = await fetch(url, { redirect: "follow" });
+  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} for ${url}`);
+  const f = await Deno.open(file, {
+    write: true,
+    create: true,
+    truncate: true,
+  });
+  await res.body.pipeTo(f.writable);
+  const digest = await sha256(file);
+  if (digest !== a.asset.sha256) {
+    Deno.removeSync(file);
+    throw new Error(`sha256 mismatch for ${a.asset.name}: ${digest}`);
+  }
+  log(`sha256 ok: ${digest}`);
+  return file;
+}
+
+/** Windows' own bsdtar (reads and writes zip); GNU tar from Git Bash cannot. */
+function winTar(): string {
+  return path.join(
+    Deno.env.get("SystemRoot") ?? "C:\\Windows",
+    "System32",
+    "tar.exe",
+  );
+}
+
+function extract(archive: string, format: string, dest: string): void {
+  if (existsSync(dest)) Deno.removeSync(dest, { recursive: true });
+  Deno.mkdirSync(dest, { recursive: true });
+  if (format === "zip") {
+    if (Deno.build.os === "windows") {
+      run(winTar(), ["-xf", archive, "-C", dest]);
+    } else run("unzip", ["-q", archive, "-d", dest]);
+  } else if (format === "tar.xz") {
+    run("tar", ["-xJf", archive, "-C", dest]);
+  } else {
+    throw new Error(`unsupported runtime format: ${format}`);
+  }
+}
+
+function applyFloorpPatches(binDir: string, target: Target): void {
+  const dir = path.join(ROOT, "tools", "patches");
+  const patches = [...Deno.readDirSync(dir)]
+    .map((e) => e.name)
+    .filter((n) => n.endsWith(".patch"))
+    .filter((n) => {
+      const m = n.match(/\.(darwin|linux|windows)\.patch$/);
+      return !m || m[1] === target;
+    })
+    .sort();
+  // The runtime sits inside the hune checkout: stop git from finding that
+  // repository, so patch paths stay relative to the runtime directory.
+  const env = { GIT_CEILING_DIRECTORIES: path.dirname(binDir) };
+  for (const p of patches) {
+    const file = path.join(dir, p);
+    const reverse = new Deno.Command("git", {
+      args: ["apply", "--reverse", "--check", file],
+      cwd: binDir,
+      env,
+      stdout: "null",
+      stderr: "null",
+    }).outputSync();
+    if (reverse.success) {
+      log(`patch already in runtime: ${p}`);
+      continue;
+    }
+    run("git", ["apply", "--check", file], binDir, env);
+    run("git", ["apply", file], binDir, env);
+  }
+  log(`${patches.length} Floorp runtime patches checked`);
+}
+
+function applyFloorpPrefs(binDir: string): void {
+  const firefoxJs = path.join(
+    binDir,
+    "browser/defaults/preferences/firefox.js",
+  );
+  // Forward slashes: on Windows this runs in Git Bash.
+  const slash = (p: string) => p.replaceAll("\\", "/");
+  run("bash", [
+    slash(path.join(ROOT, "static/gecko/pref/override.sh")),
+    slash(firefoxJs),
+  ]);
+}
+
+function injectUi(binDir: string): void {
+  const dir = path.join(binDir, "noraneko");
+  if (existsSync(dir)) Deno.removeSync(dir, { recursive: true });
+  Deno.mkdirSync(dir, { recursive: true });
+  const mounts: Array<[string, string]> = [
+    ["content", "bridge/loader-features/_dist"],
+    ["startup", "bridge/startup/_dist"],
+    ["skin", "browser-features/skin"],
+    ["resource", "bridge/loader-modules/_dist"],
+    ["pages-newtab", "browser-features/pages-newtab/_dist"],
+    ["pages-settings", "browser-features/pages-settings/_dist"],
+    ["pages-welcome", "browser-features/pages-welcome/_dist"],
+    ["pages-notes", "browser-features/pages-notes/_dist"],
+    ["pages-modal-child", "browser-features/pages-modal-child/_dist"],
+    ["pages-profile-manager", "browser-features/pages-profile-manager/_dist"],
+    ["pages-aboutDialog", "browser-features/pages-aboutDialog/_dist"],
+  ];
+  const skip = new Set([
+    "node_modules",
+    "deno.json",
+    "package.json",
+    "moz.build",
+    "jar.mn",
+  ]);
+  for (const [sub, from] of mounts) {
+    const src = path.join(ROOT, from);
+    if (!existsSync(src)) throw new Error(`UI build output missing: ${src}`);
+    const dst = path.join(dir, sub);
+    Deno.mkdirSync(dst, { recursive: true });
+    for (const e of Deno.readDirSync(src)) {
+      if (skip.has(e.name) || e.name.endsWith(".map")) continue;
+      copySync(path.join(src, e.name), path.join(dst, e.name), {
+        overwrite: true,
+      });
+    }
+  }
+  Deno.writeTextFileSync(
+    path.join(dir, "noraneko.manifest"),
+    [
+      "content noraneko content/ contentaccessible=yes",
+      "content noraneko-startup startup/ contentaccessible=yes",
+      "content noraneko-skin skin/ contentaccessible=yes",
+      "resource noraneko resource/ contentaccessible=yes",
+      "content noraneko-pages-aboutdialog pages-aboutDialog/ contentaccessible=yes",
+      "override chrome://browser/content/aboutDialog.xhtml chrome://noraneko-pages-aboutdialog/content/aboutDialog.html",
+      "content noraneko-newtab pages-newtab/ contentaccessible=yes",
+      "content noraneko-welcome pages-welcome/ contentaccessible=yes",
+      "content noraneko-notes pages-notes/ contentaccessible=yes",
+      "content noraneko-modal-child pages-modal-child/ contentaccessible=yes",
+      "content noraneko-settings pages-settings/ contentaccessible=yes",
+      "content noraneko-profile-manager pages-profile-manager/ contentaccessible=yes",
+      "",
+    ].join("\n"),
+  );
+  const manifest = path.join(binDir, "chrome.manifest");
+  const text = Deno.readTextFileSync(manifest);
+  if (!text.includes("manifest noraneko/noraneko.manifest")) {
+    Deno.writeTextFileSync(
+      manifest,
+      `${text.trimEnd()}\nmanifest noraneko/noraneko.manifest\n`,
+    );
+  }
+  const buildid2 = path.join(ROOT, "_dist", "buildid2");
+  if (existsSync(buildid2)) {
+    Deno.copyFileSync(buildid2, path.join(binDir, "browser", "buildid2"));
+  }
+  run("deno", [
+    "run",
+    "--allow-read",
+    "--allow-write",
+    "tools/scripts/xhtml.ts",
+    binDir,
+  ]);
+  log("UI copied into noraneko/ and injected into browser.xhtml");
+}
+
+async function main(): Promise<void> {
+  const target = (arg("--target") ??
+    (Deno.build.os === "windows" ? "windows" : "linux")) as Target;
+  if (target !== "windows" && target !== "linux") {
+    throw new Error(`bad --target ${target}`);
+  }
+  const started = Date.now();
+
+  const lock = JSON.parse(
+    Deno.readTextFileSync(path.join(ROOT, "floorp-runtime.lock.json")),
+  );
+  const artifact = (lock.artifacts as LockArtifact[]).find(
+    (a) => a.platform === target && a.architecture === "x86_64",
+  );
+  if (!artifact) throw new Error(`no locked runtime for ${target}/x86_64`);
+  log(
+    `runtime: Firefox ${artifact.version} (${artifact.buildId}), ${artifact.asset.name}`,
+  );
+
+  const archive = await download(lock, artifact);
+  const stage = path.join(OUT, target);
+  extract(archive, artifact.format, stage);
+  const binDir = path.join(stage, "floorp");
+  if (!existsSync(binDir)) {
+    throw new Error(`unexpected runtime layout in ${stage}`);
+  }
+
+  if (!Deno.args.includes("--skip-ui-build")) {
+    run("deno", ["task", "feles-build", "build", "--phase", "before-mach"]);
+  }
+  applyFloorpPatches(binDir, target);
+  applyFloorpPrefs(binDir);
+  injectUi(binDir);
+  applyHune(binDir, { target, rebrandLauncher: true, log: (m) => log(m) });
+
+  const rcedit = arg("--rcedit");
+  if (target === "windows" && rcedit) {
+    run(rcedit, [
+      path.join(binDir, "hune.exe"),
+      "--set-icon",
+      path.join(ROOT, "hune", "branding", "icons", "hune.ico"),
+      "--set-version-string",
+      "ProductName",
+      "Hune",
+      "--set-version-string",
+      "FileDescription",
+      "Hune",
+      "--set-version-string",
+      "CompanyName",
+      "Hune",
+      "--set-version-string",
+      "InternalName",
+      "hune",
+      "--set-version-string",
+      "OriginalFilename",
+      "hune.exe",
+      "--set-version-string",
+      "LegalCopyright",
+      "MPL-2.0. Built on Floorp and Mozilla Firefox.",
+    ]);
+  }
+
+  const version =
+    JSON.parse(Deno.readTextFileSync(path.join(ROOT, "hune", "version.json")))
+      .version;
+  const finalDir = path.join(stage, "Hune");
+  if (existsSync(finalDir)) Deno.removeSync(finalDir, { recursive: true });
+  Deno.renameSync(binDir, finalDir);
+  Deno.writeTextFileSync(
+    path.join(finalDir, "HUNE-BUILD.txt"),
+    [
+      `Hune ${version} (portable, ${target} x86_64)`,
+      `Runtime: Firefox ${artifact.version}, build ${artifact.buildId}, ${lock.source.repository}@${lock.source.ref}`,
+      `Built: ${new Date().toISOString()}`,
+      "Licences: MPL-2.0. Hune is built on Floorp (Ablaze) and Mozilla Firefox.",
+      "",
+    ].join("\n"),
+  );
+  const zipName = `Hune-${version}-${target}-x86_64-portable.zip`;
+  const zip = path.join(OUT, zipName);
+  if (existsSync(zip)) Deno.removeSync(zip);
+  if (Deno.build.os === "windows") {
+    // bsdtar (tar.exe, shipped with Windows 10+) writes zip with -a.
+    run(winTar(), ["-a", "-c", "-f", zip, "Hune"], stage);
+  } else {
+    run("zip", ["-q", "-r", "-9", zip, "Hune"], stage);
+  }
+  const size = Deno.statSync(zip).size;
+  log(
+    `done: ${zip} (${(size / 1e6).toFixed(1)} MB) in ${
+      ((Date.now() - started) / 1000).toFixed(0)
+    } s`,
+  );
+  Deno.writeTextFileSync(path.join(OUT, "package-name.txt"), zipName);
+}
+
+if (import.meta.main) {
+  try {
+    await main();
+  } catch (e) {
+    console.error(`[package] ERROR: ${e instanceof Error ? e.message : e}`);
+    Deno.exit(1);
+  }
+}

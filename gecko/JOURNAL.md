@@ -1,0 +1,138 @@
+# Journal: Hune on Gecko
+
+Running log, newest at the bottom. Times are UTC. Plan: `docs/plans/gecko.md`.
+Environment: Claude Code cloud session, Linux x86_64, 4 cores, 15 GB RAM,
+Xvfb available, no Windows.
+
+## 2026-12-02 21:00 — Start
+
+- Read `AGENTS.md`, `docs/plans/gecko.md`, notes 18/19 (TL;DR), `.da/`,
+  `crates/hune-chrome/ui/window.html`.
+- Repo `TomaTV/hune` is **public** (`gh api repos/TomaTV/hune --jq .visibility`
+  → `public`): standard GitHub-hosted runners are free for public repos, so
+  the 10 USD budget is not consumed by standard runners. The budget rules are
+  still followed (manual triggers, Windows only, ≤ 8 runs, 45 min, 3 days).
+- Branch `gecko` already existed on origin; checked out, clean.
+
+## 21:02 — G0: import Floorp
+
+- Latest release tag: `git ls-remote --tags https://github.com/Floorp-Projects/Floorp | sort -V`
+  → `v12.21.4` (commit `e35f2466`, 2026-12-02). `main` is at `fa8f2b9c`; the
+  tag is used, as the plan asks.
+- `git clone --depth 1 --branch v12.21.4` (4 s), copied without `.git` into
+  `gecko/` with `tar --exclude=.git` (`rsync` is not installed here).
+  3713 files, 28.7 MB committed (commit `e85eb74`).
+- Floorp has its own `AGENTS.md`/`CLAUDE.md` under `gecko/`: kept as is, they
+  document the toolchain (Deno 2, Vite, SolidJS, React pages).
+
+## 21:04 — G0: toolchain
+
+- Deno was not installed. `curl https://deno.land/install.sh` → HTTP 403 from
+  the sandbox proxy. Installed instead from the GitHub release
+  (`deno-x86_64-unknown-linux-gnu.zip` → `/usr/local/bin/deno`): **deno 2.9.8**.
+  Node 22.23 and pnpm were already present; Floorp only needs Deno.
+- `deno install` in `gecko/`: 3 s (warning: build scripts of `@swc/core`
+  ignored; harmless, the build uses rolldown-vite).
+- `deno task feles-build build --phase before-mach` (production UI build):
+  **33 s, success** (`[builder] SUCCESS: Build complete.`).
+
+## 21:07 — G0: first start
+
+- `DISPLAY=:99 deno task dev-tool start` (Xvfb 1440×900) failed:
+  `[initializer] WARN: Runtime index fetch failed ... fetch failed` then
+  `ERROR: Unhandled error: fetch failed`. Cause: dev mode prefers the *debug*
+  runtime from Floorp's FTP mirror (`RUNTIME_BASE_URL` in
+  `tools/src/initializer.ts:39`), not reachable from this sandbox.
+- Fix: `FLOORP_DEV_RUNTIME_DISTRIBUTION=release` makes dev mode use the
+  locked GitHub release runtime (`floorp-runtime.lock.json`, sha256 checked).
+  Start then took **58 s** including the 88 MB runtime download, and
+  Marionette answered on port 2828.
+- `deno task dev-tool screenshot -o docs/shots/g0-floorp-baseline.png`:
+  Floorp Hub in the stock Floorp UI. G0 acceptance met.
+
+## 21:09 — Branding finding (used by G1)
+
+- The prebuilt runtime's root `application.ini` says it is not used; the app
+  name, vendor and profile folder are compiled into the launcher binary.
+- Test 1: `floorp-bin -app app.ini` with `Vendor=Hune, Name=Hune, Profile=Hune`
+  → profile created in `~/.hune`. Works, but needs `-app` on every launch
+  (and Windows default-browser registration would drop it).
+- Test 2 (kept): patch the three NUL-terminated strings in the launcher
+  binary (`Ablaze`→`Hune`, `Floorp`→`Hune`, `floorp`→`hune`, padded with
+  NULs; each found exactly once in `floorp-bin`). Patched binary started
+  headless and created `~/.hune/profiles.ini`. No `-app` needed.
+  **Decision:** Hune's packaging patches the launcher (`floorp.exe` →
+  `hune.exe`) this way, checks that each string matches exactly once and fails
+  otherwise. The real fix is a runtime built with Hune's branding, which needs
+  a Gecko build (out of scope tonight).
+
+## 21:12 — Packaging script (serves G1, G2, G3)
+
+- Floorp's own release workflow (`gecko/.github/workflows/package.yml`, 2773
+  lines) runs `mach configure`/`mach build` in artifact mode, which needs a
+  Firefox source checkout. Too heavy for tonight and for the CI budget.
+- **Decision:** write `gecko/hune/package.ts`, which reproduces what
+  Floorp's "stage" mode does, on any host: download the locked runtime
+  (sha256 checked, cached in `_dist/hune-cache/`), build the UI, apply
+  `tools/patches/*.patch` (with `GIT_CEILING_DIRECTORIES` so git does not
+  pick up the hune repository: without it `git apply` treats paths as
+  relative to the hune root and silently skips them), apply
+  `static/gecko/pref/override.sh`, copy the built UI into `noraneko/`
+  (real files, no symlinks), run `tools/scripts/xhtml.ts`, apply Hune's
+  layer (`hune/apply.ts`), zip.
+- Because the target can differ from the host, **the Windows zip is
+  assembled and inspected here on Linux** (51 s with a warm cache, 171 MB).
+  CI only replays it on Windows and adds rcedit (launcher icon) and a smoke
+  test.
+- `hune/apply.ts`: branding (brand.ftl/.properties/.dtd,
+  firefox-branding.js without Floorp URLs, icons), launcher rename and
+  patch, `hune/prefs/hune.js` appended to `firefox.js` between markers
+  (idempotent), `distribution/policies.json`.
+- Windows launcher: `floorp.exe` has `Ablaze`, `Floorp`, `floorp` once each
+  as C strings (same as Linux). The UTF-16 `Floorp` in the VERSIONINFO
+  resource is renamed too. First try renamed 0 values: the first
+  `VS_VERSION_INFO` in the file is a string in code (offset 424928), the
+  resource is the last one; fixed in `patchVersionInfo`
+  (`hune/apply.ts`). Now `FileDescription`, `InternalName`, `ProductName`
+  read `Hune`.
+- Linux package run under Xvfb with a fresh `HOME`: profile created in
+  `~/.hune/`, no `~/.floorp`; window title "Floorp Start — Hune"; search
+  placeholder "Search with DuckDuckGo". Floorp's new tab page (Floorp logo,
+  a "Cubesoft (Sponsor)" pinned tile) is still there: replaced in G4.
+- Log of that run showed three things to fix in G2:
+  `Failed to fetch experiments.json` (Floorp's own experiments module,
+  `browser-features/modules/modules/experiments/Experiments.sys.mts`),
+  `Failed to install lang pack on startup`, and
+  `An engine called Startpage already exists!` (Floorp already ships
+  Startpage, the policy adds it again).
+- Icons: `.da/brand.html` lists the app icon as undecided with one
+  candidate drawn (night tile, gradient `#2A2433`→`#0E0C11`, sand strokes).
+  **Decision:** use that candidate for now (`hune/branding/icon.svg`); 16–32
+  px use a larger mark (`icon-small.svg`) so the strokes stay apart.
+  Rendered with Playwright's Chromium, `.ico` built with Pillow. Check:
+  `docs/shots/g1-icon-16-32.png`.
+
+## 21:20 — G3: Windows CI workflow
+
+- No workflow exists in the repo yet, and `workflow_dispatch` only works
+  for workflows present on the default branch (`main`), where pushing is not
+  allowed. **Decision:** the workflow has `workflow_dispatch` (works once it
+  reaches `main`) plus a `push` trigger limited to branch `gecko` *and* path
+  `gecko/ci/RUN`. A run therefore only happens when that file is changed on
+  purpose; ordinary pushes never start one.
+- `.github/workflows/hune-gecko-windows.yml`: one job, `windows-latest`,
+  `timeout-minutes: 45`, sparse checkout of `gecko/`, Deno cache, runtime
+  and rcedit cache, `package.ts --target windows --rcedit`, upload the zip
+  (`retention-days: 3`) **before** the smoke test so a smoke failure still
+  leaves a build, then `hune/smoke.ts` (headless start, screenshot, checks
+  `%APPDATA%\Hune\profiles.ini` exists and `%APPDATA%\Floorp` does not).
+- Windows pitfalls handled up front: Git Bash puts GNU tar first in `PATH`
+  (cannot read zip) so `package.ts` calls `%SystemRoot%\System32\tar.exe`;
+  rcedit path converted with `cygpath -w`; `core.autocrlf false` so the
+  runtime patches apply.
+- `hune/smoke.ts --target linux --url about:blank` here: 1.3 s, screenshot
+  ok, `~/.hune/profiles.ini` ok. With `https://example.org/` it timed out
+  at 120 s: the sandbox proxy is not used by Firefox (no network), expected
+  to work on the runner.
+- Checks: `deno check hune/*.ts`, `deno lint hune/`, `deno fmt hune/*.ts`
+  clean; workflow parsed with `python3 -c "import yaml; yaml.safe_load(...)"`.

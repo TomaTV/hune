@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Applies Hune's layer to an unpacked Floorp runtime directory: branding
+// (names, icons, launcher), default prefs and enterprise policies.
+//
+// Used by hune/package.ts for release packages, and on the dev runtime
+// (`deno run -A hune/apply.ts _dist/bin/floorp`) so dev screenshots show
+// Hune and not Floorp. It only writes inside the runtime directory and is
+// idempotent: running it twice gives the same result.
+
+import * as path from "@std/path";
+import { copySync, existsSync } from "@std/fs";
+
+export type Target = "windows" | "linux";
+
+const HUNE_DIR = path.dirname(path.fromFileUrl(import.meta.url));
+const PREF_BEGIN = "// --- Hune prefs begin (hune/prefs/hune.js) ---";
+const PREF_END = "// --- Hune prefs end ---";
+
+export interface ApplyOptions {
+  target: Target;
+  /** Rename the launcher (floorp.exe → hune.exe) and patch its app data. */
+  rebrandLauncher: boolean;
+  log?: (message: string) => void;
+}
+
+function copyFile(from: string, to: string): void {
+  Deno.mkdirSync(path.dirname(to), { recursive: true });
+  Deno.copyFileSync(from, to);
+}
+
+/** Replace `old` by `replacement` (NUL padded) where it is a whole C string. */
+export function patchCString(
+  bytes: Uint8Array,
+  old: string,
+  replacement: string,
+): number {
+  if (replacement.length > old.length) {
+    throw new Error(`"${replacement}" is longer than "${old}"`);
+  }
+  const enc = new TextEncoder();
+  const needle = enc.encode(`\0${old}\0`);
+  const value = enc.encode(replacement);
+  let count = 0;
+  outer: for (let i = 0; i <= bytes.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) {
+      if (bytes[i + j] !== needle[j]) continue outer;
+    }
+    for (let j = 0; j < old.length; j++) {
+      bytes[i + 1 + j] = j < value.length ? value[j] : 0;
+    }
+    count++;
+  }
+  return count;
+}
+
+/** Same for UTF-16LE strings inside the Windows VERSIONINFO resource. */
+export function patchVersionInfo(
+  bytes: Uint8Array,
+  old: string,
+  replacement: string,
+): number {
+  const u16 = (s: string) => {
+    const out = new Uint8Array(s.length * 2);
+    for (let i = 0; i < s.length; i++) out[i * 2] = s.charCodeAt(i);
+    return out;
+  };
+  const marker = u16("VS_VERSION_INFO");
+  const find = (needle: Uint8Array, from: number) => {
+    outer: for (let i = from; i <= bytes.length - needle.length; i++) {
+      for (let j = 0; j < needle.length; j++) {
+        if (bytes[i + j] !== needle[j]) continue outer;
+      }
+      return i;
+    }
+    return -1;
+  };
+  // The resource is the last VS_VERSION_INFO in the file (code may quote it).
+  let start = -1;
+  for (let k = find(marker, 0); k >= 0; k = find(marker, k + 2)) start = k;
+  if (start < 0) return 0;
+  const needle = new Uint8Array([...u16(old), 0, 0]);
+  const value = u16(replacement);
+  let count = 0;
+  let i = find(needle, start);
+  while (i >= 0 && i < start + 4096) {
+    // Only whole values: the previous UTF-16 unit is NUL (end of the key).
+    if (bytes[i - 2] === 0 && bytes[i - 1] === 0) {
+      for (let j = 0; j < old.length * 2; j++) {
+        bytes[i + j] = j < value.length ? value[j] : 0;
+      }
+      count++;
+    }
+    i = find(needle, i + 2);
+  }
+  return count;
+}
+
+function applyBranding(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  const loc = path.join(HUNE_DIR, "branding", "locale");
+  const icons = path.join(HUNE_DIR, "branding", "icons");
+
+  copyFile(
+    path.join(loc, "brand.ftl"),
+    path.join(binDir, "browser/localization/en-US/branding/brand.ftl"),
+  );
+  copyFile(
+    path.join(loc, "brand.properties"),
+    path.join(binDir, "browser/chrome/en-US/locale/branding/brand.properties"),
+  );
+  copyFile(
+    path.join(loc, "brand.dtd"),
+    path.join(binDir, "browser/chrome/en-US/locale/branding/brand.dtd"),
+  );
+  copyFile(
+    path.join(loc, "firefox-branding.js"),
+    path.join(binDir, "browser/defaults/preferences/firefox-branding.js"),
+  );
+
+  const brandingDir = path.join(
+    binDir,
+    "browser/chrome/browser/content/branding",
+  );
+  for (const size of [16, 32, 48, 64, 128]) {
+    copyFile(
+      path.join(icons, `icon${size}.png`),
+      path.join(brandingDir, `icon${size}.png`),
+    );
+    copyFile(
+      path.join(icons, `icon${size}.png`),
+      path.join(binDir, `browser/chrome/icons/default/default${size}.png`),
+    );
+  }
+  copyFile(
+    path.join(icons, "icon128.png"),
+    path.join(brandingDir, "about-logo.png"),
+  );
+  copyFile(
+    path.join(icons, "icon256.png"),
+    path.join(brandingDir, "about-logo@2x.png"),
+  );
+  copyFile(path.join(icons, "icon64.png"), path.join(brandingDir, "about.png"));
+  copyFile(
+    path.join(HUNE_DIR, "branding", "icon.svg"),
+    path.join(brandingDir, "about-logo.svg"),
+  );
+  copyFile(
+    path.join(icons, "hune.ico"),
+    path.join(brandingDir, "document.ico"),
+  );
+  if (existsSync(path.join(binDir, "browser/VisualElements"))) {
+    // Windows Start tiles use these PNGs.
+    for (
+      const f of Deno.readDirSync(path.join(binDir, "browser/VisualElements"))
+    ) {
+      if (!f.name.endsWith(".png")) continue;
+      const size = f.name.includes("150") ? 128 : 64;
+      copyFile(
+        path.join(icons, `icon${size}.png`),
+        path.join(binDir, "browser/VisualElements", f.name),
+      );
+    }
+  }
+  log("[hune] branding: names and icons written");
+
+  if (options.rebrandLauncher) rebrandLauncher(binDir, options);
+}
+
+/**
+ * The launcher carries the compiled app data (vendor, name, profile folder).
+ * Patching these three strings moves the profile to %APPDATA%\Hune (Windows)
+ * or ~/.hune (Linux), never shared with Floorp. Each string must match once.
+ */
+function rebrandLauncher(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  const from = options.target === "windows" ? "floorp.exe" : "floorp-bin";
+  const to = options.target === "windows" ? "hune.exe" : "hune-bin";
+  const src = path.join(binDir, from);
+  const dst = path.join(binDir, to);
+  if (!existsSync(src)) {
+    if (existsSync(dst)) {
+      log(`[hune] launcher already rebranded (${to})`);
+      return;
+    }
+    throw new Error(`launcher not found: ${src}`);
+  }
+  const bytes = Deno.readFileSync(src);
+  for (
+    const [old, value] of [["Ablaze", "Hune"], ["Floorp", "Hune"], [
+      "floorp",
+      "hune",
+    ]]
+  ) {
+    const n = patchCString(bytes, old, value);
+    if (n !== 1) {
+      throw new Error(
+        `launcher ${from}: expected 1 "${old}" app-data string, found ${n}`,
+      );
+    }
+  }
+  if (options.target === "windows") {
+    const n = patchVersionInfo(bytes, "Floorp", "Hune");
+    log(`[hune] launcher version info: ${n} value(s) renamed`);
+  }
+  Deno.writeFileSync(dst, bytes, { mode: 0o755 });
+  Deno.removeSync(src);
+  if (options.target === "linux" && existsSync(path.join(binDir, "floorp"))) {
+    // Linux ships the launcher twice (floorp and floorp-bin).
+    Deno.removeSync(path.join(binDir, "floorp"));
+    Deno.copyFileSync(dst, path.join(binDir, "hune"));
+    Deno.chmodSync(path.join(binDir, "hune"), 0o755);
+  }
+  log(`[hune] launcher: ${from} → ${to}, app data Hune/Hune/hune`);
+}
+
+function applyPrefs(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  const firefoxJs = path.join(
+    binDir,
+    "browser/defaults/preferences/firefox.js",
+  );
+  if (!existsSync(firefoxJs)) throw new Error(`not found: ${firefoxJs}`);
+  let text = Deno.readTextFileSync(firefoxJs);
+  const begin = text.indexOf(PREF_BEGIN);
+  if (begin >= 0) {
+    const end = text.indexOf(PREF_END, begin);
+    text = text.slice(0, begin).trimEnd() + "\n" +
+      (end >= 0 ? text.slice(end + PREF_END.length) : "");
+  }
+  const prefs = Deno.readTextFileSync(path.join(HUNE_DIR, "prefs", "hune.js"));
+  text =
+    `${text.trimEnd()}\n\n${PREF_BEGIN}\n${prefs.trimEnd()}\n${PREF_END}\n`;
+  Deno.writeTextFileSync(firefoxJs, text);
+  const count = prefs.split("\n").filter((l) => l.startsWith("pref(")).length;
+  log(`[hune] prefs: ${count} defaults appended to firefox.js`);
+}
+
+function applyPolicies(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  const dst = path.join(binDir, "distribution", "policies.json");
+  copyFile(path.join(HUNE_DIR, "policies", "policies.json"), dst);
+  log("[hune] policies: distribution/policies.json written");
+}
+
+function applyChrome(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  const src = path.join(HUNE_DIR, "chrome");
+  if (!existsSync(src)) return;
+  const dst = path.join(binDir, "hune");
+  if (existsSync(dst)) Deno.removeSync(dst, { recursive: true });
+  copySync(src, dst);
+  const manifest = path.join(binDir, "chrome.manifest");
+  const entry = "manifest hune/hune.manifest";
+  const current = existsSync(manifest) ? Deno.readTextFileSync(manifest) : "";
+  if (!current.split(/\r?\n/).includes(entry)) {
+    Deno.writeTextFileSync(manifest, `${current.trimEnd()}\n${entry}\n`);
+  }
+  log("[hune] chrome: theme and pages registered (hune/hune.manifest)");
+}
+
+export function applyHune(binDir: string, options: ApplyOptions): void {
+  applyBranding(binDir, options);
+  applyPrefs(binDir, options);
+  applyPolicies(binDir, options);
+  applyChrome(binDir, options);
+}
+
+if (import.meta.main) {
+  const binDir = Deno.args[0];
+  if (!binDir) {
+    console.error(
+      "Usage: deno run -A hune/apply.ts <runtime dir> [--rebrand-launcher]",
+    );
+    Deno.exit(2);
+  }
+  const target: Target = existsSync(path.join(binDir, "floorp.exe")) ||
+      existsSync(path.join(binDir, "hune.exe"))
+    ? "windows"
+    : "linux";
+  applyHune(path.resolve(binDir), {
+    target,
+    rebrandLauncher: Deno.args.includes("--rebrand-launcher"),
+  });
+}

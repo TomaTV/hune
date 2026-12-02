@@ -1,0 +1,73 @@
+# Tester Hune (Gecko) sur Windows
+
+Tout ce qui ne peut pas être vérifié dans la session cloud (Linux) est ici.
+Durées indicatives. Si un point échoue, note l'erreur exacte dans
+`gecko/JOURNAL.md` (ou envoie-la moi).
+
+## 1. Récupérer le build portable (5 min)
+
+**Option A : le build de la CI (recommandé).**
+
+1. Ouvre https://github.com/TomaTV/hune/actions et le workflow
+   « Hune Gecko: Windows portable » : le dernier run réussi sur la branche
+   `gecko`.
+2. En bas, section *Artifacts* : télécharge `Hune-…-windows-x86_64-portable.zip`
+   (≈ 170 Mo, gardé 3 jours). GitHub l'emballe dans un second zip : dézippe
+   deux fois.
+3. Tu dois obtenir un dossier `Hune\` avec `hune.exe` dedans.
+
+Pour lancer un nouveau run (le workflow n'est pas encore sur `main`, donc pas
+de bouton « Run workflow ») : modifie `gecko/ci/RUN` sur la branche `gecko`
+et pousse. Rien d'autre ne déclenche la CI. Une fois le workflow sur `main`,
+le bouton *Run workflow* marche (choisir la branche `gecko`).
+
+**Option B : le construire toi-même (15 min la première fois).**
+
+```powershell
+winget install DenoLand.Deno      # ou https://github.com/denoland/deno/releases
+git fetch origin gecko
+git checkout gecko
+cd gecko
+deno install
+deno run -A hune/package.ts --target windows
+```
+
+Résultat : `gecko\_dist\hune-package\Hune-…-windows-x86_64-portable.zip` et le
+dossier déplié `gecko\_dist\hune-package\windows\Hune\`. Sans `--rcedit`,
+l'icône de `hune.exe` reste celle de Floorp (le reste est à jour).
+
+## 2. Premier lancement (5 min)
+
+1. Lance `Hune\hune.exe`. SmartScreen peut avertir (binaire non signé) :
+   « Informations complémentaires » → « Exécuter quand même ».
+2. À vérifier :
+   - [ ] La fenêtre s'ouvre, titre « … — Hune », pas « Floorp ».
+   - [ ] Le profil est créé dans `%APPDATA%\Hune\` (tape `%APPDATA%\Hune` dans
+         l'Explorateur) et **aucun** dossier `%APPDATA%\Floorp` n'apparaît.
+   - [ ] La recherche par défaut est DuckDuckGo (barre d'adresse : « Search with
+         DuckDuckGo »).
+   - [ ] uBlock Origin s'installe tout seul en moins d'une minute (icône dans la
+         barre d'outils, ou `about:addons`). Non vérifiable dans le cloud : AMO
+         y est bloqué.
+   - [ ] `about:policies` : statut « Active », pas d'erreur.
+   - [ ] Icône de la barre des tâches : la tuile nuit Hune (si le build vient
+         de la CI).
+3. Ferme, relance : les onglets reviennent (seul l'onglet actif se charge).
+
+## 3. Vidéo, appels, sites du quotidien (15 min)
+
+- [ ] YouTube en 1080p (MSE), une vidéo Twitch en direct.
+- [ ] Un appel test sur https://meet.jit.si (caméra + micro : les invites de
+      permission s'affichent).
+- [ ] Gmail ou Outlook web, Google Docs, Discord web, GitHub.
+- [ ] Netflix/Spotify : **attendu cassé** (DRM désactivé par défaut,
+      `media.eme.enabled = false`). On peut l'activer dans les paramètres :
+      c'est un test de l'interrupteur, pas une demande de licence par Hune.
+
+## 4. Mémoire (20 min, plus tard)
+
+Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.
+
+## Ce qui est connu comme cassé ou incomplet
+
+Voir `gecko/HANDOFF.md`, section « Broken or unverified ».
