@@ -6,6 +6,7 @@
 //! content `HuneSurface`: textures in the window's GL context. Hune's
 //! compositor then draws the textures into the window.
 
+mod compat;
 mod protocol;
 mod surface;
 
@@ -37,8 +38,8 @@ use servo::{
     InputEventId, InputEventResult, LoadStatus, MouseButtonAction, MouseButtonEvent,
     MouseLeftViewportEvent, MouseMoveEvent, NavigationRequest, PrefValue, Preferences,
     RenderingContext, SelectElementOptionOrOptgroup, Servo, ServoBuilder, SimpleDialog, Theme,
-    WebResourceLoad, WebResourceResponse, WebView, WebViewBuilder, WebViewDelegate, WheelDelta,
-    WheelEvent, WheelMode, WindowRenderingContext,
+    UserContentManager, WebResourceLoad, WebResourceResponse, WebView, WebViewBuilder,
+    WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
 use url::Url;
 
@@ -300,6 +301,8 @@ struct Shared {
     /// Where the last secondary click in the content went (device pixels),
     /// for the context menu.
     context_point: Cell<[f32; 2]>,
+    /// What content tabs get injected (`compat::content_manager`).
+    content_manager: Rc<UserContentManager>,
 }
 
 impl Shared {
@@ -331,7 +334,11 @@ impl Shared {
         };
         let pending_keys = PendingKeys::default();
         let last_input = Rc::new(Cell::new(None));
-        let webview = builder(surface.clone())
+        let mut builder = builder(surface.clone());
+        if let Source::Tab(_) = source {
+            builder = builder.user_content_manager(self.content_manager.clone());
+        }
+        let webview = builder
             .hidpi_scale_factor(Scale::new(self.scale.get()))
             .delegate(Rc::new(Delegate {
                 source,
@@ -416,7 +423,10 @@ impl Engine {
             .protocol_registry(protocols)
             .event_loop_waker(Box::new(ServoWaker(waker)))
             .build();
-        servo.setup_logging();
+        match log_filter() {
+            Some(filter) => install_logger(&filter),
+            None => servo.setup_logging(),
+        }
 
         let content_surface = (!options.surface_per_tab)
             .then(|| Rc::new(HuneSurface::new(window_context.clone(), size)));
@@ -439,6 +449,7 @@ impl Engine {
             controls: RefCell::default(),
             next_control: Cell::new(0),
             context_point: Cell::new([0.0, 0.0]),
+            content_manager: compat::content_manager(&servo, svg_color()),
         });
         let chrome = chrome_url.map(|url| {
             let page = shared.page(Source::Chrome, size, |surface| {
@@ -952,17 +963,52 @@ fn preferences() -> Preferences {
         // reach the `wght` axis of a variable font, and the chrome's Red Hat
         // Display renders every weight alike (M1).
         layout_css_font_variations_enabled: true,
+        user_agent: compat::user_agent(),
         thread_pool_workers_max: 2,
         thread_pool_async_runtime_workers_max: 2,
         thread_pool_webrender_workers_max: 2,
         ..Preferences::default()
     };
-    let enabled =
-        cfg!(debug_assertions) || std::env::var_os("HUNE_DEV_PREFS").is_some_and(|v| v == "1");
-    if enabled && let Ok(overrides) = std::env::var("HUNE_PREFS") {
+    compat::enable_web_platform_features(&mut preferences);
+    if let Some(overrides) = dev_var("HUNE_PREFS") {
         apply_overrides(&mut preferences, &overrides);
     }
     preferences
+}
+
+/// A development switch: read in debug builds, or in release builds when
+/// `HUNE_DEV_PREFS=1`, so a variable left in the environment cannot change a
+/// user's build.
+fn dev_var(name: &str) -> Option<String> {
+    let enabled =
+        cfg!(debug_assertions) || std::env::var_os("HUNE_DEV_PREFS").is_some_and(|v| v == "1");
+    enabled.then(|| std::env::var(name).ok()).flatten()
+}
+
+/// `HUNE_SVG_COLOR=0` turns off the inline SVG colour script
+/// (`svg-color.js`), to measure it or rule it out.
+fn svg_color() -> bool {
+    dev_var("HUNE_SVG_COLOR").is_none_or(|v| v != "0")
+}
+
+/// `HUNE_LOG`: an `env_logger` filter for Servo's and Hune's `log` records
+/// on stderr, such as `net=warn`; `net` alone stands for
+/// `error,net=warn` (the network errors behind "client error
+/// (SendRequest)"). Without it, Servo's own logger reads `RUST_LOG`.
+fn log_filter() -> Option<String> {
+    let filter = dev_var("HUNE_LOG").filter(|v| !v.trim().is_empty())?;
+    Some(match filter.trim() {
+        "net" => "error,net=warn".to_owned(),
+        filter => filter.to_owned(),
+    })
+}
+
+fn install_logger(filter: &str) {
+    let logger = env_logger::Builder::new().parse_filters(filter).build();
+    log::set_max_level(logger.filter());
+    if log::set_boxed_logger(Box::new(logger)).is_err() {
+        eprintln!("HUNE_LOG: a logger is already installed");
+    }
 }
 
 /// Applies `name=value;name=value`. Unknown names and values that do not fit

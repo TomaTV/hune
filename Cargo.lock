@@ -3065,6 +3065,7 @@ version = "0.0.0"
 dependencies = [
  "base64 0.22.1",
  "dpi",
+ "env_logger",
  "euclid",
  "gleam",
  "glow",
@@ -3073,6 +3074,7 @@ dependencies = [
  "hune-core",
  "image",
  "keyboard-types",
+ "log",
  "raw-window-handle",
  "rustls",
  "servo",

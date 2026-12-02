@@ -75,6 +75,17 @@ Read in debug builds; in release builds only where noted.
 - `HUNE_PREFS=name=value;name=value` overrides Servo preferences (field names
   of `Preferences` in `servo-config`). Values of the wrong type are skipped
   with a warning. Release builds read it only with `HUNE_DEV_PREFS=1`.
+  It applies after Hune's own defaults (`hune-engine/src/compat.rs`: the
+  web platform features Hune turns on, the user agent), so it can turn any
+  of them back off, for example `dom_indexeddb_enabled=false`.
+- `HUNE_LOG=<filter>` installs a logger for Servo's `log` records on
+  stderr, with an `env_logger` filter such as `net=warn`; `HUNE_LOG=net`
+  is short for `error,net=warn`, which shows the cause of network errors
+  (the release build has no console: redirect stderr, `2> net.log`). Same
+  rule for release builds. Without it, Servo's logger reads `RUST_LOG`.
+- `HUNE_SVG_COLOR=0` turns off the script that copies the text colour onto
+  inline `<svg>` icons in content tabs (`hune-engine/src/svg-color.js`).
+  Same rule for release builds.
 - `HUNE_STARTUP_LOG=1` writes the startup timeline to stderr and
   `%LOCALAPPDATA%\Hune\startup.log` in release builds too (always on in
   debug). The log names pages by scheme and host only.
