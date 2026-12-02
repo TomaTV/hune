@@ -349,3 +349,62 @@ kbd {
     flex-wrap: wrap;
   }
 }
+
+/* Mods */
+.mods {
+  display: grid;
+  gap: 4px;
+}
+
+.mod {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.mods-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.mod-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--tile);
+}
+
+.mod-card:nth-child(2) { background: var(--tile-2); }
+.mod-card:nth-child(3) { background: var(--tile-3); }
+
+.mod-card .kind {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mod-card .hint {
+  flex: 1;
+}
+
+.action:disabled {
+  opacity: .5;
+  cursor: default;
+}

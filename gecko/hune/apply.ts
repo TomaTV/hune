@@ -206,7 +206,9 @@ function applyBranding(binDir: string, options: ApplyOptions): void {
     if (existsSync(path.join(binDir, dir))) visit(path.join(binDir, dir));
   }
   // Error page drawings (the mascot falling in a hole, and friends).
-  for (const name of ["no-connection", "security-error", "error-malformed-url"]) {
+  for (
+    const name of ["no-connection", "security-error", "error-malformed-url"]
+  ) {
     const file = path.join(
       binDir,
       `chrome/toolkit/skin/classic/global/illustrations/${name}.svg`,

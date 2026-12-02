@@ -37,3 +37,5 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/branding/illustration.svg`, `about-background.*` | Replace Firefox's mascot drawings and Floorp's About photo | G10 |
 | `hune/prefcheck.ts` | Checks every `hune.js` default in the running browser | G9 |
 | `hune/chrome/fonts/` | Red Hat Display, Instrument Serif italic (OFL) | G4 |
+| `browser-features/chrome/common/hune-mods/` | Mods: settings page events → Floorp's user CSS loader, synchronous toggle | G12 |
+| `hune/chrome/mods/`, `hune/chrome/hune.manifest` | Three original mods and their gallery (`chrome://hune-mods/`) | G12 |

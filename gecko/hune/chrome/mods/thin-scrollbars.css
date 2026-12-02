@@ -1,0 +1,7 @@
+/* Hune mod: Thin scrollbars on every site, tinted with the page.
+ * Site mod: rules inside @-moz-document apply to web pages. */
+@-moz-document regexp("https?://.*") {
+  :root {
+    scrollbar-width: thin !important;
+  }
+}

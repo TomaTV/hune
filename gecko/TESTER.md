@@ -175,6 +175,17 @@ c'est le test de l'import.
       menus restent en anglais (pack de langue pas encore inclus).
 - [ ] Menu ☰ > À propos : fond nuit étoilée Hune, plus de méduses.
 
+## 3 octies. Mods (5 min)
+
+- [ ] Paramètres > Extensions et mods : trois mods proposés (onglets
+      discrets, sans titres de jour, barres de défilement fines).
+- [ ] « Ajouter » sur « Sans titres de jour » : « Aujourd'hui / Plus tôt »
+      disparaissent de la liste d'onglets tout de suite.
+- [ ] Coupe l'interrupteur du mod : les titres reviennent. Rallume, quitte
+      et relance Hune : l'état est gardé.
+- [ ] « Ouvrir le dossier des mods » ouvre l'Explorateur sur le dossier ;
+      un fichier `.css` que tu y déposes apparaît dans la liste.
+
 ## 4. Mémoire (20 min, plus tard)
 
 Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.

@@ -1,0 +1,5 @@
+/* Hune mod: Quiet tabs. Close buttons appear only on the selected tab and
+ * on the tab under the pointer. Interface mod. */
+.tabbrowser-tab:not([selected]):not(:hover) .tab-close-button {
+  visibility: hidden !important;
+}

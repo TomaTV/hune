@@ -332,6 +332,14 @@
           run: () => openTab("about:addons"),
           keywords: "addons ublock",
         },
+        {
+          kind: "custom",
+          label: "Mods",
+          hint: "CSS files that change Hune's interface or the sites you visit. Yours live in the mods folder.",
+          stack: true,
+          render: renderMods,
+          keywords: "css userchrome usercontent theme style mods",
+        },
       ],
     },
     {
@@ -440,6 +448,116 @@
     } catch (e) {
       console.error("[HuneSettings] engines", e);
     }
+  }
+
+  // --- mods (G12): Floorp's user CSS loader, driven through the window --
+  const DISABLED_PREF = "UserCSSLoader.disabled_list";
+  function modsFolder() {
+    const custom = prefs.getStringPref("UserCSSLoader.FOLDER", "");
+    return custom ||
+      PathUtils.join(Services.dirsvc.get("ProfD", Ci.nsIFile).path, "chrome", "CSS");
+  }
+  function askWindow(request) {
+    chromeWindow()?.dispatchEvent(
+      new CustomEvent("hune-mods", { detail: JSON.stringify(request) }),
+    );
+  }
+  function isDisabled(name) {
+    const list = decodeURIComponent(prefs.getStringPref(DISABLED_PREF, ""));
+    return list.split("|").includes(name);
+  }
+
+  async function renderMods(box) {
+    const list = document.createElement("div");
+    list.className = "mods";
+    const gallery = document.createElement("div");
+    gallery.className = "gallery";
+    const tools = document.createElement("div");
+    tools.className = "mods-tools";
+    const open = document.createElement("button");
+    open.className = "action";
+    open.textContent = t("Open the mods folder");
+    open.addEventListener("click", () => askWindow({ action: "open" }));
+    tools.append(open);
+    box.append(list, tools, gallery);
+
+    async function installed() {
+      const folder = modsFolder();
+      if (!(await IOUtils.exists(folder))) return [];
+      return (await IOUtils.getChildren(folder))
+        .map((p) => PathUtils.filename(p))
+        .filter((n) => /\.css$/i.test(n) && !/\.uc\.css$/i.test(n))
+        .sort();
+    }
+
+    async function refresh() {
+      const names = await installed();
+      list.replaceChildren();
+      if (!names.length) {
+        const empty = document.createElement("p");
+        empty.className = "hint";
+        empty.textContent = t("No mod yet. Add one below or put a .css file in the mods folder.");
+        list.append(empty);
+      }
+      for (const name of names) {
+        const row = document.createElement("div");
+        row.className = "mod";
+        const label = document.createElement("span");
+        label.className = "mono";
+        label.textContent = name;
+        const sw = document.createElement("button");
+        sw.className = "switch";
+        sw.setAttribute("role", "switch");
+        sw.setAttribute("aria-label", name);
+        sw.setAttribute("aria-checked", String(!isDisabled(name)));
+        sw.addEventListener("click", () => {
+          const on = sw.getAttribute("aria-checked") !== "true";
+          sw.setAttribute("aria-checked", String(on));
+          askWindow({ action: "set", name, enabled: on });
+        });
+        row.append(label, sw);
+        list.append(row);
+      }
+      renderGallery(names);
+    }
+
+    async function renderGallery(names) {
+      let items = [];
+      try {
+        items = await (await fetch("chrome://hune-mods/content/gallery.json")).json();
+      } catch (e) {
+        console.error("[HuneSettings] mods gallery", e);
+      }
+      gallery.replaceChildren();
+      for (const item of items) {
+        const card = document.createElement("div");
+        card.className = "mod-card";
+        const kind = document.createElement("span");
+        kind.className = "kind";
+        kind.textContent = t(item.kind);
+        const name = document.createElement("strong");
+        name.textContent = t(item.name);
+        const about = document.createElement("span");
+        about.className = "hint";
+        about.textContent = t(item.about);
+        const add = document.createElement("button");
+        add.className = "action";
+        const has = names.includes(item.file);
+        add.textContent = has ? t("Added") : t("Add");
+        add.disabled = has;
+        add.addEventListener("click", async () => {
+          const css = await (await fetch(`chrome://hune-mods/content/${item.file}`)).text();
+          await IOUtils.makeDirectory(modsFolder(), { ignoreExisting: true });
+          await IOUtils.writeUTF8(PathUtils.join(modsFolder(), item.file), css);
+          askWindow({ action: "rebuild" });
+          setTimeout(refresh, 300);
+        });
+        card.append(kind, name, about, add);
+        gallery.append(card);
+      }
+    }
+
+    await refresh();
   }
 
   function renderShortcuts(box) {

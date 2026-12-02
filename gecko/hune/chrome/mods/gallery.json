@@ -1,0 +1,8 @@
+[
+  { "file": "quiet-tabs.css", "name": "Quiet tabs", "kind": "Interface",
+    "about": "Close buttons only on the selected tab and the one under the pointer." },
+  { "file": "no-day-headings.css", "name": "No day headings", "kind": "Interface",
+    "about": "Hide “Today” and “Earlier” in the tab list." },
+  { "file": "thin-scrollbars.css", "name": "Thin scrollbars", "kind": "Sites",
+    "about": "Thin scrollbars on every site." }
+]

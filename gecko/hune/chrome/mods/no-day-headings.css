@@ -1,0 +1,5 @@
+/* Hune mod: No day headings. Hides "Today" / "Earlier" in the tab list.
+ * Interface mod. */
+.tabbrowser-tab[hune-group]::before {
+  display: none !important;
+}

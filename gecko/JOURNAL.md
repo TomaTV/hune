@@ -534,3 +534,28 @@ Xvfb available, no Windows.
   signature and rejects a tampered body.
 - Windows code signing: not done; SignPath Foundation suggested, to decide
   with Thomas (no Microsoft signing service).
+
+## 2026-12-02 23:10–23:20 — G12 Mods
+
+- **Decision:** mods sit on Floorp's own user CSS loader (`chrome-css`,
+  `ChromeCSSService`): it already loads every `.css` file of the profile's
+  `chrome/CSS` folder as an agent sheet, with a disabled list. No second
+  loader, no new dependency. A mod is one CSS file; `@-moz-document` rules
+  target sites, everything else targets Hune's interface.
+- `about:settings` > Extensions & mods lists the folder's files with a
+  switch each, "Open the mods folder", and a small gallery of three original
+  mods (`hune/chrome/mods/`: quiet tabs, no day headings, thin scrollbars)
+  served from `chrome://hune-mods/`. "Add" copies the file into the folder.
+- `browser-features/chrome/common/hune-mods/` receives the page's
+  `hune-mods` events (open, rebuild, set).
+- **Fix:** Floorp's `enabled` setter is async and raced with the rebuild,
+  leaving a disabled sheet registered. The feature now registers or
+  unregisters the sheet itself through `nsIStyleSheetService` and writes
+  `UserCSSLoader.disabled_list` at once (Floorp writes it only at quit).
+- Checked live (Marionette): add "No day headings" → sheet registered,
+  headings hidden; switch off → unregistered, headings back, file in the
+  disabled list; switch on → registered again, list empty. Shots
+  `docs/shots/g12-mods-day.png`, `g12-mods-night.png`.
+- Not done: user scripts (Floorp has a script loader too, but running
+  arbitrary scripts in the chrome deserves its own review), per-site style
+  editor, sharing mods.

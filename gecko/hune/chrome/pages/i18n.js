@@ -196,6 +196,24 @@
     "History": "Historique",
     "Bookmarks": "Marque-pages",
     "Private window": "Fenêtre privée",
+    "Mods": "Mods",
+    "CSS files that change Hune's interface or the sites you visit. Yours live in the mods folder.":
+      "Des fichiers CSS qui changent l'interface de Hune ou les sites visités. Les vôtres sont dans le dossier des mods.",
+    "Open the mods folder": "Ouvrir le dossier des mods",
+    "No mod yet. Add one below or put a .css file in the mods folder.":
+      "Aucun mod pour l'instant. Ajoutez-en un ci-dessous ou déposez un fichier .css dans le dossier des mods.",
+    "Interface": "Interface",
+    "Sites": "Sites",
+    "Quiet tabs": "Onglets discrets",
+    "Close buttons only on the selected tab and the one under the pointer.":
+      "Bouton de fermeture seulement sur l'onglet actif et celui sous le pointeur.",
+    "No day headings": "Sans titres de jour",
+    "Hide “Today” and “Earlier” in the tab list.":
+      "Masque « Aujourd'hui » et « Plus tôt » dans la liste d'onglets.",
+    "Thin scrollbars": "Barres de défilement fines",
+    "Thin scrollbars on every site.": "Barres de défilement fines sur tous les sites.",
+    "Add": "Ajouter",
+    "Added": "Ajouté",
     "About": "À propos",
     "Licences": "Licences",
     "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
