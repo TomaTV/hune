@@ -76,3 +76,19 @@ Read in debug builds; in release builds only where noted.
 - `HUNE_STARTUP_LOG=1` writes the startup timeline to stderr and
   `%LOCALAPPDATA%\Hune\startup.log` in release builds too (always on in
   debug). The log names pages by scheme and host only.
+  It also names the GPU (`GL_RENDERER`, which adapter ANGLE picked) and
+  the chrome page's load and first frame.
+- `HUNE_BENCH=1` runs the measurement phases of the transparency spike
+  (chrome animating, content scrolling, both, resizes), prints frame costs
+  and paint counts, appends them to `%LOCALAPPDATA%\Hune\bench.log` and
+  quits. `HUNE_CAPTURE=<dir>` saves the composited window and both
+  surfaces as PNG once the pages have loaded (and frames after each bench
+  resize). `HUNE_SIZE=WxH` sets the initial window size in physical
+  pixels; `HUNE_NO_CHROME=1` opens the content webview alone. Read in
+  release builds only with `HUNE_DEV_PREFS=1`.
+
+## GPU test
+
+`cargo test -p hune-engine --test transparency -- --ignored --nocapture`
+renders the chrome spike page on the GPU in a hidden window and checks the
+alpha of known pixels. It needs a desktop session, so `cargo test` skips it.
