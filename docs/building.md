@@ -83,9 +83,11 @@ Read in debug builds; in release builds only where noted.
   is short for `error,net=warn`, which shows the cause of network errors
   (the release build has no console: redirect stderr, `2> net.log`). Same
   rule for release builds. Without it, Servo's logger reads `RUST_LOG`.
+  Network records can contain URLs: don't share such a log as is.
 - `HUNE_SVG_COLOR=0` turns off the script that copies the text colour onto
   inline `<svg>` icons in content tabs (`hune-engine/src/svg-color.js`).
-  Same rule for release builds.
+  The copied colour is fixed: it does not follow a later theme or class
+  change, nor `:hover`. Same rule for release builds.
 - `HUNE_STARTUP_LOG=1` writes the startup timeline to stderr and
   `%LOCALAPPDATA%\Hune\startup.log` in release builds too (always on in
   debug). The log names pages by scheme and host only.

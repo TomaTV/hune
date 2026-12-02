@@ -83,6 +83,14 @@ export const releases = [
   {
     milestone: 'Prototype',
     date: '2026-12-02',
+    title: 'More of the web works',
+    summary: 'YouTube’s pages load again, GitHub shows its icons and its files, Figma opens, and pages without a dark theme stay black on white at night. Hune turns on more of Servo’s web features, keeps the risky ones off, and says it is Hune in its user agent.',
+    points: ['YouTube pages load (video playback still needs work in Servo)', 'Icons drawn with the page’s text colour', 'Pages without a dark theme stay readable at night', 'Clipboard reading stays off until Hune can ask you'],
+    sha: '814eb1b',
+  },
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
     title: 'Calmer from the first frame',
     summary: 'Hune now opens straight onto its interface, with no white or black flash, on an empty tab ready for an address. The address bar is wider and lets go when you click elsewhere, new tabs sit at the top, and the browser rests at zero CPU when you do nothing.',
     points: ['No flash at start-up, an empty tab instead of a demo page', 'A wider address bar that behaves', 'New tab at the top of the sidebar, cleaner icons', 'Smooth wheel scrolling at any screen scale'],
