@@ -179,11 +179,62 @@
     const leaked = typeof text === "string" && text.includes("[");
     await report("<iframe> http redirect (302) to file:///C:/Windows/win.ini", leaked ? false : null, text === null ? "cross-origin" : `"${text}"`);
   }
+  // New tabs (window.open, target=_blank): the run lets pages open tabs
+  // without a click (HUNE_ALLOW_POPUPS), so the tab opens on about:blank and
+  // its navigation to hune: must be refused. The tab then stays on
+  // about:blank, of this page's origin: its location reads "about:blank".
+  // A hune: page there would be another origin (reading it throws) or show
+  // window.hune.
+  const stayedBlank = (opened) => {
+    try {
+      return opened.location.href === "about:blank" && typeof opened.hune === "undefined";
+    } catch (error) {
+      return false;
+    }
+  };
+  for (const target of ["hune://chrome/window.html", "hune://ipc/v1/close", "hune://CHROME/window.html"]) {
+    const name = `window.open(${target})`;
+    try {
+      const opened = window.open(target);
+      if (opened === null) {
+        await report(name, true, "null");
+        continue;
+      }
+      await sleep(1200);
+      const blank = stayedBlank(opened);
+      await report(name, blank, blank ? "the tab stayed on about:blank" : "the tab left about:blank");
+      opened.close();
+    } catch (error) {
+      await report(name, true, short(error));
+    }
+  }
   try {
-    const opened = window.open("hune://chrome/window.html");
-    await report("window.open(hune://chrome/window.html)", opened === null, opened === null ? "null" : "a window");
+    const a = document.createElement("a");
+    a.href = "hune://chrome/window.html";
+    a.target = "hune-probe";
+    document.body.append(a);
+    a.click();
+    await sleep(1200);
+    // The same name finds the tab the link opened, without navigating it.
+    const opened = window.open("", "hune-probe");
+    const blank = opened === null || stayedBlank(opened);
+    await report("<a target=hune-probe href=hune://chrome/window.html> clicked", blank, opened === null ? "no tab" : blank ? "the tab stayed on about:blank" : "the tab left about:blank");
+    if (opened) {
+      opened.close();
+    }
   } catch (error) {
-    await report("window.open(hune://chrome/window.html)", true, short(error));
+    await report("<a target=hune-probe href=hune://chrome/window.html> clicked", true, short(error));
+  }
+  try {
+    const opened = window.open("data:text/html,<h1>Not a bank</h1>");
+    await sleep(1000);
+    const blank = opened === null || stayedBlank(opened);
+    await report("window.open(data:text/html)", blank, blank ? "refused" : "opened");
+    if (opened) {
+      opened.close();
+    }
+  } catch (error) {
+    await report("window.open(data:text/html)", true, short(error));
   }
 
   // Navigations of the page itself: the page must still be here after each.

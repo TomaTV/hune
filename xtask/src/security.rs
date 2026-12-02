@@ -30,7 +30,31 @@ const PAGE_A: &str = r#"<!doctype html><meta charset="utf-8"><title>Page A, dune
 <body style="font: 16px/1.5 system-ui; margin: 32px; background: #fffaf3; color: #2b2118">
 <h1>Page A</h1><p><a href="/b.html">Go to page B</a> &middot; <a href="/slow">A slow page</a>
 &middot; <a href="/a.html?utm_source=demo&amp;id=7&amp;fbclid=x">This page with trackers</a></p>
-<p>Hover a link: its address shows at the bottom left.</p></body>"#;
+<p><a href="/b.html" target="_blank">Page B in a new tab</a> &middot;
+<button id="open">window.open(page B)</button> &middot; <a href="/anim">An animation</a></p>
+<p>Hover a link: its address shows at the bottom left.</p>
+<script>document.getElementById("open").onclick = () => window.open("/b.html");
+setTimeout(() => fetch("/note", { method: "POST", body: "a.html, 2 s after load: window.open without a click gave "
+  + (window.open("/b.html") === null ? "null (blocked)" : "a window") }), 2000);</script></body>"#;
+
+/// A page that animates without end and reports, every 2 s, how many
+/// animation frames it ran: a hidden tab should run none (throttled).
+const ANIM: &str = r#"<!doctype html><meta charset="utf-8"><title>Animation</title>
+<body style="font: 16px/1.5 system-ui; margin: 32px; background: #f6e3c8; color: #2b2118">
+<h1>Animation</h1><p id="n">0</p>
+<div style="width: 80px; height: 80px; border-radius: 16px; background: #e0763a; animation: spin 1s linear infinite"></div>
+<style>@keyframes spin { to { transform: rotate(360deg) } }</style>
+<script>
+const id = Math.random().toString(36).slice(2, 6);
+let frames = 0;
+const tick = () => { frames++; document.getElementById("n").textContent = frames; requestAnimationFrame(tick); };
+requestAnimationFrame(tick);
+let last = 0;
+setInterval(() => {
+  fetch("/note", { method: "POST", body: `anim ${id}: ${frames - last} frames in 2 s, ${document.visibilityState}` });
+  last = frames;
+}, 2000);
+</script></body>"#;
 
 const PAGE_B: &str = r#"<!doctype html><meta charset="utf-8"><title>Page B</title>
 <body style="font: 16px/1.5 system-ui; margin: 32px; background: #f3f7ee; color: #1d221b">
@@ -61,8 +85,13 @@ pub fn run(exe: &Path) -> Result<(), String> {
     let (port, messages) = start_server()?;
     let url = format!("http://127.0.0.1:{port}/attack.html");
     println!("security: {url}");
+    // Pages open tabs only just after a click or a key, and the run has
+    // none: let them, so `window.open` and `target=_blank` to `hune:` reach
+    // the navigation checks (the gesture rule has its own tests).
     let mut hune = Command::new(exe)
         .arg(&url)
+        .env("HUNE_DEV_PREFS", "1")
+        .env("HUNE_ALLOW_POPUPS", "1")
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|error| format!("could not start {}: {error}", exe.display()))?;
@@ -148,7 +177,14 @@ pub fn run(exe: &Path) -> Result<(), String> {
 pub fn serve() -> Result<(), String> {
     let (port, messages) = start_server()?;
     println!("serving on http://127.0.0.1:{port}/ (Ctrl+C to stop)");
-    for path in ["a.html", "b.html", "slow", "slow-head", "attack.html"] {
+    for path in [
+        "a.html",
+        "b.html",
+        "anim",
+        "slow",
+        "slow-head",
+        "attack.html",
+    ] {
         println!("  http://127.0.0.1:{port}/{path}");
     }
     for message in messages {
@@ -219,6 +255,7 @@ fn handle(mut stream: TcpStream, sender: &Sender<Message>) -> std::io::Result<()
         ("GET", "/attack.html") => respond(&mut stream, "200 OK", html, ATTACK.as_bytes(), &[]),
         ("GET", "/a.html") => respond(&mut stream, "200 OK", html, PAGE_A.as_bytes(), &[]),
         ("GET", "/b.html") => respond(&mut stream, "200 OK", html, PAGE_B.as_bytes(), &[]),
+        ("GET", "/anim") => respond(&mut stream, "200 OK", html, ANIM.as_bytes(), &[]),
         ("GET", "/icon.png") => respond(&mut stream, "200 OK", "image/png", ICON, &[]),
         (_, "/redirect-ipc") => respond(
             &mut stream,
