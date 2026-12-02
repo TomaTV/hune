@@ -5,7 +5,7 @@ members = ["crates/*", "xtask"]
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.99" # rust-toolchain.toml pins 1.99.1: older is not tested.
 license = "MPL-2.0"
 repository = "https://github.com/TomaTV/hune"
 publish = false

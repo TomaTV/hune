@@ -1,0 +1,78 @@
+# Building Hune
+
+Windows 10 or 11, x86_64. Other platforms are not set up yet.
+
+## Requirements
+
+| Tool | Why | How |
+|---|---|---|
+| Rust (rustup) | `rust-toolchain.toml` pins Rust 1.99.1, Servo 0.8.0's own toolchain; rustup fetches it on the first build | <https://rustup.rs> |
+| Visual Studio Build Tools 2022, "Desktop development with C++" with **C++ ATL for v143** | C and C++ parts of Servo (mozjs, ANGLE) | Visual Studio Installer, components `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` and `Microsoft.VisualStudio.Component.VC.ATL`; keep the MSVC tools up to date |
+| LLVM/Clang 19 or later | `bindgen` needs `libclang` | `winget install --id LLVM.LLVM -e`, then `LIBCLANG_PATH=C:\Program Files\LLVM\bin` |
+| GStreamer 1.28, MSVC x86_64, **runtime and development** installers | Audio and video (Servo's `media-gstreamer` feature) | <https://gstreamer.freedesktop.org/download/> |
+| Git with long paths | Servo's paths are long | `git config --global core.longpaths true` |
+
+Having more than one Visual Studio version installed is a known source of
+trouble; build from a shell set up by Build Tools 2022's `vcvars64.bat`.
+
+## Environment
+
+In a `cmd` shell (adapt the GStreamer path to your installation):
+
+```bat
+call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+set "LIBCLANG_PATH=C:\Program Files\LLVM\bin"
+set "CARGO_TARGET_DIR=C:\t\hune"
+set "GSTREAMER_1_0_ROOT_MSVC_X86_64=C:\gstreamer\1.0\msvc_x86_64\"
+set "PKG_CONFIG=%GSTREAMER_1_0_ROOT_MSVC_X86_64%bin\pkg-config.exe"
+set "PKG_CONFIG_PATH=%GSTREAMER_1_0_ROOT_MSVC_X86_64%lib\pkgconfig"
+set "PATH=%LIBCLANG_PATH%;%GSTREAMER_1_0_ROOT_MSVC_X86_64%bin;%PATH%"
+```
+
+- **Short target directory.** With `target\` inside a deep checkout,
+  mozangle's build script fails with Windows error 206 (command line too
+  long). Point `CARGO_TARGET_DIR` at a short path such as `C:\t\hune`.
+- **`GSTREAMER_1_0_ROOT_MSVC_X86_64`** is the installation root, with a
+  trailing `\`. `cargo xtask build` reads it to copy the GStreamer plugins
+  and DLLs next to `hune.exe`.
+- **Parallel jobs.** A Servo build needs 4 to 6 GB of RAM at its peak, more
+  with many jobs. On a machine you are using, limit the jobs, for example
+  `set CARGO_BUILD_JOBS=8` (or `-j 8` on the command line), and run the
+  build at low priority (`start /low /b /wait cargo ...`).
+
+## Build and run
+
+Use `cargo xtask`, not plain `cargo build`: it also copies next to
+`hune.exe` the files Hune needs at run time (ANGLE's `libEGL.dll` and
+`libGLESv2.dll`, GStreamer's plugins and DLLs, `THIRD-PARTY-NOTICES.md`
+and `licenses\`).
+
+```bat
+cargo xtask build              :: debug, %CARGO_TARGET_DIR%\debug\hune.exe
+cargo xtask build --release    :: release
+cargo xtask run --release -- https://servo.org
+```
+
+A first build takes 15 to 25 minutes and about 15 GB of disk.
+
+Before a commit:
+
+```bat
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo deny check
+```
+
+`cargo deny` comes from `cargo install --locked cargo-deny`.
+
+## Development switches
+
+Read in debug builds; in release builds only where noted.
+
+- `HUNE_PREFS=name=value;name=value` overrides Servo preferences (field names
+  of `Preferences` in `servo-config`). Values of the wrong type are skipped
+  with a warning. Release builds read it only with `HUNE_DEV_PREFS=1`.
+- `HUNE_STARTUP_LOG=1` writes the startup timeline to stderr and
+  `%LOCALAPPDATA%\Hune\startup.log` in release builds too (always on in
+  debug). The log names pages by scheme and host only.

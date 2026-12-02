@@ -1,11 +1,6 @@
 [alias]
 xtask = "run --quiet --package xtask --"
 
-# Keep the machine usable while Servo builds (32 GB RAM, 16 threads): at most
-# twelve rustc at once. Override with `-j` on a busy machine.
-[build]
-jobs = 12
-
 # LLD, shipped with the Rust toolchain: links `hune.exe` faster and with half
 # the memory of link.exe. Changing the linker rebuilds every crate.
 [target.x86_64-pc-windows-msvc]

@@ -60,6 +60,7 @@
   rules. Read it first.
 - [`site/`](site): the landing page (Next.js). `npm install`, then `npm run dev`
   and open <http://localhost:4317>.
+- [`docs/building.md`](docs/building.md): how to build Hune on Windows.
 - [`.da/`](.da/README.md): design direction: tokens, logo, brand sheet.
 - [`docs/research/`](docs/research/README.md): research notes on Servo, compatibility, profile
   import, security and privacy, performance, features and extensions.
