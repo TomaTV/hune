@@ -1,6 +1,6 @@
 {
   "aboutDialog": {
-    "ariaLabel": "Über Floorp",
+    "ariaLabel": "Über Hune",
     "version": "Version",
     "channel": {
       "nightly": "Nightly",
@@ -35,12 +35,12 @@
     },
     "links": {
       "releaseNotes": "Versionshinweise",
-      "help": "Floorp-Hilfe",
+      "help": "Hune-Hilfe",
       "feedback": "Feedback abgeben",
       "licensing": "Lizenz",
       "terms": "Nutzungsbedingungen",
       "privacy": "Datenschutzerklärung"
     },
-    "trademark": "Der Name „Floorp“ ist in Japan eine eingetragene Marke."
+    "trademark": "Hune is built on Floorp (Ablaze) and Mozilla Firefox."
   }
 }

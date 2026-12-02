@@ -15,7 +15,7 @@ export default function WhatsNewPage() {
     const previousTitle = document.title;
     document.title = t("whatsNew.documentTitle", {
       version,
-      defaultValue: "Floorp – What's New",
+      defaultValue: "Hune – What's New",
     });
     return () => {
       document.title = previousTitle;

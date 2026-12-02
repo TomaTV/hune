@@ -303,7 +303,7 @@
         "errorCaptureInvalid": "The captured data was rejected by validation, so no backup was written.",
         "errorTooLarge": "The backup would exceed the size limit, so it was not written.",
         "errorRestoreInProgress": "Another restore or backup operation is already running. Wait for it to finish, then try again.",
-        "errorRestartRequired": "Workspaces were turned on without restarting Floorp, or are still starting up. Wait a moment or restart Floorp, then try the restore again.",
+        "errorRestartRequired": "Workspaces were turned on without restarting Hune, or are still starting up. Wait a moment or restart Hune, then try the restore again.",
         "errorEmptyBackup": "That backup contains no tabs, so nothing was restored. Your current tabs are untouched.",
         "errorNothingToBackUp": "There are no tabs to back up right now.",
         "errorPrivateWindowUnsupported": "Private windows cannot be backed up or restored.",
@@ -424,7 +424,7 @@
         "releaseNotes": {
             "learnMore": "En savoir plus sur notre financement et ce réglage (japonais)",
             "title": "Notes de mise à jour après les mises à jour",
-            "description": "Choisissez la manière dont Floorp ouvre les notes de mise à jour après une mise à jour.",
+            "description": "Choisissez la manière dont Hune ouvre les notes de mise à jour après une mise à jour.",
             "disabled": {
                 "label": "Ne pas ouvrir automatiquement",
                 "description": "Les notes de mise à jour ne s'ouvrent pas après les mises à jour. Vos paramètres de blocage s'appliquent lorsque vous consultez le blog."
@@ -434,10 +434,10 @@
                 "description": "Consultez les notes de mise à jour sans restreindre vos extensions. Cela n'installe ni n'active aucun bloqueur de publicités."
             },
             "support": {
-                "label": "Ouvrir et autoriser les publicités pour supporter Floorp (recommandé)",
+                "label": "Ouvrir et autoriser les publicités pour supporter Hune (recommandé)",
                 "description": "Empêchez uBlock Origin, AdGuard, Adblock Plus, AdBlock et Ghostery de filtrer le blog Floorp."
             },
-            "supportMessage": "Les recettes publicitaires générées par les notes de mise à jour permettent de financer le développement et l'exploitation de Floorp. Merci de nous soutenir de la manière qui vous convient le mieux.",
+            "supportMessage": "Les recettes publicitaires générées par les notes de mise à jour permettent de financer le développement et l'exploitation de Hune. Merci de nous soutenir de la manière qui vous convient le mieux.",
             "scope": "Cette exception s'applique à toutes les visites via HTTPS sur blog.floorp.app, y compris les pages ouvertes manuellement. Elle affecte également la protection contre le suivi et les filtres personnalisés des cinq extensions répertoriées. Les autres extensions ne sont pas concernées par ce paramètre. D'autres outils de protection peuvent toutefois continuer à bloquer les publicités. Veuillez actualiser les pages du blog ouvertes après avoir modifié ce paramètre.",
             "error": "Impossible de charger ou d'enregistrer ce paramètre. Veuillez rouvrir cette page et réessayer."
         },
@@ -780,7 +780,7 @@
             "gecko-scroll-line-down": "Défiler vers le bas",
             "floorp-toggle-command-palette": "Activer/désactiver la palette de commandes",
             "floorp-open-settings": "Ouvrir les paramètres",
-            "floorp-open-hub": "Ouvrir la Plateforme de Floorp",
+            "floorp-open-hub": "Ouvrir la Plateforme de Hune",
             "floorp-toggle-share-mode": "Permuter le mode partage",
             "floorp-copy-page-url-as-markdown": "Copier l'URL de la page en tant que Markdown",
             "floorp-split-view-open-left": "Vue fractionnée à gauche",
@@ -824,11 +824,11 @@
         "confirmReset": "Tout réinitialiser",
         "saving": "Enregistrement des modifications apportées au menu contextuel…",
         "saveError": "Les modifications apportées au menu contextuel n'ont pas pu être enregistrées. La dernière configuration enregistrée est toujours active.",
-        "saveConflict": "Ces paramètres ont été modifiés dans une autre fenêtre de Floorp Hub. La dernière configuration enregistrée a été rechargée ; veuillez réessayer d'effectuer votre modification.",
+        "saveConflict": "Ces paramètres ont été modifiés dans une autre fenêtre de Hune Hub. La dernière configuration enregistrée a été rechargée ; veuillez réessayer d'effectuer votre modification.",
         "loadError": "Certains paramètres enregistrés n'ont pas pu être lus. La modification est désactivée afin de préserver la configuration existante ; actualisez la page pour réessayer.",
         "invalidConfigError": "La configuration enregistrée du menu contextuel est corrompue. La modification est désactivée, mais l'option « Tout réinitialiser » permet de la remplacer en toute sécurité par une configuration vierge.",
-        "unsupportedConfigError": "Cette configuration du menu contextuel a été créée par une version plus récente de Floorp. Les fonctions d'édition et de réinitialisation sont désactivées afin de la protéger.",
-        "repairConflict": "La configuration enregistrée a été modifiée avant qu'elle n'ait pu être réparée. Rechargez Floorp Hub pour consulter la dernière valeur.",
+        "unsupportedConfigError": "Cette configuration du menu contextuel a été créée par une version plus récente de Hune. Les fonctions d'édition et de réinitialisation sont désactivées afin de la protéger.",
+        "repairConflict": "La configuration enregistrée a été modifiée avant qu'elle n'ait pu être réparée. Rechargez Hune Hub pour consulter la dernière valeur.",
         "loadingCatalog": "Lecture des menus disponibles dans le navigateur…",
         "catalogUnavailable": "Ces options de menu ne sont pas encore disponibles",
         "catalogErrorDescription": "Le navigateur n'a pas pu fournir ses options de menu contextuel. Vous pouvez tout de même activer cette fonctionnalité ou réinitialiser tous les paramètres.",
@@ -847,8 +847,8 @@
         "independentProfileOffDescription": "Ce contexte utilise la mise en page partagée pour le menu du navigateur.",
         "resetProfile": "Réinitialiser le profil",
         "items": "Éléments du menu",
-        "editingIndependent": "Utilisez les boutons fléchés ou la commande Déplacer vers … pour réorganiser les éléments. Le glisser-déposer est également disponible dans le contexte actuel. Les commutateurs de visibilité s'appliquent uniquement aux éléments que Floorp peut masquer en toute sécurité dans ce profil de contexte.",
-        "editingShared": "Utilisez les boutons fléchés ou la commande Déplacer vers … pour réorganiser les éléments. Le glisser-déposer est également disponible dans le contexte actuel. Les commutateurs de visibilité s'appliquent uniquement aux éléments que Floorp peut masquer en toute sécurité dans la mise en page partagée.",
+        "editingIndependent": "Utilisez les boutons fléchés ou la commande Déplacer vers … pour réorganiser les éléments. Le glisser-déposer est également disponible dans le contexte actuel. Les commutateurs de visibilité s'appliquent uniquement aux éléments que Hune peut masquer en toute sécurité dans ce profil de contexte.",
+        "editingShared": "Utilisez les boutons fléchés ou la commande Déplacer vers … pour réorganiser les éléments. Le glisser-déposer est également disponible dans le contexte actuel. Les commutateurs de visibilité s'appliquent uniquement aux éléments que Hune peut masquer en toute sécurité dans la mise en page partagée.",
         "incompleteContainer": "Firefox n'a signalé qu'une partie de ce menu. Les éléments enregistrés non signalés seront conservés inchangés.",
         "capabilityHelp": "« Conditionnel dans Firefox » signifie que Firefox a masqué l'élément pour le dernier contexte de clic droit observé. Il reste disponible dans Tous les éléments afin que vous puissiez configurer son ordre relatif. Les éléments « Ordre fixe » restent à leur emplacement d'origine et ne peuvent être ni déplacés ni utilisés comme destinations.",
         "viewMode": "Éléments affichés",
@@ -893,7 +893,7 @@
         },
         "source": {
             "firefox": "Firefox",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "extension": "Extension",
             "unknown": "Autre"
         }
@@ -982,7 +982,7 @@
         "loadError": "Impossible de charger les paramètres. Veuillez actualiser cette page."
     },
     "settingsHome": {
-        "title": "Faites de Floorp le vôtre",
+        "title": "Faites de Hune le vôtre",
         "description": "Ajustez l'apparence et les contrôles en fonction de la façon dont vous naviguez.",
         "open": "Explorer les réglages",
         "manage": "Gérer votre navigateur",
@@ -1055,7 +1055,7 @@
             "tools": "Outils",
             "downloads": "Téléchargements",
             "workspace": "Espaces de travail",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "media": "Média",
             "open-tabs": "Onglets ouverts (Recherche dynamique)",
             "switcher": "Commuter",

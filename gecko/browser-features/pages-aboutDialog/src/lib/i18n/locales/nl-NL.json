@@ -1,6 +1,6 @@
 {
   "aboutDialog": {
-    "ariaLabel": "Over Floorp",
+    "ariaLabel": "Over Hune",
     "version": "Versie",
     "channel": {
       "nightly": "Nachtelijke",
@@ -35,12 +35,12 @@
     },
     "links": {
       "releaseNotes": "Versie-informatie",
-      "help": "Floorp Help",
+      "help": "Hune Help",
       "feedback": "Feedback geven",
       "licensing": "Licentie",
       "terms": "Gebruiksvoorwaarden",
       "privacy": "Privacy Beleid"
     },
-    "trademark": "Floorp is een handelsmerk in Japan."
+    "trademark": "Hune is built on Floorp (Ablaze) and Mozilla Firefox."
   }
 }

@@ -7,11 +7,11 @@
     "enlarge": "Enlarge the {{feature}} screenshot",
     "enlargeShort": "View larger",
     "closePreview": "Close preview",
-    "actualScreenshot": "An actual Floorp screenshot. Appearance varies with your version and settings."
+    "actualScreenshot": "An actual Hune screenshot. Appearance varies with your version and settings."
   },
   "setupV5": {
     "backupTitle": "Tab and workspace backup",
-    "backupDescription": "Floorp periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
+    "backupDescription": "Hune periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
     "backupEnable": "Back up tabs and workspaces automatically",
     "backupDetails": "Saved data includes tab URLs, titles, pinned state, containers and history, and is stored in your profile folder (workspaces/backup). Form entries and session storage are not saved. Backups older than the retention period are deleted automatically. You can change this at any time in Settings.",
     "backupOpenSettings": "Open backup settings",
@@ -21,50 +21,50 @@
       "blocking": "Open with my blocker settings",
       "support": "Allow ads to support Floorp"
     },
-    "supportNotice": "This is a draft choice. It takes effect when you press “Start using Floorp” on the next page. Closing setup before then keeps your current settings.",
+    "supportNotice": "This is a draft choice. It takes effect when you press “Start using Hune” on the next page. Closing setup before then keeps your current settings.",
     "steps": [
       "Hoş Geldiniz",
       "Dil",
       "Özellikler",
-      "Floorp Hub",
+      "Hune Hub",
       "Tercihler",
       "Destek",
       "Finish"
     ],
     "pages": [
       {
-        "title": "Welcome\nto Floorp.",
+        "title": "Welcome\nto Hune.",
         "description": "Make your browser work the way you do.",
         "hint": "This guide introduces the features and helps you choose your first settings."
       },
       {
         "title": "Start in the language\nyou know best.",
-        "description": "Check Floorp’s display language and change it if needed.",
+        "description": "Check Hune’s display language and change it if needed.",
         "hint": "Your chosen language takes effect immediately."
       },
       {
-        "title": "Explore what\nFloorp can do.",
+        "title": "Explore what\nHune can do.",
         "description": "Separate tasks, view pages side by side, and work faster. Explore the features that interest you.",
         "hint": "You can adjust these features in Settings later."
       },
       {
-        "title": "Your settings,\nin Floorp Hub.",
-        "description": "Adjust Floorp-specific features in one place.",
+        "title": "Your settings,\nin Hune Hub.",
+        "description": "Adjust Hune-specific features in one place.",
         "hint": "You can open it any time after setup."
       },
       {
         "title": "Make appearance\nand search your own.",
         "description": "Choose the theme and search engine you use every day.",
-        "hint": "You can change them later in Floorp Hub or Firefox Settings."
+        "hint": "You can change them later in Hune Hub or Firefox Settings."
       },
       {
-        "title": "Updates and\nsupporting Floorp.",
-        "description": "Advertising revenue supports Floorp’s development and operation. Choose how release notes open.",
+        "title": "Updates and\nsupporting Hune.",
+        "description": "Advertising revenue supports Hune’s development and operation. Choose how release notes open.",
         "hint": "You can change this later under Updates and experiments."
       },
       {
         "title": "You’re ready\nto browse.",
-        "description": "Review your choices and start using Floorp.",
+        "description": "Review your choices and start using Hune.",
         "hint": "You can still change your settings later."
       }
     ],
@@ -85,7 +85,7 @@
     ],
     "changeLater": "You can change these settings later.",
     "languageTitle": "Display language",
-    "languageLabel": "Floorp display language",
+    "languageLabel": "Hune display language",
     "languageHint": "Used for menus and settings.",
     "languageNotice": "Some add-ons may not support changing languages.",
     "languageCurrent": "Using {{language}}",
@@ -105,7 +105,7 @@
         "description": "Shortcuts to frequently used actions"
       }
     ],
-    "openHub": "Floorp Hub'ı aç",
+    "openHub": "Hune Hub'ı aç",
     "openPreferences": "Open Firefox Settings",
     "newTab": "Opens in a new tab.",
     "hubAddress": "You can also enter about:hub in the address bar.",
@@ -115,10 +115,10 @@
     "scopeTitle": "Scope when allowing advertising",
     "summaryTitle": "Review your settings",
     "change": "Değiştir",
-    "defaultTitle": "Make Floorp your everyday browser",
-    "defaultHint": "Set links to open in Floorp.",
-    "getStarted": "Start using Floorp",
-    "finishNotice": "“Start using Floorp” confirms your release notes choice."
+    "defaultTitle": "Make Hune your everyday browser",
+    "defaultHint": "Set links to open in Hune.",
+    "getStarted": "Start using Hune",
+    "finishNotice": "“Start using Hune” confirms your release notes choice."
   },
   "releaseNotes": {
     "prompt": {
@@ -130,8 +130,8 @@
       "dismiss": "Not now"
     },
     "learnMore": "Read about our funding and this setting (Japanese)",
-    "title": "Release notes and supporting Floorp",
-    "description": "Advertising revenue supports Floorp development and operation. Choose how to open release notes after updates. You can change this later in Settings → Updates & Experiments.",
+    "title": "Release notes and supporting Hune",
+    "description": "Advertising revenue supports Hune development and operation. Choose how to open release notes after updates. You can change this later in Settings → Updates & Experiments.",
     "disabled": {
       "label": "Do not open automatically",
       "description": "Do not open release notes after updates. Keep your blocker settings when visiting the blog."
@@ -160,8 +160,8 @@
     "languageSupport": "Dil Desteği",
     "features": "Özellikler",
     "featureIntroduction": "Özellik Tanıtımı",
-    "hub": "Floorp Hub",
-    "hubIntro": "Floorp Hub Hakkında",
+    "hub": "Hune Hub",
+    "hubIntro": "Hune Hub Hakkında",
     "customize": "Kişiselleştir",
     "initialSettings": "İlk Ayarlar",
     "complete": "Tamamla",
@@ -169,25 +169,25 @@
     "next": "Sıradaki"
   },
   "hubPage": {
-    "title": "Floorp Hub Hakkında",
-    "subtitle": "Floorp'a özgü ayarlar için merkezi bir yer.",
-    "sectionTitle": "Floorp Hub",
-    "description": "Floorp Hub, Floorp’a özel ayarlar için tasarlanmış bir merkezdir. ‘about:hub’ adresini ziyaret ederek açabilirsiniz. Ayrıca Firefox’un ‘about:preferences’ adresindeki ayarlar sayfasının sol kenar çubuğundan da ulaşabilirsiniz.",
+    "title": "Hune Hub Hakkında",
+    "subtitle": "Hune'a özgü ayarlar için merkezi bir yer.",
+    "sectionTitle": "Hune Hub",
+    "description": "Hune Hub, Hune’a özel ayarlar için tasarlanmış bir merkezdir. ‘about:hub’ adresini ziyaret ederek açabilirsiniz. Ayrıca Firefox’un ‘about:preferences’ adresindeki ayarlar sayfasının sol kenar çubuğundan da ulaşabilirsiniz.",
     "openHub": "Aç about:hub",
     "openPreferences": "Ayarlar'ı aç (about:preferences)",
-    "tip": "İpucu: Floorp Hub'a Firefox ayarları kenar çubuğundan da erişebilirsiniz.",
+    "tip": "İpucu: Hune Hub'a Firefox ayarları kenar çubuğundan da erişebilirsiniz.",
     "features": {
-      "dedicated": "Özel Floorp ayar merkezi",
+      "dedicated": "Özel Hune ayar merkezi",
       "accessible": "about:hub veya Firefox ayarlarından ulaşılabilir",
-      "centralized": "Floorp'a özgü tüm seçenekler tek bir yerde"
+      "centralized": "Hune'a özgü tüm seçenekler tek bir yerde"
     }
   },
   "customize": {
-    "title": "Floorp'u Kişiselleştirin",
-    "description": "Tercih ettiğiniz ayarlara göre kişiselleştirin. Bunları daha sonra Floorp Hub veya ayarlar sayfasından her zaman değiştirebilirsiniz.",
+    "title": "Hune'u Kişiselleştirin",
+    "description": "Tercih ettiğiniz ayarlara göre kişiselleştirin. Bunları daha sonra Hune Hub veya ayarlar sayfasından her zaman değiştirebilirsiniz.",
     "appearance": {
       "title": "Görünüm Ayarları",
-      "description": "Floorp'un görünümünü tercihinize göre kişiselleştirebilirsiniz. Açık veya koyu bir tema seçin ya da sistem ayarlarınıza göre otomatik olarak geçiş yapmasını sağlayın."
+      "description": "Hune'un görünümünü tercihinize göre kişiselleştirebilirsiniz. Açık veya koyu bir tema seçin ya da sistem ayarlarınıza göre otomatik olarak geçiş yapmasını sağlayın."
     },
     "themes": {
       "light": "Aydınlık",
@@ -206,34 +206,34 @@
       "noEnginesFound": "Arama motoru bulunamadı."
     },
     "floorpHub": {
-      "title": "Floorp Hub",
-      "description": "Floorp Hub, Floorp’a özel ayarlar için tasarlanmış bir merkezdir. ‘about:hub’ adresini ziyaret ederek açabilirsiniz. Ayrıca Firefox’un ‘about:preferences’ adresindeki ayarlar sayfasının sol kenar çubuğundan da ulaşabilirsiniz.",
+      "title": "Hune Hub",
+      "description": "Hune Hub, Hune’a özel ayarlar için tasarlanmış bir merkezdir. ‘about:hub’ adresini ziyaret ederek açabilirsiniz. Ayrıca Firefox’un ‘about:preferences’ adresindeki ayarlar sayfasının sol kenar çubuğundan da ulaşabilirsiniz.",
       "openHub": "Aç about:hub",
       "openPreferences": "Ayarlar'ı aç (about:preferences)"
     }
   },
   "finish": {
     "title": "Kurulum Tamamlandı!",
-    "subtitle": "Tebrikler! Floorp kurulumunu tamamladınız. Rahat ve güvenli bir internet tarama deneyiminin keyfini çıkarın.",
+    "subtitle": "Tebrikler! Hune kurulumunu tamamladınız. Rahat ve güvenli bir internet tarama deneyiminin keyfini çıkarın.",
     "nextSteps": {
       "title": "Sonraki Adımlar (İsteğe Bağlı)",
       "setDefault": "Varsayılan Tarayıcı Olarak Ayarla",
       "documentation": "Dokümantasyon"
     },
-    "getStarted": "Floorp ile Başlayın",
+    "getStarted": "Hune ile Başlayın",
     "hint": "Daha ayrıntılı ayarlar için, sağ üstteki menü düğmesindeki Ayarlar seçeneği aracılığıyla özelleştirebilirsiniz."
   },
   "setupGuide": {
-    "welcome": "Floorp'a Hoş Geldiniz.",
+    "welcome": "Hune'a Hoş Geldiniz.",
     "description": "Make your browser work the way you do.",
-    "introduction": "This guide introduces Floorp's features and helps you choose your first settings.",
+    "introduction": "This guide introduces Hune's features and helps you choose your first settings.",
     "start": "Start setup",
     "next": "Next, check your display language.",
     "progress": "Setup {{current}} / {{total}}",
     "title": "What this guide covers",
     "subtitle": "Explore the features and choose settings that suit you.",
     "discover": {
-      "title": "Discover Floorp's features",
+      "title": "Discover Hune's features",
       "description": "Explore ways to organize tabs and customize your browser."
     },
     "personalize": {
@@ -246,10 +246,10 @@
     }
   },
   "welcomePage": {
-    "welcome": "Floorp'a hoş geldiniz!",
-    "description": "Floorp, gizlilik ve güvenliği vurgulayan hızlı ve kullanıcı dostu bir web tarayıcısıdır. Bu kılavuz size Floorp'un ana özelliklerini ve ayarlarını tanıtacaktır.",
+    "welcome": "Hune'a hoş geldiniz!",
+    "description": "Hune, gizlilik ve güvenliği vurgulayan hızlı ve kullanıcı dostu bir web tarayıcısıdır. Bu kılavuz size Hune'un ana özelliklerini ve ayarlarını tanıtacaktır.",
     "readyToStart": "Hazır olduğunuzda, devam etmek için aşağıdaki düğmeye tıklayın.",
-    "features": "Floorp Özellikleri",
+    "features": "Hune Özellikleri",
     "privacy": "Gizlilik",
     "privacyDesc": "Verilerinizi korur",
     "speed": "Hız",
@@ -259,28 +259,28 @@
     "start": "Başlayın"
   },
   "localizationPage": {
-    "title": "Floorp sizin dilinizi konuşur",
+    "title": "Hune sizin dilinizi konuşur",
     "subtitle": "Dil ayarlarını kontrol edin ve gerekirse değiştirin",
     "languageSettings": "Dil Ayarları",
     "languageChanged": "Dil Değişti!",
     "currentLanguageInfo": "Güncel Dil Bilgileri",
     "systemLanguage": "Sistem Dili",
-    "floorpLanguage": "Floorp Dili",
+    "floorpLanguage": "Hune Dili",
     "selectLanguage": "Dil Seçiniz",
     "useSystemLanguage": "Sistem Dilini Kullanın",
     "multilingual": "Çoklu dil desteği",
     "chooseLanguage": "Çok çeşitli diller arasından seçim yapın",
-    "languageChangeNotice": "Dili değiştirmek, Floorp'u yeniden başlatmaya gerek duymadan seçilen dili uygulayacaktır. Bazı eklentiler dil değişikliklerini desteklemeyebilir."
+    "languageChangeNotice": "Dili değiştirmek, Hune'u yeniden başlatmaya gerek duymadan seçilen dili uygulayacaktır. Bazı eklentiler dil değişikliklerini desteklemeyebilir."
   },
   "featuresPage": {
-    "title": "Floorp'un Ana Özellikleri",
-    "subtitle": "Floorp birçok kullanışlı özellikle birlikte gelir. Onlara bir göz atın!",
+    "title": "Hune'un Ana Özellikleri",
+    "subtitle": "Hune birçok kullanışlı özellikle birlikte gelir. Onlara bir göz atın!",
     "panelSidebar": {
       "title": "Panel Kenar Çubuğu",
       "description": "Gezinirken sağ taraftaki kenar çubuğundan kullanışlı özelliklere erişin. Kenar çubuğuna web panelleri, not alma işlevleri, eklentiler, yer imleri vb. yerleştirebilirsiniz.",
       "features": [
         "Web sitelerini kenar çubuğuna sabitleyin",
-        "Arama yaparken Floorp Notlar ile hızlıca not alın",
+        "Arama yaparken Hune Notlar ile hızlıca not alın",
         "Kapsayıcıları destekler"
       ]
     },
@@ -316,19 +316,19 @@
   },
   "finishPage": {
     "title": "Kurulum Tamamlandı!",
-    "subtitle": "Tebrikler! Floorp kurulumunu tamamladınız. Rahat ve güvenli bir internet tarama deneyiminin keyfini çıkarın.",
+    "subtitle": "Tebrikler! Hune kurulumunu tamamladınız. Rahat ve güvenli bir internet tarama deneyiminin keyfini çıkarın.",
     "nextSteps": "Sonraki Adımlar (İsteğe Bağlı)",
     "defaultBrowser": "Varsayılan Tarayıcı Olarak Ayarla",
     "support": "Destek",
     "documentation": "Dokümantasyon",
-    "getStarted": "Floorp ile Başlayın",
+    "getStarted": "Hune ile Başlayın",
     "hint": "Daha detaylı ayarlar için, sağ üstteki menü düğmesindeki Ayarlar kısmını kullanabilirsiniz.",
     "resourcesLabel": "Kaynaklar",
-    "defaultBrowserSuccess": "Floorp varsayılan tarayıcınız olarak ayarlandı!"
+    "defaultBrowserSuccess": "Hune varsayılan tarayıcınız olarak ayarlandı!"
   },
   "whatsNew": {
-    "title": "Floorp {{version}} sürümüne hoş geldiniz!",
-    "subtitle": "Floorp'taki yeniliklere göz atın!",
+    "title": "Hune {{version}} sürümüne hoş geldiniz!",
+    "subtitle": "Hune'taki yeniliklere göz atın!",
     "tags": {
       "settings": "Ayarlar",
       "productivity": "Üretkenlik",
@@ -340,8 +340,8 @@
       "follow": "Takip Et",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "Floorp Hakkında",
-      "copyright": "© {{year}} Floorp Projesi. Tüm hakları saklıdır."
+      "about": "Hune Hakkında",
+      "copyright": "© {{year}} Hune Projesi. Tüm hakları saklıdır."
     }
   },
   "ui": {
@@ -481,7 +481,7 @@
     "descriptions": [
       "Check your preferred display language.",
       "Choose a theme and search engine.",
-      "Review your choices and start using Floorp."
+      "Review your choices and start using Hune."
     ],
     "replay": "Watch again"
   },

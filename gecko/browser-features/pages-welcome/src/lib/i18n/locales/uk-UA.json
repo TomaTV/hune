@@ -7,11 +7,11 @@
     "enlarge": "Enlarge the {{feature}} screenshot",
     "enlargeShort": "View larger",
     "closePreview": "Close preview",
-    "actualScreenshot": "An actual Floorp screenshot. Appearance varies with your version and settings."
+    "actualScreenshot": "An actual Hune screenshot. Appearance varies with your version and settings."
   },
   "setupV5": {
     "backupTitle": "Tab and workspace backup",
-    "backupDescription": "Floorp periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
+    "backupDescription": "Hune periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
     "backupEnable": "Back up tabs and workspaces automatically",
     "backupDetails": "Saved data includes tab URLs, titles, pinned state, containers and history, and is stored in your profile folder (workspaces/backup). Form entries and session storage are not saved. Backups older than the retention period are deleted automatically. You can change this at any time in Settings.",
     "backupOpenSettings": "Open backup settings",
@@ -21,50 +21,50 @@
       "blocking": "Open with my blocker settings",
       "support": "Allow ads to support Floorp"
     },
-    "supportNotice": "This is a draft choice. It takes effect when you press “Start using Floorp” on the next page. Closing setup before then keeps your current settings.",
+    "supportNotice": "This is a draft choice. It takes effect when you press “Start using Hune” on the next page. Closing setup before then keeps your current settings.",
     "steps": [
       "Ласкаво просимо",
       "Мова",
       "Особливості",
-      "Floorp Hub",
+      "Hune Hub",
       "Налаштування",
       "Підтримка",
       "Finish"
     ],
     "pages": [
       {
-        "title": "Welcome\nto Floorp.",
+        "title": "Welcome\nto Hune.",
         "description": "Make your browser work the way you do.",
         "hint": "This guide introduces the features and helps you choose your first settings."
       },
       {
         "title": "Start in the language\nyou know best.",
-        "description": "Check Floorp’s display language and change it if needed.",
+        "description": "Check Hune’s display language and change it if needed.",
         "hint": "Your chosen language takes effect immediately."
       },
       {
-        "title": "Explore what\nFloorp can do.",
+        "title": "Explore what\nHune can do.",
         "description": "Separate tasks, view pages side by side, and work faster. Explore the features that interest you.",
         "hint": "You can adjust these features in Settings later."
       },
       {
-        "title": "Your settings,\nin Floorp Hub.",
-        "description": "Adjust Floorp-specific features in one place.",
+        "title": "Your settings,\nin Hune Hub.",
+        "description": "Adjust Hune-specific features in one place.",
         "hint": "You can open it any time after setup."
       },
       {
         "title": "Make appearance\nand search your own.",
         "description": "Choose the theme and search engine you use every day.",
-        "hint": "You can change them later in Floorp Hub or Firefox Settings."
+        "hint": "You can change them later in Hune Hub or Firefox Settings."
       },
       {
-        "title": "Updates and\nsupporting Floorp.",
-        "description": "Advertising revenue supports Floorp’s development and operation. Choose how release notes open.",
+        "title": "Updates and\nsupporting Hune.",
+        "description": "Advertising revenue supports Hune’s development and operation. Choose how release notes open.",
         "hint": "You can change this later under Updates and experiments."
       },
       {
         "title": "You’re ready\nto browse.",
-        "description": "Review your choices and start using Floorp.",
+        "description": "Review your choices and start using Hune.",
         "hint": "You can still change your settings later."
       }
     ],
@@ -85,7 +85,7 @@
     ],
     "changeLater": "You can change these settings later.",
     "languageTitle": "Display language",
-    "languageLabel": "Floorp display language",
+    "languageLabel": "Hune display language",
     "languageHint": "Used for menus and settings.",
     "languageNotice": "Some add-ons may not support changing languages.",
     "languageCurrent": "Using {{language}}",
@@ -105,7 +105,7 @@
         "description": "Shortcuts to frequently used actions"
       }
     ],
-    "openHub": "Перейти до Floorp Hub",
+    "openHub": "Перейти до Hune Hub",
     "openPreferences": "Open Firefox Settings",
     "newTab": "Opens in a new tab.",
     "hubAddress": "You can also enter about:hub in the address bar.",
@@ -115,10 +115,10 @@
     "scopeTitle": "Scope when allowing advertising",
     "summaryTitle": "Review your settings",
     "change": "Змінити",
-    "defaultTitle": "Make Floorp your everyday browser",
-    "defaultHint": "Set links to open in Floorp.",
-    "getStarted": "Start using Floorp",
-    "finishNotice": "“Start using Floorp” confirms your release notes choice."
+    "defaultTitle": "Make Hune your everyday browser",
+    "defaultHint": "Set links to open in Hune.",
+    "getStarted": "Start using Hune",
+    "finishNotice": "“Start using Hune” confirms your release notes choice."
   },
   "releaseNotes": {
     "prompt": {
@@ -130,8 +130,8 @@
       "dismiss": "Not now"
     },
     "learnMore": "Read about our funding and this setting (Japanese)",
-    "title": "Release notes and supporting Floorp",
-    "description": "Advertising revenue supports Floorp development and operation. Choose how to open release notes after updates. You can change this later in Settings → Updates & Experiments.",
+    "title": "Release notes and supporting Hune",
+    "description": "Advertising revenue supports Hune development and operation. Choose how to open release notes after updates. You can change this later in Settings → Updates & Experiments.",
     "disabled": {
       "label": "Do not open automatically",
       "description": "Do not open release notes after updates. Keep your blocker settings when visiting the blog."
@@ -160,8 +160,8 @@
     "languageSupport": "Підтримка мов",
     "features": "Особливості",
     "featureIntroduction": "Ознайомлення з особливостями",
-    "hub": "Floorp Hub",
-    "hubIntro": "Про Floorp Hub",
+    "hub": "Hune Hub",
+    "hubIntro": "Про Hune Hub",
     "customize": "Персоналізувати",
     "initialSettings": "Початкові налаштування",
     "complete": "Завершити",
@@ -169,25 +169,25 @@
     "next": "Далі"
   },
   "hubPage": {
-    "title": "Про Floorp Hub",
-    "subtitle": "Основне місце для специфічних налаштувань Floorp.",
-    "sectionTitle": "Floorp Hub",
-    "description": "Floorp Hub — це спеціальний центр налаштувань для опцій, характерних для Floorp. Ви можете відкрити його, перейшовши за посиланням \"about:hub\". Він також доступний з лівої бічної панелі сторінки налаштувань Firefox за посиланням «about:preferences».",
+    "title": "Про Hune Hub",
+    "subtitle": "Основне місце для специфічних налаштувань Hune.",
+    "sectionTitle": "Hune Hub",
+    "description": "Hune Hub — це спеціальний центр налаштувань для опцій, характерних для Hune. Ви можете відкрити його, перейшовши за посиланням \"about:hub\". Він також доступний з лівої бічної панелі сторінки налаштувань Firefox за посиланням «about:preferences».",
     "openHub": "Відкрити about:hub",
     "openPreferences": "Відкрити налаштування (about:preferences)",
-    "tip": "Підказка: Ви також можете отримати доступ до Floorp Hub з бічної панелі налаштувань Firefox.",
+    "tip": "Підказка: Ви також можете отримати доступ до Hune Hub з бічної панелі налаштувань Firefox.",
     "features": {
-      "dedicated": "Спеціальний центр налаштувань Floorp",
+      "dedicated": "Спеціальний центр налаштувань Hune",
       "accessible": "Доступно в about:hub або налаштуваннях Firefox",
-      "centralized": "Всі налаштування, специфічні для Floorp, в одному місці"
+      "centralized": "Всі налаштування, специфічні для Hune, в одному місці"
     }
   },
   "customize": {
-    "title": "Налаштувати Floorp",
-    "description": "Налаштуйте відповідно до своїх уподобань. Ви завжди можете змінити їх пізніше в Floorp Hub або на сторінці налаштувань.",
+    "title": "Налаштувати Hune",
+    "description": "Налаштуйте відповідно до своїх уподобань. Ви завжди можете змінити їх пізніше в Hune Hub або на сторінці налаштувань.",
     "appearance": {
       "title": "Налаштування зовнішнього вигляду",
-      "description": "Ви можете налаштувати зовнішній вигляд Floorp відповідно до своїх уподобань. Виберіть світлу або темну тему або налаштуйте автоматичне перемикання залежно від налаштувань вашої системи."
+      "description": "Ви можете налаштувати зовнішній вигляд Hune відповідно до своїх уподобань. Виберіть світлу або темну тему або налаштуйте автоматичне перемикання залежно від налаштувань вашої системи."
     },
     "themes": {
       "light": "Світла",
@@ -206,34 +206,34 @@
       "noEnginesFound": "Пошукові системи не знайдено."
     },
     "floorpHub": {
-      "title": "Floorp Hub",
-      "description": "Floorp Hub — це спеціальний центр налаштувань для опцій, характерних суто для Floorp. Його можна відкрити, перейшовши за адресою «about:hub». Доступ до нього також можна отримати з лівої бічної панелі сторінки налаштувань Firefox за адресою «about:preferences».",
+      "title": "Hune Hub",
+      "description": "Hune Hub — це спеціальний центр налаштувань для опцій, характерних суто для Hune. Його можна відкрити, перейшовши за адресою «about:hub». Доступ до нього також можна отримати з лівої бічної панелі сторінки налаштувань Firefox за адресою «about:preferences».",
       "openHub": "Відкрити about:hub",
       "openPreferences": "Відкрити налаштування (about:preferences)"
     }
   },
   "finish": {
     "title": "Налаштування завершено!",
-    "subtitle": "Вітаю! Ви завершили налаштування Floorp. Насолоджуйтесь комфортним та безпечним переглядом веб-сторінок.",
+    "subtitle": "Вітаю! Ви завершили налаштування Hune. Насолоджуйтесь комфортним та безпечним переглядом веб-сторінок.",
     "nextSteps": {
       "title": "Наступні кроки (необов'язково)",
       "setDefault": "Встановити браузер за замовчуванням",
       "documentation": "Документація"
     },
-    "getStarted": "Початок роботи з Floorp",
+    "getStarted": "Початок роботи з Hune",
     "hint": "Детальніші налаштування можна виконати за допомогою меню Налаштування, розташованому у верхньому правому куті."
   },
   "setupGuide": {
-    "welcome": "Вітаємо у Floorp.",
+    "welcome": "Вітаємо у Hune.",
     "description": "Make your browser work the way you do.",
-    "introduction": "This guide introduces Floorp's features and helps you choose your first settings.",
+    "introduction": "This guide introduces Hune's features and helps you choose your first settings.",
     "start": "Start setup",
     "next": "Next, check your display language.",
     "progress": "Setup {{current}} / {{total}}",
     "title": "What this guide covers",
     "subtitle": "Explore the features and choose settings that suit you.",
     "discover": {
-      "title": "Discover Floorp's features",
+      "title": "Discover Hune's features",
       "description": "Explore ways to organize tabs and customize your browser."
     },
     "personalize": {
@@ -246,10 +246,10 @@
     }
   },
   "welcomePage": {
-    "welcome": "Вітаємо у Floorp!",
-    "description": "Floorp - це швидкий і зручний веб-браузер, який приділяє особливу увагу конфіденційності та безпеці. Цей посібник познайомить вас з основними можливостями та налаштуваннями Floorp.",
+    "welcome": "Вітаємо у Hune!",
+    "description": "Hune - це швидкий і зручний веб-браузер, який приділяє особливу увагу конфіденційності та безпеці. Цей посібник познайомить вас з основними можливостями та налаштуваннями Hune.",
     "readyToStart": "Коли будете готові, натисніть кнопку нижче, щоб продовжити.",
-    "features": "Особливості Floorp",
+    "features": "Особливості Hune",
     "privacy": "Конфіденційність",
     "privacyDesc": "Захищає ваші дані",
     "speed": "Швидкість",
@@ -259,28 +259,28 @@
     "start": "Почати роботу"
   },
   "localizationPage": {
-    "title": "Floorp говорить вашою мовою",
+    "title": "Hune говорить вашою мовою",
     "subtitle": "Перевірте мовні налаштування та змініть їх за потреби",
     "languageSettings": "Налаштування мови",
     "languageChanged": "Мову змінено!",
     "currentLanguageInfo": "Інформація про поточну мову",
     "systemLanguage": "Мова системи",
-    "floorpLanguage": "Мова Floorp",
+    "floorpLanguage": "Мова Hune",
     "selectLanguage": "Вибір мови",
     "useSystemLanguage": "Використовувати мову системи",
     "multilingual": "Багатомовна підтримка",
     "chooseLanguage": "Обирайте з широкого спектру мов",
-    "languageChangeNotice": "Зміна мови призведе до застосування нової мови без перезапуску Floorp. Деякі додатки можуть не підтримувати зміну мови."
+    "languageChangeNotice": "Зміна мови призведе до застосування нової мови без перезапуску Hune. Деякі додатки можуть не підтримувати зміну мови."
   },
   "featuresPage": {
-    "title": "Основні можливості Floorp",
-    "subtitle": "Floorp має багато корисних функцій. Ознайомтеся з оглядом функцій!",
+    "title": "Основні можливості Hune",
+    "subtitle": "Hune має багато корисних функцій. Ознайомтеся з оглядом функцій!",
     "panelSidebar": {
       "title": "Бічна панель",
       "description": "Отримуйте доступ до зручних функцій з бічної панелі праворуч під час перегляду. На бічній панелі можна розміщувати веб-панелі, функції нотаток, розширення, закладки тощо.",
       "features": [
         "Закріпіть веб-сайти на бічній панелі",
-        "Швидко робіть нотатки за допомогою Floorp Notes під час перегляду",
+        "Швидко робіть нотатки за допомогою Hune Notes під час перегляду",
         "Підтримує контейнери"
       ]
     },
@@ -316,19 +316,19 @@
   },
   "finishPage": {
     "title": "Налаштування завершено!",
-    "subtitle": "Вітаю! Ви завершили налаштування Floorp. Тепер ви можете насолоджуватися комфортним і безпечним переглядом веб-сторінок.",
+    "subtitle": "Вітаю! Ви завершили налаштування Hune. Тепер ви можете насолоджуватися комфортним і безпечним переглядом веб-сторінок.",
     "nextSteps": "Наступні кроки (необов'язково)",
     "defaultBrowser": "Встановити браузер за замовчуванням",
     "support": "Підтримка",
     "documentation": "Документація",
-    "getStarted": "Початок роботи з Floorp",
+    "getStarted": "Початок роботи з Hune",
     "hint": "Детальніші налаштування можна виконати за допомогою меню Налаштування, розташованому у верхньому правому куті.",
     "resourcesLabel": "Ресурси",
-    "defaultBrowserSuccess": "Floorp встановлено як браузер за замовчуванням!"
+    "defaultBrowserSuccess": "Hune встановлено як браузер за замовчуванням!"
   },
   "whatsNew": {
-    "title": "Вітаємо у Floorp {{version}}!",
-    "subtitle": "Погляньте, що нового у Floorp!",
+    "title": "Вітаємо у Hune {{version}}!",
+    "subtitle": "Погляньте, що нового у Hune!",
     "tags": {
       "settings": "Налаштування",
       "productivity": "Продуктивність",
@@ -340,8 +340,8 @@
       "follow": "Слідкувати",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "Про Floorp",
-      "copyright": "© {{year}} Floorp Projects. Всі права захищені."
+      "about": "Про Hune",
+      "copyright": "© {{year}} Hune Projects. Всі права захищені."
     }
   },
   "ui": {
@@ -481,7 +481,7 @@
     "descriptions": [
       "Check your preferred display language.",
       "Choose a theme and search engine.",
-      "Review your choices and start using Floorp."
+      "Review your choices and start using Hune."
     ],
     "replay": "Watch again"
   },

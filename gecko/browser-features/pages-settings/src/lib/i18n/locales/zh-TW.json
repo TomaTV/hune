@@ -299,7 +299,7 @@
         "errorCaptureInvalid": "The captured data was rejected by validation, so no backup was written.",
         "errorTooLarge": "The backup would exceed the size limit, so it was not written.",
         "errorRestoreInProgress": "Another restore or backup operation is already running. Wait for it to finish, then try again.",
-        "errorRestartRequired": "Workspaces were turned on without restarting Floorp, or are still starting up. Wait a moment or restart Floorp, then try the restore again.",
+        "errorRestartRequired": "Workspaces were turned on without restarting Hune, or are still starting up. Wait a moment or restart Hune, then try the restore again.",
         "errorEmptyBackup": "That backup contains no tabs, so nothing was restored. Your current tabs are untouched.",
         "errorNothingToBackUp": "There are no tabs to back up right now.",
         "errorPrivateWindowUnsupported": "Private windows cannot be backed up or restored.",
@@ -416,7 +416,7 @@
         "releaseNotes": {
             "learnMore": "了解我們的資金來源及此計畫的背景（日文）",
             "title": "歷來更新版本說明",
-            "description": "選擇 Floorp 在更新後如何開啟版本說明。",
+            "description": "選擇 Hune 在更新後如何開啟版本說明。",
             "disabled": {
                 "label": "不要自動開啟",
                 "description": "版本說明將不會在更新後自動開啟。攔截設定在你造訪官方部落格時也會生效。"
@@ -426,10 +426,10 @@
                 "description": "在不限制擴充功能的情況下開啟版本說明。此操作不會開啟或安裝廣告攔截器。"
             },
             "support": {
-                "label": "開啟並顯示廣告來支持 Floorp（建議）",
-                "description": "阻止 uBlock Origin、AdGuard、Adblock Plus、AdBlock 及 Ghostery 過濾 Floorp 部落格的內容。"
+                "label": "開啟並顯示廣告來支持 Hune（建議）",
+                "description": "阻止 uBlock Origin、AdGuard、Adblock Plus、AdBlock 及 Ghostery 過濾 Hune 部落格的內容。"
             },
-            "supportMessage": "版本說明中的廣告收入全部用於支持 Floorp 的開發與營運。感謝你以適合自己的方式支持我們。",
+            "supportMessage": "版本說明中的廣告收入全部用於支持 Hune 的開發與營運。感謝你以適合自己的方式支持我們。",
             "scope": "此例外適用於所有透過 HTTPS 存取 blog.floorp.app 的情況，包括手動開啟的頁面。此設定亦會影響所列五款擴充功能中的追蹤防護與自訂篩選器。其他擴充功能不受此設定限制。其他防護工具仍可能阻擋廣告。變更此設定後，請重新載入已開啟的部落格頁面。",
             "error": "無法載入或儲存此設定。請重新開啟此頁面並再次嘗試。"
         },
@@ -772,7 +772,7 @@
             "gecko-scroll-line-down": "向下捲動",
             "floorp-toggle-command-palette": "開關指令面板",
             "floorp-open-settings": "開啟設定",
-            "floorp-open-hub": "開啟 Floorp Hub",
+            "floorp-open-hub": "開啟 Hune Hub",
             "floorp-toggle-share-mode": "開關分享模式",
             "floorp-copy-page-url-as-markdown": "以 Markdown 格式複製分頁網址",
             "floorp-split-view-open-left": "在左側新增分割檢視",
@@ -816,11 +816,11 @@
         "confirmReset": "Reset everything",
         "saving": "Saving context-menu changes…",
         "saveError": "The context-menu changes could not be saved. The last saved layout is still in use.",
-        "saveConflict": "These settings changed in another Floorp Hub window. The latest saved layout was reloaded; please try your change again.",
+        "saveConflict": "These settings changed in another Hune Hub window. The latest saved layout was reloaded; please try your change again.",
         "loadError": "Some saved settings could not be read. Editing is disabled to protect the existing configuration; reload the page to try again.",
         "invalidConfigError": "The saved context-menu configuration is damaged. Editing is disabled, but Reset everything can safely replace it with a clean configuration.",
-        "unsupportedConfigError": "This context-menu configuration was created by a newer Floorp version. Editing and reset are disabled to protect it.",
-        "repairConflict": "The saved configuration changed before it could be repaired. Reload Floorp Hub to inspect the latest value.",
+        "unsupportedConfigError": "This context-menu configuration was created by a newer Hune version. Editing and reset are disabled to protect it.",
+        "repairConflict": "The saved configuration changed before it could be repaired. Reload Hune Hub to inspect the latest value.",
         "loadingCatalog": "Reading available browser menus…",
         "catalogUnavailable": "Menu items are not available yet",
         "catalogErrorDescription": "The browser could not provide its context-menu catalog. You can still enable the feature or reset all settings.",
@@ -839,8 +839,8 @@
         "independentProfileOffDescription": "This context uses the shared layout for the browser menu.",
         "resetProfile": "Reset profile",
         "items": "Menu items",
-        "editingIndependent": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Floorp can safely hide in this context profile.",
-        "editingShared": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Floorp can safely hide in the shared layout.",
+        "editingIndependent": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Hune can safely hide in this context profile.",
+        "editingShared": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Hune can safely hide in the shared layout.",
         "incompleteContainer": "Firefox reported only part of this menu. Unreported saved items will be kept unchanged.",
         "capabilityHelp": "“Conditional in Firefox” means Firefox hid the item for the most recently observed right-click context. It remains available in All items so you can configure its relative order. “Order fixed” items stay in their native positions and cannot be moved or used as destinations.",
         "viewMode": "Items shown",
@@ -885,7 +885,7 @@
         },
         "source": {
             "firefox": "Firefox",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "extension": "擴充套件",
             "unknown": "Other"
         }
@@ -974,7 +974,7 @@
         "loadError": "無法載入設定。請重新載入此頁面。"
     },
     "settingsHome": {
-        "title": "讓 Floorp 成為你想要的樣子",
+        "title": "讓 Hune 成為你想要的樣子",
         "description": "根據瀏覽習慣來調整外觀與控制方式。",
         "open": "探索設定",
         "manage": "管理你的瀏覽器",
@@ -1047,7 +1047,7 @@
             "tools": "工具",
             "downloads": "下載",
             "workspace": "工作空間",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "media": "媒體",
             "open-tabs": "開啟的分頁",
             "switcher": "切換",

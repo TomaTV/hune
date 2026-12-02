@@ -7,12 +7,12 @@
     "tooltiptext": "Rouvrir le dernier onglet fermé {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "Les réglages spécifiques à Floorp comme la barre latérale, les espaces de travail, et les gestes de souris sont gérés dans la Plateforme de Floorp.",
-    "openButton": "Ouvrir la Plateforme de Floorp"
+    "message": "Les réglages spécifiques à Hune comme la barre latérale, les espaces de travail, et les gestes de souris sont gérés dans la Plateforme de Hune.",
+    "openButton": "Ouvrir la Plateforme de Hune"
   },
   "floorpStartWarning": {
-    "message": "Pour changer les réglages d'\"Accueil\", désactivez le démarrage de Floorp depuis la Plateforme de Floorp (about:hub#/features/design).",
-    "openButton": "Ouvrir la Plateforme de Floorp - Design"
+    "message": "Pour changer les réglages d'\"Accueil\", désactivez le démarrage de Hune depuis la Plateforme de Hune (about:hub#/features/design).",
+    "openButton": "Ouvrir la Plateforme de Hune - Design"
   },
   "workspaces": {
     "modal": {
@@ -275,7 +275,7 @@
       "floorp-toggle-zen-mode": "Permuter le mode Zen",
       "floorp-toggle-command-palette": "Activer/désactiver la palette de commandes",
       "floorp-open-settings": "Ouvrir les paramètres",
-      "floorp-open-hub": "Ouvrir la Plateforme de Floorp",
+      "floorp-open-hub": "Ouvrir la Plateforme de Hune",
       "floorp-toggle-share-mode": "Permuter le mode partage",
       "floorp-copy-page-url-as-markdown": "Copier l'URL de la page en tant que Markdown",
       "floorp-split-view-open-left": "Vue fractionnée à gauche",
@@ -304,8 +304,8 @@
       "gecko-restore-last-tab": "Rouvrir le dernier onglet fermé",
       "floorp-toggle-zen-mode": "Permuter le mode Zen masque tous les éléments de l'interface pour une navigation sans distraction",
       "floorp-toggle-command-palette": "Ouvrir ou fermer la palette de commandes pour rechercher et exécuter des commandes",
-      "floorp-open-settings": "Ouvre la page des paramètres de Floorp",
-      "floorp-open-hub": "Ouvre la page du Hub Floorp",
+      "floorp-open-settings": "Ouvre la page des paramètres de Hune",
+      "floorp-open-hub": "Ouvre la page du Hub Hune",
       "floorp-toggle-share-mode": "Basculer en mode partage en minimisant l'interface utilisateur pour le partage d'écran et les présentations",
       "floorp-copy-page-url-as-markdown": "Copier le titre de la page actuelle et URL au format de lien Markdown : [Titre](URL)",
       "floorp-split-view-open-left": "Ouvrez l'onglet actuel dans un affichage divisé sur le côté gauche",
@@ -429,7 +429,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "Ajouter à Floorp",
+      "addToFloorp": "Ajouter à Hune",
       "installing": "Installation...",
       "success": "Ajouté !",
       "error": "Une erreur s'est produite",
@@ -459,7 +459,7 @@
       "downloadFailed": "Échec du téléchargement",
       "signatureVerifyFailed": "Échec de vérification de la signature de l'extension",
       "corruptOrIncompatible": "L'extension est corrompue ou incompatible",
-      "incompatible": "Cette extension n'est pas compatible avec Floorp",
+      "incompatible": "Cette extension n'est pas compatible avec Hune",
       "blocked": "Cette extension est bloquée",
       "timeout": "Délai d'installation de l'extension dépassé",
       "installFailed": "Échec d'installation de l'extension",
@@ -479,7 +479,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Floorp Hub"
+      "title": "Hune Hub"
     }
   },
   "splitView": {
@@ -511,25 +511,25 @@
     "menu-label": "Permuter le mode Zen"
   },
   "ipProtection": {
-    "title": "Floorp VPN",
+    "title": "Hune VPN",
     "toolbar": {
-      "activeTooltip": "Floorp VPN est activé pour le trafic web dans Floorp",
-      "inactiveTooltip": "Floorp VPN est désactivé - le trafic web dans Floorp n'est pas protégé",
-      "excludedTooltip": "Floorp VPN est désactivé pour ce site - le trafic web vers ce site n'est pas protégé",
-      "pausedTooltip": "Floorp VPN est suspendu - le trafic web dans Floorp n'est pas protégé",
-      "errorTooltip": "Floorp VPN - erreur de connexion ; le trafic web dans Floorp n'est pas protégé",
-      "helpTooltip": "Ouvrir la page de support de Floorp VPN"
+      "activeTooltip": "Hune VPN est activé pour le trafic web dans Hune",
+      "inactiveTooltip": "Hune VPN est désactivé - le trafic web dans Hune n'est pas protégé",
+      "excludedTooltip": "Hune VPN est désactivé pour ce site - le trafic web vers ce site n'est pas protégé",
+      "pausedTooltip": "Hune VPN est suspendu - le trafic web dans Hune n'est pas protégé",
+      "errorTooltip": "Hune VPN - erreur de connexion ; le trafic web dans Hune n'est pas protégé",
+      "helpTooltip": "Ouvrir la page de support de Hune VPN"
     },
     "scope": {
-      "summary": "Lorsqu'il est activé,  Floorp VPN peut protéger le trafic web de Floorp. Son champ d'application n'inclut pas votre système d'exploitation ni les autres applications.",
-      "fullDisclosure": "Cette fonctionnalité utilise un compte Mozilla et l'infrastructure des services Mozilla. Floorp est un projet indépendant qui n'est ni affilié à Mozilla, ni approuvé ni parrainé par cette dernière. Sa disponibilité dépend de votre région, de l'état de votre compte et des conditions d'éligibilité aux services de Mozilla."
+      "summary": "Lorsqu'il est activé,  Hune VPN peut protéger le trafic web de Hune. Son champ d'application n'inclut pas votre système d'exploitation ni les autres applications.",
+      "fullDisclosure": "Cette fonctionnalité utilise un compte Mozilla et l'infrastructure des services Mozilla. Hune est un projet indépendant qui n'est ni affilié à Mozilla, ni approuvé ni parrainé par cette dernière. Sa disponibilité dépend de votre région, de l'état de votre compte et des conditions d'éligibilité aux services de Mozilla."
     },
     "unauthenticated": {
-      "title": "Essayez le VPN intégré à Floorp"
+      "title": "Essayez le VPN intégré à Hune"
     },
     "settings": {
-      "promoHeading": "Essayez le VPN intégré à Floorp",
-      "promoMessage": "Protégez le trafic web dans Floorp après vous être connecté et avoir vérifié la disponibilité du service."
+      "promoHeading": "Essayez le VPN intégré à Hune",
+      "promoMessage": "Protégez le trafic web dans Hune après vous être connecté et avoir vérifié la disponibilité du service."
     },
     "terms": {
       "prefix": "En poursuivant, vous acceptez de ",
@@ -558,7 +558,7 @@
       "tools": "Outils",
       "downloads": "Téléchargements",
       "workspace": "Espaces de travail",
-      "floorp": "Floorp",
+      "floorp": "Hune",
       "media": "Média",
       "open-tabs": "Onglets ouverts",
       "switcher": "Commuter",

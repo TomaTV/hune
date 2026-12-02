@@ -7,12 +7,12 @@
     "tooltiptext": "Переоткрыть последнюю закрытую вкладку {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "Настройки Floorp, такие как боковая панель, рабочие пространства и жесты мыши, управляются через «Центр Floorp».",
-    "openButton": "Открыть «Центр Floorp»"
+    "message": "Настройки Hune, такие как боковая панель, рабочие пространства и жесты мыши, управляются через «Центр Hune».",
+    "openButton": "Открыть «Центр Hune»"
   },
   "floorpStartWarning": {
-    "message": "Чтобы изменить настройки домашней страницы, отключите «Начальная страница Floorp» в «Центр Floorp» (about:hub#/features/design).",
-    "openButton": "Открыть «Центр Floorp» — Дизайн"
+    "message": "Чтобы изменить настройки домашней страницы, отключите «Начальная страница Hune» в «Центр Hune» (about:hub#/features/design).",
+    "openButton": "Открыть «Центр Hune» — Дизайн"
   },
   "workspaces": {
     "modal": {
@@ -275,7 +275,7 @@
       "floorp-toggle-zen-mode": "Переключить режим дзен",
       "floorp-toggle-command-palette": "Показать или скрыть палитру команд",
       "floorp-open-settings": "Открыть настройки",
-      "floorp-open-hub": "Открыть «Центр Floorp»",
+      "floorp-open-hub": "Открыть «Центр Hune»",
       "floorp-toggle-share-mode": "Переключить режим демонстрации",
       "floorp-copy-page-url-as-markdown": "Копировать URL страницы как Markdown",
       "floorp-split-view-open-left": "Разделённый вид слева",
@@ -304,8 +304,8 @@
       "gecko-restore-last-tab": "Переоткрыть последнюю закрытую вкладку",
       "floorp-toggle-zen-mode": "Переключить режим дзен: скрыть элементы интерфейса для чтения без отвлечений",
       "floorp-toggle-command-palette": "Открыть или закрыть палитру команд, чтобы искать и выполнять команды",
-      "floorp-open-settings": "Открывает страницу настроек Floorp",
-      "floorp-open-hub": "Открывает страницу «Центр Floorp»",
+      "floorp-open-settings": "Открывает страницу настроек Hune",
+      "floorp-open-hub": "Открывает страницу «Центр Hune»",
       "floorp-toggle-share-mode": "Переключить режим демонстрации: упростить интерфейс для показа экрана и презентаций",
       "floorp-copy-page-url-as-markdown": "Копировать заголовок и URL текущей страницы как ссылку Markdown: [Заголовок](URL)",
       "floorp-split-view-open-left": "Открыть текущую вкладку в разделённом виде слева",
@@ -429,7 +429,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "Добавить в Floorp",
+      "addToFloorp": "Добавить в Hune",
       "installing": "Установка...",
       "success": "Добавлено!",
       "error": "Произошла ошибка",
@@ -459,7 +459,7 @@
       "downloadFailed": "Скачивание не удалось",
       "signatureVerifyFailed": "Не удалось проверить подпись расширения",
       "corruptOrIncompatible": "Расширение повреждено или несовместимо",
-      "incompatible": "Это расширение несовместимо с Floorp",
+      "incompatible": "Это расширение несовместимо с Hune",
       "blocked": "Это расширение заблокировано",
       "timeout": "Время установки расширения истекло",
       "installFailed": "Не удалось установить расширение",
@@ -479,7 +479,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Центр Floorp"
+      "title": "Центр Hune"
     }
   },
   "splitView": {
@@ -513,7 +513,7 @@
   "ipProtection": {
     "title": "VPN Браузера",
     "toolbar": {
-      "activeTooltip": "Browser VPN включён для подходящего веб-трафика в Floorp",
+      "activeTooltip": "Browser VPN включён для подходящего веб-трафика в Hune",
       "inactiveTooltip": "Browser VPN выключен — веб-трафик не защищён",
       "excludedTooltip": "Browser VPN выключен для этого сайта — сайт не защищён",
       "pausedTooltip": "Browser VPN приостановлен — веб-трафик не защищён",
@@ -521,15 +521,15 @@
       "helpTooltip": "Открыть страницу поддержки Browser VPN"
     },
     "scope": {
-      "summary": "Когда Browser VPN включён, он может защищать подходящий веб-трафик в Floorp. Операционная система и другие приложения в эту защиту не входят.",
-      "fullDisclosure": "Эта функция использует учётную запись Mozilla и инфраструктуру сервисов Mozilla. Floorp — независимый проект и не связан с Mozilla, не одобрен ею и не спонсируется ею. Доступность зависит от региона, состояния учётной записи и требований Mozilla к использованию сервиса."
+      "summary": "Когда Browser VPN включён, он может защищать подходящий веб-трафик в Hune. Операционная система и другие приложения в эту защиту не входят.",
+      "fullDisclosure": "Эта функция использует учётную запись Mozilla и инфраструктуру сервисов Mozilla. Hune — независимый проект и не связан с Mozilla, не одобрен ею и не спонсируется ею. Доступность зависит от региона, состояния учётной записи и требований Mozilla к использованию сервиса."
     },
     "unauthenticated": {
       "title": "Попробовать Browser VPN"
     },
     "settings": {
       "promoHeading": "Попробовать Browser VPN",
-      "promoMessage": "Защитите подходящий веб-трафик в Floorp: войдите в учётную запись и подтвердите, что сервис доступен."
+      "promoMessage": "Защитите подходящий веб-трафик в Hune: войдите в учётную запись и подтвердите, что сервис доступен."
     },
     "terms": {
       "prefix": "Продолжая, вы принимаете ",
@@ -558,7 +558,7 @@
       "tools": "Инструменты",
       "downloads": "Загрузки",
       "workspace": "Рабочие пространства",
-      "floorp": "Floorp",
+      "floorp": "Hune",
       "media": "Медиа",
       "open-tabs": "Открытые вкладки",
       "switcher": "Переключение",

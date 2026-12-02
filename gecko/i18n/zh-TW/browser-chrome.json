@@ -7,12 +7,12 @@
     "tooltiptext": "重新開啟上次關閉的索引標籤 {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "Floorp 特有的設定，例如面板側邊欄、工作區和滑鼠手勢，都在 Floorp Hub 中管理。",
-    "openButton": "開啟 Floorp Hub"
+    "message": "Hune 特有的設定，例如面板側邊欄、工作區和滑鼠手勢，都在 Hune Hub 中管理。",
+    "openButton": "開啟 Hune Hub"
   },
   "floorpStartWarning": {
-    "message": "要變更 「首頁」 設定，請從 Floorp Hub (about:hub#/features/design) 關閉 Floorp Start。",
-    "openButton": "開啟 Floorp Hub - 設計"
+    "message": "要變更 「首頁」 設定，請從 Hune Hub (about:hub#/features/design) 關閉 Hune Start。",
+    "openButton": "開啟 Hune Hub - 設計"
   },
   "workspaces": {
     "modal": {
@@ -275,7 +275,7 @@
       "floorp-toggle-zen-mode": "開關 Zen 模式",
       "floorp-toggle-command-palette": "開關指令面板",
       "floorp-open-settings": "開啟設定",
-      "floorp-open-hub": "開啟 Floorp Hub",
+      "floorp-open-hub": "開啟 Hune Hub",
       "floorp-toggle-share-mode": "開關分享模式",
       "floorp-copy-page-url-as-markdown": "以 Markdown 格式複製分頁網址",
       "floorp-split-view-open-left": "在左側新增分割檢視",
@@ -304,8 +304,8 @@
       "gecko-restore-last-tab": "重新開啟上次關閉的分頁",
       "floorp-toggle-zen-mode": "開啟 Zen 模式以隱藏所有使用者介面元素來消除瀏覽時的干擾",
       "floorp-toggle-command-palette": "開關指令面板來搜尋、執行指令",
-      "floorp-open-settings": "開啟 Floorp 設定",
-      "floorp-open-hub": "開啟 Floorp Hub",
+      "floorp-open-settings": "開啟 Hune 設定",
+      "floorp-open-hub": "開啟 Hune Hub",
       "floorp-toggle-share-mode": "開關分享模式，最小化使用者介面來分享螢幕或簡報",
       "floorp-copy-page-url-as-markdown": "以 Markdown 格式複製分頁網址和標題：[標題](網址)",
       "floorp-split-view-open-left": "在分割畫面的左方開啟當前分頁",
@@ -429,7 +429,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "增添至 Floorp",
+      "addToFloorp": "增添至 Hune",
       "installing": "正在安裝中...",
       "success": "增添成功！",
       "error": "發生錯誤",
@@ -459,7 +459,7 @@
       "downloadFailed": "下載失敗",
       "signatureVerifyFailed": "驗證擴充套件簽章失敗",
       "corruptOrIncompatible": "擴充套件已損毀或不相容",
-      "incompatible": "此擴充套件與 Floorp 不相容",
+      "incompatible": "此擴充套件與 Hune 不相容",
       "blocked": "此擴充套件已被封鎖",
       "timeout": "擴充套件安裝逾時",
       "installFailed": "擴充套件安裝失敗",
@@ -479,7 +479,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Floorp Hub"
+      "title": "Hune Hub"
     }
   },
   "splitView": {
@@ -513,7 +513,7 @@
   "ipProtection": {
     "title": "瀏覽器 VPN",
     "toolbar": {
-      "activeTooltip": "瀏覽器 VPN 已針對 Floorp 中符合條件的瀏覽流量開啟",
+      "activeTooltip": "瀏覽器 VPN 已針對 Hune 中符合條件的瀏覽流量開啟",
       "inactiveTooltip": "瀏覽器 VPN 已關閉 — 瀏覽未受保護",
       "excludedTooltip": "瀏覽器 VPN 在此網站關閉 — 此網站未受保護",
       "pausedTooltip": "瀏覽器 VPN 已暫停 — 瀏覽未受保護",
@@ -521,15 +521,15 @@
       "helpTooltip": "開啟瀏覽器 VPN 支援頁面"
     },
     "scope": {
-      "summary": "啟用後，瀏覽器 VPN 可保護 Floorp 內符合條件的瀏覽流量。其保護範圍不包含作業系統或其他應用程式。",
-      "fullDisclosure": "此功能使用 Mozilla 帳戶及其服務。Floorp 是一個獨立專案，與 Mozilla 無任何關聯，亦未獲得 Mozilla 的認可或贊助。此功能的可用性取決於您的地區、帳戶狀態以及 Mozilla 的資格要求。"
+      "summary": "啟用後，瀏覽器 VPN 可保護 Hune 內符合條件的瀏覽流量。其保護範圍不包含作業系統或其他應用程式。",
+      "fullDisclosure": "此功能使用 Mozilla 帳戶及其服務。Hune 是一個獨立專案，與 Mozilla 無任何關聯，亦未獲得 Mozilla 的認可或贊助。此功能的可用性取決於您的地區、帳戶狀態以及 Mozilla 的資格要求。"
     },
     "unauthenticated": {
       "title": "試試瀏覽器 VPN"
     },
     "settings": {
       "promoHeading": "試試瀏覽器 VPN",
-      "promoMessage": "登入並確認服務可用性後，在 Floorp 中保護符合條件的瀏覽流量。"
+      "promoMessage": "登入並確認服務可用性後，在 Hune 中保護符合條件的瀏覽流量。"
     },
     "terms": {
       "prefix": "繼續即代表您同意 ",
@@ -558,7 +558,7 @@
       "tools": "工具",
       "downloads": "下載",
       "workspace": "工作空間",
-      "floorp": "Floorp",
+      "floorp": "Hune",
       "media": "媒體",
       "open-tabs": "開啟的分頁",
       "switcher": "切換",

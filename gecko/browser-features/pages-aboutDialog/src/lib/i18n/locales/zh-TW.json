@@ -1,6 +1,6 @@
 {
   "aboutDialog": {
-    "ariaLabel": "關於 Floorp",
+    "ariaLabel": "關於 Hune",
     "version": "版本",
     "channel": {
       "nightly": "Nightly",
@@ -35,12 +35,12 @@
     },
     "links": {
       "releaseNotes": "版本更新一覽",
-      "help": "Floorp 幫助",
+      "help": "Hune 幫助",
       "feedback": "提交回饋",
       "licensing": "授權",
       "terms": "服務條款",
       "privacy": "隱私權政策"
     },
-    "trademark": "「Floorp」在日本為註冊商標。"
+    "trademark": "Hune is built on Floorp (Ablaze) and Mozilla Firefox."
   }
 }

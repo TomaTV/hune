@@ -301,7 +301,7 @@
         "errorCaptureInvalid": "The captured data was rejected by validation, so no backup was written.",
         "errorTooLarge": "The backup would exceed the size limit, so it was not written.",
         "errorRestoreInProgress": "Another restore or backup operation is already running. Wait for it to finish, then try again.",
-        "errorRestartRequired": "Workspaces were turned on without restarting Floorp, or are still starting up. Wait a moment or restart Floorp, then try the restore again.",
+        "errorRestartRequired": "Workspaces were turned on without restarting Hune, or are still starting up. Wait a moment or restart Hune, then try the restore again.",
         "errorEmptyBackup": "That backup contains no tabs, so nothing was restored. Your current tabs are untouched.",
         "errorNothingToBackUp": "There are no tabs to back up right now.",
         "errorPrivateWindowUnsupported": "Private windows cannot be backed up or restored.",
@@ -420,7 +420,7 @@
         "releaseNotes": {
             "learnMore": "Läs mer om vår finansiering och denna verksamhetsmiljö (japanska)",
             "title": "Släpp anteckningar efter uppdateringar",
-            "description": "Välj hur Floorp ska öppna versionsinformation efter en uppdatering.",
+            "description": "Välj hur Hune ska öppna versionsinformation efter en uppdatering.",
             "disabled": {
                 "label": "Öppnas inte automatiskt",
                 "description": "Släpp anteckningar kommer inte att öppnas efter uppdateringar. Dina blockerarinställningar gäller när du besöker bloggen."
@@ -430,10 +430,10 @@
                 "description": "Öppna versionsinformation utan att begränsa dina tillägg. Detta installerar eller aktiverar inte en annonsblockerare."
             },
             "support": {
-                "label": "Öppna och tillåt annonser för att stödja Floorp (rekommenderas)",
-                "description": "Förhindra uBlock Origin, AdGuard, Adblock Plus, AdBlock och Ghostery från att filtrera Floorp blogg."
+                "label": "Öppna och tillåt annonser för att stödja Hune (rekommenderas)",
+                "description": "Förhindra uBlock Origin, AdGuard, Adblock Plus, AdBlock och Ghostery från att filtrera Hune blogg."
             },
-            "supportMessage": "Reklam intäkter från versionsfakta stöder Floorp utveckling och drift. Tack för att stödja oss på ett sätt som fungerar för dig.",
+            "supportMessage": "Reklam intäkter från versionsfakta stöder Hune utveckling och drift. Tack för att stödja oss på ett sätt som fungerar för dig.",
             "scope": "Detta undantag gäller alla HTTPS-besök på blog.floorp.app, inklusive sidor som öppnas manuellt. Det påverkar även spårningsskyddet och anpassade filter i de fem angivna tilläggen. Övriga tillägg påverkas inte av den här inställningen. Andra skyddsverktyg kan fortfarande blockera annonser. Ladda om öppna bloggsidor efter att du har ändrat den här inställningen.",
             "error": "Kunde inte ladda eller spara den här inställningen. Öppna den här sidan igen och försök igen."
         },
@@ -776,7 +776,7 @@
             "gecko-scroll-line-down": "Scrolla ner",
             "floorp-toggle-command-palette": "Växla kommandopalett",
             "floorp-open-settings": "Öppna inställningar",
-            "floorp-open-hub": "Öppna Floorp Hub",
+            "floorp-open-hub": "Öppna Hune Hub",
             "floorp-toggle-share-mode": "Växla dela läge",
             "floorp-copy-page-url-as-markdown": "Kopiera sidans URL som Markdown",
             "floorp-split-view-open-left": "Delad vy vänster",
@@ -820,11 +820,11 @@
         "confirmReset": "Återställ allting",
         "saving": "Sparar kontext-meny ändringar…",
         "saveError": "Ändringarna i kontextmeny kunde inte sparas. Den senast sparade layouten används fortfarande.",
-        "saveConflict": "Dessa inställningar ändrades i ett annat Floorp Hub fönster. Den senast sparade layouten laddades om; vänligen försök med din ändring igen.",
+        "saveConflict": "Dessa inställningar ändrades i ett annat Hune Hub fönster. Den senast sparade layouten laddades om; vänligen försök med din ändring igen.",
         "loadError": "Vissa sparade inställningar kunde inte läsas. Redigering är inaktiverat för att skydda den befintliga konfigurationen; ladda om sidan för att försöka igen.",
         "invalidConfigError": "Den sparade kontext-meny konfigurationen är skadad. Redigering är inaktiverad, men Återställ allt kan säkert ersätta det med en ren konfiguration.",
-        "unsupportedConfigError": "Denna kontext-meny-konfiguration skapades av en nyare Floorp-version. Redigering och återställning är inaktiverad för att skydda den.",
-        "repairConflict": "Den sparade konfigurationen ändrades innan den kunde repareras. Ladda om Floorp Hub för att inspektera det senaste värdet.",
+        "unsupportedConfigError": "Denna kontext-meny-konfiguration skapades av en nyare Hune-version. Redigering och återställning är inaktiverad för att skydda den.",
+        "repairConflict": "Den sparade konfigurationen ändrades innan den kunde repareras. Ladda om Hune Hub för att inspektera det senaste värdet.",
         "loadingCatalog": "Läsa tillgängliga webbläsarmenyer…",
         "catalogUnavailable": "Menyobjekt är inte tillgängliga ännu",
         "catalogErrorDescription": "Webbläsaren kunde inte tillhandahålla dess kontext-meny katalog. Du kan fortfarande aktivera funktionen eller återställa alla inställningar.",
@@ -843,8 +843,8 @@
         "independentProfileOffDescription": "I detta kontext används den gemensamma layouten för webbläsarmenyn.",
         "resetProfile": "Återställ profil",
         "items": "Menyobjekt",
-        "editingIndependent": "Använd pilknapparna eller Flytta till… för att ordna om objekt. Dra finns också i nuvarande kontext. Synlighetsbrytare gäller endast objekt som Floorp säkert kan gömma i denna kontextprofil.",
-        "editingShared": "Använd pilknapparna eller ”Flytta till… ” för att ändra ordningen på objekten. Det går även att dra objekten i det aktuella kontextet. Synlighetsinställningarna gäller endast objekt som Floorp säkert kan dölja i den delade layouten.",
+        "editingIndependent": "Använd pilknapparna eller Flytta till… för att ordna om objekt. Dra finns också i nuvarande kontext. Synlighetsbrytare gäller endast objekt som Hune säkert kan gömma i denna kontextprofil.",
+        "editingShared": "Använd pilknapparna eller ”Flytta till… ” för att ändra ordningen på objekten. Det går även att dra objekten i det aktuella kontextet. Synlighetsinställningarna gäller endast objekt som Hune säkert kan dölja i den delade layouten.",
         "incompleteContainer": "Firefox rapporterade endast en del av denna meny. Orapporterade sparade objekt kommer att hållas oförändrade.",
         "capabilityHelp": "”Villkorligt i Firefox” innebär att Firefox har dolt objektet för det senast observerade högerklick-kontexten. Det finns fortfarande tillgängligt under ”Alla objekt”, så att du kan ställa in dess relativa ordning. Objekt med ”Fast ordning” förblir på sina ursprungliga platser och kan varken flyttas eller användas som mål.",
         "viewMode": "Objekt visas",
@@ -889,7 +889,7 @@
         },
         "source": {
             "firefox": "Firefox",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "extension": "Tillägg",
             "unknown": "Övriga"
         }
@@ -978,7 +978,7 @@
         "loadError": "Kunde inte ladda inställningarna. Ladda om sidan."
     },
     "settingsHome": {
-        "title": "Gör Floorp till din egen",
+        "title": "Gör Hune till din egen",
         "description": "Anpassa utseendet och kontrollerna efter hur du brukar surfa.",
         "open": "Utforska inställningarna",
         "manage": "Hantera din webbläsare",
@@ -1051,7 +1051,7 @@
             "tools": "Verktyg",
             "downloads": "Hämtningar",
             "workspace": "Arbetsytor",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "media": "Media",
             "open-tabs": "Öppna flikar",
             "switcher": "Växlare",

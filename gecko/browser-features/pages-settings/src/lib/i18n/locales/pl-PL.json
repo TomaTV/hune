@@ -305,7 +305,7 @@
         "errorCaptureInvalid": "The captured data was rejected by validation, so no backup was written.",
         "errorTooLarge": "The backup would exceed the size limit, so it was not written.",
         "errorRestoreInProgress": "Another restore or backup operation is already running. Wait for it to finish, then try again.",
-        "errorRestartRequired": "Workspaces were turned on without restarting Floorp, or are still starting up. Wait a moment or restart Floorp, then try the restore again.",
+        "errorRestartRequired": "Workspaces were turned on without restarting Hune, or are still starting up. Wait a moment or restart Hune, then try the restore again.",
         "errorEmptyBackup": "That backup contains no tabs, so nothing was restored. Your current tabs are untouched.",
         "errorNothingToBackUp": "There are no tabs to back up right now.",
         "errorPrivateWindowUnsupported": "Private windows cannot be backed up or restored.",
@@ -428,7 +428,7 @@
         "releaseNotes": {
             "learnMore": "Read about our funding and this setting (Japanese)",
             "title": "Release notes after updates",
-            "description": "Choose how Floorp opens release notes after an update.",
+            "description": "Choose how Hune opens release notes after an update.",
             "disabled": {
                 "label": "Do not open automatically",
                 "description": "Release notes will not open after updates. Your blocker settings apply when you visit the blog."
@@ -441,7 +441,7 @@
                 "label": "Open and allow ads to support Floorp (recommended)",
                 "description": "Prevent uBlock Origin, AdGuard, Adblock Plus, AdBlock and Ghostery from filtering the Floorp blog."
             },
-            "supportMessage": "Advertising revenue from release notes supports Floorp development and operation. Thank you for supporting us in a way that works for you.",
+            "supportMessage": "Advertising revenue from release notes supports Hune development and operation. Thank you for supporting us in a way that works for you.",
             "scope": "This exception applies to all HTTPS visits to blog.floorp.app, including manually opened pages. It also affects tracking protection and custom filters in the five listed extensions. Other extensions are not restricted by this setting. Other protection tools may still block ads. Reload open blog pages after changing this setting.",
             "error": "Could not load or save this setting. Please reopen this page and try again."
         },
@@ -784,7 +784,7 @@
             "gecko-scroll-line-down": "Scroll Down",
             "floorp-toggle-command-palette": "Toggle Command Palette",
             "floorp-open-settings": "Open Settings",
-            "floorp-open-hub": "Open Floorp Hub",
+            "floorp-open-hub": "Open Hune Hub",
             "floorp-toggle-share-mode": "Toggle Share Mode",
             "floorp-copy-page-url-as-markdown": "Copy Page URL as Markdown",
             "floorp-split-view-open-left": "Split View Left",
@@ -828,11 +828,11 @@
         "confirmReset": "Reset everything",
         "saving": "Saving context-menu changes…",
         "saveError": "The context-menu changes could not be saved. The last saved layout is still in use.",
-        "saveConflict": "These settings changed in another Floorp Hub window. The latest saved layout was reloaded; please try your change again.",
+        "saveConflict": "These settings changed in another Hune Hub window. The latest saved layout was reloaded; please try your change again.",
         "loadError": "Some saved settings could not be read. Editing is disabled to protect the existing configuration; reload the page to try again.",
         "invalidConfigError": "The saved context-menu configuration is damaged. Editing is disabled, but Reset everything can safely replace it with a clean configuration.",
-        "unsupportedConfigError": "This context-menu configuration was created by a newer Floorp version. Editing and reset are disabled to protect it.",
-        "repairConflict": "The saved configuration changed before it could be repaired. Reload Floorp Hub to inspect the latest value.",
+        "unsupportedConfigError": "This context-menu configuration was created by a newer Hune version. Editing and reset are disabled to protect it.",
+        "repairConflict": "The saved configuration changed before it could be repaired. Reload Hune Hub to inspect the latest value.",
         "loadingCatalog": "Reading available browser menus…",
         "catalogUnavailable": "Menu items are not available yet",
         "catalogErrorDescription": "The browser could not provide its context-menu catalog. You can still enable the feature or reset all settings.",
@@ -851,8 +851,8 @@
         "independentProfileOffDescription": "This context uses the shared layout for the browser menu.",
         "resetProfile": "Reset profile",
         "items": "Menu items",
-        "editingIndependent": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Floorp can safely hide in this context profile.",
-        "editingShared": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Floorp can safely hide in the shared layout.",
+        "editingIndependent": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Hune can safely hide in this context profile.",
+        "editingShared": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Hune can safely hide in the shared layout.",
         "incompleteContainer": "Firefox reported only part of this menu. Unreported saved items will be kept unchanged.",
         "capabilityHelp": "“Conditional in Firefox” means Firefox hid the item for the most recently observed right-click context. It remains available in All items so you can configure its relative order. “Order fixed” items stay in their native positions and cannot be moved or used as destinations.",
         "viewMode": "Items shown",
@@ -897,7 +897,7 @@
         },
         "source": {
             "firefox": "Firefox",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "extension": "Extension",
             "unknown": "Other"
         }
@@ -986,7 +986,7 @@
         "loadError": "Could not load settings. Please reload this page."
     },
     "settingsHome": {
-        "title": "Make Floorp yours",
+        "title": "Make Hune yours",
         "description": "Adjust the look and controls to suit the way you browse.",
         "open": "Explore settings",
         "manage": "Manage your browser",
@@ -1059,7 +1059,7 @@
             "tools": "Tools",
             "downloads": "Downloads",
             "workspace": "Przestrzenie robocze",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "media": "Media",
             "open-tabs": "Open Tabs",
             "switcher": "Switcher",

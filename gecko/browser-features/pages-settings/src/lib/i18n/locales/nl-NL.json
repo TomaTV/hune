@@ -301,7 +301,7 @@
         "errorCaptureInvalid": "The captured data was rejected by validation, so no backup was written.",
         "errorTooLarge": "The backup would exceed the size limit, so it was not written.",
         "errorRestoreInProgress": "Another restore or backup operation is already running. Wait for it to finish, then try again.",
-        "errorRestartRequired": "Workspaces were turned on without restarting Floorp, or are still starting up. Wait a moment or restart Floorp, then try the restore again.",
+        "errorRestartRequired": "Workspaces were turned on without restarting Hune, or are still starting up. Wait a moment or restart Hune, then try the restore again.",
         "errorEmptyBackup": "That backup contains no tabs, so nothing was restored. Your current tabs are untouched.",
         "errorNothingToBackUp": "There are no tabs to back up right now.",
         "errorPrivateWindowUnsupported": "Private windows cannot be backed up or restored.",
@@ -420,7 +420,7 @@
         "releaseNotes": {
             "learnMore": "Lees meer over onze financiering en deze instelling (Japans)",
             "title": "Releaseopmerkingen na updates",
-            "description": "Kies hoe Floorp releaseopmerkingen opent na een update.",
+            "description": "Kies hoe Hune releaseopmerkingen opent na een update.",
             "disabled": {
                 "label": "Niet automatisch openen",
                 "description": "Releaseopmerkingen worden niet geopend na updates. Uw instellingen voor blokkering zijn van toepassing wanneer u de blog bezoekt."
@@ -430,10 +430,10 @@
                 "description": "Releaseopmerkingen openen zonder je extensies te beperken. Dit installeert of activeert geen advertentieblokker."
             },
             "support": {
-                "label": "Openen en advertenties toestaan om Floorp te steunen (aanbevolen)",
+                "label": "Openen en advertenties toestaan om Hune te steunen (aanbevolen)",
                 "description": "Voorkom dat uBlock Origin, AdGuard, Adblock Plus, AdBlock en Ghostery de Floorp-blog filteren."
             },
-            "supportMessage": "Advertentie-inkomsten uit releaseopmerkingen ondersteunen de ontwikkeling en exploitatie van Floorp. Bedankt dat je ons steunt op een manier die voor jou werkt.",
+            "supportMessage": "Advertentie-inkomsten uit releaseopmerkingen ondersteunen de ontwikkeling en exploitatie van Hune. Bedankt dat je ons steunt op een manier die voor jou werkt.",
             "scope": "Deze uitzondering is van toepassing op alle HTTPS-bezoeken aan blog.floorp.app, inclusief handmatig geopende pagina's. Het heeft ook invloed op de trackingbescherming en aangepaste filters in de vijf vermelde extensies. Andere extensies worden niet beperkt door deze instelling. Andere beschermingsmiddelen kunnen nog steeds advertenties blokkeren. Herlaad geopende blogpagina's na het wijzigen van deze instelling.",
             "error": "Kon deze instelling niet laden of opslaan. Open deze pagina opnieuw en probeer het nog een keer."
         },
@@ -776,7 +776,7 @@
             "gecko-scroll-line-down": "Scroll omlaag",
             "floorp-toggle-command-palette": "Commando-palet in-/uitschakelen",
             "floorp-open-settings": "Instellingen openen",
-            "floorp-open-hub": "Open Floorp Hub",
+            "floorp-open-hub": "Open Hune Hub",
             "floorp-toggle-share-mode": "Deelmodus in-/uitschakelen",
             "floorp-copy-page-url-as-markdown": "Pagina-URL kopiëren als Markdown",
             "floorp-split-view-open-left": "Gesplitst scherm links",
@@ -820,11 +820,11 @@
         "confirmReset": "Alles herstellen",
         "saving": "Contextmenu-wijzigingen opslaan…",
         "saveError": "Kan wijzigingen in het contextmenu niet opslaan. De laatst opgeslagen lay-out is nog actief.",
-        "saveConflict": "Deze instellingen zijn gewijzigd in een ander Floorp Hub-venster. De laatst opgeslagen lay-out is opnieuw geladen; probeer je wijziging opnieuw.",
+        "saveConflict": "Deze instellingen zijn gewijzigd in een ander Hune Hub-venster. De laatst opgeslagen lay-out is opnieuw geladen; probeer je wijziging opnieuw.",
         "loadError": "Sommige opgeslagen instellingen konden niet worden gelezen. Bewerken is uitgeschakeld om je bestaande configuratie te beschermen; vernieuw de pagina om het opnieuw te proberen.",
         "invalidConfigError": "De opgeslagen configuratie van het contextmenu is beschadigd. Bewerken is uitgeschakeld, maar met 'Alles herstellen' kun je dit veilig vervangen door een schone configuratie.",
-        "unsupportedConfigError": "Deze contextmenu-configuratie is gemaakt door een nieuwere versie van Floorp. Bewerken en herstellen zijn uitgeschakeld om de configuratie te beschermen.",
-        "repairConflict": "De opgeslagen configuratie is gewijzigd voordat deze kon worden gerepareerd. Laad Floorp Hub opnieuw om de nieuwste waarde te bekijken.",
+        "unsupportedConfigError": "Deze contextmenu-configuratie is gemaakt door een nieuwere versie van Hune. Bewerken en herstellen zijn uitgeschakeld om de configuratie te beschermen.",
+        "repairConflict": "De opgeslagen configuratie is gewijzigd voordat deze kon worden gerepareerd. Laad Hune Hub opnieuw om de nieuwste waarde te bekijken.",
         "loadingCatalog": "Beschikbare browsermenu's lezen…",
         "catalogUnavailable": "Menu-items zijn nog niet beschikbaar",
         "catalogErrorDescription": "De browser kon de catalogus met contextmenu's niet laden. Je kunt de functie nog steeds inschakelen of alle instellingen herstellen.",
@@ -843,8 +843,8 @@
         "independentProfileOffDescription": "This context uses the shared layout for the browser menu.",
         "resetProfile": "Profiel herstellen",
         "items": "Menu items",
-        "editingIndependent": "Gebruik de pijlknoppen of ‘Verplaatsen naar…’ om de volgorde van de items te wijzigen. In de huidige context kun je items ook verslepen. De zichtbaarheidsinstellingen zijn alleen van toepassing op items die Floorp in dit contextprofiel veilig kan verbergen.",
-        "editingShared": "Gebruik de pijlknoppen of ‘Verplaatsen naar…’ om de volgorde van de items te wijzigen. In de huidige context kun je items ook verslepen. De zichtbaarheidsinstellingen zijn alleen van toepassing op items die Floorp veilig kan verbergen in de gedeelde lay-out.",
+        "editingIndependent": "Gebruik de pijlknoppen of ‘Verplaatsen naar…’ om de volgorde van de items te wijzigen. In de huidige context kun je items ook verslepen. De zichtbaarheidsinstellingen zijn alleen van toepassing op items die Hune in dit contextprofiel veilig kan verbergen.",
+        "editingShared": "Gebruik de pijlknoppen of ‘Verplaatsen naar…’ om de volgorde van de items te wijzigen. In de huidige context kun je items ook verslepen. De zichtbaarheidsinstellingen zijn alleen van toepassing op items die Hune veilig kan verbergen in de gedeelde lay-out.",
         "incompleteContainer": "Firefox heeft dit menu maar deels doorgegeven. Niet-gemelde opgeslagen items worden niet gewijzigd.",
         "capabilityHelp": "“Voorwaardelijk in Firefox” betekent dat Firefox het item heeft verborgen voor de laatst waargenomen context van de rechtermuisknop. Het blijft beschikbaar in ‘Alle items’, zodat je de relatieve volgorde ervan kunt configureren. Items met een ‘Vaste volgorde’ blijven op hun oorspronkelijke positie staan en kunnen niet worden verplaatst of als doel worden gebruikt.",
         "viewMode": "Getoonde items",
@@ -889,7 +889,7 @@
         },
         "source": {
             "firefox": "Firefox",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "extension": "Extensie",
             "unknown": "Overig"
         }
@@ -978,7 +978,7 @@
         "loadError": "Instellingen laden mislukt. Probeer de pagina opnieuw te laden."
     },
     "settingsHome": {
-        "title": "Personaliseer Floorp",
+        "title": "Personaliseer Hune",
         "description": "Pas het uiterlijk en de knoppen aan de manier waarop je surft aan.",
         "open": "Instellingen verkennen",
         "manage": "Beheer je browser",
@@ -1051,7 +1051,7 @@
             "tools": "Functies",
             "downloads": "Downloads",
             "workspace": "Workspaces",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "media": "Media",
             "open-tabs": "Tabbladen openen",
             "switcher": "Schakelaar",

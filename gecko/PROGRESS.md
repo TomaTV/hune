@@ -7,3 +7,5 @@ are marked **Decision** and explained in `JOURNAL.md`.
 | --- | --- | --- |
 | G0 Bootstrap | done | Floorp v12.21.4 in `gecko/`; `deno task feles-build build --phase before-mach` 33 s; Floorp started under Xvfb, `docs/shots/g0-floorp-baseline.png` |
 | G2 Privacy defaults | done | `hune/prefs/hune.js`, `hune/policies/policies.json`; `deno run -A hune/netlog.ts --seconds 120` on an empty profile: 6 hosts, all in `docs/connections.md` (was 17 with Google and Floorp hosts). uBlock Origin install: not verifiable here (AMO blocked), in TESTER.md |
+| G3 Windows CI | done | `.github/workflows/hune-gecko-windows.yml`; run 1/8 https://github.com/TomaTV/hune/actions/runs/46974191733 success in 3 min 08 s, artifact `Hune-0.1.0-gecko.1-windows-x86_64-portable.zip`, smoke on Windows: profile in `%APPDATA%\Hune`, none in `%APPDATA%\Floorp` |
+| G1 Branding | done | Launcher, profile folder, names, icons (16/32 px: `docs/shots/g1-icon-16-32.png`), about dialog `docs/shots/g1-about.png`, hub `docs/shots/g1-hub.png`; `deno run -A hune/strings.ts --check` → 0 visible Floorp strings (credits kept). **Decision:** app icon = the night-tile candidate of `.da/brand.html` |

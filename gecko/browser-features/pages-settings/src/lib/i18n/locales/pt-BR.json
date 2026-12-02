@@ -77,7 +77,7 @@
         "browserSupport": {
             "title": "Guia do {{productName}}",
             "description": "Acesse o guia de suporte escrito por colaboradores do {{productName}}.",
-            "footerLinkText": "Guia do Floorp"
+            "footerLinkText": "Guia do Hune"
         }
     },
     "design": {
@@ -303,7 +303,7 @@
         "errorCaptureInvalid": "The captured data was rejected by validation, so no backup was written.",
         "errorTooLarge": "The backup would exceed the size limit, so it was not written.",
         "errorRestoreInProgress": "Another restore or backup operation is already running. Wait for it to finish, then try again.",
-        "errorRestartRequired": "Workspaces were turned on without restarting Floorp, or are still starting up. Wait a moment or restart Floorp, then try the restore again.",
+        "errorRestartRequired": "Workspaces were turned on without restarting Hune, or are still starting up. Wait a moment or restart Hune, then try the restore again.",
         "errorEmptyBackup": "That backup contains no tabs, so nothing was restored. Your current tabs are untouched.",
         "errorNothingToBackUp": "There are no tabs to back up right now.",
         "errorPrivateWindowUnsupported": "Private windows cannot be backed up or restored.",
@@ -424,7 +424,7 @@
         "releaseNotes": {
             "learnMore": "Leia sobre nosso financiamento e esta configuração (em japonês)",
             "title": "Notas da versão após atualizações",
-            "description": "Escolha como o Floorp abre as notas da versão após uma atualização.",
+            "description": "Escolha como o Hune abre as notas da versão após uma atualização.",
             "disabled": {
                 "label": "Não abrir automaticamente",
                 "description": "As notas da versão não abrirão após as atualizações. Suas configurações de bloqueio se aplicam quando você visita o blog."
@@ -434,10 +434,10 @@
                 "description": "Abrir notas de lançamento sem restringir suas extensões. Isso não instala nem ativa um bloqueador de anúncios."
             },
             "support": {
-                "label": "Abrir e permitir a exibição de anúncios para apoiar o Floorp (recomendado)",
+                "label": "Abrir e permitir a exibição de anúncios para apoiar o Hune (recomendado)",
                 "description": "Impedir que o uBlock Origin, o AdGuard, o Adblock Plus, o AdBlock e o Ghostery filtrem o blog do Floorp."
             },
-            "supportMessage": "A receita publicitária das notas da versão ajuda a financiar o desenvolvimento e a operação do Floorp. Agradecemos por nos apoiar da maneira que for mais conveniente para você.",
+            "supportMessage": "A receita publicitária das notas da versão ajuda a financiar o desenvolvimento e a operação do Hune. Agradecemos por nos apoiar da maneira que for mais conveniente para você.",
             "scope": "Essa exceção se aplica a todas as visitas em HTTPS ao blog.floorp.app, incluindo páginas abertas manualmente. Ela também afeta a proteção contra rastreamento e os filtros personalizados nas cinco extensões listadas. Outras extensões não são restringidas por essa configuração. Outras ferramentas de proteção ainda podem bloquear anúncios. Atualize as páginas do blog abertas após alterar essa configuração.",
             "error": "Não foi possível carregar ou salvar esta configuração. Por favor, reabra esta página e tente novamente."
         },
@@ -521,7 +521,7 @@
         "howToUseAndCustomize": "Como usar e personalizar a barra lateral",
         "enableOrDisable": "Ativar/Desativar",
         "enablePanelSidebar": "Ativar a barra lateral",
-        "enableDescription": "A barra lateral do Floorp é diferente da barra lateral do Firefox e não interfere nela. Ela pode exibir páginas da Web, ao contrário da barra lateral do Firefox. Você também pode gerenciar espaços de trabalho na barra lateral.",
+        "enableDescription": "A barra lateral do Hune é diferente da barra lateral do Firefox e não interfere nela. Ela pode exibir páginas da Web, ao contrário da barra lateral do Firefox. Você também pode gerenciar espaços de trabalho na barra lateral.",
         "otherSettings": "Outras configurações da barra lateral",
         "autoUnloadOnClose": "Descarregar ao fechar o painel",
         "position": "Posição da barra lateral",
@@ -780,7 +780,7 @@
             "gecko-scroll-line-down": "Rolar para baixo",
             "floorp-toggle-command-palette": "Alternar a paleta de comandos",
             "floorp-open-settings": "Abrir configurações",
-            "floorp-open-hub": "Abrir o Floorp Hub",
+            "floorp-open-hub": "Abrir o Hune Hub",
             "floorp-toggle-share-mode": "Ativar/desativar modo compartilhamento",
             "floorp-copy-page-url-as-markdown": "Copiar URL da página como markdown",
             "floorp-split-view-open-left": "Visualização dividida à esquerda",
@@ -824,11 +824,11 @@
         "confirmReset": "Redefinir tudo",
         "saving": "Salvando alterações no menu de contexto…",
         "saveError": "Não foi possível salvar as alterações no menu de contexto. O último layout salvo ainda está em uso.",
-        "saveConflict": "Essas configurações foram alteradas em outra janela do Floorp Hub. O layout mais recente salvo foi recarregado; tente fazer a alteração novamente.",
+        "saveConflict": "Essas configurações foram alteradas em outra janela do Hune Hub. O layout mais recente salvo foi recarregado; tente fazer a alteração novamente.",
         "loadError": "Não foi possível ler algumas configurações salvas. A edição está desativada para proteger a configuração existente; atualize a página para tentar novamente.",
         "invalidConfigError": "A configuração salva do menu de contexto está corrompida. A edição está desativada, mas a opção “Redefinir tudo” pode substituí-la com segurança por uma configuração limpa.",
-        "unsupportedConfigError": "Essa configuração do menu de contexto foi criada por uma versão mais recente do Floorp. As funções de edição e redefinição estão desativadas para protegê-la.",
-        "repairConflict": "A configuração salva foi alterada antes que pudesse haver o reparo. Recarregue o Floorp Hub para verificar o valor mais recente.",
+        "unsupportedConfigError": "Essa configuração do menu de contexto foi criada por uma versão mais recente do Hune. As funções de edição e redefinição estão desativadas para protegê-la.",
+        "repairConflict": "A configuração salva foi alterada antes que pudesse haver o reparo. Recarregue o Hune Hub para verificar o valor mais recente.",
         "loadingCatalog": "Lendo os menus disponíveis do navegador…",
         "catalogUnavailable": "Os itens do menu ainda não estão disponíveis",
         "catalogErrorDescription": "O navegador não conseguiu fornecer o catálogo do menu de contexto. Você ainda pode ativar o recurso ou redefinir todas as configurações.",
@@ -847,8 +847,8 @@
         "independentProfileOffDescription": "Este contexto utiliza o layout compartilhado para o menu do navegador.",
         "resetProfile": "Redefinir perfil",
         "items": "Itens do menu",
-        "editingIndependent": "Use os botões de seta ou a opção “Mover para… ” para reordenar os itens. Também é possível arrastar itens no contexto atual. As opções de visibilidade se aplicam apenas aos itens que o Floorp pode ocultar com segurança neste perfil de contexto.",
-        "editingShared": "Use os botões de seta ou a opção “Mover para… ” para reordenar os itens. Também é possível arrastar itens no contexto atual. As opções de visibilidade se aplicam apenas aos itens que o Floorp pode ocultar com segurança no layout compartilhado.",
+        "editingIndependent": "Use os botões de seta ou a opção “Mover para… ” para reordenar os itens. Também é possível arrastar itens no contexto atual. As opções de visibilidade se aplicam apenas aos itens que o Hune pode ocultar com segurança neste perfil de contexto.",
+        "editingShared": "Use os botões de seta ou a opção “Mover para… ” para reordenar os itens. Também é possível arrastar itens no contexto atual. As opções de visibilidade se aplicam apenas aos itens que o Hune pode ocultar com segurança no layout compartilhado.",
         "incompleteContainer": "O Firefox informou apenas parte desse menu. Os itens salvos que não foram informados permanecerão inalterados.",
         "capabilityHelp": "“Condicional no Firefox” significa que o Firefox ocultou o item no contexto do clique com o botão direito observado mais recentemente. Ele permanece disponível em “Todos os itens”, para que você possa definir sua ordem relativa. Os itens com “Ordem fixa” permanecem em suas posições originais e não podem ser movidos nem usados como destinos.",
         "viewMode": "Itens exibidos",
@@ -893,7 +893,7 @@
         },
         "source": {
             "firefox": "Firefox",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "extension": "Extensão",
             "unknown": "Outros"
         }
@@ -982,7 +982,7 @@
         "loadError": "Não foi possível carregar as configurações. Por favor, atualize esta página."
     },
     "settingsHome": {
-        "title": "Faça o Floorp seu",
+        "title": "Faça o Hune seu",
         "description": "Ajuste a aparência e os controles de acordo com a sua maneira de navegar.",
         "open": "Mostrar configurações",
         "manage": "Gerencie seu navegador",
@@ -1055,7 +1055,7 @@
             "tools": "Ferramentas",
             "downloads": "Downloads",
             "workspace": "Espaços de trabalho",
-            "floorp": "Floorp",
+            "floorp": "Hune",
             "media": "Mídia",
             "open-tabs": "Abrir abas",
             "switcher": "Console web",

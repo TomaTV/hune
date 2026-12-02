@@ -1,6 +1,6 @@
 {
   "aboutDialog": {
-    "ariaLabel": "Om Floorp",
+    "ariaLabel": "Om Hune",
     "version": "Version",
     "channel": {
       "nightly": "Nightly",
@@ -35,12 +35,12 @@
     },
     "links": {
       "releaseNotes": "Versionsinformation",
-      "help": "Floorp hjälp",
+      "help": "Hune hjälp",
       "feedback": "Skicka in feedback",
       "licensing": "Licens",
       "terms": "Användarvillkor",
       "privacy": "Integritetspolicy"
     },
-    "trademark": "Namnet Floorp är ett varumärke i Japan."
+    "trademark": "Hune is built on Floorp (Ablaze) and Mozilla Firefox."
   }
 }

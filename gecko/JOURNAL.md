@@ -183,3 +183,55 @@ Xvfb available, no Windows.
 - Floorp files touched (listed in `hune/TOUCHED.md`): Experiments.sys.mts,
   NoranekoStartup.sys.mts, favicon-getter.ts, default-prerf.ts,
   TopSiteTile.tsx.
+
+## 21:40 — G3: CI run 1/8 (Windows)
+
+- Run https://github.com/TomaTV/hune/actions/runs/46974191733, triggered by
+  the commit that added `gecko/ci/RUN` (`742de25`). Queued 21:25, job
+  21:34:57 → 21:38:05: **3 min 08 s of runner time, success.** Public repo:
+  standard runner, no cost.
+- Steps: deno install 53 s, package 70 s (runtime download + sha256 ok,
+  UI build, 26 patches, launcher patched, version info 3 values, rcedit icon),
+  upload 5 s, smoke 6 s.
+- Smoke on the runner (read from the job log, `gh api
+  repos/TomaTV/hune/actions/jobs/143796954480/logs`): `about:blank` 2.4 s and
+  `https://example.org/` 3.2 s, both `screenshot: true`,
+  `huneProfile: true` (`C:\Users\runneradmin\AppData\Roaming\Hune`),
+  `noFloorpProfile: true`.
+- Artifact `Hune-0.1.0-gecko.1-windows-x86_64-portable.zip` (171.9 MB,
+  expires 2026-12-05). Artifacts cannot be downloaded from this sandbox
+  (blob storage host refused by the proxy), only the logs.
+- Warning only: actions/checkout, cache and upload-artifact v4 run on Node 20,
+  forced to Node 24 by the runner. Left as is.
+
+## 21:45 — G1: branding of strings, logos and about dialog
+
+- Visible "Floorp" strings: 2709 in locale JSON files across 33 languages
+  (`i18n/*/browser-chrome.json`, `browser-features/pages-*/src/lib/i18n/locales/*.json`).
+  **Decision:** no hand edits; `hune/strings.ts` rewrites them (Floorp Hub →
+  Hune Hub, Floorp Start → Hune Start, Floorp → Hune) and keeps the strings
+  that name Floorp as a third party (repository, Noraneko credit, the Floorp
+  blog ad-support text of the release-notes setting, the VPN disclosure, the
+  "Firefox/Floorp" extension compatibility note). The about dialog's
+  trademark line becomes the credit "Hune is built on Floorp (Ablaze) and
+  Mozilla Firefox." (French in fr-FR). It also fixes `productName: "Floorp"`
+  in six `i18n.ts` files (the "Welcome, Floorp User" greeting came from it)
+  and four page `<title>`s. Rerun after each upstream update;
+  `deno run -A hune/strings.ts --check` → `0 visible "Floorp" string(s) left`.
+- Logo: Floorp's `libs/ui/assets/Floorp_Logo_B_{Light,Dark}.svg` (used by the
+  hub, welcome and release-notes pages) replaced in place by Hune's mark plus
+  a "Hune" wordmark whose glyphs are Red Hat Display 600 outlines
+  (fontTools, installed with pip in the sandbox only), ink by day, sand by
+  night. Also in `hune/branding/wordmark-{ink,sand}.svg`.
+- About dialog (`pages-aboutDialog/src/AboutDialog.tsx`): name "Hune";
+  GitHub → `TomaTV/hune`; Discord, X, Reddit, Floorp sponsor and Floorp
+  terms removed; privacy → `gecko/docs/connections.md`.
+  `docs/shots/g1-about.png`: logo tile, "Hune", "Version 161.0", "Updates are
+  managed by your organisation" (the DisableAppUpdate policy), credit line.
+- `docs/shots/g1-hub.png`: settings hub with the Hune wordmark and
+  "Make Hune yours"; tab title was still "Floorp Hub" in that shot (fixed
+  after it by the `<title>` rewrite).
+- Not renamed on purpose: internal identifiers (`floorp.*` prefs,
+  `chrome://noraneko`, `FloorpBrand` component name, asset file names), and
+  the optional app-icon picker assets `static/gecko/custom-app-icons/floorp-*.png`
+  (user opt-in feature; to restyle in G4/G12).

@@ -7,12 +7,12 @@
     "tooltiptext": "Reabrir última pestaña cerrada {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "La configuración específica de Floorp, como la barra lateral del panel, los espacios de trabajo y los gestos del ratón, se gestionan en Floorp Hub.",
-    "openButton": "Abrir Floorp Hub"
+    "message": "La configuración específica de Hune, como la barra lateral del panel, los espacios de trabajo y los gestos del ratón, se gestionan en Hune Hub.",
+    "openButton": "Abrir Hune Hub"
   },
   "floorpStartWarning": {
-    "message": "Para cambiar la configuración de \"Inicio\", desactiva Floorp Start desde Floorp Hub (about:hub#/features/design).",
-    "openButton": "Abrir Floorp Hub - Diseño"
+    "message": "Para cambiar la configuración de \"Inicio\", desactiva Hune Start desde Hune Hub (about:hub#/features/design).",
+    "openButton": "Abrir Hune Hub - Diseño"
   },
   "workspaces": {
     "modal": {
@@ -275,7 +275,7 @@
       "floorp-toggle-zen-mode": "Toggle Zen Mode",
       "floorp-toggle-command-palette": "Toggle Command Palette",
       "floorp-open-settings": "Open Settings",
-      "floorp-open-hub": "Abrir Floorp Hub",
+      "floorp-open-hub": "Abrir Hune Hub",
       "floorp-toggle-share-mode": "Toggle Share Mode",
       "floorp-copy-page-url-as-markdown": "Copy Page URL as Markdown",
       "floorp-split-view-open-left": "Split View Left",
@@ -304,8 +304,8 @@
       "gecko-restore-last-tab": "Reabrir última pestaña cerrada",
       "floorp-toggle-zen-mode": "Toggle Zen Mode to hide all UI elements for distraction-free browsing",
       "floorp-toggle-command-palette": "Open or close the command palette to search and execute commands",
-      "floorp-open-settings": "Opens the Floorp settings page",
-      "floorp-open-hub": "Opens the Floorp Hub page",
+      "floorp-open-settings": "Opens the Hune settings page",
+      "floorp-open-hub": "Opens the Hune Hub page",
       "floorp-toggle-share-mode": "Toggle Share Mode to minimize UI for screen sharing and presentations",
       "floorp-copy-page-url-as-markdown": "Copy the current page title and URL as Markdown link format: [Title](URL)",
       "floorp-split-view-open-left": "Open the current tab in a split view on the left side",
@@ -429,7 +429,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "Añadir a Floorp",
+      "addToFloorp": "Añadir a Hune",
       "installing": "Instalando...",
       "success": "¡Añadido!",
       "error": "Se produjo un error",
@@ -459,7 +459,7 @@
       "downloadFailed": "Descarga fallida",
       "signatureVerifyFailed": "No se ha podido verificar la firma de la extensión",
       "corruptOrIncompatible": "La extensión está dañada o es incompatible",
-      "incompatible": "Esta extensión no es compatible con Floorp",
+      "incompatible": "Esta extensión no es compatible con Hune",
       "blocked": "Esta extensión está bloqueada",
       "timeout": "Extension installation timed out",
       "installFailed": "Instalación de extensión fallida",
@@ -479,7 +479,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Floorp Hub"
+      "title": "Hune Hub"
     }
   },
   "splitView": {
@@ -513,7 +513,7 @@
   "ipProtection": {
     "title": "Browser VPN",
     "toolbar": {
-      "activeTooltip": "Browser VPN is on for eligible web browsing traffic in Floorp",
+      "activeTooltip": "Browser VPN is on for eligible web browsing traffic in Hune",
       "inactiveTooltip": "Browser VPN is off — web browsing traffic is not protected",
       "excludedTooltip": "Browser VPN is off for this site — this site is not protected",
       "pausedTooltip": "Browser VPN is paused — web browsing traffic is not protected",
@@ -521,7 +521,7 @@
       "helpTooltip": "Open Browser VPN support page"
     },
     "scope": {
-      "summary": "When active, Browser VPN can protect eligible web browsing traffic in Floorp. Its scope does not include your operating system or other apps.",
+      "summary": "When active, Browser VPN can protect eligible web browsing traffic in Hune. Its scope does not include your operating system or other apps.",
       "fullDisclosure": "This feature uses a Mozilla account and Mozilla service infrastructure. Floorp is an independent project and is not affiliated with, endorsed by, or sponsored by Mozilla. Availability depends on your region, account status, and Mozilla’s service eligibility requirements."
     },
     "unauthenticated": {
@@ -529,7 +529,7 @@
     },
     "settings": {
       "promoHeading": "Try Browser VPN",
-      "promoMessage": "Protect eligible web browsing traffic in Floorp after signing in and confirming service availability."
+      "promoMessage": "Protect eligible web browsing traffic in Hune after signing in and confirming service availability."
     },
     "terms": {
       "prefix": "By continuing, you agree to ",
@@ -558,7 +558,7 @@
       "tools": "Tools",
       "downloads": "Downloads",
       "workspace": "Espacios de trabajo",
-      "floorp": "Floorp",
+      "floorp": "Hune",
       "media": "Media",
       "open-tabs": "Open Tabs",
       "switcher": "Switcher",

@@ -7,11 +7,11 @@
     "enlarge": "Förstora {{feature}} skärmdump",
     "enlargeShort": "Visa större",
     "closePreview": "Stäng förhandsgranskning",
-    "actualScreenshot": "En faktisk särmdump från Floorp. Utseendet kan variera beroende på vilken version du har och dina inställningar."
+    "actualScreenshot": "En faktisk särmdump från Hune. Utseendet kan variera beroende på vilken version du har och dina inställningar."
   },
   "setupV5": {
     "backupTitle": "Tab and workspace backup",
-    "backupDescription": "Floorp periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
+    "backupDescription": "Hune periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
     "backupEnable": "Back up tabs and workspaces automatically",
     "backupDetails": "Saved data includes tab URLs, titles, pinned state, containers and history, and is stored in your profile folder (workspaces/backup). Form entries and session storage are not saved. Backups older than the retention period are deleted automatically. You can change this at any time in Settings.",
     "backupOpenSettings": "Open backup settings",
@@ -19,52 +19,52 @@
     "supportLabels": {
       "disabled": "Öppna inte automatiskt",
       "blocking": "Öppna med mina blockeringsinställningar",
-      "support": "Tillåt reklam för att stödja Floorp"
+      "support": "Tillåt reklam för att stödja Hune"
     },
-    "supportNotice": "Detta är ett utkast val. Det träder i kraft när du klickar på ”Börja använda Floorp” på nästa sida. Om du avslutar inställningarna innan dess behålls dina nuvarande inställningar.",
+    "supportNotice": "Detta är ett utkast val. Det träder i kraft när du klickar på ”Börja använda Hune” på nästa sida. Om du avslutar inställningarna innan dess behålls dina nuvarande inställningar.",
     "steps": [
       "Välkommen",
       "Språk",
       "Funktioner",
-      "Floorp Hub",
+      "Hune Hub",
       "Inställningar",
       "Support",
       "Slutför"
     ],
     "pages": [
       {
-        "title": "Välkommen\ntill Floorp.",
+        "title": "Välkommen\ntill Hune.",
         "description": "Gör så att din webbläsare jobbar som du gör.",
         "hint": "Denna guide introducerar funktioner och hjälper dig att välja dina första inställningar."
       },
       {
         "title": "Börja på språket\ndu kan bäst.",
-        "description": "Kontrollera vilket språk som visas i Floorp och ändra det vid behov.",
+        "description": "Kontrollera vilket språk som visas i Hune och ändra det vid behov.",
         "hint": "Ditt valda språk träder i kraft omedelbart."
       },
       {
-        "title": "Utforska vad\nFloorp kan göra.",
+        "title": "Utforska vad\nHune kan göra.",
         "description": "Separata uppgifter, visa sidor sida vid sida och arbeta snabbare. Utforska de funktioner som intresserar dig.",
         "hint": "Du kan justera dessa funktioner i inställningarna senare."
       },
       {
-        "title": "Dina inställningar,\ni Floorp Hub.",
-        "description": "Justera Floorp specifika funktioner på en plats.",
+        "title": "Dina inställningar,\ni Hune Hub.",
+        "description": "Justera Hune specifika funktioner på en plats.",
         "hint": "Du kan öppna den när som helst efter installationen."
       },
       {
         "title": "Gör utseende\noch sök din egen.",
         "description": "Välj det tema och den sökmotor som du använder varje dag.",
-        "hint": "Du kan ändra dem senare i Floorp Hub eller i Firefox inställningarna."
+        "hint": "Du kan ändra dem senare i Hune Hub eller i Firefox inställningarna."
       },
       {
-        "title": "Uppdateringar och\nstöd Floorp.",
-        "description": "Reklamintäkter stöder Floorps utveckling och drift. Välj hur släppanteckningar öppnas.",
+        "title": "Uppdateringar och\nstöd Hune.",
+        "description": "Reklamintäkter stöder Hunes utveckling och drift. Välj hur släppanteckningar öppnas.",
         "hint": "Du kan ändra detta senare under ”Uppdateringar och experiment”."
       },
       {
         "title": "Du är redo\natt surfa.",
-        "description": "Granska dina val och börja använda Floorp.",
+        "description": "Granska dina val och börja använda Hune.",
         "hint": "Du kan fortfarande ändra dina inställningar senare."
       }
     ],
@@ -85,7 +85,7 @@
     ],
     "changeLater": "Du kan ändra dessa inställningar senare.",
     "languageTitle": "Visningsspråk",
-    "languageLabel": "Floorp visningsspråk",
+    "languageLabel": "Hune visningsspråk",
     "languageHint": "Används för menyer och inställningar.",
     "languageNotice": "Vissa tillägg stöder kanske inte språkbyte.",
     "languageCurrent": "Använder {{language}}",
@@ -105,7 +105,7 @@
         "description": "Genvägar till ofta använda åtgärder"
       }
     ],
-    "openHub": "Öppna Floorp Hub",
+    "openHub": "Öppna Hune Hub",
     "openPreferences": "Öppna Firefox inställningar",
     "newTab": "Öppnas i en ny flik.",
     "hubAddress": "Du kan också skriva in about:hub i adressfältet.",
@@ -115,23 +115,23 @@
     "scopeTitle": "Omfattning vid godkännande av reklam",
     "summaryTitle": "Granska dina inställningar",
     "change": "Ändra",
-    "defaultTitle": "Gör Floorp till din vardagswebbläsare",
-    "defaultHint": "Ställ in så att länkar öppnas i Floorp.",
-    "getStarted": "Börja använda Floorp",
-    "finishNotice": "“Börja använda Floorp” bekräftar ditt släppanteckningar val."
+    "defaultTitle": "Gör Hune till din vardagswebbläsare",
+    "defaultHint": "Ställ in så att länkar öppnas i Hune.",
+    "getStarted": "Börja använda Hune",
+    "finishNotice": "“Börja använda Hune” bekräftar ditt släppanteckningar val."
   },
   "releaseNotes": {
     "prompt": {
       "title": "Ett nytt val.\nStöd det som kommer härnäst.",
-      "description": "Reklamintäkterna finansierar utvecklingen och driften av Floorp. Nu kan du välja hur släppanteckningar ska öppnas och hur blockerare ska fungera på Floorp-bloggen.",
+      "description": "Reklamintäkterna finansierar utvecklingen och driften av Hune. Nu kan du välja hur släppanteckningar ska öppnas och hur blockerare ska fungera på Hune-bloggen.",
       "hint": "Dina inställningar förblir oförändrade tills du sparar ett val. Du kan ändra dem senare under ”Uppdateringar & experiment”.",
       "choiceTitle": "Välj hur släppanteckningar ska öppnas",
-      "choiceDescription": "Välj automatisk visning efter uppdateringar och hur dina blockerare fungerar på Floorp blogg.",
+      "choiceDescription": "Välj automatisk visning efter uppdateringar och hur dina blockerare fungerar på Hune blogg.",
       "dismiss": "Inte nu"
     },
     "learnMore": "Läs mer om vår finansiering och denna verksamhetsmiljö (japanska)",
-    "title": "Släpp anteckningar och stödjande av Floorp",
-    "description": "Annonsintäkterna finansierar utvecklingen och driften av Floorp. Välj hur du vill öppna versionsinformationen efter uppdateringar. Du kan ändra detta senare under Inställningar → Uppdateringar och experiment.",
+    "title": "Släpp anteckningar och stödjande av Hune",
+    "description": "Annonsintäkterna finansierar utvecklingen och driften av Hune. Välj hur du vill öppna versionsinformationen efter uppdateringar. Du kan ändra detta senare under Inställningar → Uppdateringar och experiment.",
     "disabled": {
       "label": "Öppna inte automatiskt",
       "description": "Öppna inte versionsfakta efter uppdateringar. Håll dina blockeringsinställningar när du besöker bloggen."
@@ -141,8 +141,8 @@
       "description": "Håll dina tillägg konfigurerade. Detta installerar eller aktiverar inte en annonsblockerare."
     },
     "support": {
-      "label": "Tillåt annonser för att stödja Floorp (rekommenderas)",
-      "description": "Förhindra uBlock Origin, AdGuard, Adblock Plus, AdBlock och Ghostery från att filtrera Floorp blogg."
+      "label": "Tillåt annonser för att stödja Hune (rekommenderas)",
+      "description": "Förhindra uBlock Origin, AdGuard, Adblock Plus, AdBlock och Ghostery från att filtrera Hune blogg."
     },
     "scope": "Detta undantag gäller alla HTTPS-besök på blog.floorp.app, inklusive sidor som öppnas manuellt. Det påverkar även spårningsskyddet och anpassade filter i de fem angivna tilläggen. Övriga tillägg påverkas inte av den här inställningen. Andra skyddsverktyg kan fortfarande blockera annonser. Ladda om öppna bloggsidor efter att du har ändrat den här inställningen.",
     "currentSetting": "Nuvarande inställning: {{mode}}",
@@ -154,14 +154,14 @@
     "error": "Kunde inte ladda eller spara ditt val. Öppna sidan igen och försök igen."
   },
   "navigation": {
-    "support": "Stöd Floorp",
+    "support": "Stöd Hune",
     "welcome": "Välkommen",
     "language": "Språk",
     "languageSupport": "Språkstöd",
     "features": "Funktioner",
     "featureIntroduction": "Funktion introduktion",
-    "hub": "Floorp Hub",
-    "hubIntro": "Om Floorp Hub",
+    "hub": "Hune Hub",
+    "hubIntro": "Om Hune Hub",
     "customize": "Anpassa",
     "initialSettings": "Initiala inställningar",
     "complete": "Slutförd",
@@ -169,25 +169,25 @@
     "next": "Nästa"
   },
   "hubPage": {
-    "title": "Om Floorp Hub",
-    "subtitle": "En central plats för Floorp-specifika inställningar.",
-    "sectionTitle": "Floorp Hub",
-    "description": "Floorp Hub är ett dedikerat inställningscenter för Floorp-specifika alternativ. Du kan öppna det genom att navigera till 'about:hub'. Det kan också nås från vänstra sidofältet i Firefox inställningssida på 'about:preferences'.",
+    "title": "Om Hune Hub",
+    "subtitle": "En central plats för Hune-specifika inställningar.",
+    "sectionTitle": "Hune Hub",
+    "description": "Hune Hub är ett dedikerat inställningscenter för Hune-specifika alternativ. Du kan öppna det genom att navigera till 'about:hub'. Det kan också nås från vänstra sidofältet i Firefox inställningssida på 'about:preferences'.",
     "openHub": "Öppna about:hub",
     "openPreferences": "Öppna inställningar (about:preferences)",
-    "tip": "Tips: du kan också komma åt Floorp Hub från sidofältet för inställningar i Firefox.",
+    "tip": "Tips: du kan också komma åt Hune Hub från sidofältet för inställningar i Firefox.",
     "features": {
-      "dedicated": "Dedikerat Floorp-inställningscenter",
+      "dedicated": "Dedikerat Hune-inställningscenter",
       "accessible": "Tillgängligt från about:hub eller Firefox inställningar",
-      "centralized": "Alla Floorp-specifika alternativ på ett ställe"
+      "centralized": "Alla Hune-specifika alternativ på ett ställe"
     }
   },
   "customize": {
-    "title": "Anpassa Floorp",
-    "description": "Anpassa till dina önskade inställningar. Du kan alltid ändra dem senare från Floorp Hub eller inställningssidan.",
+    "title": "Anpassa Hune",
+    "description": "Anpassa till dina önskade inställningar. Du kan alltid ändra dem senare från Hune Hub eller inställningssidan.",
     "appearance": {
       "title": "Utseende inställningar",
-      "description": "Du kan anpassa Floorps utseende efter dina önskemål. Välj ett ljust eller mörkt tema, eller låt det växla automatiskt baserat på dina systeminställningar."
+      "description": "Du kan anpassa Hunes utseende efter dina önskemål. Välj ett ljust eller mörkt tema, eller låt det växla automatiskt baserat på dina systeminställningar."
     },
     "themes": {
       "light": "Ljust",
@@ -206,34 +206,34 @@
       "noEnginesFound": "Inga sökmotorer hittades."
     },
     "floorpHub": {
-      "title": "Floorp Hub",
-      "description": "Floorp Hub är ett dedikerat inställningscenter för Floorp-specifika alternativ. Du kan öppna det genom att navigera till 'about:hub'. Det kan också nås från vänstra sidofältet i Firefox inställningssida på 'about:preferences'.",
+      "title": "Hune Hub",
+      "description": "Hune Hub är ett dedikerat inställningscenter för Hune-specifika alternativ. Du kan öppna det genom att navigera till 'about:hub'. Det kan också nås från vänstra sidofältet i Firefox inställningssida på 'about:preferences'.",
       "openHub": "Öppna about:hub",
       "openPreferences": "Öppna inställningar (about:preferences)"
     }
   },
   "finish": {
     "title": "Inställning färdig!",
-    "subtitle": "Grattis! Du har slutfört installationen av Floorp. Njut av en bekväm och säker webbupplevelse.",
+    "subtitle": "Grattis! Du har slutfört installationen av Hune. Njut av en bekväm och säker webbupplevelse.",
     "nextSteps": {
       "title": "Nästa steg (valfritt)",
       "setDefault": "Ange som standardwebbläsare",
       "documentation": "Dokumentation"
     },
-    "getStarted": "Kom igång med Floorp",
+    "getStarted": "Kom igång med Hune",
     "hint": "För mer detaljerade inställningar kan du anpassa via alternativet Inställningar i menyknappen längst upp till höger."
   },
   "setupGuide": {
-    "welcome": "Välkommen till Floorp.",
+    "welcome": "Välkommen till Hune.",
     "description": "Gör så att din webbläsare jobbar som du gör.",
-    "introduction": "Denna guide introducerar Floorps funktioner och hjälper dig att välja dina första inställningar.",
+    "introduction": "Denna guide introducerar Hunes funktioner och hjälper dig att välja dina första inställningar.",
     "start": "Börja anpassning",
     "next": "Nästa, kontrollera ditt visningsspråk.",
     "progress": "Steg {{current}} / {{total}}",
     "title": "Vad denna guide omfattar",
     "subtitle": "Utforska funktionerna och välj de inställningar som passar dig bäst.",
     "discover": {
-      "title": "Upptäck Floorps funktioner",
+      "title": "Upptäck Hunes funktioner",
       "description": "Upptäck olika sätt att organisera flikar och anpassa din webbläsare."
     },
     "personalize": {
@@ -246,10 +246,10 @@
     }
   },
   "welcomePage": {
-    "welcome": "Välkommen till Floorp!",
-    "description": "Floorp är en snabb och användarvänlig webbläsare som lägger stor vikt vid integritet och säkerhet. I den här guiden får du en introduktion till de viktigaste funktionerna och inställningarna i Floorp.",
+    "welcome": "Välkommen till Hune!",
+    "description": "Hune är en snabb och användarvänlig webbläsare som lägger stor vikt vid integritet och säkerhet. I den här guiden får du en introduktion till de viktigaste funktionerna och inställningarna i Hune.",
     "readyToStart": "När du är klar klickar du på knappen nedan för att fortsätta.",
-    "features": "Floorp funktioner",
+    "features": "Hune funktioner",
     "privacy": "Integritet",
     "privacyDesc": "Skyddar din data",
     "speed": "Hastighet",
@@ -259,28 +259,28 @@
     "start": "Kom igång"
   },
   "localizationPage": {
-    "title": "Floorp talar ditt språk",
+    "title": "Hune talar ditt språk",
     "subtitle": "Kontrollera språkinställningar och ändra om det behövs",
     "languageSettings": "Språkinställningar",
     "languageChanged": "Språket har ändrats!",
     "currentLanguageInfo": "Nuvarande språkinformation",
     "systemLanguage": "Systemspråk",
-    "floorpLanguage": "Floorp Språk",
+    "floorpLanguage": "Hune Språk",
     "selectLanguage": "Välj språk",
     "useSystemLanguage": "Använd systemets språk",
     "multilingual": "Flerspråksstöd",
     "chooseLanguage": "Välj bland ett brett utbud av språk",
-    "languageChangeNotice": "Om du byter språk kommer det nya språket att tillämpas utan att Floorp behöver startas om. Vissa tillägg kanske inte stöder språkändringar."
+    "languageChangeNotice": "Om du byter språk kommer det nya språket att tillämpas utan att Hune behöver startas om. Vissa tillägg kanske inte stöder språkändringar."
   },
   "featuresPage": {
-    "title": "Huvudfunktioner för Floorp",
-    "subtitle": "Floorp kommer med många användbara funktioner. Kolla in översikt för funktioner!",
+    "title": "Huvudfunktioner för Hune",
+    "subtitle": "Hune kommer med många användbara funktioner. Kolla in översikt för funktioner!",
     "panelSidebar": {
       "title": "Panel sidofält",
       "description": "Få tillgång till praktiska funktioner från sidofältet till höger när du surfar. Du kan placera webbpaneler, anteckningsfunktioner, tillägg, bokmärken etc. i sidofältet.",
       "features": [
         "Fäst webbplatser till sidofältet",
-        "Gör snabba anteckningar med Floorp anteckningar medan du surfar",
+        "Gör snabba anteckningar med Hune anteckningar medan du surfar",
         "Stöder behållare"
       ]
     },
@@ -316,19 +316,19 @@
   },
   "finishPage": {
     "title": "Inställning färdig!",
-    "subtitle": "Grattis! Du har slutfört installationen av Floorp. Du kan nu njuta av bekväm och säker internetsurfning.",
+    "subtitle": "Grattis! Du har slutfört installationen av Hune. Du kan nu njuta av bekväm och säker internetsurfning.",
     "nextSteps": "Nästa steg (valfritt)",
     "defaultBrowser": "Ange som standardwebbläsare",
     "support": "Support",
     "documentation": "Dokumentation",
-    "getStarted": "Kom igång med Floorp",
+    "getStarted": "Kom igång med Hune",
     "hint": "För mer detaljerade inställningar kan du anpassa via alternativet Inställningar i menyknappen längst upp till höger.",
     "resourcesLabel": "Resurser",
-    "defaultBrowserSuccess": "Floorp har ställts in som din standardwebbläsare!"
+    "defaultBrowserSuccess": "Hune har ställts in som din standardwebbläsare!"
   },
   "whatsNew": {
-    "title": "Välkommen till Floorp {{version}}!",
-    "subtitle": "Kolla in vad som är nytt i Floorp!",
+    "title": "Välkommen till Hune {{version}}!",
+    "subtitle": "Kolla in vad som är nytt i Hune!",
     "tags": {
       "settings": "Inställningar",
       "productivity": "Produktivitet",
@@ -340,7 +340,7 @@
       "follow": "Följ",
       "terms": "Användarvillkor",
       "privacy": "Integritetspolicy",
-      "about": "Om Floorp",
+      "about": "Om Hune",
       "copyright": "© {{year}} Projekt. Alla rättigheter reserverade."
     }
   },
@@ -481,7 +481,7 @@
     "descriptions": [
       "Kontrollera önskat visningsspråk.",
       "Välj ett tema och sökmotor.",
-      "Granska dina val och börja använda Floorp."
+      "Granska dina val och börja använda Hune."
     ],
     "replay": "Titta igen"
   },

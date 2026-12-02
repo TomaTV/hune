@@ -1,6 +1,6 @@
 {
   "aboutDialog": {
-    "ariaLabel": "Tentang Floorp",
+    "ariaLabel": "Tentang Hune",
     "version": "Versi",
     "channel": {
       "nightly": "Nightly",
@@ -35,12 +35,12 @@
     },
     "links": {
       "releaseNotes": "Catatan Rilis",
-      "help": "Bantuan Floorp",
+      "help": "Bantuan Hune",
       "feedback": "Kirim Umpan Balik",
       "licensing": "Lisensi",
       "terms": "Ketentuan Layanan",
       "privacy": "Kebijakan Privasi"
     },
-    "trademark": "Nama Floorp merupakan merek dagang di Jepang."
+    "trademark": "Hune is built on Floorp (Ablaze) and Mozilla Firefox."
   }
 }
