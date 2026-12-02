@@ -86,5 +86,11 @@ generated (for example with `cargo about`) before the first public build.
 
 One of them is modified: Servo's `servo-net` 0.8.0 (MPL-2.0) is built from
 the copy in `vendor/servo-net/`, which adds one upstream fix (a larger
-HTTP/2 header limit, servo/servo#49981). Its source, with the change, is in
-Hune's repository; `vendor/README.md` describes it.
+HTTP/2 header limit, servo/servo#49981) and Hune's own change to how the
+cookie jar is saved. Its source, with the changes, is in Hune's repository;
+`vendor/README.md` describes them.
+
+SQLite (public domain), bundled by `libsqlite3-sys` 0.36 through
+`rusqlite` 0.38 (MIT), is compiled into `hune.exe`: Servo uses it for web
+storage, and Hune's own `hune-storage` for the profile database, at the
+same version (Cargo allows one copy).

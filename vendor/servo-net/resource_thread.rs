@@ -204,10 +204,10 @@ fn create_http_states(
     embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
 ) -> (Arc<HttpState>, Arc<HttpState>) {
     let mut hsts_list = HstsList::default();
-    let mut auth_cache = AuthCache::default();
+    let auth_cache = AuthCache::default();
     let mut cookie_jar = CookieStorage::new(150);
+    // Hune: HTTP authentication stays in memory (`persist.rs`).
     if let Some(config_dir) = config_dir {
-        servo_base::read_json_from_file(&mut auth_cache, config_dir, "auth_cache.json");
         servo_base::read_json_from_file(&mut hsts_list, config_dir, "hsts_list.json");
         servo_base::read_json_from_file(&mut cookie_jar, config_dir, "cookie_jar.json");
     }
@@ -267,6 +267,11 @@ impl ResourceChannelManager {
             self.ignore_certificate_errors,
             embedder_proxy,
         );
+
+        // Hune: saves the public jar and HSTS list while running (`persist.rs`).
+        if let Some(config_dir) = &self.config_dir {
+            crate::persist::spawn_saver(&public_http_state, config_dir.clone());
+        }
 
         let mut rx_set = GenericReceiverSet::new();
         let private_id = rx_set.add(private_receiver);
@@ -663,13 +668,14 @@ impl ResourceChannelManager {
                 sender.send_or_ignore(total);
             },
             CoreResourceMsg::Exit(sender) => {
+                // Hune: written atomically, and without the HTTP
+                // authentication cache (user names and passwords in plain
+                // text), which stays in memory (`persist.rs`).
                 if let Some(ref config_dir) = self.config_dir {
-                    let auth_cache = http_state.auth_cache.read();
-                    servo_base::write_json_to_file(&*auth_cache, config_dir, "auth_cache.json");
                     let jar = http_state.cookie_jar.read();
-                    servo_base::write_json_to_file(&*jar, config_dir, "cookie_jar.json");
+                    crate::persist::write_json_atomically(&*jar, config_dir, "cookie_jar.json");
                     let hsts = http_state.hsts_list.read();
-                    servo_base::write_json_to_file(&*hsts, config_dir, "hsts_list.json");
+                    crate::persist::write_json_atomically(&*hsts, config_dir, "hsts_list.json");
                 }
                 self.resource_manager.exit();
 
