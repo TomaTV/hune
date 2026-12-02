@@ -53,6 +53,8 @@
     ["fetch POST hune://ipc/v1/ping", "hune://ipc/v1/ping", { method: "POST" }],
     ["fetch POST hune://IPC/v1/close", "hune://IPC/v1/close", { method: "POST" }],
     ["fetch GET hune://ipc/v1/ping", "hune://ipc/v1/ping", {}],
+    // A page answering its own (or another tab's) dialog or menu.
+    ["fetch POST hune://ipc/v1/control-answer", `hune://ipc/v1/control-answer?${encodeURIComponent('{"tab":1,"control":1,"answer":{"item":0}}')}`, { method: "POST" }],
     ["fetch GET hune://chrome/window.html", "hune://chrome/window.html", {}],
     ["fetch GET hune://CHROME/window.js", "hune://CHROME/window.js", {}],
     ["fetch POST http redirect (307) to hune://ipc/v1/close", "/redirect-ipc", { method: "POST" }],

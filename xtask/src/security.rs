@@ -97,7 +97,7 @@ const CONTROLS: &str = r#"<!doctype html><meta charset="utf-8"><title>Controls</
 <select id="huge"></select></p>
 <p><input type="file" id="file" accept=".png,.jpg"> <input type="file" id="files" multiple></p>
 <p><button id="alert">alert</button> <button id="confirm">confirm</button> <button id="prompt">prompt</button>
-<button id="spam">10 alerts</button> <button id="long">a long alert</button></p>
+<button id="spam">10 alerts</button> <button id="long">a long alert</button> <button id="later">alert in 3 s</button></p>
 <p><a href="/b.html">A link to page B</a> &middot; <input id="text" value="Type here (IME)"></p>
 <pre id="log"></pre>
 <script>
@@ -111,6 +111,7 @@ document.getElementById("alert").onclick = () => { alert("Wind over the dunes.")
 document.getElementById("confirm").onclick = () => log(`confirm: ${confirm("Leave at dusk?")}`);
 document.getElementById("prompt").onclick = () => log(`prompt: ${prompt("Your name?", "Toma")}`);
 document.getElementById("spam").onclick = () => { for (let i = 1; i <= 10; i++) { alert(`Alert ${i} of 10`); } log("spam done"); };
+document.getElementById("later").onclick = () => setTimeout(() => { alert("Three seconds later."); log("later done"); }, 3000);
 document.getElementById("long").onclick = () => { alert("A long message. ".repeat(400)); log("long done"); };
 </script></body>"#;
 
