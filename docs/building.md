@@ -124,6 +124,11 @@ Read in debug builds; in release builds only where noted.
   `hune: tab switch: <ms> ms to the first frame`. Same rule for release
   builds.
 
+Always on stderr (nothing is written to disk): each switcher thumbnail
+logs `hune: thumbnail: <ms> ms, <bytes> bytes, <n> held, <bytes> bytes in
+all`, and each opening of the Ctrl+Tab cards
+`hune: switcher: <ms> ms to the first frame`.
+
 ## Security run
 
 `cargo xtask security [--release]` builds Hune, serves
