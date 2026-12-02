@@ -1225,11 +1225,17 @@ impl Running {
         })?;
         let url = resolved.url().clone();
         let reply = ipc::opened_reply(url.as_str());
-        let Some(tab) = self.tabs.active() else {
-            return Err(ipc::Error::Refused("no tab".to_owned()));
+        // With no tab open, the address opens in a new one.
+        let tab = match self.tabs.active() {
+            Some(tab) => {
+                self.user_navigated(tab);
+                self.engine.load(tab, url.clone());
+                tab
+            }
+            None => self
+                .new_tab(url.clone(), Place::End, true)
+                .ok_or_else(|| ipc::Error::Refused("the window is full".to_owned()))?,
         };
-        self.user_navigated(tab);
-        self.engine.load(tab, url.clone());
         if let Some(nav) = self.navs.get_mut(&tab) {
             nav.user_opened(url);
         }

@@ -994,8 +994,8 @@ fn read_all(context: &dyn RenderingContext) -> Option<RgbaImage> {
 /// variable left in the environment cannot change a user's build. Settings
 /// will get their own UI.
 fn preferences(caret_blink_ms: Option<u32>) -> Preferences {
-    // Smaller pools: 8 fewer threads, same load and scroll times on a 4000-card
-    // page (docs/research/14-phase1-plan.md, "Runtime after M0").
+    // Servo's own thread pool sizes: pools of 2 saved 8 threads on a local
+    // page but made real sites load visibly slower over the network.
     let mut preferences = Preferences {
         // Transparent until a page paints: the chrome page shows the content
         // through its empty areas, and the compositor draws an opaque underlay
@@ -1008,9 +1008,6 @@ fn preferences(caret_blink_ms: Option<u32>) -> Preferences {
         user_agent: compat::user_agent(),
         // The system's blink rate; zero or less: a steady caret.
         editing_caret_blink_time: caret_blink_ms.map_or(0, i64::from),
-        thread_pool_workers_max: 2,
-        thread_pool_async_runtime_workers_max: 2,
-        thread_pool_webrender_workers_max: 2,
         ..Preferences::default()
     };
     compat::enable_web_platform_features(&mut preferences);

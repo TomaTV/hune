@@ -332,9 +332,9 @@
 
   .icon-btn:hover { background: var(--hover); }
   .icon-btn:active { background: var(--press); }
-  /* Back and forward only show when there is somewhere to go; hidden, they
-     keep their place so reload stays where it is. */
-  .icon-btn:disabled { visibility: hidden; }
+  /* Back and forward only show when there is somewhere to go. They sit after
+     reload, so it stays next to the compact button. */
+  .icon-btn:disabled { display: none; }
 
   /* Reload and stop share a place: stop while the page loads. */
   .icon-btn.stop { display: none; }
@@ -1077,17 +1077,17 @@
       <button class="icon-btn compact-btn" data-hit="button" data-command="toggle-compact" title="Compact mode (Ctrl+Shift+S)" aria-pressed="false">
         <i class="i i-compact"></i>
       </button>
-      <button class="icon-btn" data-hit="button" data-command="back" title="Back" disabled>
-        <i class="i i-back"></i>
-      </button>
-      <button class="icon-btn" data-hit="button" data-command="forward" title="Forward" disabled>
-        <i class="i i-forward"></i>
-      </button>
       <button class="icon-btn reload" data-hit="button" data-command="reload" title="Reload">
         <i class="i i-reload"></i>
       </button>
       <button class="icon-btn stop" data-hit="button" data-command="stop" title="Stop">
         <i class="i i-stop"></i>
+      </button>
+      <button class="icon-btn" data-hit="button" data-command="back" title="Back" disabled>
+        <i class="i i-back"></i>
+      </button>
+      <button class="icon-btn" data-hit="button" data-command="forward" title="Forward" disabled>
+        <i class="i i-forward"></i>
       </button>
     </div>
     <div class="center">
