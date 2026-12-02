@@ -48,10 +48,12 @@ impl fmt::Display for EngineError {
 impl std::error::Error for EngineError {}
 
 /// One Servo instance drawing one webview into a native window.
+///
+/// Fields drop in order: the webview closes before Servo shuts down.
 pub struct Engine {
+    webview: WebView,
     servo: Servo,
     rendering_context: Rc<WindowRenderingContext>,
-    webview: WebView,
 }
 
 impl Engine {
@@ -91,9 +93,9 @@ impl Engine {
         webview.set_focused(true);
 
         Ok(Self {
+            webview,
             servo,
             rendering_context,
-            webview,
         })
     }
 
@@ -161,7 +163,9 @@ impl Engine {
 
 /// Servo's preferences with Hune's defaults, then overrides from `HUNE_PREFS`
 /// (`name=value;name=value`, Servo's field names). For measurements only:
-/// settings will get their own UI.
+/// read in debug builds, or in release builds when `HUNE_DEV_PREFS=1`, so a
+/// variable left in the environment cannot change a user's build. Settings
+/// will get their own UI.
 fn preferences() -> Preferences {
     // Smaller pools: 8 fewer threads, same load and scroll times on a 4000-card
     // page (docs/research/14-phase1-plan.md, "Runtime after M0").
@@ -171,20 +175,48 @@ fn preferences() -> Preferences {
         thread_pool_webrender_workers_max: 2,
         ..Preferences::default()
     };
-    let overrides = std::env::var("HUNE_PREFS").unwrap_or_default();
+    let enabled =
+        cfg!(debug_assertions) || std::env::var_os("HUNE_DEV_PREFS").is_some_and(|v| v == "1");
+    if enabled && let Ok(overrides) = std::env::var("HUNE_PREFS") {
+        apply_overrides(&mut preferences, &overrides);
+    }
+    preferences
+}
+
+/// Applies `name=value;name=value`. Unknown names and values that do not fit
+/// the preference's type are skipped with a warning: never a panic.
+fn apply_overrides(preferences: &mut Preferences, overrides: &str) {
     for item in overrides.split(';').filter(|item| !item.trim().is_empty()) {
         let Some((name, value)) = item.split_once('=') else {
             eprintln!("HUNE_PREFS: ignored {item:?}, expected name=value");
             continue;
         };
-        let name = name.trim();
-        if Preferences::exists(name) {
-            preferences.set_value(name, PrefValue::from_booleanish_str(value.trim()));
-        } else {
+        let (name, value) = (name.trim(), value.trim());
+        if !Preferences::exists(name) {
             eprintln!("HUNE_PREFS: unknown preference {name:?}");
+            continue;
+        }
+        match parse_value(Preferences::type_of(name), value) {
+            Some(value) => preferences.set_value(name, value),
+            None => eprintln!(
+                "HUNE_PREFS: ignored {name:?}, {value:?} is not a {}",
+                Preferences::type_of(name)
+            ),
         }
     }
-    preferences
+}
+
+/// Parses `value` as the Rust type `Preferences::type_of` names, into the
+/// `PrefValue` variant `Preferences::set_value` converts without panicking.
+fn parse_value(type_name: &str, value: &str) -> Option<PrefValue> {
+    match type_name {
+        "bool" => value.parse::<bool>().ok().map(PrefValue::Bool),
+        "i64" => value.parse::<i64>().ok().map(PrefValue::Int),
+        "u64" => value.parse::<u64>().ok().map(PrefValue::UInt),
+        "f64" => value.parse::<f64>().ok().map(PrefValue::Float),
+        "alloc::string::String" => Some(PrefValue::Str(value.to_owned())),
+        _ => None,
+    }
 }
 
 struct ServoWaker(Waker);
@@ -212,5 +244,45 @@ impl WebViewDelegate for Delegate {
         if matches!(status, LoadStatus::Complete) {
             self.host.load_complete();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overrides_of_the_wrong_type_are_skipped() {
+        let mut preferences = Preferences::default();
+        let before = preferences.thread_pool_workers_max;
+        apply_overrides(
+            &mut preferences,
+            "thread_pool_workers_max=many;layout_threads=-1;js_offthread_compilation_enabled=1;             shell_background_color_rgba=0;nope=1;broken",
+        );
+        assert_eq!(preferences.thread_pool_workers_max, before);
+    }
+
+    #[test]
+    fn overrides_of_each_type_apply() {
+        let mut preferences = Preferences::default();
+        apply_overrides(
+            &mut preferences,
+            " thread_pool_workers_max = 3 ;js_offthread_compilation_enabled=false",
+        );
+        assert_eq!(preferences.thread_pool_workers_max, 3);
+        assert!(!preferences.js_offthread_compilation_enabled);
+    }
+
+    #[test]
+    fn values_parse_by_type() {
+        assert_eq!(parse_value("u64", "-1"), None);
+        assert_eq!(parse_value("i64", "-1"), Some(PrefValue::Int(-1)));
+        assert_eq!(parse_value("f64", "0.5"), Some(PrefValue::Float(0.5)));
+        assert_eq!(parse_value("bool", "1"), None);
+        assert_eq!(parse_value("[f64; 4]", "0"), None);
+        assert_eq!(
+            parse_value("alloc::string::String", "x"),
+            Some(PrefValue::Str("x".into()))
+        );
     }
 }
