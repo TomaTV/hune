@@ -12,6 +12,7 @@ use std::time::Instant;
 
 use hune_core::startup::{Mark, StartupTimeline};
 use hune_engine::{Engine, EngineHost};
+use url::Url;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
@@ -22,12 +23,15 @@ use winit::window::{Window, WindowId};
 const DEFAULT_URL: &str = "https://servo.org";
 /// Pixels per wheel line, as in Servo's winit example and servoshell.
 const LINE_HEIGHT: f64 = 76.0;
+const STARTUP_LOG_MAX: u64 = 64 * 1024;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
-    let url = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| DEFAULT_URL.to_owned());
+    let url = parse_url(
+        &std::env::args()
+            .nth(1)
+            .unwrap_or_else(|| DEFAULT_URL.to_owned()),
+    )?;
 
     let event_loop = EventLoop::<Wake>::with_user_event().build()?;
     let mut app = App {
@@ -45,7 +49,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 struct Wake;
 
 struct App {
-    url: String,
+    url: Url,
     proxy: EventLoopProxy<Wake>,
     timeline: Rc<RefCell<StartupTimeline>>,
     running: Option<Running>,
@@ -59,7 +63,7 @@ struct Running {
 
 struct Host {
     window: Window,
-    url: String,
+    url: Url,
     timeline: Rc<RefCell<StartupTimeline>>,
     loaded: Cell<bool>,
 }
@@ -128,7 +132,7 @@ impl ApplicationHandler<Wake> for App {
                     window,
                     (size.width, size.height),
                     host.window.scale_factor() as f32,
-                    &self.url,
+                    self.url.as_str(),
                     waker,
                     host.clone(),
                 )
@@ -198,23 +202,86 @@ impl ApplicationHandler<Wake> for App {
     }
 }
 
-/// Appends the startup timeline to `%LOCALAPPDATA%\Hune\startup.log` and stderr.
-/// Local only: Hune sends no telemetry.
-fn write_startup_log(url: &str, timeline: &StartupTimeline) {
-    let entry = format!("--- {url}\n{timeline}");
+/// Appends the startup timeline to stderr and `%LOCALAPPDATA%\Hune\startup.log`,
+/// in debug builds or when `HUNE_STARTUP_LOG` is set. Local only: Hune sends
+/// no telemetry. The log names the page by scheme and host only, and starts
+/// over once it passes `STARTUP_LOG_MAX` bytes.
+fn write_startup_log(url: &Url, timeline: &StartupTimeline) {
+    if !cfg!(debug_assertions) && std::env::var_os("HUNE_STARTUP_LOG").is_none() {
+        return;
+    }
+    let page = match url.host_str() {
+        Some(host) => format!("{}://{host}", url.scheme()),
+        None => format!("{}:", url.scheme()),
+    };
+    let entry = format!(
+        "--- {page}
+{timeline}"
+    );
     eprint!("{entry}");
-    let dir = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("Hune");
+    let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("Hune"))
+    else {
+        return;
+    };
+    let path = dir.join("startup.log");
+    let full = fs::metadata(&path).is_ok_and(|metadata| metadata.len() > STARTUP_LOG_MAX);
     let result = fs::create_dir_all(&dir).and_then(|()| {
         OpenOptions::new()
             .create(true)
-            .append(true)
-            .open(dir.join("startup.log"))?
+            .write(true)
+            .append(!full)
+            .truncate(full)
+            .open(&path)?
             .write_all(entry.as_bytes())
     });
     if let Err(error) = result {
         eprintln!("hune: could not write the startup log: {error}");
+    }
+}
+
+/// Parses the URL given on the command line. Without a scheme, `https://` is
+/// assumed (`servo.org`); only web and file URLs are opened.
+fn parse_url(input: &str) -> Result<Url, String> {
+    let input = input.trim();
+    let url = match Url::parse(input) {
+        Ok(url) => url,
+        Err(url::ParseError::RelativeUrlWithoutBase) => Url::parse(&format!("https://{input}"))
+            .map_err(|error| format!("invalid URL {input:?}: {error}"))?,
+        Err(error) => return Err(format!("invalid URL {input:?}: {error}")),
+    };
+    match url.scheme() {
+        "http" | "https" | "file" => Ok(url),
+        scheme => Err(format!("hune does not open {scheme}: URLs")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_url;
+
+    #[test]
+    fn urls_without_a_scheme_use_https() {
+        assert_eq!(
+            parse_url("servo.org").unwrap().as_str(),
+            "https://servo.org/"
+        );
+        assert_eq!(
+            parse_url("example.com/a?b").unwrap().as_str(),
+            "https://example.com/a?b"
+        );
+    }
+
+    #[test]
+    fn web_and_file_urls_are_kept() {
+        assert_eq!(parse_url("http://servo.org").unwrap().scheme(), "http");
+        assert_eq!(parse_url("file:///C:/page.html").unwrap().scheme(), "file");
+    }
+
+    #[test]
+    fn script_and_other_schemes_are_refused() {
+        assert!(parse_url("javascript:alert(1)").is_err());
+        assert!(parse_url("JavaScript:alert(1)").is_err());
+        assert!(parse_url("data:text/html,hi").is_err());
+        assert!(parse_url("about:blank").is_err());
     }
 }

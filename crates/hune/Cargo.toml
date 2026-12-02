@@ -12,6 +12,8 @@ hune-core.workspace = true
 hune-engine.workspace = true
 # Same version as Servo 0.8.0 uses in its own examples and servoshell.
 winit = "=0.30.13"
+# Parses the URL given on the command line. Already used by Servo.
+url = "2"
 
 [lints]
 workspace = true
