@@ -1,0 +1,139 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// Hune's look: loads hune/chrome/theme/hune.css into the browser window,
+// sets hune-theme="day|night" from the hune.theme.mode pref and the system
+// colour scheme, and toggles compact mode (hune-compact) with Ctrl+Shift+S.
+
+import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
+import { BrowserActionUtils } from "#features-chrome/utils/browser-action.tsx";
+import { onCleanup } from "solid-js";
+import {
+  isCompactShortcut,
+  nextMode,
+  parseMode,
+  resolveTheme,
+} from "./controller.ts";
+import {
+  COMPACT_ATTR,
+  COMPACT_PREF,
+  CONTENT_SCHEME_PREF,
+  SWITCH_WIDGET,
+  THEME_ATTR,
+  THEME_MODE_PREF,
+  THEME_SHEET,
+} from "./types.ts";
+
+const MODE_LABEL: Record<string, string> = {
+  system: "Theme: follows the system",
+  day: "Theme: day",
+  night: "Theme: night",
+};
+
+@noraComponent(import.meta.hot)
+export default class HuneTheme extends NoraComponentBase {
+  init(): void {
+    const win = globalThis as unknown as Window & {
+      windowUtils?: nsIDOMWindowUtils;
+    };
+    const root = document.documentElement;
+    if (!root) return;
+
+    let sheetLoaded = false;
+    try {
+      const utils = win.windowUtils;
+      if (utils) {
+        utils.loadSheetUsingURIString(THEME_SHEET, utils.AUTHOR_SHEET ?? 2);
+        sheetLoaded = true;
+      }
+    } catch (e) {
+      console.error("[HuneTheme] could not load the theme sheet", e);
+    }
+
+    const dark = win.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = () => {
+      const mode = parseMode(
+        Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
+      );
+      root.setAttribute(THEME_ATTR, resolveTheme(mode, dark?.matches ?? false));
+      // Web pages follow the manual choice too (0 dark, 1 light, 2 system).
+      const content = mode === "night" ? 0 : mode === "day" ? 1 : 2;
+      if (Services.prefs.getIntPref(CONTENT_SCHEME_PREF, 2) !== content) {
+        Services.prefs.setIntPref(CONTENT_SCHEME_PREF, content);
+      }
+    };
+    const applyCompact = () => {
+      root.setAttribute(
+        COMPACT_ATTR,
+        String(Services.prefs.getBoolPref(COMPACT_PREF, false)),
+      );
+    };
+    applyTheme();
+    applyCompact();
+
+    const themeObserver = { observe: applyTheme };
+    const compactObserver = { observe: applyCompact };
+    Services.prefs.addObserver(THEME_MODE_PREF, themeObserver);
+    Services.prefs.addObserver(COMPACT_PREF, compactObserver);
+    dark?.addEventListener("change", applyTheme);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (!isCompactShortcut(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      Services.prefs.setBoolPref(
+        COMPACT_PREF,
+        !Services.prefs.getBoolPref(COMPACT_PREF, false),
+      );
+    };
+    win.addEventListener("keydown", onKey, true);
+
+    // The manual switch: system → day → night, a button at the end of the
+    // top bar (removable in Customize toolbar).
+    const labelSwitch = (node: Element | null) => {
+      const mode = parseMode(
+        Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
+      );
+      node?.setAttribute("label", MODE_LABEL[mode]);
+      node?.setAttribute("tooltiptext", MODE_LABEL[mode]);
+      node?.setAttribute("hune-mode", mode);
+    };
+    BrowserActionUtils.createToolbarClickActionButton(
+      SWITCH_WIDGET,
+      null,
+      () => {
+        const mode = parseMode(
+          Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
+        );
+        Services.prefs.setStringPref(THEME_MODE_PREF, nextMode(mode));
+      },
+      null,
+      "nav-bar" as TCustomizableUIArea,
+      null,
+      (node) => labelSwitch(node),
+    );
+    const switchObserver = {
+      observe: () => labelSwitch(document.getElementById(SWITCH_WIDGET)),
+    };
+    Services.prefs.addObserver(THEME_MODE_PREF, switchObserver);
+
+    onCleanup(() => {
+      Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);
+      Services.prefs.removeObserver(COMPACT_PREF, compactObserver);
+      Services.prefs.removeObserver(THEME_MODE_PREF, switchObserver);
+      dark?.removeEventListener("change", applyTheme);
+      win.removeEventListener("keydown", onKey, true);
+      root.removeAttribute(THEME_ATTR);
+      root.removeAttribute(COMPACT_ATTR);
+      if (sheetLoaded) {
+        try {
+          win.windowUtils?.removeSheetUsingURIString(
+            THEME_SHEET,
+            win.windowUtils.AUTHOR_SHEET ?? 2,
+          );
+        } catch { /* already gone */ }
+      }
+    });
+  }
+}

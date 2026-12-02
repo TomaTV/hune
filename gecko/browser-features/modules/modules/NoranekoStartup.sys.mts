@@ -40,10 +40,6 @@ const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs",
 );
 
-const { NoranekoConstants } = ChromeUtils.importESModule(
-  "resource://noraneko/modules/NoranekoConstants.sys.mjs",
-);
-
 const { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs",
 );
@@ -429,7 +425,16 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
     customAboutPages.welcome = launchDevPort.httpOrigin("welcome", "/");
   }
 
-  if (await checkNewtabUserPreference()) {
+  // Hune: its own new tab page (hune/chrome/pages/newtab.html) unless
+  // hune.newtab.page is set to "floorp".
+  const huneNewTab = "chrome://hune-pages/content/newtab.html";
+  if (
+    Services.prefs.getStringPref("hune.newtab.page", "hune") === "hune" &&
+    (await isResourceAvailable(huneNewTab))
+  ) {
+    customAboutPages["newtab"] = huneNewTab;
+    customAboutPages["home"] = huneNewTab;
+  } else if (await checkNewtabUserPreference()) {
     customAboutPages["newtab"] = "chrome://noraneko-newtab/content/index.html";
     customAboutPages["home"] = "chrome://noraneko-newtab/content/index.html";
     // Fallback for newtab in about pages map (though AboutNewTab handles the actual newtab url)

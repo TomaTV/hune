@@ -1,0 +1,36 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+import type { HuneTheme, HuneThemeMode } from "./types.ts";
+
+/** Reads a pref value as a theme mode; anything unknown means "system". */
+export function parseMode(value: unknown): HuneThemeMode {
+  return value === "day" || value === "night" ? value : "system";
+}
+
+/** The theme to draw for a mode and the system's colour scheme. */
+export function resolveTheme(
+  mode: HuneThemeMode,
+  systemDark: boolean,
+): HuneTheme {
+  if (mode === "system") return systemDark ? "night" : "day";
+  return mode;
+}
+
+/** Next mode for the manual switch: system → day → night → system. */
+export function nextMode(mode: HuneThemeMode): HuneThemeMode {
+  return mode === "system" ? "day" : mode === "day" ? "night" : "system";
+}
+
+/** Whether a key event is the compact mode shortcut (Ctrl+Shift+S). */
+export function isCompactShortcut(e: {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}): boolean {
+  return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey &&
+    e.key.toLowerCase() === "s";
+}

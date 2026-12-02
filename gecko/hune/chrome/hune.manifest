@@ -1,0 +1,3 @@
+content hune theme/ contentaccessible=yes
+content hune-fonts fonts/ contentaccessible=yes
+content hune-pages pages/ contentaccessible=yes

@@ -263,3 +263,19 @@ pref("browser.theme.toolbar-theme", 2);
 pref("browser.theme.content-theme", 2);
 pref("intl.locale.requested", "");
 pref("hune.theme.mode", "system");
+pref("hune.compact.enabled", false);
+pref("hune.newtab.page", "hune");
+
+// ---------------------------------------------------------------------------
+// Layout (G5): vertical tabs in a left sidebar, the page as an inset card.
+// The look itself is hune/chrome/theme/hune.css.
+// ---------------------------------------------------------------------------
+pref("sidebar.revamp", true);
+pref("sidebar.verticalTabs", true);
+pref("sidebar.visibility", "always-show");
+pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
+pref("sidebar.main.tools", "bookmarks,history");
+pref("sidebar.new-sidebar.has-used", true);
+pref("floorp.panelSidebar.enabled", false);
+pref("browser.tabs.inTitlebar", 1);
+pref("browser.uidensity", 0);

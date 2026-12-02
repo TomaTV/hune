@@ -1,0 +1,484 @@
+/* Hune browser chrome theme.
+ *
+ * Source of truth: .da/tokens.css (colours, type, radii, motion). Day is
+ * light sand, night is a true dark desert; actions are ink by day and sand
+ * by night; details are sunset orange by day and violet by night.
+ *
+ * Loaded into browser.xhtml as an author sheet by the hune-theme feature
+ * (browser-features/chrome/common/hune-theme). The feature sets
+ * hune-theme="day" | "night" on the root from the hune.theme.mode pref
+ * (system | day | night) and the system colour scheme, and
+ * hune-compact="true" when compact mode is on (Ctrl+Shift+S).
+ */
+
+@font-face {
+  font-family: "Red Hat Display";
+  src: url("chrome://hune-fonts/content/RedHatDisplay.ttf") format("truetype");
+  font-weight: 300 900;
+  font-style: normal;
+}
+
+/* ---------------------------------------------------------------- tokens */
+
+:root[hune-theme] {
+  --hune-font: "Red Hat Display", system-ui, sans-serif;
+  --hune-r-control: 12px;
+  --hune-r-tile: 16px;
+  --hune-r-card: 24px;
+  --hune-r-panel: 28px;
+  --hune-ease-wind: cubic-bezier(.16, .9, .24, 1);
+  --hune-ease-soft: cubic-bezier(.2, .8, .2, 1);
+  --hune-bar: 44px;
+  --hune-gap: 8px;
+}
+
+:root[hune-theme="day"] {
+  --hune-accent: #1F1A17;
+  --hune-on-accent: #FBF6EE;
+  --hune-dusk: #E0763A;
+  --hune-text: #2B2118;
+  --hune-text-2: #4A3B2D;
+  --hune-muted: #7A6A58;
+  --hune-border: #E8D9C4;
+  --hune-frame: #F1E4D1;
+  --hune-bg: #FBF6EE;
+  --hune-surface: #F3E7D6;
+  --hune-glow: rgba(224, 118, 58, .16);
+  --hune-hover: rgba(43, 33, 24, .06);
+  --hune-press: rgba(43, 33, 24, .11);
+  --hune-tab-active: rgba(255, 252, 247, .82);
+  --hune-tab-active-ring: rgba(43, 33, 24, .07);
+  --hune-field: rgba(255, 252, 247, .62);
+  --hune-field-focus: #FFFCF7;
+  --hune-card-ring: rgba(43, 33, 24, .10);
+  --hune-card-shadow: rgba(80, 50, 20, .18);
+  --hune-panel: rgba(255, 250, 243, .96);
+  --hune-close-hover: #C8553D;
+  --hune-tint-sand: #F6E3C8;
+  --hune-tint-rose: #F5DAD3;
+  --hune-tint-sage: #E3E6D4;
+  color-scheme: light;
+}
+
+:root[hune-theme="night"] {
+  --hune-accent: #F3EADF;
+  --hune-on-accent: #15121A;
+  --hune-dusk: #A99BE6;
+  --hune-text: #F3EADF;
+  --hune-text-2: #DCD1C4;
+  --hune-muted: #B3A69A;
+  --hune-border: #2A2530;
+  --hune-frame: #121016;
+  --hune-bg: #0E0C11;
+  --hune-surface: #1A1720;
+  --hune-glow: rgba(169, 155, 230, .14);
+  --hune-hover: rgba(243, 234, 223, .06);
+  --hune-press: rgba(243, 234, 223, .11);
+  --hune-tab-active: rgba(243, 234, 223, .09);
+  --hune-tab-active-ring: rgba(243, 234, 223, .06);
+  --hune-field: rgba(243, 234, 223, .06);
+  --hune-field-focus: rgba(243, 234, 223, .10);
+  --hune-card-ring: rgba(243, 234, 223, .08);
+  --hune-card-shadow: rgba(0, 0, 0, .5);
+  --hune-panel: rgba(26, 23, 32, .97);
+  --hune-close-hover: #E5A497;
+  --hune-tint-sand: #251E17;
+  --hune-tint-rose: #2A1D1F;
+  --hune-tint-sage: #1D221B;
+  color-scheme: dark;
+}
+
+/* Firefox's own chrome variables, mapped to Hune's. */
+:root[hune-theme] {
+  --toolbox-bgcolor: var(--hune-frame) !important;
+  --toolbox-bgcolor-inactive: var(--hune-frame) !important;
+  --toolbox-textcolor: var(--hune-text) !important;
+  --toolbox-textcolor-inactive: var(--hune-text-2) !important;
+  --toolbox-non-lwt-bgcolor: var(--hune-frame) !important;
+  --toolbox-non-lwt-bgcolor-inactive: var(--hune-frame) !important;
+  --toolbox-non-lwt-textcolor: var(--hune-text) !important;
+  --toolbar-bgcolor: transparent !important;
+  --toolbar-color: var(--hune-text) !important;
+  --toolbar-field-background-color: var(--hune-field) !important;
+  --toolbar-field-focus-background-color: var(--hune-field-focus) !important;
+  --toolbar-field-color: var(--hune-text) !important;
+  --toolbar-field-focus-color: var(--hune-text) !important;
+  --toolbar-field-border-color: transparent !important;
+  --toolbar-field-focus-border-color: var(--hune-dusk) !important;
+  --toolbarbutton-hover-background: var(--hune-hover) !important;
+  --toolbarbutton-active-background: var(--hune-press) !important;
+  --toolbarbutton-border-radius: 10px !important;
+  --toolbarbutton-icon-fill: var(--hune-text-2) !important;
+  --chrome-content-separator-color: transparent !important;
+  --tab-selected-bgcolor: var(--hune-tab-active) !important;
+  --tab-selected-textcolor: var(--hune-text) !important;
+  --tab-hover-background-color: var(--hune-hover) !important;
+  --tab-border-radius: var(--hune-r-control) !important;
+  --tab-selected-shadow: 0 0 0 1px var(--hune-tab-active-ring), 0 1px 2px var(--hune-tab-active-ring) !important;
+  --tabpanel-background-color: var(--hune-bg) !important;
+  --sidebar-background-color: transparent !important;
+  --sidebar-text-color: var(--hune-text) !important;
+  --sidebar-border-color: transparent !important;
+  --arrowpanel-background: var(--hune-panel) !important;
+  --arrowpanel-color: var(--hune-text) !important;
+  --arrowpanel-border-color: var(--hune-border) !important;
+  --arrowpanel-border-radius: var(--hune-r-tile) !important;
+  --arrowpanel-dimmed: var(--hune-hover) !important;
+  --arrowpanel-dimmed-further: var(--hune-press) !important;
+  --panel-separator-color: var(--hune-border) !important;
+  --urlbarView-highlight-background: var(--hune-press) !important;
+  --urlbarView-highlight-color: var(--hune-text) !important;
+  --urlbarView-hover-background: var(--hune-hover) !important;
+  --urlbar-box-bgcolor: var(--hune-hover) !important;
+  --urlbar-box-hover-bgcolor: var(--hune-press) !important;
+  --focus-outline-color: var(--hune-dusk) !important;
+  --button-primary-bgcolor: var(--hune-accent) !important;
+  --button-primary-color: var(--hune-on-accent) !important;
+  --color-accent-primary: var(--hune-accent) !important;
+  --link-color: var(--hune-dusk) !important;
+  --lwt-accent-color: var(--hune-frame) !important;
+  --lwt-text-color: var(--hune-text) !important;
+  --background-color-box: var(--hune-bg) !important;
+  --background-color-canvas: var(--hune-bg) !important;
+  --text-color: var(--hune-text) !important;
+  --border-radius-medium: 10px !important;
+  --border-radius-large: var(--hune-r-tile) !important;
+  accent-color: var(--hune-dusk);
+}
+
+/* ------------------------------------------------------------ type */
+
+:root[hune-theme] :is(#navigator-toolbox, #sidebar-main, #sidebar-box,
+  menupopup, panel, panelview, .tabbrowser-tab, #urlbar, tooltip),
+:root[hune-theme] {
+  font-family: var(--hune-font) !important;
+}
+
+/* ------------------------------------------------------------ frame */
+
+:root[hune-theme] #navigator-toolbox,
+:root[hune-theme] #browser,
+:root[hune-theme] #sidebar-main,
+:root[hune-theme] #sidebar-container,
+:root[hune-theme] #main-window,
+:root[hune-theme] body {
+  background-color: var(--hune-frame) !important;
+  color: var(--hune-text) !important;
+  border: none !important;
+}
+
+/* A soft dusk glow in the bottom left corner of the sidebar, as in the
+   Servo prototype (crates/hune-chrome/ui/window.html). */
+:root[hune-theme] #sidebar-main {
+  background-image: radial-gradient(120% 40% at 0% 100%, var(--hune-glow), transparent 70%) !important;
+}
+
+:root[hune-theme] #navigator-toolbox {
+  box-shadow: none !important;
+  border-bottom: none !important;
+}
+
+:root[hune-theme] #nav-bar,
+:root[hune-theme] #TabsToolbar,
+:root[hune-theme] #PersonalToolbar,
+:root[hune-theme] #toolbar-menubar {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+:root[hune-theme] #nav-bar {
+  min-height: var(--hune-bar) !important;
+  padding-inline: 6px !important;
+}
+
+/* ------------------------------------------------------------ address bar */
+
+/* A wide, centred field (the prototype's), not a full-width bar. */
+:root[hune-theme] #urlbar-container {
+  flex: 1 1 auto !important;
+  max-width: none !important;
+  margin-inline: auto !important;
+  justify-content: center !important;
+}
+
+:root[hune-theme] #urlbar-container > #urlbar,
+:root[hune-theme] #urlbar:not([breakout-extend]) {
+  max-width: min(720px, 60vw) !important;
+}
+
+:root[hune-theme] #urlbar-container {
+  min-width: min(720px, 60vw) !important;
+}
+
+:root[hune-theme] #urlbar-background {
+  border-radius: var(--hune-r-control) !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  background-color: var(--hune-field) !important;
+  background-image: none !important;
+}
+
+:root[hune-theme] #urlbar[focused] > #urlbar-background,
+:root[hune-theme] #urlbar[open] > #urlbar-background {
+  background-color: var(--hune-field-focus) !important;
+  border-color: var(--hune-border) !important;
+  box-shadow: 0 8px 28px var(--hune-card-shadow), 0 0 0 3px var(--hune-glow) !important;
+  outline: none !important;
+}
+
+:root[hune-theme] #urlbar[open] > #urlbar-background {
+  border-radius: var(--hune-r-tile) !important;
+}
+
+:root[hune-theme] #urlbar-input,
+:root[hune-theme] #urlbar-scheme {
+  text-align: center;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] #urlbar[focused] #urlbar-input {
+  text-align: start;
+}
+
+:root[hune-theme] #urlbar-input::placeholder {
+  color: var(--hune-muted) !important;
+  opacity: 1 !important;
+}
+
+/* Fewer icons in the field: the site identity stays, the rest on hover. */
+:root[hune-theme] #urlbar:not(:hover, [focused]) :is(#star-button-box, #reader-mode-button, #picture-in-picture-button, #translations-button, #pageActionButton) {
+  opacity: 0;
+  transition: opacity .2s var(--hune-ease-soft);
+}
+
+/* ------------------------------------------------------------ toolbar buttons */
+
+:root[hune-theme] toolbarbutton .toolbarbutton-icon,
+:root[hune-theme] toolbarbutton .toolbarbutton-badge-stack {
+  border-radius: 10px !important;
+  transition: background-color .15s var(--hune-ease-soft);
+}
+
+/* Back and forward only when they can act (the prototype's rule). */
+:root[hune-theme] #back-button[disabled="true"],
+:root[hune-theme] #forward-button[disabled="true"] {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ vertical tabs */
+
+:root[hune-theme] #sidebar-main {
+  padding-inline: 6px 0 !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab {
+  padding-inline: 4px !important;
+}
+
+:root[hune-theme] .tabbrowser-tab .tab-background {
+  border-radius: var(--hune-r-control) !important;
+  box-shadow: none !important;
+  border: none !important;
+  transition: background-color .15s var(--hune-ease-soft);
+}
+
+:root[hune-theme] .tabbrowser-tab:is([selected], [multiselected]) .tab-background {
+  background-color: var(--hune-tab-active) !important;
+  box-shadow: 0 0 0 1px var(--hune-tab-active-ring), 0 2px 6px var(--hune-tab-active-ring) !important;
+}
+
+:root[hune-theme] .tabbrowser-tab .tab-label {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--hune-text-2) !important;
+}
+
+:root[hune-theme] .tabbrowser-tab[selected] .tab-label {
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .tab-close-button {
+  border-radius: 8px !important;
+}
+
+:root[hune-theme] .tab-close-button:hover {
+  background-color: var(--hune-close-hover) !important;
+  fill: var(--hune-on-accent) !important;
+  color: var(--hune-on-accent) !important;
+}
+
+/* The loading throbber becomes the gust: a dusk-tinted pulse. */
+:root[hune-theme] .tab-throbber[busy] {
+  filter: grayscale(1) sepia(1) hue-rotate(-20deg) saturate(3) !important;
+}
+
+/* "New tab" sits at the top of the list, as in the prototype. */
+:root[hune-theme] #vertical-tabs #tabbrowser-arrowscrollbox {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+:root[hune-theme] #vertical-tabs #tabbrowser-arrowscrollbox-periphery {
+  order: -1 !important;
+  margin-bottom: 4px !important;
+}
+
+:root[hune-theme] #vertical-tabs #tabs-newtab-button {
+  border-radius: var(--hune-r-control) !important;
+  color: var(--hune-text-2) !important;
+  font-weight: 500 !important;
+}
+
+/* No promotional card in the tab list. */
+:root[hune-theme] #drag-to-pin-promo-card {
+  display: none !important;
+}
+
+/* Sidebar tools at the bottom: quieter. */
+:root[hune-theme] sidebar-main .tools-and-extensions,
+:root[hune-theme] #sidebar-main .buttons-wrapper {
+  opacity: .72;
+}
+
+/* ------------------------------------------------------------ the page card */
+
+/* The page is an inset card with rounded corners over the frame. */
+:root[hune-theme] #tabbrowser-tabbox {
+  margin: 0 var(--hune-gap) var(--hune-gap) 0 !important;
+  border-radius: var(--hune-r-control) !important;
+  overflow: clip !important;
+  box-shadow: 0 0 0 1px var(--hune-card-ring), 0 6px 24px -8px var(--hune-card-shadow) !important;
+  background: var(--hune-bg) !important;
+}
+
+:root[hune-theme] #tabbrowser-tabpanels,
+:root[hune-theme] .browserStack,
+:root[hune-theme] .browserContainer {
+  background-color: var(--hune-bg) !important;
+}
+
+:root[hune-theme][sizemode="fullscreen"] #tabbrowser-tabbox,
+:root[hune-theme][inDOMFullscreen] #tabbrowser-tabbox {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+:root[hune-theme] #sidebar-launcher-splitter,
+:root[hune-theme] #sidebar-splitter {
+  border: none !important;
+  background: transparent !important;
+  width: 6px !important;
+  min-width: 6px !important;
+}
+
+/* ------------------------------------------------------------ panels and menus */
+
+:root[hune-theme] menupopup,
+:root[hune-theme] panel {
+  --panel-background: var(--hune-panel) !important;
+  --panel-color: var(--hune-text) !important;
+  --panel-border-color: var(--hune-border) !important;
+  --panel-border-radius: var(--hune-r-tile) !important;
+  --panel-shadow: 0 12px 40px -10px var(--hune-card-shadow) !important;
+}
+
+:root[hune-theme] menupopup > menuitem,
+:root[hune-theme] menupopup > menu {
+  border-radius: 8px !important;
+}
+
+:root[hune-theme] menupopup > :is(menuitem, menu)[_moz-menuactive] {
+  background-color: var(--hune-hover) !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .urlbarView {
+  border-radius: 0 0 var(--hune-r-tile) var(--hune-r-tile) !important;
+}
+
+:root[hune-theme] .urlbarView-row[selected] > .urlbarView-row-inner {
+  background-color: var(--hune-press) !important;
+  color: var(--hune-text) !important;
+}
+
+/* ------------------------------------------------------------ Floorp parts */
+
+/* Floorp's status bar and its right-hand web panel strip are off in Hune's
+   default layout; the panel sidebar stays reachable from the menu. */
+:root[hune-theme] #panel-sidebar-select-box:not([hune-keep]) {
+  background: transparent !important;
+  border: none !important;
+}
+
+:root[hune-theme] .titlebar-buttonbox-container {
+  margin-inline-start: 6px;
+}
+
+:root[hune-theme] .titlebar-button {
+  border-radius: 10px !important;
+  margin-block: 6px !important;
+}
+
+:root[hune-theme] .titlebar-close:hover {
+  background-color: var(--hune-close-hover) !important;
+  color: #FFF8F2 !important;
+}
+
+/* ------------------------------------------------------------ compact mode */
+
+/* Ctrl+Shift+S: the sidebar and the top bar hide and slide back on hover
+   at the window edge. */
+:root[hune-theme][hune-compact="true"] #sidebar-main {
+  position: fixed !important;
+  z-index: 10 !important;
+  inset-block: 0 !important;
+  inset-inline-start: 0 !important;
+  width: 240px !important;
+  transform: translateX(calc(-100% + 6px));
+  opacity: 0;
+  box-shadow: 0 0 40px var(--hune-card-shadow);
+  border-radius: 0 var(--hune-r-tile) var(--hune-r-tile) 0;
+  transition: transform .28s var(--hune-ease-wind), opacity .2s var(--hune-ease-soft);
+}
+
+:root[hune-theme][hune-compact="true"] #sidebar-main:hover,
+:root[hune-theme][hune-compact="true"] #sidebar-main:focus-within {
+  transform: none;
+  opacity: 1;
+}
+
+:root[hune-theme][hune-compact="true"] #navigator-toolbox:not(:hover, :focus-within) {
+  margin-top: calc(-1 * var(--hune-bar) + 4px) !important;
+  opacity: 0;
+}
+
+:root[hune-theme][hune-compact="true"] #navigator-toolbox {
+  position: relative;
+  z-index: 11;
+  transition: margin-top .28s var(--hune-ease-wind), opacity .2s var(--hune-ease-soft);
+}
+
+:root[hune-theme][hune-compact="true"] #tabbrowser-tabbox {
+  margin: 4px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[hune-theme] * {
+    transition: none !important;
+  }
+}
+
+/* ------------------------------------------------------------ theme switch */
+
+/* A half-filled disc: the sun's side by day, the moon's by night. */
+:root[hune-theme] #hune-theme-button {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.5' fill='none' stroke='context-fill' stroke-width='1.5'/%3E%3Cpath d='M8 2.5a5.5 5.5 0 0 1 0 11z' fill='context-fill'/%3E%3C/svg%3E");
+  -moz-context-properties: fill;
+  fill: var(--hune-text-2);
+}
+
+:root[hune-theme] #hune-theme-button[hune-mode="night"] .toolbarbutton-icon {
+  transform: scaleX(-1);
+}

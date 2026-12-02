@@ -1,0 +1,18 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/** Value of the hune.theme.mode pref. */
+export type HuneThemeMode = "system" | "day" | "night";
+
+/** Theme actually applied to the window. */
+export type HuneTheme = "day" | "night";
+
+export const THEME_MODE_PREF = "hune.theme.mode";
+export const COMPACT_PREF = "hune.compact.enabled";
+export const THEME_SHEET = "chrome://hune/content/hune.css";
+export const THEME_ATTR = "hune-theme";
+export const COMPACT_ATTR = "hune-compact";
+export const SWITCH_WIDGET = "hune-theme-button";
+export const CONTENT_SCHEME_PREF =
+  "layout.css.prefers-color-scheme.content-override";
