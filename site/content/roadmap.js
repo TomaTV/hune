@@ -59,7 +59,7 @@ export const phases = [
 ];
 
 // What is being worked on right now, shown at the top of the roadmap
-export const focus = 'The Servo prototype: window, interface, address bar and tabs work; dialogs, menus and file pickers come next.'
+export const focus = 'The base of a daily browser: sites working on Servo, then history, bookmarks and session restore.'
 
 // The Gantt chart on the roadmap page: where each phase sits on a relative scale, in rough units of work,
 // 0 being today. An estimate of the order and overlap, not a schedule: no dates until they can be kept.
@@ -80,6 +80,14 @@ export const today = [
 // Release notes, newest first, grouped by milestone. Written for people, not as a commit list:
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
+    title: 'Dialogs, menus and files',
+    summary: 'Pages can ask, warn and confirm again: alerts, confirms and prompts appear in Hune’s own style, on their tab only. Right-click menus, drop-down lists and the Windows file picker work, and a page cannot flood you with dialogs or open a file picker on its own.',
+    points: ['Alert, confirm and prompt, per tab', 'Right-click menu and drop-down lists', 'The native file picker, only after a real click', 'A calm screen when a page stops'],
+    sha: 'c8bd0af',
+  },
   {
     milestone: 'Prototype',
     date: '2026-12-02',
