@@ -1,0 +1,21 @@
+diff --git a/browser/chrome/browser/content/browser/sidebar/sidebar-panel-header.css b/browser/chrome/browser/content/browser/sidebar/sidebar-panel-header.css
+--- a/browser/chrome/browser/content/browser/sidebar/sidebar-panel-header.css
++++ b/browser/chrome/browser/content/browser/sidebar/sidebar-panel-header.css
+@@ -29,3 +29,17 @@
+     display: none;
+   }
+ }
++
++@media -moz-pref("floorp.chrome-extras.hidden-sidebar-header") {
++  @media -moz-pref("sidebar.visibility", "hide-launcher") {
++    .sidebar-panel-title {
++      display: none;
++    }
++  }
++
++  @media not -moz-pref("sidebar.visibility", "hide-launcher") {
++    :host {
++      display: none;
++    }
++  }
++}

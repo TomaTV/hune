@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MPL-2.0
+
+name: "(A) |α| Package and Publish Alpha"
+
+on:
+  workflow_dispatch:
+    inputs:
+      runtime_workflow_run_id:
+        description: Successful Floorp-Runtime daily-build workflow run ID
+        required: true
+        type: string
+      runtime_manifest_artifact_id:
+        description: Immutable floorp-runtime-build-manifest-v2 artifact ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  package-and-publish:
+    uses: ./.github/workflows/package_and_publish_release.yml
+    with:
+      alpha: true
+      runtime_workflow_run_id: ${{ inputs.runtime_workflow_run_id }}
+      runtime_manifest_artifact_id: ${{ inputs.runtime_manifest_artifact_id }}
+    secrets: inherit

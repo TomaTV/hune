@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { runTestBootstrapWithFailureReporting } from "./test_bootstrap_failure.ts";
+import { claimTestRunOwnership } from "./test_run_owner.ts";
+import { launchDevPorts } from "./dev_port_offset.ts";
+
+/** Launch-local dev port resolver (FDH Gate 2 task 2-B): the loader URL
+ * of this launch resolves to the port actually served. */
+const launchDevPort = launchDevPorts();
+
+const HTTP_LOADER_PREF = "nora.dev.allow_http_loader";
+
+async function importWithRetry(
+  url: string,
+  timeoutMs = 120_000,
+  intervalMs = 500,
+) {
+  const startedAt = Date.now();
+  let lastError: unknown;
+
+  while (Date.now() - startedAt < timeoutMs) {
+    try {
+      return await import(`${url}?t=${Date.now()}`);
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
+  }
+
+  throw lastError ?? new Error(`Failed to import module: ${url}`);
+}
+
+function setStartupMarker(key: string, value: string) {
+  try {
+    Services.prefs.setStringPref(key, value);
+  } catch {
+    // Diagnostics should never block startup flow.
+  }
+}
+
+function assertHttpLoaderAllowed(): void {
+  try {
+    const allowed = Services.prefs.getBoolPref(HTTP_LOADER_PREF, false);
+    if (allowed) {
+      return;
+    }
+  } catch {
+    // fall through to throw below
+  }
+
+  throw new Error(
+    `Refusing to load privileged startup modules over HTTP without ${HTTP_LOADER_PREF}=true`,
+  );
+}
+
+const isTestMode = import.meta.env.MODE === "test" ||
+  import.meta.env.MODE === "test-packaged";
+const isTestOwner = isTestMode &&
+  claimTestRunOwnership(Services.ppmm.sharedData);
+if (!isTestMode || isTestOwner) {
+  // Stage is a local dev launch with packaged assets. Its runtime profile
+  // token service recognizes the same dev marker as the HTTP-loader launch.
+  const startupMode = import.meta.env.MODE === "stage"
+    ? "dev"
+    : import.meta.env.MODE;
+  setStartupMarker("nora.startup.mode", startupMode);
+  setStartupMarker("nora.startup.loader", "");
+  setStartupMarker("nora.startup.test", "");
+  setStartupMarker("nora.startup.error", "");
+}
+if (import.meta.env.MODE === "dev") {
+  assertHttpLoaderAllowed();
+  try {
+    //! Do not write `core/index.ts` as `core`
+    //! This causes HMR error
+    const loaderModule = await importWithRetry(
+      launchDevPort.httpOrigin("loader", "/loader/index.ts"),
+    );
+    await loaderModule.default();
+    setStartupMarker("nora.startup.loader", "loaded");
+  } catch (error) {
+    setStartupMarker("nora.startup.error", String(error).slice(0, 300));
+    throw error;
+  }
+} else if (import.meta.env.MODE === "test") {
+  if (!isTestOwner) {
+    // Test-created windows need the features under test, but must not consume
+    // the host control request, run tests, or overwrite the owner's diagnostics.
+    assertHttpLoaderAllowed();
+    const loaderModule = await importWithRetry(
+      launchDevPort.httpOrigin("loader", "/loader/index.ts"),
+    );
+    await loaderModule.default();
+  } else {
+    await runTestBootstrapWithFailureReporting(
+      {
+        getStringPref: (name, fallback) =>
+          Services.prefs.getStringPref(name, fallback),
+        setStringPref: (name, value) =>
+          Services.prefs.setStringPref(name, value),
+        // Gecko accepts null to flush the default prefs.js, but the generated
+        // nsIPrefService type still declares this parameter as nsIFile only.
+        savePrefFile: (prefFile) =>
+          Services.prefs.savePrefFile(prefFile as unknown as nsIFile),
+      },
+      async () => {
+        assertHttpLoaderAllowed();
+
+        const loaderModule = await importWithRetry(
+          launchDevPort.httpOrigin("loader", "/loader/index.ts"),
+        );
+        await loaderModule.default();
+        setStartupMarker("nora.startup.loader", "loaded");
+
+        const testModule = await importWithRetry(
+          launchDevPort.httpOrigin("loader", "/loader/test/index.ts"),
+        );
+        await testModule.default();
+        setStartupMarker("nora.startup.test", "loaded");
+
+        // Keep the browser alive after test completion so the host-side
+        // test runner has time to collect results from prefs.js.
+        // Without this the browser may shut down before the runner reads
+        // the final state. Use setInterval (not an unresolved Promise) to
+        // avoid blocking the event loop.
+        // The interval is cleared after 10 minutes as a safety net.
+        const keepaliveId = setInterval(() => {}, 60_000);
+        setTimeout(() => clearInterval(keepaliveId), 600_000);
+      },
+      (error) => setStartupMarker("nora.startup.error", error),
+    );
+  }
+} else {
+  //@ts-expect-error TS cannot find the module from chrome that is inner in Firefox
+  await (await import("chrome://noraneko/content/core.js")).default();
+  // Explicit QA-only startup. Production builds never load the test entry.
+  if (import.meta.env.MODE === "test-packaged" && isTestOwner) {
+    //@ts-expect-error Packaged chrome resource, resolved by Gecko.
+    await (await import("chrome://noraneko/content/qa/packaged-tests.js"))
+      .default();
+  }
+}

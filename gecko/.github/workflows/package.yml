@@ -1,0 +1,2773 @@
+# SPDX-License-Identifier: MPL-2.0
+
+name: "(A) 📦️ Package"
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        required: true
+        default: Windows-x64
+        options:
+          - Windows-x64
+          - Linux-x64
+          - Linux-aarch64
+          - macOS-x64
+      beta:
+        type: boolean
+        required: false
+        default: false
+      runtime_artifact_workflow_run_id:
+        type: string
+        default: ""
+        required: false
+      provenance_mode:
+        type: choice
+        required: true
+        default: legacy
+        options:
+          - legacy
+          - stable-v2
+          - stable-v2-validation
+      runtime_repository:
+        type: string
+        default: ""
+        required: false
+      runtime_workflow_run_id:
+        type: string
+        default: ""
+        required: false
+      runtime_manifest_artifact_id:
+        type: string
+        default: ""
+        required: false
+      runtime_manifest_artifact_digest:
+        type: string
+        default: ""
+        required: false
+      runtime_head_sha:
+        type: string
+        default: ""
+        required: false
+      expected_build_id:
+        type: string
+        default: ""
+        required: false
+      runtime_artifact_name:
+        type: string
+        default: ""
+        required: false
+      runtime_artifact_id:
+        type: string
+        default: ""
+        required: false
+      runtime_artifact_digest:
+        type: string
+        default: ""
+        required: false
+      floorp_head_sha:
+        type: string
+        default: ""
+        required: false
+      skip_signing:
+        type: boolean
+        required: false
+        default: false
+        description: "Skip code signing process"
+      signed_validation:
+        type: boolean
+        required: false
+        default: false
+        description: "Allow a signed, package-only stable v2 validation run"
+      packaged_qa_modules:
+        type: string
+        required: false
+        default: ""
+        description: "QA only: JSON array of browser test modules; requires unsigned Linux stable-v2-validation"
+
+  workflow_call:
+    inputs:
+      platform:
+        type: string
+        required: true
+      beta:
+        type: boolean
+        required: false
+        default: false
+      runtime_artifact_workflow_run_id:
+        type: string
+        default: ""
+        required: false
+      provenance_mode:
+        type: string
+        required: false
+        default: legacy
+      runtime_repository:
+        type: string
+        default: ""
+        required: false
+      runtime_workflow_run_id:
+        type: string
+        default: ""
+        required: false
+      runtime_manifest_artifact_id:
+        type: string
+        default: ""
+        required: false
+      runtime_manifest_artifact_digest:
+        type: string
+        default: ""
+        required: false
+      runtime_head_sha:
+        type: string
+        default: ""
+        required: false
+      expected_build_id:
+        type: string
+        default: ""
+        required: false
+      runtime_artifact_name:
+        type: string
+        default: ""
+        required: false
+      runtime_artifact_id:
+        type: string
+        default: ""
+        required: false
+      runtime_artifact_digest:
+        type: string
+        default: ""
+        required: false
+      floorp_head_sha:
+        type: string
+        default: ""
+        required: false
+      skip_signing:
+        type: boolean
+        required: false
+        default: false
+        description: "Skip code signing process"
+    secrets:
+      runtime_artifact_token:
+        required: false
+      PAT:
+        required: false
+      SIGNPATH_API_TOKEN:
+        required: false
+      APPLE_DEVELOPER_P12_BASE64:
+        required: false
+      APPLE_DEVELOPER_P12_PASSWORD:
+        required: false
+      APPLE_PROVISIONING_PROFILE_BASE64:
+        required: false
+      APPLE_DEVELOPER_API_KEY_JSON:
+        required: false
+      APPLE_DEVELOPER_TEAM_ID:
+        required: false
+    outputs:
+      run_id:
+        description: "Workflow run ID for downstream artifact downloads"
+        value: ${{ jobs.main.outputs.run_id }}
+      platform_key:
+        description: "Canonical release platform key"
+        value: ${{ jobs.main.outputs.platform_key }}
+      runtime_artifact_name:
+        description: "Runtime artifact name used by this package job"
+        value: ${{ jobs.main.outputs.runtime_artifact_name }}
+      runtime_artifact_id:
+        description: "Immutable Runtime artifact ID (v2 only)"
+        value: ${{ jobs.main.outputs.runtime_artifact_id }}
+      runtime_artifact_digest:
+        description: "Runtime artifact digest (v2 only)"
+        value: ${{ jobs.main.outputs.runtime_artifact_digest }}
+      expected_build_id:
+        description: "Authoritative Runtime BuildID (v2 only)"
+        value: ${{ jobs.main.outputs.expected_build_id }}
+      installer_artifact_name:
+        description: "Final installer/package artifact name"
+        value: ${{ jobs.macos-ticket-verify.outputs.installer_artifact_name || jobs.main.outputs.installer_artifact_name }}
+      installer_artifact_id:
+        description: "Final installer/package artifact ID"
+        value: ${{ jobs.macos-ticket-verify.outputs.installer_artifact_id || jobs.main.outputs.installer_artifact_id }}
+      installer_artifact_digest:
+        description: "Final installer/package artifact digest"
+        value: ${{ jobs.macos-ticket-verify.outputs.installer_artifact_digest || jobs.main.outputs.installer_artifact_digest }}
+      mar_artifact_name:
+        description: "Full MAR artifact name"
+        value: ${{ jobs.macos-ticket-verify.outputs.mar_artifact_name || jobs.main.outputs.mar_artifact_name }}
+      mar_artifact_id:
+        description: "Full MAR artifact ID"
+        value: ${{ jobs.macos-ticket-verify.outputs.mar_artifact_id || jobs.main.outputs.mar_artifact_id }}
+      mar_artifact_digest:
+        description: "Full MAR artifact digest"
+        value: ${{ jobs.macos-ticket-verify.outputs.mar_artifact_digest || jobs.main.outputs.mar_artifact_digest }}
+      deb_artifact_name:
+        description: "Linux x64 DEB artifact name, otherwise empty"
+        value: ${{ jobs.main.outputs.deb_artifact_name }}
+      deb_artifact_id:
+        description: "Linux x64 DEB artifact ID, otherwise empty"
+        value: ${{ jobs.main.outputs.deb_artifact_id }}
+      deb_artifact_digest:
+        description: "Linux x64 DEB artifact digest, otherwise empty"
+        value: ${{ jobs.main.outputs.deb_artifact_digest }}
+
+run-name: 📦️ Package ${{ inputs.platform }}${{ inputs.skip_signing && ' (Unsigned)' || '' }}
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  main:
+    runs-on: ubuntu-22.04
+    outputs:
+      run_id: ${{ github.run_id }}
+      platform_key: ${{ steps.provenance.outputs.platform_key }}
+      runtime_artifact_name: ${{ steps.provenance.outputs.runtime_artifact_name }}
+      runtime_artifact_id: ${{ steps.provenance.outputs.runtime_artifact_id }}
+      runtime_artifact_digest: ${{ steps.provenance.outputs.runtime_artifact_digest }}
+      expected_build_id: ${{ steps.provenance.outputs.expected_build_id }}
+      installer_artifact_name: ${{ steps.artifact-contract.outputs.installer_artifact_name }}
+      installer_artifact_id: ${{ steps.upload-installer.outputs.artifact-id }}
+      installer_artifact_digest: >-
+        ${{ format('sha256:{0}', steps.upload-installer.outputs.artifact-digest) }}
+      mar_artifact_name: ${{ steps.artifact-contract.outputs.mar_artifact_name }}
+      mar_artifact_id: ${{ steps.upload-mar.outputs.artifact-id }}
+      mar_artifact_digest: >-
+        ${{ format('sha256:{0}', steps.upload-mar.outputs.artifact-digest) }}
+      deb_artifact_name: ${{ steps.artifact-contract.outputs.deb_artifact_name }}
+      deb_artifact_id: ${{ steps.upload-deb.outputs.artifact-id }}
+      deb_artifact_digest: >-
+        ${{ steps.upload-deb.outputs.artifact-digest &&
+            format('sha256:{0}', steps.upload-deb.outputs.artifact-digest) || '' }}
+      macos_stage_artifact_id: ${{ steps.upload-macos-finalizer-tools.outputs.artifact-id }}
+    steps:
+      - name: Restrict packaged QA to unsigned validation artifacts
+        if: ${{ inputs.packaged_qa_modules != '' }}
+        uses: actions/github-script@v7
+        env:
+          QA_MODULES: ${{ inputs.packaged_qa_modules }}
+          QA_MODE: ${{ inputs.provenance_mode }}
+          QA_SKIP_SIGNING: ${{ inputs.skip_signing }}
+          QA_SIGNED_VALIDATION: ${{ inputs.signed_validation || false }}
+          QA_PLATFORM: ${{ inputs.platform }}
+        with:
+          script: |
+            if (context.eventName !== "workflow_dispatch" ||
+                process.env.QA_MODE !== "stable-v2-validation" ||
+                process.env.QA_SKIP_SIGNING !== "true" ||
+                process.env.QA_SIGNED_VALIDATION !== "false" ||
+                process.env.QA_PLATFORM !== "Linux-x64") {
+              throw new Error("Packaged QA requires a manual unsigned Linux validation run");
+            }
+            const modules = JSON.parse(process.env.QA_MODULES);
+            if (!Array.isArray(modules) || modules.length === 0 ||
+                modules.some(value => typeof value !== "string" || !value)) {
+              throw new Error("Packaged QA requires a nonempty JSON array of test paths");
+            }
+      - name: Require Runtime artifact token
+        if: ${{ inputs.provenance_mode != 'legacy' }}
+        shell: bash
+        env:
+          RUNTIME_ARTIFACT_TOKEN: ${{ secrets.runtime_artifact_token || secrets.PAT }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$RUNTIME_ARTIFACT_TOKEN" ]]; then
+            echo "stable v2 requires runtime_artifact_token or PAT with Floorp-Runtime Actions read access" >&2
+            exit 1
+          fi
+
+      - name: Validate provenance contract
+        id: provenance
+        uses: actions/github-script@v7
+        env:
+          PROVENANCE_MODE: ${{ inputs.provenance_mode }}
+          TARGET_PLATFORM: ${{ inputs.platform }}
+          IS_BETA: ${{ inputs.beta }}
+          SKIP_SIGNING: ${{ inputs.skip_signing }}
+          SIGNED_VALIDATION: ${{ inputs.signed_validation || false }}
+          LEGACY_RUNTIME_RUN_ID: ${{ inputs.runtime_artifact_workflow_run_id }}
+          RUNTIME_REPOSITORY: ${{ inputs.runtime_repository }}
+          RUNTIME_WORKFLOW_RUN_ID: ${{ inputs.runtime_workflow_run_id }}
+          RUNTIME_MANIFEST_ARTIFACT_ID: ${{ inputs.runtime_manifest_artifact_id }}
+          RUNTIME_MANIFEST_ARTIFACT_DIGEST: ${{ inputs.runtime_manifest_artifact_digest }}
+          RUNTIME_HEAD_SHA: ${{ inputs.runtime_head_sha }}
+          EXPECTED_BUILD_ID: ${{ inputs.expected_build_id }}
+          RUNTIME_ARTIFACT_NAME: ${{ inputs.runtime_artifact_name }}
+          RUNTIME_ARTIFACT_ID: ${{ inputs.runtime_artifact_id }}
+          RUNTIME_ARTIFACT_DIGEST: ${{ inputs.runtime_artifact_digest }}
+          FLOORP_HEAD_SHA: ${{ inputs.floorp_head_sha }}
+          FLOORP_REPOSITORY: ${{ github.repository }}
+          CURRENT_FLOORP_SHA: ${{ github.sha }}
+          CURRENT_FLOORP_REF: ${{ github.ref }}
+          FLOORP_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        with:
+          github-token: ${{ inputs.provenance_mode == 'legacy' && github.token || secrets.runtime_artifact_token || secrets.PAT }}
+          script: |
+            const fail = (message) => {
+              core.setFailed(message);
+              throw new Error(message);
+            };
+            const required = (name, value) => {
+              if (!value) fail(`${name} is required for stable v2 provenance`);
+              return value;
+            };
+            const parsePositiveId = (name, value) => {
+              if (!/^[1-9][0-9]*$/.test(value)) {
+                fail(`${name} must be a positive decimal integer`);
+              }
+              const parsed = Number(value);
+              if (!Number.isSafeInteger(parsed)) {
+                fail(`${name} exceeds JavaScript's safe integer range`);
+              }
+              return parsed;
+            };
+            const validateSha = (name, value) => {
+              if (!/^[0-9a-f]{40}$/.test(value)) {
+                fail(`${name} must be a lowercase 40-character commit SHA`);
+              }
+            };
+            const validateDigest = (name, value) => {
+              if (!/^sha256:[0-9a-f]{64}$/.test(value)) {
+                fail(`${name} must be a lowercase sha256 artifact digest`);
+              }
+            };
+            const validateBuildId = (value) => {
+              if (!/^[0-9]{14}$/.test(value)) {
+                fail("expected_build_id must be 14 decimal UTC digits");
+              }
+              const parts = [
+                Number(value.slice(0, 4)),
+                Number(value.slice(4, 6)),
+                Number(value.slice(6, 8)),
+                Number(value.slice(8, 10)),
+                Number(value.slice(10, 12)),
+                Number(value.slice(12, 14)),
+              ];
+              const date = new Date(Date.UTC(
+                parts[0], parts[1] - 1, parts[2], parts[3], parts[4], parts[5],
+              ));
+              const actual = [
+                date.getUTCFullYear(), date.getUTCMonth() + 1,
+                date.getUTCDate(), date.getUTCHours(),
+                date.getUTCMinutes(), date.getUTCSeconds(),
+              ];
+              if (actual.some((part, index) => part !== parts[index])) {
+                fail("expected_build_id is not a valid UTC calendar timestamp");
+              }
+            };
+            const buildIdFromCreatedAt = (value) => {
+              const match = value?.match(
+                /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/,
+              );
+              if (!match) fail(`Runtime run has an invalid created_at: ${value}`);
+              return match.slice(1).join("");
+            };
+
+            const contracts = new Map([
+              ["Windows-x64", {
+                key: "windows",
+                artifact: "floorp-windows-x86_64-moz-artifact",
+              }],
+              ["Windows-x86_64", {
+                key: "windows",
+                artifact: "floorp-windows-x86_64-moz-artifact",
+              }],
+              ["Linux-x64", {
+                key: "linux",
+                artifact: "floorp-linux-x86_64-moz-artifact",
+              }],
+              ["Linux-x86_64", {
+                key: "linux",
+                artifact: "floorp-linux-x86_64-moz-artifact",
+              }],
+              ["Linux-aarch64", {
+                key: "linuxAarch64",
+                artifact: "floorp-linux-aarch64-moz-artifact",
+              }],
+              ["macOS-x64", {
+                key: "mac",
+                artifact: "floorp-mac-universal-moz-artifact",
+              }],
+              ["macOS-x86_64", {
+                key: "mac",
+                artifact: "floorp-mac-universal-moz-artifact",
+              }],
+            ]);
+            const contract = contracts.get(process.env.TARGET_PLATFORM);
+            if (!contract) {
+              fail(`Unsupported platform: ${process.env.TARGET_PLATFORM}`);
+            }
+
+            const mode = process.env.PROVENANCE_MODE;
+            if (!["legacy", "stable-v2", "stable-v2-validation"].includes(mode)) {
+              fail(`Unsupported provenance_mode: ${mode}`);
+            }
+            const productionV2 = mode === "stable-v2";
+            const isV2 = mode !== "legacy";
+            const floorpRepository = process.env.FLOORP_REPOSITORY;
+            const [floorpOwner, floorpRepo] = floorpRepository.split("/");
+            if (!floorpOwner || !floorpRepo) {
+              fail(`Invalid Floorp repository: ${floorpRepository}`);
+            }
+
+            if (productionV2) {
+              if (floorpRepository !== "Floorp-Projects/Floorp") {
+                fail(
+                  `stable-v2 requires Floorp-Projects/Floorp, got ${floorpRepository}`,
+                );
+              }
+              const floorpDefaultBranch = required(
+                "Floorp default branch",
+                process.env.FLOORP_DEFAULT_BRANCH,
+              );
+              const expectedFloorpRef = `refs/heads/${floorpDefaultBranch}`;
+              if (process.env.CURRENT_FLOORP_REF !== expectedFloorpRef) {
+                fail(
+                  `stable-v2 must run from Floorp default ref ${expectedFloorpRef}, ` +
+                    `got ${process.env.CURRENT_FLOORP_REF}`,
+                );
+              }
+            }
+
+            if (!isV2) {
+              const v2Inputs = [
+                "RUNTIME_REPOSITORY", "RUNTIME_WORKFLOW_RUN_ID",
+                "RUNTIME_MANIFEST_ARTIFACT_ID",
+                "RUNTIME_MANIFEST_ARTIFACT_DIGEST", "RUNTIME_HEAD_SHA",
+                "EXPECTED_BUILD_ID", "RUNTIME_ARTIFACT_NAME",
+                "RUNTIME_ARTIFACT_ID", "RUNTIME_ARTIFACT_DIGEST",
+                "FLOORP_HEAD_SHA",
+              ];
+              for (const name of v2Inputs) {
+                if (process.env[name]) {
+                  fail(`${name.toLowerCase()} cannot be used in legacy mode`);
+                }
+              }
+
+              const runtimeRepository = `${floorpRepository}-runtime`;
+              let runtimeRef = "";
+              const legacyRunId = process.env.LEGACY_RUNTIME_RUN_ID;
+              if (legacyRunId) {
+                const runId = parsePositiveId(
+                  "runtime_artifact_workflow_run_id", legacyRunId,
+                );
+                const [owner, repo] = runtimeRepository.split("/");
+                const { data: run } = await github.rest.actions.getWorkflowRun({
+                  owner,
+                  repo,
+                  run_id: runId,
+                });
+                runtimeRef = run.head_sha;
+                if (!/^[0-9a-fA-F]{40}$/.test(runtimeRef || "")) {
+                  fail(`Legacy Runtime run has an invalid head SHA: ${runtimeRef}`);
+                }
+              }
+
+              core.setOutput("is_v2", "false");
+              core.setOutput("platform_key", contract.key);
+              core.setOutput("runtime_repository", runtimeRepository);
+              core.setOutput("runtime_workflow_run_id", legacyRunId);
+              core.setOutput("runtime_ref", runtimeRef);
+              core.setOutput("floorp_ref", process.env.CURRENT_FLOORP_SHA);
+              core.setOutput("runtime_artifact_name", contract.artifact);
+              core.setOutput("runtime_artifact_id", "");
+              core.setOutput("runtime_artifact_digest", "");
+              core.setOutput("expected_build_id", "");
+              return;
+            }
+
+            if (process.env.LEGACY_RUNTIME_RUN_ID) {
+              fail("runtime_artifact_workflow_run_id cannot coexist with stable v2 inputs");
+            }
+            if (process.env.IS_BETA !== "false") {
+              fail(`${mode} cannot package a beta release`);
+            }
+            if (mode === "stable-v2" && process.env.SKIP_SIGNING !== "false") {
+              fail("stable-v2 requires skip_signing=false");
+            }
+            if (mode === "stable-v2-validation" &&
+                process.env.SKIP_SIGNING !== "true" &&
+                process.env.SIGNED_VALIDATION !== "true") {
+              fail("stable-v2-validation requires skip_signing=true unless signed_validation=true");
+            }
+
+            const runtimeRepository = required(
+              "runtime_repository", process.env.RUNTIME_REPOSITORY,
+            );
+            if (runtimeRepository !== "Floorp-Projects/Floorp-Runtime") {
+              fail(`stable v2 requires Floorp-Projects/Floorp-Runtime, got ${runtimeRepository}`);
+            }
+            const runtimeHeadSha = required(
+              "runtime_head_sha", process.env.RUNTIME_HEAD_SHA,
+            );
+            const floorpHeadSha = required(
+              "floorp_head_sha", process.env.FLOORP_HEAD_SHA,
+            );
+            const expectedBuildId = required(
+              "expected_build_id", process.env.EXPECTED_BUILD_ID,
+            );
+            validateSha("runtime_head_sha", runtimeHeadSha);
+            validateSha("floorp_head_sha", floorpHeadSha);
+            validateBuildId(expectedBuildId);
+            if (floorpHeadSha !== process.env.CURRENT_FLOORP_SHA) {
+              fail(
+                `floorp_head_sha ${floorpHeadSha} must equal caller SHA ` +
+                `${process.env.CURRENT_FLOORP_SHA}`,
+              );
+            }
+
+            const runId = parsePositiveId(
+              "runtime_workflow_run_id",
+              required(
+                "runtime_workflow_run_id", process.env.RUNTIME_WORKFLOW_RUN_ID,
+              ),
+            );
+            const manifestArtifactId = parsePositiveId(
+              "runtime_manifest_artifact_id",
+              required(
+                "runtime_manifest_artifact_id",
+                process.env.RUNTIME_MANIFEST_ARTIFACT_ID,
+              ),
+            );
+            const targetArtifactId = parsePositiveId(
+              "runtime_artifact_id",
+              required("runtime_artifact_id", process.env.RUNTIME_ARTIFACT_ID),
+            );
+            if (manifestArtifactId === targetArtifactId) {
+              fail("Runtime manifest and target artifact IDs must be different");
+            }
+
+            const manifestDigest = required(
+              "runtime_manifest_artifact_digest",
+              process.env.RUNTIME_MANIFEST_ARTIFACT_DIGEST,
+            );
+            const targetDigest = required(
+              "runtime_artifact_digest", process.env.RUNTIME_ARTIFACT_DIGEST,
+            );
+            validateDigest("runtime_manifest_artifact_digest", manifestDigest);
+            validateDigest("runtime_artifact_digest", targetDigest);
+
+            const targetArtifactName = required(
+              "runtime_artifact_name", process.env.RUNTIME_ARTIFACT_NAME,
+            );
+            if (targetArtifactName !== contract.artifact) {
+              fail(
+                `Runtime artifact ${targetArtifactName} does not match ` +
+                `${process.env.TARGET_PLATFORM} (${contract.artifact})`,
+              );
+            }
+
+            const [owner, repo] = runtimeRepository.split("/");
+            const { data: run } = await github.rest.actions.getWorkflowRun({
+              owner,
+              repo,
+              run_id: runId,
+            });
+            if (run.id !== runId) fail("Runtime run ID changed during lookup");
+            if (run.path !== ".github/workflows/daily-build.yml") {
+              fail(`Runtime run used unexpected workflow path: ${run.path}`);
+            }
+            if (run.status !== "completed" || run.conclusion !== "success") {
+              fail(
+                `Runtime run ${runId} must be completed/success, got ` +
+                `${run.status}/${run.conclusion}`,
+              );
+            }
+            if (run.head_sha !== runtimeHeadSha) {
+              fail(`Runtime run head SHA ${run.head_sha} != ${runtimeHeadSha}`);
+            }
+            const headRepository = run.head_repository?.full_name;
+            if (headRepository !== runtimeRepository) {
+              fail(
+                `Runtime run head repository ${headRepository} != ${runtimeRepository}`,
+              );
+            }
+            if (productionV2) {
+              const { data: runtimeRepoData } = await github.rest.repos.get({
+                owner,
+                repo,
+              });
+              const runtimeDefaultBranch = required(
+                "Runtime default branch",
+                runtimeRepoData.default_branch,
+              );
+              if (run.head_branch !== runtimeDefaultBranch) {
+                fail(
+                  `stable-v2 requires Runtime default branch ${runtimeDefaultBranch}, ` +
+                    `got ${run.head_branch}`,
+                );
+              }
+              const allowedRuntimeEvents = new Set([
+                "workflow_dispatch",
+                "schedule",
+              ]);
+              if (!allowedRuntimeEvents.has(run.event)) {
+                fail(`stable-v2 rejects Runtime event ${run.event}`);
+              }
+            }
+            const runBuildId = buildIdFromCreatedAt(run.created_at);
+            if (runBuildId !== expectedBuildId) {
+              fail(
+                `Runtime run created_at BuildID ${runBuildId} != ${expectedBuildId}`,
+              );
+            }
+
+            const validateArtifact = async (
+              label, artifactId, expectedName, expectedDigest,
+            ) => {
+              const { data: artifact } = await github.rest.actions.getArtifact({
+                owner,
+                repo,
+                artifact_id: artifactId,
+              });
+              if (artifact.id !== artifactId) {
+                fail(`${label} artifact ID changed during lookup`);
+              }
+              if (artifact.name !== expectedName) {
+                fail(`${label} artifact name ${artifact.name} != ${expectedName}`);
+              }
+              if (artifact.digest !== expectedDigest) {
+                fail(
+                  `${label} artifact digest ${artifact.digest} != ${expectedDigest}`,
+                );
+              }
+              if (artifact.expired) fail(`${label} artifact is expired`);
+              if (!Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes <= 0) {
+                fail(`${label} artifact is empty or has an invalid size`);
+              }
+              if (artifact.workflow_run?.id !== runId) {
+                fail(`${label} artifact does not belong to Runtime run ${runId}`);
+              }
+              if (artifact.workflow_run?.head_sha !== runtimeHeadSha) {
+                fail(`${label} artifact head SHA does not match Runtime run`);
+              }
+            };
+
+            await validateArtifact(
+              "Runtime manifest", manifestArtifactId,
+              "floorp-runtime-build-manifest-v2", manifestDigest,
+            );
+            await validateArtifact(
+              "Runtime target", targetArtifactId,
+              targetArtifactName, targetDigest,
+            );
+
+            core.setOutput("is_v2", "true");
+            core.setOutput("platform_key", contract.key);
+            core.setOutput("runtime_repository", runtimeRepository);
+            core.setOutput("runtime_workflow_run_id", String(runId));
+            core.setOutput("runtime_ref", runtimeHeadSha);
+            core.setOutput("floorp_ref", floorpHeadSha);
+            core.setOutput("runtime_artifact_name", targetArtifactName);
+            core.setOutput("runtime_artifact_id", String(targetArtifactId));
+            core.setOutput("runtime_artifact_digest", targetDigest);
+            core.setOutput("expected_build_id", expectedBuildId);
+
+      - name: Checkout ${{ github.repository }}-runtime
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.provenance.outputs.runtime_repository }}
+          ref: ${{ steps.provenance.outputs.runtime_ref }}
+          token: ${{ inputs.provenance_mode == 'legacy' && github.token || secrets.runtime_artifact_token || secrets.PAT }}
+          persist-credentials: false
+          submodules: "recursive"
+
+      - name: Apply upstream patches
+        run: |
+          PATCH_DIR=".github/patches/upstream"
+          if [ -d "$PATCH_DIR" ]; then
+            for patch in "$PATCH_DIR"/*.patch; do
+              [ -e "$patch" ] || continue
+              echo "Applying patch: $(basename "$patch")"
+              git apply --verbose "$patch"
+            done
+          else
+            echo "Patch directory not found, skipping patch application."
+          fi
+
+      - name: Checkout ${{ github.repository }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ steps.provenance.outputs.floorp_ref }}
+          path: "noraneko"
+          persist-credentials: false
+
+      - name: Apply Floorp common Runtime patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          for patch in noraneko/.github/patches/floorp-runtime/common/*.patch; do
+            [ -e "$patch" ] || continue
+            if git apply --reverse --check "$patch" >/dev/null 2>&1; then
+              echo "Already applied by the Runtime source build: $(basename "$patch")"
+              continue
+            fi
+            echo "Applying Floorp Runtime patch: $(basename "$patch")"
+            git apply --check "$patch"
+            git apply --verbose "$patch"
+          done
+
+      - name: Apply Floorp custom browser icons
+        if: ${{ steps.provenance.outputs.platform_key == 'windows' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p browser/components/shell/icons
+          cp -f noraneko/static/gecko/custom-app-icons/*.png browser/components/shell/icons/
+          for patch in noraneko/.github/patches/floorp-runtime/*.patch; do
+            [ -e "$patch" ] || continue
+            case "$(basename "$patch")" in
+              *-tests.patch)
+                echo "Skipping test-only Floorp patch: $(basename "$patch")"
+                continue
+                ;;
+            esac
+            echo "Applying Floorp patch: $(basename "$patch")"
+            git apply --verbose "$patch"
+          done
+
+      - name: Download verified Runtime artifact by ID
+        if: ${{ steps.provenance.outputs.is_v2 == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.provenance.outputs.runtime_artifact_id }}
+          run-id: ${{ steps.provenance.outputs.runtime_workflow_run_id }}
+          github-token: ${{ inputs.provenance_mode == 'legacy' && github.token || secrets.runtime_artifact_token || secrets.PAT }}
+          repository: ${{ steps.provenance.outputs.runtime_repository }}
+          path: ${{ runner.temp }}/floorp-runtime-v2
+          merge-multiple: true
+
+      - name: Stage exact Runtime v2 bundle
+        if: ${{ steps.provenance.outputs.is_v2 == 'true' }}
+        shell: bash
+        env:
+          PLATFORM_KEY: ${{ steps.provenance.outputs.platform_key }}
+          RUNTIME_ARTIFACT_NAME: ${{ steps.provenance.outputs.runtime_artifact_name }}
+          RUNTIME_HEAD_SHA: ${{ steps.provenance.outputs.runtime_ref }}
+          EXPECTED_BUILD_ID: ${{ steps.provenance.outputs.expected_build_id }}
+          RUNTIME_DOWNLOAD_DIR: ${{ runner.temp }}/floorp-runtime-v2
+          RUNTIME_SUPPORT_DIR: ${{ runner.temp }}/floorp-runtime-v2-support
+        run: |
+          set -euo pipefail
+
+          root="$RUNTIME_DOWNLOAD_DIR"
+          support="$RUNTIME_SUPPORT_DIR"
+          test -d "$root"
+          test ! -L "$root"
+
+          case "$PLATFORM_KEY" in
+            windows)
+              primary_files=("${RUNTIME_ARTIFACT_NAME}.zip")
+              ;;
+            linux|linuxAarch64)
+              primary_files=("${RUNTIME_ARTIFACT_NAME}.tar.xz")
+              ;;
+            mac)
+              primary_files=(
+                "floorp-macOS-universal-moz-artifact.dmg"
+                "floorp-macOS.update_framework_artifacts.zip"
+              )
+              ;;
+            *)
+              echo "Unsupported v2 platform key: $PLATFORM_KEY" >&2
+              exit 1
+              ;;
+          esac
+
+          expected_entries=("${primary_files[@]}" "dist-host" "floorp-application.ini")
+          verify_source=false
+          if [[ "$PLATFORM_KEY" != mac && -f .github/runtime-upstream.json ]]; then
+            verify_source=true
+            expected_entries+=("runtime-source-provenance.json")
+          fi
+          if [[ "$PLATFORM_KEY" == mac ]]; then
+            expected_entries+=("runtime-packaging-provenance.json")
+          fi
+          entry_count=0
+          while IFS= read -r -d '' entry; do
+            entry_count=$((entry_count + 1))
+            name="$(basename "$entry")"
+            allowed=false
+            for expected in "${expected_entries[@]}"; do
+              if [[ "$name" == "$expected" ]]; then
+                allowed=true
+                break
+              fi
+            done
+            if [[ "$allowed" != true ]]; then
+              echo "Unexpected top-level Runtime artifact entry: $name" >&2
+              exit 1
+            fi
+          done < <(find "$root" -mindepth 1 -maxdepth 1 -print0)
+          if (( entry_count != ${#expected_entries[@]} )); then
+            echo "Runtime artifact has $entry_count top-level entries; expected ${#expected_entries[@]}" >&2
+            exit 1
+          fi
+
+          for file in "${primary_files[@]}"; do
+            if [[ ! -f "$root/$file" || -L "$root/$file" || ! -s "$root/$file" ]]; then
+              echo "Required Runtime package is missing, linked, or empty: $file" >&2
+              exit 1
+            fi
+          done
+          if [[ ! -d "$root/dist-host" || -L "$root/dist-host" ]]; then
+            echo "Runtime dist-host is missing or is a symbolic link" >&2
+            exit 1
+          fi
+          if [[ -z "$(find "$root/dist-host" -type f -print -quit)" ]]; then
+            echo "Runtime dist-host is empty" >&2
+            exit 1
+          fi
+          if [[ ! -f "$root/floorp-application.ini" || -L "$root/floorp-application.ini" ]]; then
+            echo "Runtime floorp-application.ini is missing or is a symbolic link" >&2
+            exit 1
+          fi
+
+          mapfile -t build_ids < <(
+            sed -n 's/^BuildID=//p' "$root/floorp-application.ini" | tr -d '\r'
+          )
+          if (( ${#build_ids[@]} != 1 )) || [[ "${build_ids[0]}" != "$EXPECTED_BUILD_ID" ]]; then
+            echo "Runtime application.ini BuildID does not exactly match $EXPECTED_BUILD_ID" >&2
+            exit 1
+          fi
+
+          if [[ "$verify_source" == true ]]; then
+            python3 noraneko/tools/validate_runtime_source_provenance.py \
+              --record "$root/runtime-source-provenance.json" \
+              --pin .github/runtime-upstream.json \
+              --runtime-head-sha "$RUNTIME_HEAD_SHA" \
+              --floorp-patch noraneko/.github/patches/floorp-runtime/common/macos-app-shim-pwa-input-and-compositor.patch
+          fi
+          if [[ "$PLATFORM_KEY" == mac ]]; then
+            python3 noraneko/tools/validate_runtime_packaging_provenance.py \
+              --record "$root/runtime-packaging-provenance.json" \
+              --pin .github/runtime-upstream.json \
+              --runtime-head-sha "$RUNTIME_HEAD_SHA" \
+              --expected-build-id "$EXPECTED_BUILD_ID" \
+              --application-ini "$root/floorp-application.ini"
+          fi
+
+          rm -rf -- "$support"
+          mkdir -p "$support" "$HOME/artifacts"
+          cp -a -- "$root/dist-host" "$support/dist-host"
+          cp -- "$root/floorp-application.ini" "$support/floorp-application.ini"
+          if [[ "$verify_source" == true ]]; then
+            cp -- "$root/runtime-source-provenance.json" "$support/runtime-source-provenance.json"
+          fi
+          if [[ "$PLATFORM_KEY" == mac ]]; then
+            cp -- "$root/runtime-packaging-provenance.json" "$support/runtime-packaging-provenance.json"
+          fi
+          for file in "${primary_files[@]}"; do
+            cp -- "$root/$file" "$HOME/artifacts/$file"
+          done
+          echo "Staged immutable Runtime artifact $RUNTIME_ARTIFACT_NAME"
+
+      - name: Preserve verified macOS Runtime packing provenance
+        if: ${{ steps.provenance.outputs.is_v2 == 'true' && steps.provenance.outputs.platform_key == 'mac' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-packaging-provenance-mac-${{ github.run_id }}
+          path: ${{ runner.temp }}/floorp-runtime-v2-support/runtime-packaging-provenance.json
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+      - name: Preserve verified compiled Runtime source provenance
+        if: >-
+          ${{ steps.provenance.outputs.is_v2 == 'true' &&
+              steps.provenance.outputs.platform_key != 'mac' &&
+              hashFiles('.github/runtime-upstream.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: noraneko-${{ inputs.platform }}-runtime-source-provenance
+          path: ${{ runner.temp }}/floorp-runtime-v2-support/runtime-source-provenance.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Setup Noraneko
+        run: |
+          cd $GITHUB_WORKSPACE
+          cd ./noraneko
+          deno install --allow-scripts
+          cd ..
+
+      - name: Setup
+        run: |
+          sudo apt update
+          sudo apt install msitools jq -y
+          ./mach --no-interactive bootstrap --application-choice browser_artifact_mode
+
+      - name: Write Versions
+        run: |
+          cd ./noraneko
+          deno task feles-build misc writeVersion
+          cd ..
+
+      - name: Normalize platform
+        run: |
+          #!/bin/bash
+          set -euo pipefail
+
+          raw_platform="${{ inputs.platform }}"
+          # If inputs.platform is empty (act or other runners), fall back to a sensible default
+          if [ -z "${raw_platform}" ]; then
+            raw_platform="Linux-x64"
+          fi
+          canon_platform="$raw_platform"
+          case "$raw_platform" in
+            *-x64) canon_platform="${raw_platform%-x64}-x86_64" ;;
+          esac
+
+          {
+            echo "INPUT_PLATFORM=$raw_platform"
+            echo "CANON_PLATFORM=$canon_platform"
+          } >> "$GITHUB_ENV"
+
+      - name: Copy branding files from runtime
+        run: |
+          if [ -d ".github/assets/branding" ]; then
+            echo "Copying branding files from .github/assets/branding to browser/branding..."
+            cp -r .github/assets/branding/* ./browser/branding/
+            echo "Branding files copied successfully."
+            ls -la ./browser/branding/
+          else
+            echo "Warning: .github/assets/branding directory not found, skipping branding copy."
+          fi
+
+      - name: Mach configure
+        env:
+          IS_BETA: ${{ inputs.beta }}
+        run: |
+          #!/bin/bash
+          set -euo pipefail
+
+          PLATFORM="${INPUT_PLATFORM:-${{ inputs.platform }}}"
+          IS_BETA="${IS_BETA}"
+
+          CANON_PLATFORM="${CANON_PLATFORM:-$PLATFORM}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+
+          # Use a portable case-based mapping instead of associative arrays.
+          # Some runner environments (or shells) may not support bash associative arrays
+          # reliably; using case ensures compatibility under act/local runs.
+          MOZCONFIG=""
+          case "$CANON_PLATFORM" in
+            "Windows-x86_64") MOZCONFIG="./.github/workflows/mozconfigs/windows-x86_64.mozconfig"; FALLBACK_MOZCONFIG="./.github/workflows/mozconfigs/win64.mozconfig" ;; 
+            "Linux-x86_64") MOZCONFIG="./.github/workflows/mozconfigs/linux-x86_64.mozconfig"; FALLBACK_MOZCONFIG="./.github/workflows/mozconfigs/linux64.mozconfig" ;; 
+            "Linux-aarch64") MOZCONFIG="./.github/workflows/mozconfigs/linux-aarch64.mozconfig"; FALLBACK_MOZCONFIG="./.github/workflows/mozconfigs/linux64-aarch64.mozconfig" ;; 
+            "macOS-x86_64") MOZCONFIG="./.github/workflows/mozconfigs/macos-x86_64.mozconfig"; FALLBACK_MOZCONFIG="./.github/workflows/mozconfigs/macosx64-x86_64.mozconfig" ;; 
+            *) MOZCONFIG=""; FALLBACK_MOZCONFIG="" ;; 
+          esac
+
+          if [ -z "${MOZCONFIG}" ] || [ ! -f "${MOZCONFIG}" ]; then
+            MOZCONFIG="${FALLBACK_MOZCONFIG}"
+          fi
+
+          if [ -z "${MOZCONFIG}" ] || [ ! -f "${MOZCONFIG}" ]; then
+            echo "mozconfig for platform ${CANON_PLATFORM} not found" >&2
+            exit 1
+          fi
+
+          cp "${MOZCONFIG}" mozconfig
+
+          if [ -d "./noraneko/static/gecko/branding" ]; then
+            cp -r ./noraneko/static/gecko/branding/* ./browser/branding/
+          fi
+
+          AUTOGEN_DIR="./noraneko/static/gecko/config/autogenerated"
+          mkdir -p "${AUTOGEN_DIR}"
+          echo "$(cat ./noraneko/static/gecko/config/version.txt)@$(cat ./browser/config/version.txt)" > "${AUTOGEN_DIR}/version.txt"
+          echo "$(cat ./noraneko/static/gecko/config/version_display.txt)@$(cat ./browser/config/version_display.txt)" > "${AUTOGEN_DIR}/version_display.txt"
+
+          cat >> mozconfig <<'EOF'
+          ac_add_options --with-version-file-path=noraneko/static/gecko/config/autogenerated
+          ac_add_options --enable-release
+          ac_add_options --disable-tests
+          ac_add_options --enable-artifact-builds
+          mk_add_options MOZ_OBJDIR=./obj-artifact-build-output
+          EOF
+
+          sed -i 's|^[[:space:]]*ac_add_options --disable-updater.*$||g' mozconfig
+          sed -i 's|^[[:space:]]*ac_add_options --enable-unverified-updates.*$||g' mozconfig
+          sed -i 's|^[[:space:]]*ac_add_options --enable-chrome-format=flat.*$||g' mozconfig
+          sed -i 's|^[[:space:]]*ac_add_options --enable-update-channel=.*$||g' mozconfig
+          sed -i 's|^[[:space:]]*ac_add_options --with-branding=.*$||g' mozconfig
+
+          UPDATE_UTILS="./toolkit/modules/UpdateUtils.sys.mjs"
+          if [ -f "${UPDATE_UTILS}" ]; then
+            sed -i 's|return encodeURIComponent(replacement);|return name === "NORA_UPDATE_HOST" ? replacement : encodeURIComponent(replacement);|' "${UPDATE_UTILS}"
+          fi
+
+          CONFVARS="./browser/confvars.sh"
+
+          find_branding_dir() {
+            for candidate in "$@"; do
+              if [ -d "./browser/branding/${candidate}" ]; then
+                echo "${candidate}"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          if [ "${IS_BETA}" = "true" ]; then
+            UPDATE_CHANNEL="beta"
+            if BETA_BRANDING=$(find_branding_dir "floorp-daylight" "noraneko-daylight" "noraneko-alpha"); then
+              sed -i "s|MOZ_BRANDING_DIRECTORY=browser/branding/unofficial|MOZ_BRANDING_DIRECTORY=browser/branding/${BETA_BRANDING}|g" "${CONFVARS}"
+              echo "ac_add_options --enable-update-channel=${UPDATE_CHANNEL}" >> mozconfig
+              echo "ac_add_options --with-branding=browser/branding/${BETA_BRANDING}" >> mozconfig
+            else
+              echo "Unable to locate beta branding directory" >&2
+              echo "Available branding directories:" >&2
+              ls -la ./browser/branding/ >&2
+              exit 1
+            fi
+            BASE_URL="github.com/${{ github.repository }}/releases/download/beta/"
+            declare -A PLATFORM_UPDATE_SUFFIX=(
+              ["Windows-x86_64"]="WINNT_x86_64-msvc-x64."
+              ["Linux-x86_64"]="Linux_x86_64."
+              ["Linux-aarch64"]="Linux_aarch64."
+              ["macOS-x86_64"]="Darwin_Universal."
+            )
+          else
+            UPDATE_CHANNEL="release"
+            if RELEASE_BRANDING=$(find_branding_dir "floorp-official" "noraneko-official" "noraneko"); then
+              sed -i "s|MOZ_BRANDING_DIRECTORY=browser/branding/unofficial|MOZ_BRANDING_DIRECTORY=browser/branding/${RELEASE_BRANDING}|g" "${CONFVARS}"
+              echo "ac_add_options --enable-update-channel=${UPDATE_CHANNEL}" >> mozconfig
+              echo "ac_add_options --with-branding=browser/branding/${RELEASE_BRANDING}" >> mozconfig
+            else
+              echo "Unable to locate release branding directory" >&2
+              echo "Available branding directories:" >&2
+              ls -la ./browser/branding/ >&2
+              exit 1
+            fi
+            VERSION_DISPLAY="$(cat ./browser/config/version_display.txt | tr -d '\r\n')"
+            BASE_URL="updates.floorp.app/browser/stable/"
+            declare -A PLATFORM_UPDATE_SUFFIX=(
+              ["Windows-x86_64"]="WINNT/x86_64/"
+              ["Linux-x86_64"]="Linux/x86_64/"
+              ["Linux-aarch64"]="Linux/aarch64/"
+              ["macOS-x86_64"]="Darwin/x86_64/"
+            )
+            echo "Using release update target version ${VERSION_DISPLAY}"
+          fi
+
+          UPDATE_SUFFIX="${PLATFORM_UPDATE_SUFFIX[$CANON_PLATFORM]}"
+          if [ -n "${UPDATE_SUFFIX}" ] && [ -f "${UPDATE_UTILS}" ]; then
+            sed -i "s|REPLACE_THIS_NORA_UPDATE_HOST_TARGET_PLACEHOLDER|${BASE_URL}${UPDATE_SUFFIX}|g" "${UPDATE_UTILS}"
+          fi
+
+          echo "UPDATE_CHANNEL=${UPDATE_CHANNEL}" >> "$GITHUB_ENV"
+
+          if [ "${CANON_PLATFORM}" = "macOS-x86_64" ]; then
+            mkdir -p ~/tools
+
+            # Dynamically fetch the latest macOS build task and extract toolchain task IDs
+            # This avoids hardcoded task IDs that expire
+            echo "Fetching latest macOS build task to find toolchain dependencies..."
+
+            DMG_TASK_ID=""
+            HFSPLUS_TASK_ID=""
+
+            # Try different branches in order of preference
+            for BRANCH in "mozilla-central" "autoland"; do
+              echo "Trying branch: $BRANCH"
+
+              # Try different platform variations
+              # Note: index paths use "opt" not "shippable-opt" for platform names
+              for PLATFORM_PATH in "macosx64-aarch64-opt" "macosx64-x64-opt"; do
+                INDEX_PATH="gecko.v2.${BRANCH}.shippable.latest.firefox.${PLATFORM_PATH}"
+
+                echo "Checking index: $INDEX_PATH"
+
+                # Get the latest build task from the index (singular /task/ endpoint)
+                BUILD_TASK_JSON=$(curl -s "https://firefox-ci-tc.services.mozilla.com/api/index/v1/task/$INDEX_PATH")
+
+                # Check if we got a valid task (response should contain a taskId)
+                TASK_ID=$(echo "$BUILD_TASK_JSON" | jq -r '.taskId // empty')
+                if [ -n "$TASK_ID" ] && [ "$TASK_ID" != "null" ]; then
+                  echo "Found build task: $TASK_ID"
+
+                  # Get the task details - we can extract task IDs directly from MOZ_FETCHES env var
+                  TASK_DETAILS=$(curl -s "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/$TASK_ID")
+
+                  # Extract MOZ_FETCHES and parse it to find dmg and hfsplus task IDs
+                  # MOZ_FETCHES is a JSON string array containing artifact/task pairs
+                  MOZ_FETCHES=$(echo "$TASK_DETAILS" | jq -r '.payload.env.MOZ_FETCHES // empty')
+
+                  if [ -n "$MOZ_FETCHES" ]; then
+                    # Parse MOZ_FETCHES to find dmg and hfsplus task IDs
+                    DMG_TASK_ID=$(echo "$MOZ_FETCHES" | jq -r 'map(select(.artifact == "public/build/dmg.tar.zst"))[0].task // empty')
+                    HFSPLUS_TASK_ID=$(echo "$MOZ_FETCHES" | jq -r 'map(select(.artifact == "public/build/hfsplus.tar.zst"))[0].task // empty')
+
+                    if [ -n "$DMG_TASK_ID" ] && [ "$DMG_TASK_ID" != "null" ]; then
+                      echo "Found dmg toolchain task: $DMG_TASK_ID"
+                    fi
+                    if [ -n "$HFSPLUS_TASK_ID" ] && [ "$HFSPLUS_TASK_ID" != "null" ]; then
+                      echo "Found hfsplus toolchain task: $HFSPLUS_TASK_ID"
+                    fi
+
+                    # If we found both tasks, break out of loops
+                    if [ -n "$DMG_TASK_ID" ] && [ "$DMG_TASK_ID" != "null" ] && [ -n "$HFSPLUS_TASK_ID" ] && [ "$HFSPLUS_TASK_ID" != "null" ]; then
+                      break 2
+                    fi
+                  fi
+                fi
+              done
+            done
+
+            # Fallback to hardcoded task IDs if dynamic lookup failed
+            if [ -z "$DMG_TASK_ID" ] || [ "$DMG_TASK_ID" = "null" ] || [ -z "$HFSPLUS_TASK_ID" ] || [ "$HFSPLUS_TASK_ID" = "null" ]; then
+              echo "Warning: Could not dynamically fetch all toolchain task IDs"
+              echo "DMG_TASK_ID: ${DMG_TASK_ID:-not found}"
+              echo "HFSPLUS_TASK_ID: ${HFSPLUS_TASK_ID:-not found}"
+              echo "Using fallback task IDs..."
+
+              # These are known working task IDs as of 2025-08
+              DMG_TASK_ID="${DMG_TASK_ID:-U_fBTvlRQ-WAnyEnouK0rw}"
+              HFSPLUS_TASK_ID="${HFSPLUS_TASK_ID:-GgaQwED_SdeRkH3h2FANYQ}"
+            fi
+
+            echo "Using dmg task: $DMG_TASK_ID"
+            echo "Using hfsplus task: $HFSPLUS_TASK_ID"
+
+            # Download the tools using the (dynamically fetched or fallback) task IDs
+            curl -L "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/${DMG_TASK_ID}/artifacts/public/build/dmg.tar.zst" -o dmg.tar.zst
+            curl -L "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/${HFSPLUS_TASK_ID}/artifacts/public/build/hfsplus.tar.zst" -o hfsplus.tar.zst
+
+            tar -I zstd -xf dmg.tar.zst -C ~/tools
+            tar -I zstd -xf hfsplus.tar.zst -C ~/tools
+            chmod 777 ~/tools/dmg ~/tools/hfsplus
+            cat >> mozconfig <<EOF
+          DMG_TOOL=$HOME/tools/dmg/dmg
+          HFS_TOOL=$HOME/tools/dmg/hfsplus
+          MKFSHFS=$HOME/tools/hfsplus/newfs_hfs
+          EOF
+          fi
+
+          ./mach configure
+          git apply --ignore-space-change --ignore-whitespace .github/patches/packaging/*.patch
+
+      - name: Set legacy Runtime run ID
+        env:
+          PROVENANCE_MODE: ${{ inputs.provenance_mode }}
+          LEGACY_RUNTIME_RUN_ID: ${{ inputs.runtime_artifact_workflow_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ "$PROVENANCE_MODE" != "legacy" || -z "$LEGACY_RUNTIME_RUN_ID" ]]; then
+            echo "RUNTIME_ARTIFACT_WORKFLOW_RUN_ID=false" >> "$GITHUB_ENV"
+          else
+            echo "RUNTIME_ARTIFACT_WORKFLOW_RUN_ID=$LEGACY_RUNTIME_RUN_ID" >> "$GITHUB_ENV"
+          fi
+
+      - name: Get Artifact Name
+        id: artifact-contract
+        shell: bash
+        env:
+          FORCE_COLOR: 3
+          PROVENANCE_MODE: ${{ inputs.provenance_mode }}
+          RAW_INPUT_PLATFORM: ${{ inputs.platform }}
+          SKIP_SIGNING: ${{ inputs.skip_signing }}
+        run: |
+          #!/bin/bash
+          set -euo pipefail
+
+          RAW_PLATFORM="${INPUT_PLATFORM:-$RAW_INPUT_PLATFORM}"
+          CANON_PLATFORM="${CANON_PLATFORM:-$RAW_PLATFORM}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+
+          case "$CANON_PLATFORM" in
+            "Windows-x86_64")
+              output_name="windows-x86_64"
+              output_installer_name="floorp-windows-x86_64.installer.exe"
+              echo "ARTIFACT_NAME=floorp-windows-x86_64-moz-artifact" >> $GITHUB_ENV
+              echo "ARTIFACT_FROM_RELEASE_NAME=floorp-windows-x86_64-moz-artifact.zip" >> $GITHUB_ENV
+              echo "OUTPUT_NAME=$output_name" >> $GITHUB_ENV
+              echo "INSTALLER_PATH=*installer.exe" >> $GITHUB_ENV
+              echo "OUTPUT_INSTALLER_NAME=$output_installer_name" >> $GITHUB_ENV
+              echo "WORKSPACE_HOME=$GITHUB_WORKSPACE" >> $GITHUB_ENV
+              ;;
+            "Linux-x86_64")
+              output_name="linux-x86_64"
+              output_installer_name="floorp-linux-x86_64.tar.xz"
+              echo "ARTIFACT_NAME=floorp-linux-x86_64-moz-artifact" >> $GITHUB_ENV
+              echo "ARTIFACT_FROM_RELEASE_NAME=floorp-linux-x86_64-moz-artifact.tar.xz" >> $GITHUB_ENV
+              echo "OUTPUT_NAME=$output_name" >> $GITHUB_ENV
+              echo "INSTALLER_PATH=floorp*tar.xz" >> $GITHUB_ENV
+              echo "OUTPUT_INSTALLER_NAME=$output_installer_name" >> $GITHUB_ENV
+              ;;
+            "Linux-aarch64")
+              output_name="linux-aarch64"
+              output_installer_name="floorp-linux-aarch64.tar.xz"
+              echo "ARTIFACT_NAME=floorp-linux-aarch64-moz-artifact" >> $GITHUB_ENV
+              echo "ARTIFACT_FROM_RELEASE_NAME=floorp-linux-aarch64-moz-artifact.tar.xz" >> $GITHUB_ENV
+              echo "OUTPUT_NAME=$output_name" >> $GITHUB_ENV
+              echo "INSTALLER_PATH=floorp*tar.xz" >> $GITHUB_ENV
+              echo "OUTPUT_INSTALLER_NAME=$output_installer_name" >> $GITHUB_ENV
+              ;;
+            "macOS-x86_64")
+              output_name="mac-universal"
+              output_installer_name="floorp-macOS-universal.dmg"
+              echo "ARTIFACT_NAME=floorp-mac-universal-moz-artifact" >> $GITHUB_ENV
+              echo "ARTIFACT_FROM_RELEASE_NAME=floorp-macOS-universal-moz-artifact.dmg" >> $GITHUB_ENV
+              echo "ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK=floorp-macOS.update_framework_artifacts.zip" >> $GITHUB_ENV
+              echo "OUTPUT_NAME=$output_name" >> $GITHUB_ENV
+              echo "INSTALLER_PATH=floorp-*dmg" >> $GITHUB_ENV
+              echo "OUTPUT_INSTALLER_NAME=$output_installer_name" >> $GITHUB_ENV
+              ;;
+            *)
+              echo "Unknown canonical platform: $CANON_PLATFORM"
+              exit 1
+              ;;
+          esac
+
+          suffix=""
+          if [[ "$SKIP_SIGNING" == "true" ]]; then
+            suffix="-unsigned"
+          fi
+          deb_artifact_name=""
+          if [[ "$CANON_PLATFORM" == "Linux-x86_64" ]]; then
+            deb_artifact_name="floorp-Linux-x64-deb${suffix}"
+          fi
+          if [[ "$PROVENANCE_MODE" == "legacy" ]]; then
+            installer_upload_path="$HOME/noraneko-installer/*"
+          else
+            installer_upload_path="$HOME/noraneko-installer/$output_installer_name"
+          fi
+          echo "INSTALLER_UPLOAD_PATH=$installer_upload_path" >> "$GITHUB_ENV"
+          {
+            echo "installer_artifact_name=noraneko-${output_name}-installer${suffix}"
+            echo "mar_artifact_name=floorp-${output_name}-mar-full${suffix}"
+            echo "deb_artifact_name=${deb_artifact_name}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Environment variables set for platform: $RAW_PLATFORM (canonical: $CANON_PLATFORM)"
+
+      - name: Download mozilla artifact from Actions
+        if: ${{ inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID != 'false' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          run-id: ${{ env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}-runtime
+          path: ~/downloads
+
+      - name: Download Mozilla Artifact from GitHub Releases
+        if: ${{ inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID == 'false' }}
+        run: |
+          mkdir -p ~/downloads
+          CANON_PLATFORM="${CANON_PLATFORM:-${{ inputs.platform }}}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          case "$CANON_PLATFORM" in
+            "macOS-x86_64")
+              curl -L "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
+              curl -L "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}"
+              ;;
+            *)
+              curl -L "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
+              ;;
+          esac
+
+      - name: Make Downloaded Artifact to Mozilla Artifact (Actions)
+        if: ${{ inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID != 'false' }}
+        run: |
+          mkdir -p ~/artifacts
+          cd ~/downloads
+          CANON_PLATFORM="${CANON_PLATFORM:-${{ inputs.platform }}}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          case "$CANON_PLATFORM" in
+            "Windows-x86_64")
+              TARGET_NAME="${ARTIFACT_NAME:-floorp-win-x86_64-moz-artifact}"
+              zip -r "$HOME/artifacts/${TARGET_NAME}.zip" ./*
+              ;;
+            *)
+              cp -r ./* ~/artifacts
+              ;;
+          esac
+          cd "$GITHUB_WORKSPACE"
+
+      - name: Make Download Artifact to Mozilla Artifact (GitHub Releases)
+        if: ${{ inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID == 'false' }}
+        run: |
+          mkdir -p ~/artifacts
+          cd ~/downloads
+          CANON_PLATFORM="${CANON_PLATFORM:-${{ inputs.platform }}}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          case "$CANON_PLATFORM" in
+            "macOS-x86_64")
+              if [ -f "$ARTIFACT_FROM_RELEASE_NAME" ]; then
+                cp "$ARTIFACT_FROM_RELEASE_NAME" ~/artifacts/
+              fi
+              if [ -n "$ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK" ] && [ -f "$ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK" ]; then
+                cp "$ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK" ~/artifacts/
+              fi
+              ;;
+            *)
+              cp -r ./* ~/artifacts
+              ;;
+          esac
+          cd "$GITHUB_WORKSPACE"
+
+      - name: Build Noraneko
+        env:
+          FLOORP_PACKAGED_QA: ${{ inputs.packaged_qa_modules != '' && '1' || '' }}
+          FLOORP_QA_TEST_MODULES: ${{ inputs.packaged_qa_modules }}
+        run: |
+          # Find the actual deno executable, resolving symlinks
+          DENO_PATH=$(which deno)
+          echo "Deno symlink path: $DENO_PATH"
+
+          # Debug: Check what's in the deno directory
+          echo "Contents of /opt/hostedtoolcache/deno/2.5.4/x64/:"
+          ls -la /opt/hostedtoolcache/deno/2.5.4/x64/ || echo "Directory not accessible"
+
+          echo "Looking for deno binary:"
+          find /opt/hostedtoolcache/deno/2.5.4/ -name "deno" -type f 2>/dev/null || echo "No deno binary found"
+
+          # Try to find the actual deno binary
+          REAL_DENO_PATH=""
+          for possible_path in \
+            /opt/hostedtoolcache/deno/2.5.4/x64/bin/deno \
+            /opt/hostedtoolcache/deno/2.5.4/x64/deno \
+            /home/runner/.deno/bin/deno \
+            "$DENO_PATH"; do
+            echo "Checking: $possible_path"
+            if [ -f "$possible_path" ] && [ -x "$possible_path" ]; then
+              REAL_DENO_PATH="$possible_path"
+              echo "Found executable deno at: $REAL_DENO_PATH"
+              break
+            fi
+          done
+
+          if [ -z "$REAL_DENO_PATH" ]; then
+            echo "Error: Could not find deno binary"
+            exit 1
+          fi
+
+          echo "Deno version: $(deno --version)"
+
+          # Export the real deno path for use in TypeScript build tools
+          export DENO_EXECUTABLE_PATH="$REAL_DENO_PATH"
+          echo "DENO_EXECUTABLE_PATH set to: $DENO_EXECUTABLE_PATH"
+
+          cd ./noraneko
+          NODE_ENV='production' deno task feles-build build --phase before-mach
+          cd ..
+
+      - name: Build
+        env:
+          PROVENANCE_MODE: ${{ inputs.provenance_mode }}
+          RAW_INPUT_PLATFORM: ${{ inputs.platform }}
+          VERIFIED_RUNTIME_ARTIFACT_NAME: ${{ steps.provenance.outputs.runtime_artifact_name }}
+        run: |
+          #!/bin/bash
+          set -euo pipefail
+          ./mach configure
+
+          find_first() {
+            for pattern in "$@"; do
+              local match
+              match=$(find ~/artifacts -maxdepth 1 -type f -name "$pattern" 2>/dev/null | head -n 1)
+              if [ -n "$match" ]; then
+                echo "$match"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          exact_artifact() {
+            local path="$1"
+            if [[ ! -f "$path" || -L "$path" || ! -s "$path" ]]; then
+              echo "Verified Runtime artifact is missing, linked, or empty: $path" >&2
+              return 1
+            fi
+            printf '%s\n' "$path"
+          }
+
+          PLATFORM="${INPUT_PLATFORM:-$RAW_INPUT_PLATFORM}"
+          CANON_PLATFORM="${CANON_PLATFORM:-$PLATFORM}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+
+          case "$CANON_PLATFORM" in
+            "Windows-x86_64")
+              if [[ "$PROVENANCE_MODE" == "legacy" ]]; then
+                ARTIFACT=$(find_first "floorp-win*-moz-artifact*.zip" "noraneko-win*-moz-artifact*.zip" "*win*-moz-artifact*.zip")
+              else
+                ARTIFACT=$(exact_artifact "$HOME/artifacts/${VERIFIED_RUNTIME_ARTIFACT_NAME}.zip")
+              fi
+              if [ -z "$ARTIFACT" ]; then
+                echo "Windows artifact not found in ~/artifacts" >&2
+                exit 1
+              fi
+              MOZ_ARTIFACT_FILE="$ARTIFACT" ./mach build
+              ;;
+            "Linux-x86_64")
+              if [[ "$PROVENANCE_MODE" == "legacy" ]]; then
+                ARTIFACT=$(find_first "floorp-linux-x86_64-moz-artifact*.tar.xz" "noraneko-linux-x86_64-moz-artifact*.tar.xz" "*linux*x86_64*moz-artifact*.tar.xz")
+              else
+                ARTIFACT=$(exact_artifact "$HOME/artifacts/${VERIFIED_RUNTIME_ARTIFACT_NAME}.tar.xz")
+              fi
+              if [ -z "$ARTIFACT" ]; then
+                echo "Linux x86_64 artifact not found in ~/artifacts" >&2
+                exit 1
+              fi
+              MOZ_ARTIFACT_FILE="$ARTIFACT" ./mach build
+              ;;
+            "Linux-aarch64")
+              if [[ "$PROVENANCE_MODE" == "legacy" ]]; then
+                ARTIFACT=$(find_first "floorp-linux-aarch64-moz-artifact*.tar.xz" "noraneko-linux-aarch64-moz-artifact*.tar.xz" "*linux*aarch64*moz-artifact*.tar.xz")
+              else
+                ARTIFACT=$(exact_artifact "$HOME/artifacts/${VERIFIED_RUNTIME_ARTIFACT_NAME}.tar.xz")
+              fi
+              if [ -z "$ARTIFACT" ]; then
+                echo "Linux aarch64 artifact not found in ~/artifacts" >&2
+                exit 1
+              fi
+              MOZ_ARTIFACT_FILE="$ARTIFACT" ./mach build
+              ;;
+            "macOS-x86_64")
+              if [[ "$PROVENANCE_MODE" == "legacy" ]]; then
+                DMG=$(find_first "floorp-mac*-moz-artifact*.dmg" "noraneko-mac*-moz-artifact*.dmg" "*mac*moz-artifact*.dmg")
+                FRAMEWORK=$(find_first "floorp-mac*.update_framework_artifacts.zip" "noraneko-mac*.update_framework_artifacts.zip" "*mac*.update_framework_artifacts.zip")
+              else
+                DMG=$(exact_artifact "$HOME/artifacts/floorp-macOS-universal-moz-artifact.dmg")
+                FRAMEWORK=$(exact_artifact "$HOME/artifacts/floorp-macOS.update_framework_artifacts.zip")
+              fi
+              if [ -z "$DMG" ] || [ -z "$FRAMEWORK" ]; then
+                echo "macOS artifacts not found in ~/artifacts" >&2
+                exit 1
+              fi
+              MOZ_ARTIFACT_FILE="${DMG}:${FRAMEWORK}" ./mach build
+              ;;
+            *)
+              echo "Unsupported platform $RAW_INPUT_PLATFORM" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Inject Noraneko
+        run: |
+          set -euo pipefail
+
+          DIST_ROOT="$GITHUB_WORKSPACE/obj-artifact-build-output/dist"
+          BUILDID2_SRC="$GITHUB_WORKSPACE/noraneko/_dist/buildid2"
+          PATCH_TARGET="$DIST_ROOT/bin"
+
+          copy_buildid2() {
+            local dest_root="$1"
+            if [ ! -f "$BUILDID2_SRC" ]; then
+              echo "Warning: buildid2 source not found at $BUILDID2_SRC" >&2
+              return 0
+            fi
+            if [ ! -d "$dest_root" ]; then
+              return 0
+            fi
+            mkdir -p "$dest_root/browser"
+            cp "$BUILDID2_SRC" "$dest_root/browser/buildid2"
+            echo "Copied buildid2 to $dest_root/browser/buildid2"
+          }
+
+          cd ./noraneko
+          deno task feles-build build --phase after-mach
+
+          # https://www.spinics.net/lists/git/msg391750.html
+          rsync -aL "$PATCH_TARGET/" "$DIST_ROOT/tmp__bin"
+          rm -rf "$PATCH_TARGET"
+          mv "$DIST_ROOT/tmp__bin" "$PATCH_TARGET"
+
+          patch_files=()
+          for patch_file in ./tools/patches/*.patch; do
+            [ -e "$patch_file" ] || continue
+            case "$patch_file" in
+              *.windows.patch)
+                [[ "$CANON_PLATFORM" == "Windows-x86_64" ]] || continue
+                ;;
+              *.linux.patch)
+                [[ "$CANON_PLATFORM" == Linux-* ]] || continue
+                ;;
+              *.darwin.patch)
+                [[ "$CANON_PLATFORM" == macOS-* ]] || continue
+                ;;
+            esac
+            patch_files+=("$patch_file")
+          done
+
+          if [[ "$CANON_PLATFORM" == "macOS-x86_64" ]]; then
+            shopt -s nullglob
+            for app_bundle in "$DIST_ROOT"/*.app "$DIST_ROOT"/floorp/*.app; do
+              if [ -d "$app_bundle/Contents/Resources" ]; then
+                copy_buildid2 "$app_bundle/Contents/Resources"
+              fi
+            done
+            shopt -u nullglob || true
+          else
+            # Git 2.54+ rejects --directory paths starting with ../
+            for patch_file in "${patch_files[@]}"; do
+              if git apply --reverse --directory "$PATCH_TARGET" --unsafe-paths --check "$patch_file"; then
+                echo "Already applied by the Runtime source build: $patch_file"
+              else
+                git apply --directory "$PATCH_TARGET" --unsafe-paths --check "$patch_file"
+                git apply --directory "$PATCH_TARGET" --unsafe-paths "$patch_file"
+              fi
+            done
+            copy_buildid2 "$PATCH_TARGET"
+            for candidate in "$DIST_ROOT/floorp" "$DIST_ROOT/noraneko"; do
+              copy_buildid2 "$candidate"
+            done
+          fi
+
+          cd ..
+
+      - name: Upload dist on failure (pre-packaging)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: noraneko-${{ inputs.platform }}-artifact-prepack-dist-on-failure
+          path: ./obj-artifact-build-output/dist
+          if-no-files-found: ignore
+          compression-level: 9
+
+      - name: Apply Firefox Preferences Override
+        run: |
+          cd ./noraneko
+          CANON_PLATFORM="${CANON_PLATFORM:-${{ inputs.platform }}}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          if [[ "$CANON_PLATFORM" == "macOS-x86_64" ]]; then
+            shopt -s nullglob
+            app_bundles=(../obj-artifact-build-output/dist/*.app ../obj-artifact-build-output/dist/floorp/*.app)
+            for app_bundle in "${app_bundles[@]}"; do
+              if [ -d "$app_bundle" ]; then
+                FIREFOX_JS_PATH="$app_bundle/Contents/Resources/browser/defaults/preferences/firefox.js"
+                if [ -f "$FIREFOX_JS_PATH" ]; then
+                  echo "Applying preferences override to: $FIREFOX_JS_PATH"
+                  ./static/gecko/pref/override.sh "$FIREFOX_JS_PATH"
+                else
+                  echo "Warning: firefox.js not found at $FIREFOX_JS_PATH"
+                fi
+              fi
+            done
+            shopt -u nullglob || true
+          else
+            CANDIDATES=(
+              "../obj-artifact-build-output/dist/bin/browser/defaults/preferences/firefox.js"
+              "../obj-artifact-build-output/dist/noraneko/browser/defaults/preferences/firefox.js"
+              "../obj-artifact-build-output/dist/floorp/browser/defaults/preferences/firefox.js"
+            )
+            FIREFOX_JS_PATH=""
+            for candidate in "${CANDIDATES[@]}"; do
+              if [ -f "$candidate" ]; then
+                FIREFOX_JS_PATH="$candidate"
+                break
+              fi
+            done
+            if [ -n "$FIREFOX_JS_PATH" ]; then
+              echo "Applying preferences override to: $FIREFOX_JS_PATH"
+              ./static/gecko/pref/override.sh "$FIREFOX_JS_PATH"
+            else
+              echo "Warning: firefox.js not found in expected locations"
+            fi
+          fi
+          cd ..
+
+      - name: Replace Icon (Beta)
+        run: |
+          CANON_PLATFORM="${CANON_PLATFORM:-${{ inputs.platform }}}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          if [[ "$CANON_PLATFORM" == "Windows-x86_64" ]] && [ "${{inputs.beta}}" == "true" ]; then
+            sudo apt update
+            sudo apt install -y wine winetricks
+            curl -Lo ./rcedit-x64.exe https://github.com/electron/rcedit/releases/latest/download/rcedit-x64.exe
+            ICON_PATH=""
+            for candidate in ./browser/branding/noraneko-daylight/firefox.ico ./browser/branding/floorp-daylight/firefox.ico; do
+              if [ -f "$candidate" ]; then
+                ICON_PATH="$candidate"
+                break
+              fi
+            done
+            if [ -z "$ICON_PATH" ]; then
+              echo "Beta icon file not found" >&2
+              exit 1
+            fi
+            TARGET_EXE=""
+            for candidate in ./obj-artifact-build-output/dist/bin/noraneko.exe ./obj-artifact-build-output/dist/bin/floorp.exe; do
+              if [ -f "$candidate" ]; then
+                TARGET_EXE="$candidate"
+                break
+              fi
+            done
+            if [ -z "$TARGET_EXE" ]; then
+              echo "Browser executable not found for icon replacement" >&2
+              exit 1
+            fi
+            wine ./rcedit-x64.exe "$TARGET_EXE" --set-icon "$ICON_PATH"
+          fi
+
+      - name: Package noraneko
+        run: |
+          set -euo pipefail
+
+          # Fix cannnot execute binary issue on Linux updater
+          RAW_PLATFORM="${INPUT_PLATFORM:-${{ inputs.platform }}}"
+          CANON_PLATFORM="${CANON_PLATFORM:-$RAW_PLATFORM}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+
+          if [[ "$CANON_PLATFORM" == "Linux-x86_64" || "$CANON_PLATFORM" == "Linux-aarch64" ]]; then
+            echo "[package] Ensuring patchelf is available for Linux updater patching"
+            sudo apt update
+            sudo apt install -y patchelf
+
+            PATCH_TARGETS=(
+              "./obj-artifact-build-output/dist/bin/updater"
+              "./obj-artifact-build-output/dist/floorp/updater"
+              "./obj-artifact-build-output/dist/noraneko/updater"
+            )
+
+            patched_any=0
+            for target in "${PATCH_TARGETS[@]}"; do
+              if [ -f "$target" ]; then
+                echo "[package] Adding RPATH to $target"
+                patchelf --add-rpath '$ORIGIN' "$target"
+                patched_any=1
+              fi
+            done
+
+            if [ "$patched_any" -eq 0 ]; then
+              echo "[package] Warning: no updater binary found to patch prior to packaging" >&2
+            fi
+          fi
+
+          # Gecko 152+ fails packaging when xpt/framework sibling archives are empty.
+          # GitHub Releases artifacts do not include those sibling zips, so restore
+          # the pre-152 behavior of allowing empty auxiliary archives.
+          PACKAGER_MK="./toolkit/mozapps/installer/packager.mk"
+          if [ -f "$PACKAGER_MK" ]; then
+            sed -i 's/--error-if-empty -C/-C/g' "$PACKAGER_MK"
+            echo "[package] Relaxed empty-archive checks in packager.mk for artifact builds"
+          fi
+
+          ./mach package
+
+      - name: Prepare installer workspace
+        run: |
+          mkdir -p ~/noraneko-installer
+          if [[ "${{ inputs.platform }}" == "Linux-x86_64" || "${{ inputs.platform }}" == "Linux-x64" ]]; then
+            sudo apt update
+            sudo apt install -y build-essential debhelper fakeroot
+          fi
+
+      - name: Repackage Linux DEB
+        if: ${{ inputs.platform == 'Linux-x86_64' || inputs.platform == 'Linux-x64' }}
+        run: |
+          set -euo pipefail
+          set -x
+
+          VERSION=$(cat ./noraneko/static/gecko/config/version.txt)
+          INPUT_ARCHIVE="$(echo obj-*/dist/$INSTALLER_PATH)"
+
+          if [ ! -f "$INPUT_ARCHIVE" ]; then
+            echo "Installer archive not found: $INPUT_ARCHIVE" >&2
+            exit 1
+          fi
+
+          WORKDIR=$(mktemp -d)
+          echo "Using temp workdir: $WORKDIR"
+
+          # Ensure cleanup on exit
+          trap 'rc=$?; rm -rf "$WORKDIR" || true; exit $rc' EXIT
+
+          # Extract archive
+          mkdir -p "$WORKDIR/src"
+          tar -xJf "$INPUT_ARCHIVE" -C "$WORKDIR/src"
+
+          # Move extracted files into a "firefox" top-level directory.
+          # The debian templates (install.in) expect "firefox/*" as the
+          # source path, and deb.py uses the single top-level directory
+          # name as app_name, so the tarball must contain exactly one
+          # directory named "firefox".
+          candidate=$(find "$WORKDIR/src" -maxdepth 1 -mindepth 1 -type d -print -quit || true)
+          mkdir -p "$WORKDIR/firefox"
+          if [ -z "$candidate" ]; then
+            echo "[deb-debug] No subdirectory found in src/, moving files directly"
+            shopt -s dotglob || true
+            mv "$WORKDIR/src"/* "$WORKDIR/firefox/" 2>/dev/null || true
+          else
+            echo "[deb-debug] Found candidate: $(basename "$candidate"), moving to firefox/"
+            mv "$candidate"/* "$WORKDIR/firefox/" || true
+          fi
+
+          # Expose firefox/firefox-bin aliases so packaging scripts find them
+          if [ -f "$WORKDIR/firefox/floorp" ]; then
+            ln -sf floorp "$WORKDIR/firefox/firefox"
+          fi
+          if [ -f "$WORKDIR/firefox/floorp-bin" ]; then
+            ln -sf floorp-bin "$WORKDIR/firefox/firefox-bin"
+          fi
+
+          # Mark packaged app for mach's checks
+          touch "$WORKDIR/firefox/is-packaged-app" || true
+
+          echo "[deb-debug] firefox/ directory contents:"
+          ls -la "$WORKDIR/firefox/" || true
+          echo "[deb-debug] symlinks:"
+          find "$WORKDIR/firefox" -maxdepth 1 -type l -exec ls -la {} \; || true
+          echo "[deb-debug] application.ini:"
+          head -20 "$WORKDIR/firefox/application.ini" 2>/dev/null || echo "[deb-debug] application.ini not found"
+
+          # mach repackage deb expects a tarball with a single top-level
+          # directory. The debian install.in references "firefox/*".
+          ADJUSTED_ARCHIVE="$WORKDIR/adjusted-installer.tar.xz"
+          (cd "$WORKDIR" && tar -cJf "$ADJUSTED_ARCHIVE" firefox)
+
+          echo "[deb-debug] Adjusted archive created: $ADJUSTED_ARCHIVE ($(stat -c%s "$ADJUSTED_ARCHIVE") bytes)"
+          echo "[deb-debug] Archive top-level entries:"
+          tar -tJf "$ADJUSTED_ARCHIVE" | head -5 || true
+          echo "[deb-debug] Total files in archive: $(tar -tJf "$ADJUSTED_ARCHIVE" | wc -l)"
+
+          # Run repackager
+          OUTPUT_DEB=~/noraneko-installer/noraneko.deb
+          mkdir -p "$(dirname "$OUTPUT_DEB")"
+
+          echo "Invoking mach repackage deb..."
+          if ./mach repackage deb --input "$ADJUSTED_ARCHIVE" --output "$OUTPUT_DEB" --arch x86_64 --version "$VERSION" --build-number 1 --templates browser/installer/linux/app/debian --release-type release --product floorp; then
+            echo "mach repackage deb succeeded -> $OUTPUT_DEB"
+            ls -la "$OUTPUT_DEB" || true
+          else
+            echo "mach repackage deb failed. Dumping $WORKDIR for debugging" >&2
+            ls -laR "$WORKDIR" || true
+            exit 1
+          fi
+
+      - name: Prepare Linux DEB artifact metadata
+        if: ${{ inputs.platform == 'Linux-x86_64' || inputs.platform == 'Linux-x64' }}
+        run: |
+          set -euo pipefail
+
+          DEB_PATH="$HOME/noraneko-installer/noraneko.deb"
+          if [ ! -f "$DEB_PATH" ]; then
+            echo "Expected deb archive at $DEB_PATH" >&2
+            exit 1
+          fi
+
+          TARGET_DIR="$HOME/ppa-deb"
+          mkdir -p "$TARGET_DIR"
+          VERSION=$(cat ./noraneko/static/gecko/config/version.txt)
+          VERSION_DISPLAY=$(tr -d '\r\n' < ./noraneko/static/gecko/config/version_display.txt)
+
+          TARGET_DEB="$TARGET_DIR/floorp-${VERSION_DISPLAY}.deb"
+          cp "$DEB_PATH" "$TARGET_DEB"
+
+          OUTPUT_NAME="${OUTPUT_NAME:-linux-x86_64}"
+
+          sha256sum "$TARGET_DEB" > "$TARGET_DEB.sha256"
+          rm -f "$TARGET_DIR/dist.zip"
+          zip -j -q "$TARGET_DIR/dist.zip" "$TARGET_DEB"
+
+          cat > "$TARGET_DIR/meta.json" <<EOF
+          {
+            "version": "$VERSION",
+            "version_display": "$VERSION_DISPLAY",
+            "output_name": "$OUTPUT_NAME"
+          }
+          EOF
+
+      - name: Upload Linux DEB artifact
+        id: upload-deb
+        if: ${{ inputs.platform == 'Linux-x86_64' || inputs.platform == 'Linux-x64' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact-contract.outputs.deb_artifact_name }}
+          path: |
+            /home/runner/ppa-deb/*
+          compression-level: 9
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Upload Noraneko Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: noraneko-${{ inputs.platform }}-artifact-test-build-output
+          path: ./obj-artifact-build-output/dist
+          compression-level: 9
+
+      - name: Prepare un-packaging installer files for windows-codesigning (binary)
+        run: |
+          mkdir -p ~/noraneko-installer
+          CANON_PLATFORM="${CANON_PLATFORM:-${{ inputs.platform }}}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          if [[ "$CANON_PLATFORM" == "Windows-x86_64" ]]; then
+            sudo apt update
+            sudo apt install -y p7zip-full
+            mkdir -p "$GITHUB_WORKSPACE/noraneko-unsigned-installer/binary" "$GITHUB_WORKSPACE/noraneko-unsigned-installer/installer"
+            cp ./noraneko/.github/workflows/assets/windows/* "$GITHUB_WORKSPACE/noraneko-unsigned-installer/"
+            7z x obj-artifact-build-output/dist/$INSTALLER_PATH -o"$GITHUB_WORKSPACE/noraneko-unsigned-installer/binary"
+          fi
+
+      - name: Publish Unsigned Binary 🎁
+        id: publish-unsigned-binary
+        if: inputs.platform == 'Windows-x86_64' || inputs.platform == 'Windows-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: noraneko-${{ env.OUTPUT_NAME }}-unsigned-binary
+          path: ${{ env.WORKSPACE_HOME }}/noraneko-unsigned-installer/binary
+
+      - name: Sign Binary 🖊️
+        id: Sign-binary
+        if: (inputs.platform == 'Windows-x86_64' || inputs.platform == 'Windows-x64') && !inputs.skip_signing
+        uses: signpath/github-action-submit-signing-request@v1.1
+        with:
+          api-token: "${{ secrets.SIGNPATH_API_TOKEN }}"
+          organization-id: "3b13ba3b-8062-4df7-a4a6-217a5ec352c4"
+          project-slug: "Floorp"
+          signing-policy-slug: "release-signing"
+          artifact-configuration-slug: "core-signing"
+          github-artifact-id: "${{ steps.publish-unsigned-binary.outputs.artifact-id }}"
+          wait-for-completion-timeout-in-seconds: 7200
+          wait-for-completion: true
+          output-artifact-directory: noraneko-unsigned-installer/signed_binary
+
+      - name: Prepare installer with codesigning and re-packaging (installer)
+        run: |
+          CANON_PLATFORM="${CANON_PLATFORM:-${{ inputs.platform }}}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          if [[ "$CANON_PLATFORM" == "Windows-x86_64" ]]; then
+            if [ "${{inputs.skip_signing}}" == "true" ]; then
+              cd "$GITHUB_WORKSPACE/noraneko-unsigned-installer/binary"
+            else
+              cd "$GITHUB_WORKSPACE/noraneko-unsigned-installer/signed_binary"
+            fi
+            7z a -r -t7z app.7z -mx -m0=BCJ2 -m1=LZMA:d24 -m2=LZMA:d19 -m3=LZMA:d19 -mb0:1 -mb0s1:2 -mb0s2:3
+            cat ../7zSD.sfx ../app.tag app.7z > "$GITHUB_WORKSPACE/noraneko-unsigned-installer/installer/$OUTPUT_INSTALLER_NAME"
+          fi
+
+      - name: Publish Unsigned Installer 🎁
+        id: publish-unsigned-installer
+        if: inputs.platform == 'Windows-x86_64' || inputs.platform == 'Windows-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: noraneko-${{ env.OUTPUT_NAME }}-unsigned-installer
+          path: ${{ env.WORKSPACE_HOME }}/noraneko-unsigned-installer/installer
+
+      - name: Sign Installer 🖊️
+        id: Sign-installer
+        if: (inputs.platform == 'Windows-x86_64' || inputs.platform == 'Windows-x64') && !inputs.skip_signing
+        uses: signpath/github-action-submit-signing-request@v1.1
+        with:
+          api-token: "${{ secrets.SIGNPATH_API_TOKEN }}"
+          organization-id: "3b13ba3b-8062-4df7-a4a6-217a5ec352c4"
+          project-slug: "Floorp"
+          signing-policy-slug: "release-signing"
+          artifact-configuration-slug: "stub-signing"
+          github-artifact-id: "${{ steps.publish-unsigned-installer.outputs.artifact-id }}"
+          wait-for-completion-timeout-in-seconds: 7200
+          wait-for-completion: true
+          output-artifact-directory: noraneko-unsigned-installer/signed_installer
+
+      - name: Prepare installer with codesigning and re-packaging (without windows)
+        run: |
+          set -euo pipefail
+
+          mkdir -p ~/noraneko-installer
+
+          RAW_PLATFORM="${INPUT_PLATFORM:-${{ inputs.platform }}}"
+          CANON_PLATFORM="${CANON_PLATFORM:-$RAW_PLATFORM}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+
+          case "$CANON_PLATFORM" in
+            "Windows-x86_64")
+              if [ "${{inputs.skip_signing}}" == "true" ]; then
+                mv "$GITHUB_WORKSPACE/noraneko-unsigned-installer/installer/$OUTPUT_INSTALLER_NAME" ~/noraneko-installer/$OUTPUT_INSTALLER_NAME
+              else
+                mv "$GITHUB_WORKSPACE/noraneko-unsigned-installer/signed_installer/$OUTPUT_INSTALLER_NAME" ~/noraneko-installer/$OUTPUT_INSTALLER_NAME
+              fi
+              ;;
+            "Linux-x86_64"|"Linux-aarch64")
+              echo "[prepare-installer] Detecting dist directory..."
+              DIST_DIR=$(find obj-artifact-build-output/dist -maxdepth 1 -type d \( -name "noraneko" -o -name "floorp" \) | head -n 1)
+              if [ -z "$DIST_DIR" ]; then
+                DIST_DIR="obj-artifact-build-output/dist"
+              fi
+              echo "[prepare-installer] Using DIST_DIR=$DIST_DIR"
+              if [ -f "$DIST_DIR/updater" ]; then
+                if command -v patchelf >/dev/null 2>&1; then
+                  CURRENT_RPATH="$(patchelf --print-rpath "$DIST_DIR/updater" 2>/dev/null || true)"
+                  if [ -n "$CURRENT_RPATH" ]; then
+                    echo "[prepare-installer] Current updater RPATH: $CURRENT_RPATH"
+                  else
+                    echo "[prepare-installer] Current updater RPATH appears unset"
+                  fi
+                else
+                  echo "[prepare-installer] patchelf not available to verify updater RPATH" >&2
+                fi
+              else
+                echo "[prepare-installer] Warning: updater not found at $DIST_DIR/updater" >&2
+              fi
+              echo "[prepare-installer] Moving installer ($INSTALLER_PATH) to ~/noraneko-installer/$OUTPUT_INSTALLER_NAME"
+              mv obj-artifact-build-output/dist/$INSTALLER_PATH ~/noraneko-installer/$OUTPUT_INSTALLER_NAME
+              ;;
+            "macOS-x86_64")
+              if [ "${{inputs.beta}}" == "true" ]; then
+                DS_STORE_PATH="$GITHUB_WORKSPACE/noraneko/.github/workflows/assets/mac/daylight/DS_Store"
+                BACKGROUND_PATH="$GITHUB_WORKSPACE/noraneko/.github/workflows/assets/mac/daylight/background.tiff"
+                VOLUME_NAME="Floorp Daylight Installer"
+              else
+                DS_STORE_PATH="$GITHUB_WORKSPACE/noraneko/.github/workflows/assets/mac/official/DS_Store"
+                BACKGROUND_PATH="$GITHUB_WORKSPACE/noraneko/.github/workflows/assets/mac/official/background.tiff"
+                VOLUME_NAME="Floorp Installer"
+              fi
+              mkdir -p ~/mac-code-signing/old ~/mac-code-signing/new
+              shopt -s nullglob
+              installers=(obj-artifact-build-output/dist/$INSTALLER_PATH)
+              shopt -u nullglob
+              if (( ${#installers[@]} != 1 )); then
+                echo "Expected exactly one macOS DMG, found ${#installers[@]}" >&2
+                exit 1
+              fi
+              mv -- "${installers[0]}" ~/mac-code-signing/original.dmg
+              ./mach python -m mozbuild.action.unpack_dmg \
+                ~/mac-code-signing/original.dmg ~/mac-code-signing/old
+              APP_FILE=$(find ~/mac-code-signing/old -name "*.app" -type d -print -quit)
+              if [ -z "$APP_FILE" ]; then
+                echo "No macOS app bundle found in packaged DMG" >&2
+                exit 1
+              fi
+              python3 "$GITHUB_WORKSPACE/noraneko/tools/app-shim/sync-omnijar-patches.py" --sync \
+                --resources "$APP_FILE/Contents/Resources" \
+                --patch-dir "$GITHUB_WORKSPACE/noraneko/tools/patches"
+              if [ "${{inputs.skip_signing}}" == "true" ]; then
+                ./mach python -m mozbuild.action.make_dmg \
+                  --dsstore "$DS_STORE_PATH" --background "$BACKGROUND_PATH" \
+                  --volume-name "$VOLUME_NAME" \
+                  ~/mac-code-signing/old ~/noraneko-installer/$OUTPUT_INSTALLER_NAME
+              else
+                cargo install apple-codesign --locked
+                echo ${{ secrets.APPLE_DEVELOPER_P12_BASE64 }} > floorp-cert.txt
+                base64 --decode floorp-cert.txt > floorpCert.p12
+                echo ${{ secrets.APPLE_DEVELOPER_P12_PASSWORD }} > floorpCertPassword.passwd
+                echo ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }} > provisioning-profile.txt
+                base64 --decode provisioning-profile.txt > Floorp.provisionprofile
+                echo "Found app file: $APP_FILE"
+
+                # Show rcodesign version for diagnostics
+                echo "=== rcodesign version ==="
+                rcodesign --version || true
+
+                # Patch Firefox production entitlements for Floorp passkey (WebAuthn) support
+                # Replace Firefox's application-identifier with Floorp's team ID + bundle ID
+                # The com.apple.developer.web-browser.public-key-credential entitlement is already
+                # present in Firefox's production browser entitlements; we only need to correct
+                # the application-identifier to match Floorp's Apple Developer account.
+                #
+                # Determine the correct flag for unencrypted PKCS12 output (OpenSSL 3.x vs 1.x)
+                OPENSSL_NOENC="-noenc"
+                if ! openssl pkcs12 -help 2>&1 | grep -q -- '-noenc'; then
+                  OPENSSL_NOENC="-nodes"
+                fi
+
+                # Obtain the Apple Team ID.
+                # Priority: 1) APPLE_DEVELOPER_TEAM_ID GitHub Secret (most reliable)
+                #           2) Extract from P12 certificate OU field (fallback)
+                # Apple Team IDs are alphanumeric (e.g. 43AQ936H96).
+                FLOORP_TEAM_ID="${{ secrets.APPLE_DEVELOPER_TEAM_ID }}"
+                if [ -z "$FLOORP_TEAM_ID" ]; then
+                  echo "APPLE_DEVELOPER_TEAM_ID secret not set; falling back to P12 certificate extraction."
+                  # Use -clcerts to extract only the client (leaf) certificate
+                  # -legacy loads the legacy provider on OpenSSL 3.x for P12s
+                  # that use RC2/3DES (common with Apple Developer certs).
+                  # Harmless on OpenSSL 1.x or when the P12 uses modern AES.
+                  FLOORP_TEAM_ID=$(openssl pkcs12 -in floorpCert.p12 -passin file:floorpCertPassword.passwd -nokeys -clcerts -legacy $OPENSSL_NOENC 2>/dev/null \
+                    | openssl x509 -noout -subject -nameopt oneline,-esc_msb 2>/dev/null \
+                    | grep -oE 'OU = [A-Za-z0-9]+' \
+                    | head -1 \
+                    | awk '{print $NF}' || true)
+                  if [ -z "$FLOORP_TEAM_ID" ]; then
+                    FLOORP_TEAM_ID=$(openssl pkcs12 -in floorpCert.p12 -passin file:floorpCertPassword.passwd -nokeys -clcerts -legacy $OPENSSL_NOENC 2>/dev/null \
+                      | openssl x509 -noout -subject 2>/dev/null \
+                      | sed -n 's/.*OU=\([^/]*\).*/\1/p' \
+                      | head -1 || true)
+                  fi
+                else
+                  echo "Using APPLE_TEAM_ID from GitHub Secrets."
+                fi
+
+                # Validate Team ID format
+                if [[ ! "$FLOORP_TEAM_ID" =~ ^[A-Za-z0-9]+$ ]]; then
+                  echo "Warning: Invalid or missing Team ID format: '${FLOORP_TEAM_ID:-empty}'"
+                  FLOORP_TEAM_ID=""
+                fi
+                echo "Floorp Team ID: ${FLOORP_TEAM_ID:-not found}"
+
+                # Extract the bundle identifier from the app's Info.plist (Linux-compatible)
+                # Pass path via environment variable to avoid shell injection in Python string
+                export FLOORP_PLIST_PATH="$APP_FILE/Contents/Info.plist"
+                FLOORP_BUNDLE_ID=$(python3 -c "import plistlib,os; f=open(os.environ['FLOORP_PLIST_PATH'],'rb'); plist=plistlib.load(f); f.close(); print(plist.get('CFBundleIdentifier',''))" 2>/dev/null || echo "")
+
+                # Validate Bundle ID format (reverse domain notation, e.g. app.floorp.Floorp)
+                if [[ ! "$FLOORP_BUNDLE_ID" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+                  echo "Warning: Invalid or missing Bundle ID format: '${FLOORP_BUNDLE_ID:-empty}'"
+                  FLOORP_BUNDLE_ID=""
+                fi
+                echo "Extracted Floorp Bundle ID: ${FLOORP_BUNDLE_ID:-not found}"
+
+                # Patch the browser entitlements for Floorp passkey (WebAuthn) support.
+                #
+                # IMPORTANT: We use PRODUCTION entitlements for the main app signing.
+                # Developer entitlements contain com.apple.security.get-task-allow which
+                # causes macOS to block the app from launching on end-user machines with
+                # "Launchd job spawn failed" (POSIX error 163).
+                #
+                # The production/firefox.browser.xml already has
+                # com.apple.developer.web-browser.public-key-credential, but is missing
+                # com.apple.security.cs.allow-dyld-environment-variables which some
+                # browser components need for proper dylib loading.
+                #
+                # Steps:
+                #   1. Add allow-dyld-environment-variables to production/firefox.browser.xml
+                #   2. Patch application-identifier in production/firefox.browser.xml
+                #   3. Use production/firefox.browser.xml for main app signing (-e flag)
+                PROD_ENTITLEMENTS="security/mac/hardenedruntime/production/firefox.browser.xml"
+
+                # Patch production/firefox.browser.xml for Floorp
+                if [ -f "$PROD_ENTITLEMENTS" ]; then
+                  echo "=== Patching $PROD_ENTITLEMENTS for Floorp ==="
+
+                  # Add allow-dyld-environment-variables if not present
+                  if ! grep -q 'com.apple.security.cs.allow-dyld-environment-variables' "$PROD_ENTITLEMENTS"; then
+                    sed -i 's|</dict>|<key>com.apple.security.cs.allow-dyld-environment-variables</key>\n\t<true/>\n</dict>|' "$PROD_ENTITLEMENTS"
+                    echo "Added allow-dyld-environment-variables to $PROD_ENTITLEMENTS"
+                  else
+                    echo "Info: allow-dyld-environment-variables already present in $PROD_ENTITLEMENTS"
+                  fi
+
+                  # Patch application-identifier for Floorp's Apple Developer account
+                  if [ -n "$FLOORP_TEAM_ID" ] && [ -n "$FLOORP_BUNDLE_ID" ]; then
+                    if grep -q '43AQ936H96\.org\.mozilla\.firefox' "$PROD_ENTITLEMENTS"; then
+                      sed -i "s|43AQ936H96\.org\.mozilla\.firefox|${FLOORP_TEAM_ID}.${FLOORP_BUNDLE_ID}|g" "$PROD_ENTITLEMENTS"
+                      if grep -q "${FLOORP_TEAM_ID}\.${FLOORP_BUNDLE_ID}" "$PROD_ENTITLEMENTS"; then
+                        echo "Patched application-identifier: 43AQ936H96.org.mozilla.firefox -> ${FLOORP_TEAM_ID}.${FLOORP_BUNDLE_ID}"
+                      else
+                        echo "Warning: application-identifier patch not confirmed in $PROD_ENTITLEMENTS" >&2
+                      fi
+                    else
+                      echo "Info: '43AQ936H96.org.mozilla.firefox' not found in $PROD_ENTITLEMENTS (may already be patched)"
+                    fi
+                  else
+                    echo "Warning: Skipping application-identifier patch (missing team ID or bundle ID)" >&2
+                  fi
+                else
+                  echo "Warning: $PROD_ENTITLEMENTS not found" >&2
+                fi
+
+                if [ ! -f "$PROD_ENTITLEMENTS" ]; then
+                  echo "ERROR: $PROD_ENTITLEMENTS not found" >&2
+                  exit 1
+                fi
+                if ! grep -q 'com.apple.developer.web-browser.public-key-credential' "$PROD_ENTITLEMENTS"; then
+                  echo "ERROR: com.apple.developer.web-browser.public-key-credential missing from $PROD_ENTITLEMENTS" >&2
+                  exit 1
+                fi
+                echo "✓ Passkey entitlement configured in production entitlements file"
+
+                # Embed provisioning profile for passkey (WebAuthn) support BEFORE signing.
+                # The provisioning profile must be placed at Contents/embedded.provisionprofile
+                # before code signing so the signature includes the profile. Adding it after
+                # signing would invalidate the code signature.
+                if [ -f "Floorp.provisionprofile" ]; then
+                  cp Floorp.provisionprofile "$APP_FILE/Contents/embedded.provisionprofile"
+                  echo "Embedded provisioning profile into app bundle (pre-signing)"
+                else
+                  echo "Warning: Floorp.provisionprofile not found, skipping embedding" >&2
+                fi
+
+                # Use production entitlements (-e flag) for the main app signing.
+                # Production entitlements do NOT include get-task-allow (which would
+                # cause macOS to block the app from launching with error 163).
+                ./mach macos-sign -v -r -c "release" \
+                  -e production \
+                  -a "$APP_FILE" \
+                  --rcodesign-p12-file floorpCert.p12 \
+                  --rcodesign-p12-password-file floorpCertPassword.passwd
+
+                # mach macos-sign already runs rcodesign verify on the signed bundle.
+                # rcodesign 0.29 print-signature-info output no longer exposes a stable
+                # entitlements slot for post-sign grepping, so rely on the pre-sign XML
+                # check above plus mach's built-in verification instead.
+
+                ./mach python -m mozbuild.action.make_dmg --dsstore "$DS_STORE_PATH" --background "$BACKGROUND_PATH" --volume-name "$VOLUME_NAME" ~/mac-code-signing/old ~/mac-code-signing/new/$OUTPUT_INSTALLER_NAME
+                mv ~/mac-code-signing/new/$OUTPUT_INSTALLER_NAME ~/noraneko-installer/$OUTPUT_INSTALLER_NAME
+              fi
+              DIST_DIR=$(find obj-artifact-build-output/dist -maxdepth 1 -type d \( -name "noraneko" -o -name "floorp" \) -print -quit)
+              if [ -z "$DIST_DIR" ]; then
+                DIST_DIR="obj-artifact-build-output/dist"
+              fi
+              rm -rf "$DIST_DIR"/*.app
+              cp -r "$APP_FILE" "$DIST_DIR/"
+              ;;
+            *)
+              echo "Unsupported canonical platform for installer preparation: $CANON_PLATFORM" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Stage verified Runtime v2 MAR inputs
+        if: ${{ inputs.provenance_mode != 'legacy' }}
+        shell: bash
+        env:
+          EXPECTED_BUILD_ID: ${{ steps.provenance.outputs.expected_build_id }}
+          RUNTIME_SUPPORT_DIR: ${{ runner.temp }}/floorp-runtime-v2-support
+        run: |
+          set -euo pipefail
+
+          support="$RUNTIME_SUPPORT_DIR"
+          host_dest="$GITHUB_WORKSPACE/obj-artifact-build-output/dist/host"
+          ini_dest="$HOME/noraneko-dev/floorp-application.ini"
+
+          if [[ ! -d "$support/dist-host" || -L "$support/dist-host" ]]; then
+            echo "Verified Runtime dist-host staging directory is missing" >&2
+            exit 1
+          fi
+          if [[ ! -f "$support/floorp-application.ini" || -L "$support/floorp-application.ini" ]]; then
+            echo "Verified Runtime application.ini staging file is missing" >&2
+            exit 1
+          fi
+
+          rm -rf -- "$host_dest"
+          mkdir -p "$(dirname "$host_dest")" "$(dirname "$ini_dest")"
+          cp -a -- "$support/dist-host" "$host_dest"
+          cp -- "$support/floorp-application.ini" "$ini_dest"
+
+          actual_build_id="$(
+            sed -n 's/^BuildID=//p' "$ini_dest" | tr -d '\r'
+          )"
+          if [[ "$actual_build_id" != "$EXPECTED_BUILD_ID" ]]; then
+            echo "Staged Runtime BuildID $actual_build_id != $EXPECTED_BUILD_ID" >&2
+            exit 1
+          fi
+          if [[ -z "$(find "$host_dest" -type f -print -quit)" ]]; then
+            echo "Staged Runtime dist-host is empty" >&2
+            exit 1
+          fi
+
+      - name: Download artifact of MAR tools (Actions)
+        if: ${{ inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID != 'false' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*dist-host"
+          run-id: ${{ env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}-runtime
+          path: obj-artifact-build-output/dist/host
+          merge-multiple: true
+
+      - name: Download artifact of MAR tools (GitHub Releases)
+        if: ${{ inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID == 'false' }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/downloads
+          RAW_PLATFORM="${INPUT_PLATFORM:-${{ inputs.platform }}}"
+          CANON_PLATFORM="${CANON_PLATFORM:-$RAW_PLATFORM}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          case "$CANON_PLATFORM" in
+            "Windows-x86_64") files=("windows-x86_64-dist-host.zip") ;;
+            "Linux-x86_64") files=("linux-x86_64-dist-host.zip") ;;
+            "Linux-aarch64") files=("linux-aarch64-dist-host.zip") ;;
+            "macOS-x86_64") files=("macOS-universal-dist-host.zip") ;;
+            *) files=() ;;
+          esac
+          success=0
+          for file in "${files[@]}"; do
+            DOWNLOAD_PATH="$HOME/downloads/$file"
+            if curl -fL "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${file}" -o "$DOWNLOAD_PATH"; then
+              unzip "$DOWNLOAD_PATH" -d ./obj-artifact-build-output/dist/host
+              success=1
+              break
+            fi
+          done
+          if [ "$success" -ne 1 ]; then
+            echo "Failed to download dist-host archive for any supported name (${files[*]})" >&2
+            exit 1
+          fi
+
+      - name: Download artifact of binary for getting build information (Actions)
+        if: ${{ inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID != 'false' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*application-ini"
+          run-id: ${{ env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}-runtime
+          path: ~/noraneko-dev
+          merge-multiple: true
+
+      - name: Download artifact of binary for getting build information (GiHub Releases)
+        if: ${{ inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID == 'false' }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/downloads ~/noraneko-dev
+          RAW_PLATFORM="${INPUT_PLATFORM:-${{ inputs.platform }}}"
+          CANON_PLATFORM="${CANON_PLATFORM:-$RAW_PLATFORM}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+          case "$CANON_PLATFORM" in
+            "Windows-x86_64") files=("windows-x86_64-application-ini.zip") ;;
+            "Linux-x86_64") files=("linux-x86_64-application-ini.zip") ;;
+            "Linux-aarch64") files=("linux-aarch64-application-ini.zip") ;;
+            "macOS-x86_64") files=("macOS-universal-application-ini.zip") ;;
+            *) files=() ;;
+          esac
+          success=0
+          for file in "${files[@]}"; do
+            DOWNLOAD_PATH="$HOME/downloads/$file"
+            if curl -fL "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${file}" -o "$DOWNLOAD_PATH"; then
+              unzip "$DOWNLOAD_PATH" -d ~/noraneko-dev
+              success=1
+              break
+            fi
+          done
+          if [ "$success" -ne 1 ]; then
+            echo "Failed to download application-ini archive for any supported name (${files[*]})" >&2
+            exit 1
+          fi
+
+      - name: Create MAR package
+        env:
+          FORCE_COLOR: 3
+          UPDATE_CHANNEL: ${{ env.UPDATE_CHANNEL }}
+        run: |
+          #!/bin/bash
+          set -euo pipefail
+          OBJ_PATH=$(echo ./obj-*)
+          MAR_DIR="$HOME/noraneko-mar"
+          PUBLISH_DIR="$HOME/noraneko-publish"
+          MAR_FILE="$MAR_DIR/floorp-$OUTPUT_NAME-full.mar"
+          mkdir -p "$MAR_DIR" "$PUBLISH_DIR"
+
+          chmod +x "$OBJ_PATH/dist/host/bin/mar"
+
+          awk -F "=" '/^Version/ {print $2}' "$HOME/noraneko-dev/floorp-application.ini" > "$MAR_DIR/version.txt"
+          awk -F "=" '/^BuildID/ {print $2}' "$HOME/noraneko-dev/floorp-application.ini" > "$MAR_DIR/buildid.txt"
+
+          if [ -f ./noraneko/static/gecko/config/version.txt ]; then
+            cp ./noraneko/static/gecko/config/version.txt "$MAR_DIR/noraneko_version.txt"
+          else
+            echo "$VERSION" > "$MAR_DIR/noraneko_version.txt"
+          fi
+
+          if [ -f ./noraneko/_dist/buildid2 ]; then
+            cp ./noraneko/_dist/buildid2 "$MAR_DIR/noraneko_buildid.txt"
+          else
+            BUILDID_FALLBACK=$(find "$OBJ_PATH" -name "buildid2" -print -quit)
+            if [ -n "$BUILDID_FALLBACK" ]; then
+              cp "$BUILDID_FALLBACK" "$MAR_DIR/noraneko_buildid.txt"
+            else
+              cp "$MAR_DIR/buildid.txt" "$MAR_DIR/noraneko_buildid.txt"
+            fi
+          fi
+
+          VERSION=$(cat "$MAR_DIR/version.txt")
+          NORANEKO_VERSION=$(cat "$MAR_DIR/noraneko_version.txt")
+          VERSION_DISPLAY="${NORANEKO_VERSION}@${VERSION}"
+          echo "$VERSION_DISPLAY" > "$MAR_DIR/version_display.txt"
+
+          DIST_DIR=$(find "$OBJ_PATH/dist" -maxdepth 1 -type d \( -name "noraneko" -o -name "floorp" \) | head -n 1)
+          if [ -z "$DIST_DIR" ]; then
+            DIST_DIR="$OBJ_PATH/dist/noraneko"
+          fi
+          if [ ! -d "$DIST_DIR" ]; then
+            echo "Distribution directory not found for MAR creation" >&2
+            exit 1
+          fi
+
+          touch "$DIST_DIR/precomplete"
+
+          CANON_PLATFORM="${CANON_PLATFORM:-${{ inputs.platform }}}"
+          if [[ "$CANON_PLATFORM" == *-x64 ]]; then
+            CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
+          fi
+
+          if [[ "$CANON_PLATFORM" == "Windows-x86_64" ]] && [ "${{ inputs.skip_signing }}" != "true" ] && [ -d "$GITHUB_WORKSPACE/noraneko-unsigned-installer/signed_binary/core" ]; then
+            echo "Replacing unsigned binaries with signed versions for MAR generation"
+            rm -rf "$DIST_DIR"/*
+            cp -r "$GITHUB_WORKSPACE/noraneko-unsigned-installer/signed_binary/core/"* "$DIST_DIR/"
+          fi
+
+          CHANNEL_ID="${UPDATE_CHANNEL:-release}"
+
+          if [[ "$CANON_PLATFORM" == "macOS-x86_64" ]]; then
+            APP_FILE=$(find "$DIST_DIR" -name "*.app" -type d | head -n 1)
+            if [ -z "$APP_FILE" ]; then
+              echo "macOS app bundle not found for MAR packaging" >&2
+              exit 1
+            fi
+            python3 "$GITHUB_WORKSPACE/noraneko/tools/app-shim/sync-omnijar-patches.py" --verify \
+              --resources "$APP_FILE/Contents/Resources" \
+              --patch-dir "$GITHUB_WORKSPACE/noraneko/tools/patches"
+            MAR="$OBJ_PATH/dist/host/bin/mar" \
+            MOZ_PRODUCT_VERSION="$VERSION" \
+            MAR_CHANNEL_ID="$CHANNEL_ID" \
+            ./tools/update-packaging/make_full_update.sh "$MAR_FILE" "$APP_FILE" floorp
+          else
+            MAR="$OBJ_PATH/dist/host/bin/mar" \
+            MOZ_PRODUCT_VERSION="$VERSION" \
+            MAR_CHANNEL_ID="$CHANNEL_ID" \
+            ./tools/update-packaging/make_full_update.sh "$MAR_FILE" "$DIST_DIR" floorp
+          fi
+
+          shasum --algorithm 512 "$MAR_FILE" | cut -c 1-128 > "$MAR_DIR/mar_shasum.txt"
+          stat --format "%s" "$MAR_FILE" > "$MAR_DIR/mar_size.txt"
+
+          BUILDID=$(cat "$MAR_DIR/buildid.txt")
+          MAR_SIZE=$(cat "$MAR_DIR/mar_size.txt")
+          MAR_SHASUM=$(cat "$MAR_DIR/mar_shasum.txt")
+
+          cat > "$PUBLISH_DIR/meta.json" <<EOF
+          {
+            "version_display": "$VERSION_DISPLAY",
+            "version": "$VERSION",
+            "noraneko_version": "$NORANEKO_VERSION",
+            "noraneko_buildid": "$(cat "$MAR_DIR/noraneko_buildid.txt")",
+            "mar_size": $MAR_SIZE,
+            "mar_shasum": "$MAR_SHASUM",
+            "buildid": "$BUILDID",
+            "channel": "$CHANNEL_ID"
+          }
+          EOF
+
+          cp "$MAR_DIR"/*.mar "$PUBLISH_DIR/"
+          echo "MAR package created successfully!"
+
+      - name: Verify installer workspace
+        env:
+          PROVENANCE_MODE: ${{ inputs.provenance_mode }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/noraneko-installer
+
+          if [[ "$PROVENANCE_MODE" != "legacy" ]]; then
+            expected_installer="$HOME/noraneko-installer/$OUTPUT_INSTALLER_NAME"
+            if [[ ! -f "$expected_installer" || -L "$expected_installer" || ! -s "$expected_installer" ]]; then
+              echo "Stable v2 expected exactly $expected_installer; broad fallback is disabled" >&2
+              exit 1
+            fi
+            echo "Verified exact stable v2 installer/package: $expected_installer"
+            exit 0
+          fi
+
+          # If already populated, show contents and continue
+          if [ -n "$(find ~/noraneko-installer -mindepth 1 -print -quit 2>/dev/null)" ]; then
+            echo "Installer workspace already populated:"
+            ls -la ~/noraneko-installer || true
+          else
+            echo "Installer workspace is empty, searching common locations..."
+            CANDIDATES=(
+              "$GITHUB_WORKSPACE/noraneko-unsigned-installer/installer"
+              "$GITHUB_WORKSPACE/noraneko-unsigned-installer/installer/$OUTPUT_INSTALLER_NAME"
+              "$GITHUB_WORKSPACE/noraneko-unsigned-installer"
+              "$GITHUB_WORKSPACE/noraneko-unsigned-installer/signed_installer"
+              "./obj-artifact-build-output/dist"
+              "$HOME/downloads"
+              "$HOME/artifacts"
+              "$GITHUB_WORKSPACE"
+            )
+            COPIED=0
+            for d in "${CANDIDATES[@]}"; do
+              # do not use eval; just take the literal candidate path
+              expanded="$d"
+              if [ -e "$expanded" ]; then
+                echo "Inspecting candidate: $expanded"
+                files_found=""
+                for pat in "*${OUTPUT_INSTALLER_NAME}*" "*installer*" "*.dmg" "*.tar.xz" "*.deb" "*.exe" "*.7z" "*.zip"; do
+                  candidate=$(find "$expanded" -maxdepth 2 -type f -name "$pat" -print -quit 2>/dev/null || true)
+                  if [ -n "$candidate" ]; then
+                    files_found="$candidate"
+                    break
+                  fi
+                done
+                if [ -n "$files_found" ]; then
+                  echo "Found installer(s) in $expanded, copying to ~/noraneko-installer"
+                  cp -a "$expanded"/* ~/noraneko-installer/ || true
+                  COPIED=1
+                  break
+                fi
+              fi
+            done
+            if [ "$COPIED" -eq 0 ]; then
+              echo "Failed to locate installer files. Diagnostics:" >&2
+              echo "Listing possible locations:" >&2
+              for d in "${CANDIDATES[@]}"; do
+                expanded="$d"
+                echo "== $expanded ==" >&2
+                ls -la "$expanded" 2>/dev/null || echo " (not found)" >&2
+              done
+              echo "Environment variables:" >&2
+              echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE" >&2
+              echo "OUTPUT_INSTALLER_NAME=$OUTPUT_INSTALLER_NAME" >&2
+              echo "INSTALLER_PATH=$INSTALLER_PATH" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Publish dist
+        id: upload-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: >-
+            ${{ steps.provenance.outputs.platform_key == 'mac' && !inputs.skip_signing &&
+                format('{0}-pre-native', steps.artifact-contract.outputs.installer_artifact_name) ||
+                steps.artifact-contract.outputs.installer_artifact_name }}
+          path: ${{ env.INSTALLER_UPLOAD_PATH }}
+          compression-level: 9
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Publish MAR
+        id: upload-mar
+        uses: actions/upload-artifact@v4
+        with:
+          name: >-
+            ${{ steps.provenance.outputs.platform_key == 'mac' && !inputs.skip_signing &&
+                format('{0}-pre-native', steps.artifact-contract.outputs.mar_artifact_name) ||
+                steps.artifact-contract.outputs.mar_artifact_name }}
+          path: ~/noraneko-publish/*
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Stage macOS finalizer tools and metadata
+        if: ${{ steps.provenance.outputs.platform_key == 'mac' && !inputs.skip_signing }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/floorp-macos-finalizer-tools"
+          mkdir -p "$stage/update-packaging"
+          install -m 0755 obj-artifact-build-output/dist/host/bin/mar "$stage/mar"
+          install -m 0755 "$(command -v rcodesign)" "$stage/rcodesign"
+          cp tools/update-packaging/make_full_update.sh \
+             tools/update-packaging/common.sh "$stage/update-packaging/"
+          cp "$HOME/noraneko-publish/meta.json" "$stage/meta.json"
+          cp noraneko/tools/validate_macos_helper_trust.py "$stage/"
+
+      - name: Upload macOS finalizer tools
+        if: ${{ steps.provenance.outputs.platform_key == 'mac' && !inputs.skip_signing }}
+        id: upload-macos-finalizer-tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: floorp-macos-finalizer-tools
+          path: ${{ runner.temp }}/floorp-macos-finalizer-tools/*
+          if-no-files-found: error
+          retention-days: 2
+
+  macos-native-sign:
+    needs: main
+    if: >-
+      ${{ needs.main.result == 'success' &&
+          needs.main.outputs.platform_key == 'mac' && !inputs.skip_signing }}
+    runs-on: macos-26
+    outputs:
+      stage_artifact_id: ${{ steps.upload-native-stage.outputs.artifact-id }}
+    steps:
+      - name: Download signed macOS installer
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.main.outputs.installer_artifact_id }}
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/input
+
+      - name: Download macOS helper trust verifier
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.main.outputs.macos_stage_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/finalizer-tools
+
+      - name: Re-sign browser root with native macOS codesign
+        shell: bash
+        env:
+          APPLE_DEVELOPER_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_P12_BASE64 }}
+          APPLE_DEVELOPER_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${APPLE_DEVELOPER_P12_BASE64:?Missing Developer ID certificate}"
+          : "${APPLE_DEVELOPER_P12_PASSWORD:?Missing Developer ID certificate password}"
+
+          input_dmg="$(find "$RUNNER_TEMP/input" -type f -name '*.dmg' -print -quit)"
+          if [[ -z "$input_dmg" ]]; then
+            echo "Expected a macOS installer DMG" >&2
+            exit 1
+          fi
+          mount_point="$RUNNER_TEMP/floorp-input-volume"
+          stage="$RUNNER_TEMP/floorp-volume-stage"
+          output="$RUNNER_TEMP/floorp-native-output"
+          mkdir -p "$mount_point" "$stage" "$output"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_point" "$input_dmg"
+          trap 'hdiutil detach "$mount_point" -quiet || true' EXIT
+          ditto "$mount_point" "$stage"
+          shopt -s nullglob
+          apps=("$stage"/*.app)
+          shopt -u nullglob
+          if (( ${#apps[@]} != 1 )); then
+            echo "Installer has no application bundle" >&2
+            exit 1
+          fi
+          app="${apps[0]}"
+          hdiutil detach "$mount_point" -quiet
+
+          original_team="$(codesign -dv --verbose=4 "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+          if [[ -z "$original_team" ]]; then
+            echo "Input application lacks a Developer ID team" >&2
+            exit 1
+          fi
+          entitlements="$RUNNER_TEMP/browser-entitlements.plist"
+          codesign -d --entitlements :- "$app" 2>/dev/null > "$entitlements"
+          plutil -lint "$entitlements"
+
+          keychain="$RUNNER_TEMP/floorp-signing.keychain-db"
+          keychain_password="$(uuidgen)"
+          p12="$RUNNER_TEMP/floorp-signing.p12"
+          printf '%s' "$APPLE_DEVELOPER_P12_BASE64" | base64 -D > "$p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security import "$p12" -k "$keychain" -P "$APPLE_DEVELOPER_P12_PASSWORD" -T /usr/bin/codesign
+          # Some hosted images return errSecItemNotFound after updating the
+          # imported key's partition list. The signing attempt below is the
+          # authoritative check that codesign can use this identity.
+          security set-key-partition-list -S apple-tool:,apple: -s \
+            -k "$keychain_password" "$keychain" || true
+          rm -f "$p12"
+
+          identity="$(security find-identity -v -p codesigning "$keychain" | sed -nE 's/^[[:space:]]*[0-9]+\) ([A-F0-9]{40}) \"Developer ID Application:.*/\1/p' | head -n 1)"
+          if [[ -z "$identity" ]]; then
+            echo "Imported certificate has no Developer ID Application signing identity" >&2
+            exit 1
+          fi
+          codesign --force --sign "$identity" --keychain "$keychain" \
+            --options runtime --timestamp --entitlements "$entitlements" "$app"
+          codesign --verify --deep --strict --all-architectures --verbose=2 "$app"
+          actual_team="$(codesign -dv --verbose=4 "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+          if [[ "$actual_team" != "$original_team" ]]; then
+            echo "Native signature team differs from original Developer ID team" >&2
+            exit 1
+          fi
+          echo "Native signature retains the Developer ID team"
+          # Both release and Daylight branding use MOZ_MACBUNDLE_ID=Floorp
+          # with --with-distribution-id=app.floorp.
+          python3 "$RUNNER_TEMP/finalizer-tools/validate_macos_helper_trust.py" \
+            --expected-bundle-id app.floorp.Floorp "$app"
+          if ! arm_details="$(codesign --architecture arm64 -dv --verbose=5 "$app" 2>&1)"; then
+            printf '%s\n' "$arm_details" >&2
+            exit 1
+          fi
+          if ! grep -q '^Page size=16384$' <<< "$arm_details"; then
+            printf '%s\n' "$arm_details" >&2
+            echo "Native arm64 signature does not use 16 KB pages" >&2
+            exit 1
+          fi
+          printf '%s\n' "$arm_details" | grep -E '^(Page size=|Authority=|TeamIdentifier=|Runtime Version=)'
+          tar -C "$stage" -czf "$output/Floorp.app.tar.gz" "$(basename "$app")"
+          volume_name="Floorp Installer"
+          if [[ "${{ inputs.beta }}" == "true" ]]; then
+            volume_name="Floorp Daylight Installer"
+          fi
+          hdiutil create -volname "$volume_name" -srcfolder "$stage" \
+            -fs HFS+ -format UDZO -ov "$output/floorp-macOS-universal.dmg"
+          codesign --sign "$identity" --keychain "$keychain" --timestamp \
+            -i app.floorp.Floorp.installer "$output/floorp-macOS-universal.dmg"
+          codesign --verify --verbose=2 "$output/floorp-macOS-universal.dmg"
+
+      - name: Upload native signed macOS stage
+        id: upload-native-stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: floorp-macos-native-signed-stage
+          path: ${{ runner.temp }}/floorp-native-output/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
+  macos-finalize:
+    needs: [main, macos-native-sign]
+    if: >-
+      ${{ needs.main.result == 'success' &&
+          needs.macos-native-sign.result == 'success' &&
+          needs.main.outputs.platform_key == 'mac' && !inputs.skip_signing }}
+    runs-on: ubuntu-22.04
+    outputs:
+      stage_artifact_id: ${{ steps.upload-notarized-stage.outputs.artifact-id }}
+    steps:
+      - name: Download native signed macOS package
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.macos-native-sign.outputs.stage_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/native-package
+
+      - name: Download finalizer tools from package job
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.main.outputs.macos_stage_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/finalizer-tools
+
+      - name: Notarize native signed DMG and build matching full MAR
+        shell: bash
+        env:
+          APPLE_DEVELOPER_API_KEY_JSON: ${{ secrets.APPLE_DEVELOPER_API_KEY_JSON }}
+        run: |
+          set -euo pipefail
+          : "${APPLE_DEVELOPER_API_KEY_JSON:?Missing Apple notary API key}"
+          native="$RUNNER_TEMP/native-package"
+          tools="$RUNNER_TEMP/finalizer-tools"
+          out="$RUNNER_TEMP/floorp-final-package"
+          app_dir="$RUNNER_TEMP/floorp-final-app"
+          mkdir -p "$out" "$app_dir"
+          test -s "$native/floorp-macOS-universal.dmg"
+          test -s "$native/Floorp.app.tar.gz"
+          chmod +x "$tools/mar" "$tools/rcodesign" \
+            "$tools/update-packaging/make_full_update.sh"
+          test -x "$tools/mar"
+          test -x "$tools/rcodesign"
+          test -s "$tools/meta.json"
+
+          key_file="$RUNNER_TEMP/floorp-notary-key.json"
+          printf '%s\n' "$APPLE_DEVELOPER_API_KEY_JSON" > "$key_file"
+          chmod 600 "$key_file"
+          "$tools/rcodesign" notary-submit --api-key-file "$key_file" \
+            --wait "$native/floorp-macOS-universal.dmg"
+          rm -f "$key_file"
+          # Keep Gatekeeper's notarization proof available on offline first launch.
+          "$tools/rcodesign" staple "$native/floorp-macOS-universal.dmg"
+
+          tar -xzf "$native/Floorp.app.tar.gz" -C "$app_dir"
+          app="$app_dir/Floorp.app"
+          test -f "$app/Contents/Resources/precomplete"
+          version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$tools/meta.json")"
+          channel="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["channel"])' "$tools/meta.json")"
+          mar="$out/floorp-mac-universal-full.mar"
+          MAR="$tools/mar" MOZ_PRODUCT_VERSION="$version" MAR_CHANNEL_ID="$channel" \
+            bash "$tools/update-packaging/make_full_update.sh" "$mar" "$app" floorp
+          test -s "$mar"
+          python3 - "$tools/meta.json" "$mar" "$out/meta.json" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+
+          metadata = json.loads(Path(sys.argv[1]).read_text())
+          mar = Path(sys.argv[2])
+          metadata["mar_size"] = mar.stat().st_size
+          metadata["mar_shasum"] = hashlib.sha512(mar.read_bytes()).hexdigest()
+          Path(sys.argv[3]).write_text(json.dumps(metadata, indent=2) + "\n")
+          PY
+          stage="$RUNNER_TEMP/floorp-notarized-stage"
+          mkdir -p "$stage"
+          cp "$native/floorp-macOS-universal.dmg" "$mar" "$out/meta.json" "$stage/"
+
+      - name: Upload notarized macOS stage
+        id: upload-notarized-stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: floorp-macos-notarized-stage
+          path: ${{ runner.temp }}/floorp-notarized-stage/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+
+  macos-ticket-verify:
+    needs: [main, macos-finalize]
+    if: >-
+      ${{ needs.main.result == 'success' &&
+          needs.macos-finalize.result == 'success' &&
+          needs.main.outputs.platform_key == 'mac' && !inputs.skip_signing }}
+    runs-on: macos-26
+    outputs:
+      installer_artifact_name: noraneko-mac-universal-installer
+      installer_artifact_id: ${{ steps.upload-final-installer.outputs.artifact-id }}
+      installer_artifact_digest: >-
+        ${{ format('sha256:{0}', steps.upload-final-installer.outputs.artifact-digest) }}
+      mar_artifact_name: floorp-mac-universal-mar-full
+      mar_artifact_id: ${{ steps.upload-final-mar.outputs.artifact-id }}
+      mar_artifact_digest: >-
+        ${{ format('sha256:{0}', steps.upload-final-mar.outputs.artifact-digest) }}
+    steps:
+      - name: Download notarized macOS stage
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.macos-finalize.outputs.stage_artifact_id }}
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/notarized-stage
+
+      - name: Verify attached notarization ticket and disk image
+        shell: bash
+        run: |
+          set -euo pipefail
+          dmg="$RUNNER_TEMP/notarized-stage/floorp-macOS-universal.dmg"
+          test -s "$dmg"
+          test -s "$RUNNER_TEMP/notarized-stage/floorp-mac-universal-full.mar"
+          test -s "$RUNNER_TEMP/notarized-stage/meta.json"
+          xcrun stapler validate "$dmg"
+          codesign --verify --verbose=2 "$dmg"
+          spctl --assess --type open --context context:primary-signature \
+            --verbose=4 "$dmg"
+          hdiutil verify "$dmg"
+
+      - name: Upload final native signed installer
+        id: upload-final-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: noraneko-mac-universal-installer
+          path: ${{ runner.temp }}/notarized-stage/floorp-macOS-universal.dmg
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload final native signed MAR
+        id: upload-final-mar
+        uses: actions/upload-artifact@v4
+        with:
+          name: floorp-mac-universal-mar-full
+          path: |
+            ${{ runner.temp }}/notarized-stage/floorp-mac-universal-full.mar
+            ${{ runner.temp }}/notarized-stage/meta.json
+          if-no-files-found: error
