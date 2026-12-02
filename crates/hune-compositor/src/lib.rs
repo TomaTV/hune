@@ -109,8 +109,10 @@ impl Compositor {
 
     /// Draws into the currently bound framebuffer of `size` pixels: clears it
     /// to `underlay` (opaque, straight RGBA), then draws `layers` in order.
+    /// The GL state it changes is restored before it returns.
     pub fn draw(&self, size: (u32, u32), underlay: [f32; 4], layers: &[Layer]) {
         let gl = &self.gl;
+        let saved = SavedState::save(gl);
         unsafe {
             gl.viewport(0, 0, size.0 as i32, size.1 as i32);
             gl.disable(glow::SCISSOR_TEST);
@@ -139,17 +141,105 @@ impl Compositor {
                 gl.bind_texture(glow::TEXTURE_2D, Some(glow::NativeTexture(texture)));
                 gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
             }
-            gl.bind_texture(glow::TEXTURE_2D, None);
-            gl.bind_vertex_array(None);
-            gl.use_program(None);
-            gl.disable(glow::BLEND);
         }
+        saved.restore(gl);
     }
 
     /// Waits until the GPU has finished every command sent so far. For
     /// measurements only.
     pub fn finish(&self) {
         unsafe { self.gl.finish() }
+    }
+}
+
+/// The GL state [`Compositor::draw`] changes. The context is shared with
+/// Servo's painters and WebGL: WebRender resets most of its state at the start
+/// of each frame, but nothing guarantees every user of the context does, so
+/// the compositor leaves the context as it found it. A dozen `glGet` calls,
+/// answered from ANGLE's client-side state.
+struct SavedState {
+    viewport: [i32; 4],
+    program: Option<glow::Program>,
+    vertex_array: Option<glow::VertexArray>,
+    active_texture: u32,
+    texture_unit_0: Option<glow::Texture>,
+    capabilities: [(u32, bool); 5],
+    blend_func: [u32; 4],
+    blend_equation: [u32; 2],
+    color_mask: [i32; 4],
+    clear_color: [f32; 4],
+}
+
+const CAPABILITIES: [u32; 5] = [
+    glow::SCISSOR_TEST,
+    glow::DEPTH_TEST,
+    glow::STENCIL_TEST,
+    glow::CULL_FACE,
+    glow::BLEND,
+];
+
+impl SavedState {
+    fn save(gl: &glow::Context) -> Self {
+        unsafe {
+            let mut viewport = [0; 4];
+            gl.get_parameter_i32_slice(glow::VIEWPORT, &mut viewport);
+            let mut color_mask = [1; 4];
+            gl.get_parameter_i32_slice(glow::COLOR_WRITEMASK, &mut color_mask);
+            let mut clear_color = [0.0; 4];
+            gl.get_parameter_f32_slice(glow::COLOR_CLEAR_VALUE, &mut clear_color);
+            let active_texture = gl.get_parameter_i32(glow::ACTIVE_TEXTURE) as u32;
+            gl.active_texture(glow::TEXTURE0);
+            let texture_unit_0 = gl.get_parameter_texture(glow::TEXTURE_BINDING_2D);
+            let parameter = |name| gl.get_parameter_i32(name) as u32;
+            Self {
+                viewport,
+                program: gl.get_parameter_program(glow::CURRENT_PROGRAM),
+                vertex_array: gl.get_parameter_vertex_array(glow::VERTEX_ARRAY_BINDING),
+                active_texture,
+                texture_unit_0,
+                capabilities: CAPABILITIES
+                    .map(|capability| (capability, gl.is_enabled(capability))),
+                blend_func: [
+                    parameter(glow::BLEND_SRC_RGB),
+                    parameter(glow::BLEND_DST_RGB),
+                    parameter(glow::BLEND_SRC_ALPHA),
+                    parameter(glow::BLEND_DST_ALPHA),
+                ],
+                blend_equation: [
+                    parameter(glow::BLEND_EQUATION_RGB),
+                    parameter(glow::BLEND_EQUATION_ALPHA),
+                ],
+                color_mask,
+                clear_color,
+            }
+        }
+    }
+
+    fn restore(&self, gl: &glow::Context) {
+        unsafe {
+            let [x, y, width, height] = self.viewport;
+            gl.viewport(x, y, width, height);
+            gl.use_program(self.program);
+            gl.bind_vertex_array(self.vertex_array);
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, self.texture_unit_0);
+            gl.active_texture(self.active_texture);
+            for (capability, enabled) in self.capabilities {
+                if enabled {
+                    gl.enable(capability);
+                } else {
+                    gl.disable(capability);
+                }
+            }
+            let [src_rgb, dst_rgb, src_alpha, dst_alpha] = self.blend_func;
+            gl.blend_func_separate(src_rgb, dst_rgb, src_alpha, dst_alpha);
+            let [rgb, alpha] = self.blend_equation;
+            gl.blend_equation_separate(rgb, alpha);
+            let [r, g, b, a] = self.color_mask.map(|channel| channel != 0);
+            gl.color_mask(r, g, b, a);
+            let [r, g, b, a] = self.clear_color;
+            gl.clear_color(r, g, b, a);
+        }
     }
 }
 

@@ -163,6 +163,15 @@ impl Target {
         );
         gl.bind_renderbuffer(gl::RENDERBUFFER, 0);
 
+        // An incomplete framebuffer (out of memory, a size past the GPU's
+        // limits) draws nothing: the webview stays blank, Hune keeps running.
+        let status = gl.check_frame_buffer_status(gl::FRAMEBUFFER);
+        if status != gl::FRAMEBUFFER_COMPLETE {
+            eprintln!(
+                "hune: the surface's framebuffer ({width}x{height}) is incomplete: status {status:#x}"
+            );
+        }
+
         // A new texture holds undefined pixels: never show them.
         gl.disable(gl::SCISSOR_TEST);
         gl.clear_color(0.0, 0.0, 0.0, 0.0);
