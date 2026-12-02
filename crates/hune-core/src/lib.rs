@@ -8,6 +8,7 @@ pub mod pointer;
 pub mod shortcuts;
 pub mod startup;
 pub mod stats;
+pub mod tabs;
 
 /// A webview of the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

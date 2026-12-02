@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use crate::View;
 use crate::frame::{HitRegions, Rect, Region};
 use crate::nav::PageState;
+use crate::tabs::TabId;
 
 /// The scheme of Hune's own pages.
 pub const SCHEME: &str = "hune";
@@ -71,6 +72,17 @@ pub enum Command {
     Navigate(Address),
     /// Opens the text of the system clipboard, as [`Command::Navigate`].
     PasteAndGo,
+    /// Opens a new tab at the end of the list and makes it active: its
+    /// empty state, the address field focused.
+    NewTab,
+    /// Shows this tab.
+    ActivateTab(TabArgument),
+    /// Closes this tab; closing the last one closes the window.
+    CloseTab(TabArgument),
+    /// Moves a tab to an index of the list (drag to reorder).
+    MoveTab(MoveTab),
+    /// Opens the last closed tab again, where it was.
+    ReopenTab,
     /// Development only (`HUNE_IPC_BENCH`): the round trips the chrome
     /// measured, in milliseconds.
     IpcBench(BenchSamples),
@@ -131,6 +143,21 @@ impl TryFrom<RegionsJson> for Regions {
 #[serde(deny_unknown_fields)]
 pub struct Address {
     pub input: String,
+}
+
+/// The arguments of the commands on one tab: `{"tab": 3}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TabArgument {
+    pub tab: u64,
+}
+
+/// The `move-tab` arguments: `{"tab": 3, "to": 0}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MoveTab {
+    pub tab: u64,
+    pub to: usize,
 }
 
 /// The `ipc-bench` arguments: `{"samples": [0.41, 0.38, …]}`.
@@ -295,7 +322,15 @@ pub enum Event {
     MaximizeHover { on: bool },
     /// Focus the address field and select its text (Ctrl+L).
     FocusAddress,
-    /// The content page: URL, title, load, history, security.
+    /// The tabs in sidebar order, and the one shown.
+    Tabs {
+        order: Vec<TabId>,
+        active: Option<TabId>,
+    },
+    /// What changed in one tab: its `page`, `favicon` and `status` events.
+    Tab { tab: TabId, events: Vec<Event> },
+    /// A tab's page: URL, title, load, history, security. Always inside a
+    /// `tab` event.
     Page(PageState),
     /// The page's favicon as a `data:image/png` URL, or none.
     Favicon { url: Option<String> },
@@ -347,6 +382,8 @@ mod tests {
         assert_eq!(post("/v1/forward", None), Ok(Command::Forward));
         assert_eq!(post("/v1/stop", None), Ok(Command::Stop));
         assert_eq!(post("/v1/paste-and-go", None), Ok(Command::PasteAndGo));
+        assert_eq!(post("/v1/new-tab", None), Ok(Command::NewTab));
+        assert_eq!(post("/v1/reopen-tab", None), Ok(Command::ReopenTab));
         assert_eq!(post("/v1/ping", Some(&encode("null"))), Ok(Command::Ping));
     }
 
@@ -398,6 +435,61 @@ mod tests {
         let refused = Error::Refused("javascript".into());
         assert_eq!(refused.status(), 403);
         assert!(refused.to_json().contains("\"refused\""));
+    }
+
+    #[test]
+    fn tab_commands_carry_a_tab_id() {
+        assert_eq!(
+            post("/v1/activate-tab", Some(&encode(r#"{"tab":3}"#))),
+            Ok(Command::ActivateTab(TabArgument { tab: 3 }))
+        );
+        assert_eq!(
+            post(
+                "/v1/close-tab",
+                Some(&encode(r#"{"tab":18446744073709551615}"#))
+            ),
+            Ok(Command::CloseTab(TabArgument { tab: u64::MAX }))
+        );
+        assert_eq!(
+            post("/v1/move-tab", Some(&encode(r#"{"tab":2,"to":0}"#))),
+            Ok(Command::MoveTab(MoveTab { tab: 2, to: 0 }))
+        );
+        for (path, json) in [
+            ("/v1/close-tab", "{}"),
+            ("/v1/close-tab", r#"{"tab":-1}"#),
+            ("/v1/close-tab", r#"{"tab":"3"}"#),
+            ("/v1/close-tab", r#"{"tab":1.5}"#),
+            ("/v1/activate-tab", r#"{"tab":1,"url":"x"}"#),
+            ("/v1/move-tab", r#"{"tab":1}"#),
+            ("/v1/move-tab", r#"{"tab":1,"to":-2}"#),
+            ("/v1/new-tab", r#"{"url":"https://a/"}"#),
+        ] {
+            assert!(
+                matches!(post(path, Some(&encode(json))), Err(Error::Malformed(_))),
+                "{path} {json}"
+            );
+        }
+        assert!(matches!(
+            post("/v1/close-tab", None),
+            Err(Error::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn tab_events_wrap_the_page_events() {
+        assert_eq!(
+            dispatch_script(&[
+                Event::Tabs {
+                    order: vec![TabId(2), TabId(1)],
+                    active: Some(TabId(1)),
+                },
+                Event::Tab {
+                    tab: TabId(2),
+                    events: vec![Event::Status { text: None }],
+                },
+            ]),
+            r#"window.hune?.dispatch([{"type":"tabs","order":[2,1],"active":1},{"type":"tab","tab":2,"events":[{"type":"status","text":null}]}])"#
+        );
     }
 
     #[test]

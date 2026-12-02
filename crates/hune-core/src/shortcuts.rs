@@ -19,6 +19,18 @@ pub enum Shortcut {
     Stop,
     /// Copies the page's URL without its trackers.
     CopyCleanUrl,
+    /// Ctrl+Tab: the next tab in most-recently-used order.
+    NextRecentTab,
+    /// Ctrl+Shift+Tab.
+    PreviousRecentTab,
+    /// Ctrl+PageDown: the next tab in the list.
+    NextTab,
+    /// Ctrl+PageUp.
+    PreviousTab,
+    /// Ctrl+Shift+T: opens the last closed tab again.
+    ReopenTab,
+    /// Alt+1 to Alt+8: that tab; Alt+9: the last one.
+    SelectTab(u8),
 }
 
 /// When a shortcut is looked up.
@@ -88,6 +100,36 @@ const TABLE: &[(Phase, Modifiers, Binding, Shortcut)] = &[
         Shortcut::CopyCleanUrl,
     ),
     (
+        Phase::BeforePage,
+        Modifiers::CONTROL,
+        Binding::Named(NamedKey::Tab),
+        Shortcut::NextRecentTab,
+    ),
+    (
+        Phase::BeforePage,
+        Modifiers::CONTROL.union(Modifiers::SHIFT),
+        Binding::Named(NamedKey::Tab),
+        Shortcut::PreviousRecentTab,
+    ),
+    (
+        Phase::BeforePage,
+        Modifiers::CONTROL,
+        Binding::Named(NamedKey::PageDown),
+        Shortcut::NextTab,
+    ),
+    (
+        Phase::BeforePage,
+        Modifiers::CONTROL,
+        Binding::Named(NamedKey::PageUp),
+        Shortcut::PreviousTab,
+    ),
+    (
+        Phase::BeforePage,
+        Modifiers::CONTROL.union(Modifiers::SHIFT),
+        Binding::Character('t'),
+        Shortcut::ReopenTab,
+    ),
+    (
         Phase::AfterPage,
         Modifiers::empty(),
         Binding::Named(NamedKey::Escape),
@@ -126,6 +168,12 @@ pub fn shortcut(event: &KeyboardEvent, phase: Phase) -> Option<Shortcut> {
         return None;
     }
     let modifiers = event.modifiers & MODIFIERS;
+    if phase == Phase::BeforePage
+        && modifiers == Modifiers::ALT
+        && let Some(n) = digit(event)
+    {
+        return Some(Shortcut::SelectTab(n));
+    }
     TABLE
         .iter()
         .find(|(when, needs, binding, _)| {
@@ -146,6 +194,26 @@ fn matches(binding: Binding, key: &Key) -> bool {
         }
         _ => false,
     }
+}
+
+/// The digit 1 to 9 of `event`, by its physical key: on AZERTY the digits
+/// are shifted, Alt+1 types "&". Not the numeric keypad: Alt with it types
+/// a character by its code on Windows.
+fn digit(event: &KeyboardEvent) -> Option<u8> {
+    use keyboard_types::Code;
+    let n = match event.code {
+        Code::Digit1 => 1,
+        Code::Digit2 => 2,
+        Code::Digit3 => 3,
+        Code::Digit4 => 4,
+        Code::Digit5 => 5,
+        Code::Digit6 => 6,
+        Code::Digit7 => 7,
+        Code::Digit8 => 8,
+        Code::Digit9 => 9,
+        _ => return None,
+    };
+    Some(n)
 }
 
 /// With Control held, some keyboard layers report the control character
@@ -231,6 +299,64 @@ mod tests {
     }
 
     #[test]
+    fn tab_shortcuts() {
+        let tab = || Key::Named(NamedKey::Tab);
+        let both = Modifiers::CONTROL | Modifiers::SHIFT;
+        for (key, modifiers, expected) in [
+            (tab(), Modifiers::CONTROL, Shortcut::NextRecentTab),
+            (tab(), both, Shortcut::PreviousRecentTab),
+            (
+                Key::Named(NamedKey::PageDown),
+                Modifiers::CONTROL,
+                Shortcut::NextTab,
+            ),
+            (
+                Key::Named(NamedKey::PageUp),
+                Modifiers::CONTROL,
+                Shortcut::PreviousTab,
+            ),
+            (char_key("T"), both, Shortcut::ReopenTab),
+        ] {
+            assert_eq!(
+                shortcut(&press(key, modifiers), Phase::BeforePage),
+                Some(expected)
+            );
+        }
+        assert_eq!(
+            shortcut(&press(tab(), Modifiers::empty()), Phase::BeforePage),
+            None,
+            "Tab alone moves the focus in the page"
+        );
+        let alt_digit = |code, text: &str| KeyboardEvent {
+            code,
+            ..press(char_key(text), Modifiers::ALT)
+        };
+        use keyboard_types::Code;
+        assert_eq!(
+            shortcut(&alt_digit(Code::Digit1, "&"), Phase::BeforePage),
+            Some(Shortcut::SelectTab(1)),
+            "AZERTY: the key, not the character"
+        );
+        assert_eq!(
+            shortcut(&alt_digit(Code::Digit9, "9"), Phase::BeforePage),
+            Some(Shortcut::SelectTab(9))
+        );
+        assert_eq!(
+            shortcut(&alt_digit(Code::Digit0, "0"), Phase::BeforePage),
+            None
+        );
+        assert_eq!(
+            shortcut(&alt_digit(Code::Numpad1, "1"), Phase::BeforePage),
+            None,
+            "Alt codes"
+        );
+        assert_eq!(
+            shortcut(&alt_digit(Code::Digit1, "1"), Phase::AfterPage),
+            None
+        );
+    }
+
+    #[test]
     fn modifiers_must_match_exactly_except_lock_keys() {
         assert_eq!(
             shortcut(&press(char_key("l"), Modifiers::empty()), Phase::BeforePage),
@@ -242,7 +368,7 @@ mod tests {
                 &press(char_key("t"), Modifiers::CONTROL | Modifiers::SHIFT),
                 Phase::BeforePage
             ),
-            None,
+            Some(Shortcut::ReopenTab),
             "Ctrl+Shift+T is another shortcut"
         );
         assert_eq!(
