@@ -697,3 +697,15 @@ Xvfb available, no Windows.
 
 - Requested: run 4 produced no build and Thomas tests tomorrow. Runs left
   after this one: 3.
+
+## 2026-12-02 23:31 — CI run 5/8 result
+
+- **Success** in 4 min 1 s:
+  https://github.com/TomaTV/hune/actions/runs/46994687954, artifact
+  `Hune-0.1.0-gecko.1-windows-x86_64-portable.zip` (171.3 MB, expires
+  2026-12-05 23:29 UTC). This is the build for TESTER.md.
+- On Windows: package 1 min 24 s; `smoke.ts` OK (about:blank and
+  example.org, profile in `%APPDATA%\Hune`); `session-smoke.ts` OK (start
+  12.8 s on a cold runner, page and 10 settings sections, clean quit,
+  0 console errors, so OpenH264 also downloaded there); `hune/check.ts`
+  all checks passed. 3 runs left.

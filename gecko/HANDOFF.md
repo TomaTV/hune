@@ -25,6 +25,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 | Hune's TypeScript: format, lint, types, unit tests | `deno run -A hune/check.ts` → all checks passed |
 | Session smoke: page, settings, console, clean quit | `deno run -A hune/session-smoke.ts` → OK, 0 errors from Hune |
 | Upstream check and three-way update to a new Floorp release | `deno run -A hune/upstream.ts status`; `docs/upstream.md` |
+| Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
 
@@ -64,7 +65,6 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
   as a link inside a page (no protocol handler without C++).
 
 - Firefox's menus are English: French needs Mozilla's language pack.
-- OpenH264 (calls) download blocked in the sandbox; check on Windows.
 - PDF viewer shows a "PDFs just got easier" bar once.
 - G10 leftovers in PROGRESS.md (zoom indicator, reader/print, menus,
   profile switcher).
@@ -74,7 +74,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 G0 to G15 are done. Next: Thomas's Windows test (`TESTER.md`), then the
 "Broken or unverified" list, the first signed release
 (`docs/releases.md`: make the key, set `HUNE_RELEASE_KEY`, commit the public
-key) and the merge of `gecko`. CI: see the last run in `JOURNAL.md`.
+key) and the merge of `gecko`. CI: 3 of 8 runs left; run 5 is the build to test.
 
 ## Commands
 
