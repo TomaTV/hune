@@ -34,3 +34,26 @@ export function isCompactShortcut(e: {
   return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey &&
     e.key.toLowerCase() === "s";
 }
+
+/** Start of the local day containing `time`. */
+function dayStart(time: number): number {
+  const d = new Date(time);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/**
+ * Group headings for a list of tab access times, in list order: "Today" on
+ * the first tab used today, "Earlier" on the first older tab that follows a
+ * today group (or starts the list), empty string elsewhere.
+ */
+export function dayGroups(times: number[], now: number): string[] {
+  const today = dayStart(now);
+  let previous = "";
+  return times.map((time) => {
+    const group = time >= today ? "Today" : "Earlier";
+    const heading = group === previous ? "" : group;
+    previous = group;
+    return heading;
+  });
+}

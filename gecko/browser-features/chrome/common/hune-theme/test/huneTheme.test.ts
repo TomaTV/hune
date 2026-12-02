@@ -2,6 +2,7 @@
 // @colocated-env browser
 
 import {
+  dayGroups,
   isCompactShortcut,
   nextMode,
   parseMode,
@@ -48,12 +49,30 @@ function testCompactShortcut(): void {
   assertEquals(isCompactShortcut(key("D", true, true)), false, "other key");
 }
 
+function testDayGroups(): void {
+  const now = new Date(2026, 11, 2, 21, 0).getTime();
+  const today = new Date(2026, 11, 2, 9, 0).getTime();
+  const yesterday = new Date(2026, 11, 1, 23, 0).getTime();
+  assertEquals(
+    dayGroups([today, today, yesterday, yesterday], now).join(","),
+    "Today,,Earlier,",
+    "one heading per group",
+  );
+  assertEquals(
+    dayGroups([yesterday, today], now).join(","),
+    "Earlier,Today",
+    "older tab first",
+  );
+  assertEquals(dayGroups([], now).length, 0, "no tabs");
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
     { name: "resolveTheme", fn: testResolveTheme },
     { name: "nextMode", fn: testNextMode },
     { name: "compact shortcut", fn: testCompactShortcut },
+    { name: "day groups", fn: testDayGroups },
   ];
   await runTests("huneTheme.test.ts", tests);
 }

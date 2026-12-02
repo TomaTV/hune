@@ -148,7 +148,7 @@
 
 /* ------------------------------------------------------------ type */
 
-:root[hune-theme] :is(#navigator-toolbox, #sidebar-main, #sidebar-box,
+:root[hune-theme] :is(#navigator-toolbox, sidebar-main, #sidebar-box,
   menupopup, panel, panelview, .tabbrowser-tab, #urlbar, tooltip),
 :root[hune-theme] {
   font-family: var(--hune-font) !important;
@@ -158,7 +158,7 @@
 
 :root[hune-theme] #navigator-toolbox,
 :root[hune-theme] #browser,
-:root[hune-theme] #sidebar-main,
+:root[hune-theme] sidebar-main,
 :root[hune-theme] #sidebar-container,
 :root[hune-theme] #main-window,
 :root[hune-theme] body {
@@ -169,7 +169,7 @@
 
 /* A soft dusk glow in the bottom left corner of the sidebar, as in the
    Servo prototype (crates/hune-chrome/ui/window.html). */
-:root[hune-theme] #sidebar-main {
+:root[hune-theme] sidebar-main {
   background-image: radial-gradient(120% 40% at 0% 100%, var(--hune-glow), transparent 70%) !important;
 }
 
@@ -268,7 +268,7 @@
 
 /* ------------------------------------------------------------ vertical tabs */
 
-:root[hune-theme] #sidebar-main {
+:root[hune-theme] sidebar-main {
   padding-inline: 6px 0 !important;
 }
 
@@ -337,7 +337,7 @@
 
 /* Sidebar tools at the bottom: quieter. */
 :root[hune-theme] sidebar-main .tools-and-extensions,
-:root[hune-theme] #sidebar-main .buttons-wrapper {
+:root[hune-theme] sidebar-main .buttons-wrapper {
   opacity: .72;
 }
 
@@ -430,7 +430,7 @@
 
 /* Ctrl+Shift+S: the sidebar and the top bar hide and slide back on hover
    at the window edge. */
-:root[hune-theme][hune-compact="true"] #sidebar-main {
+:root[hune-theme][hune-compact="true"] #sidebar-container {
   position: fixed !important;
   z-index: 10 !important;
   inset-block: 0 !important;
@@ -443,8 +443,8 @@
   transition: transform .28s var(--hune-ease-wind), opacity .2s var(--hune-ease-soft);
 }
 
-:root[hune-theme][hune-compact="true"] #sidebar-main:hover,
-:root[hune-theme][hune-compact="true"] #sidebar-main:focus-within {
+:root[hune-theme][hune-compact="true"] #sidebar-container:hover,
+:root[hune-theme][hune-compact="true"] #sidebar-container:focus-within {
   transform: none;
   opacity: 1;
 }
@@ -520,4 +520,35 @@
 :root[hune-theme] :is(panel, menupopup) panelview,
 :root[hune-theme] :is(panel, menupopup) panelmultiview {
   background-color: var(--hune-panel) !important;
+}
+
+/* ------------------------------------------------------------ day headings */
+
+/* "Today" / "Earlier" above the first tab of each group (set by the
+   hune-theme feature from the tabs' last use). */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group] {
+  margin-top: 26px !important;
+  position: relative;
+  overflow: visible !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group]::before {
+  content: attr(hune-group);
+  position: absolute;
+  inset-inline-start: 10px;
+  top: -20px;
+  font: 600 10.5px/1 var(--hune-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hune-muted);
+  pointer-events: none;
+}
+
+:root[hune-theme][hune-compact="true"] #sidebar-launcher-splitter {
+  display: none !important;
+}
+
+/* A thin strip at the left edge keeps the hidden sidebar reachable. */
+:root[hune-theme][hune-compact="true"] #sidebar-container {
+  background-color: var(--hune-frame) !important;
 }

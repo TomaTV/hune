@@ -9,6 +9,7 @@
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { BrowserActionUtils } from "#features-chrome/utils/browser-action.tsx";
 import { onCleanup } from "solid-js";
+import { applyDefaultToolbar, labelTabGroups } from "./layout.ts";
 import {
   isCompactShortcut,
   nextMode,
@@ -133,7 +134,39 @@ export default class HuneTheme extends NoraComponentBase {
     };
     Services.prefs.addObserver(THEME_MODE_PREF, switchObserver);
 
+    // Layout (G5): quiet top bar once per profile, day headings in the
+    // tab list.
+    applyDefaultToolbar((ms) =>
+      new Promise((resolve) => win.setTimeout(resolve, ms))
+    ).catch((e) => console.error("[HuneTheme] layout", e));
+    const gb = (globalThis as unknown as {
+      gBrowser?: { tabs: Element[]; tabContainer: EventTarget };
+    }).gBrowser;
+    const relabel = () => {
+      if (gb) {
+        labelTabGroups(gb.tabs as Parameters<typeof labelTabGroups>[0]);
+      }
+    };
+    const tabEvents = [
+      "TabOpen",
+      "TabClose",
+      "TabSelect",
+      "TabMove",
+      "TabPinned",
+      "TabUnpinned",
+      "TabShow",
+      "TabHide",
+    ];
+    for (const ev of tabEvents) gb?.tabContainer.addEventListener(ev, relabel);
+    relabel();
+    // A day can end while the window stays open.
+    const dayTimer = win.setInterval(relabel, 10 * 60 * 1000);
+
     onCleanup(() => {
+      for (const ev of tabEvents) {
+        gb?.tabContainer.removeEventListener(ev, relabel);
+      }
+      win.clearInterval(dayTimer);
       Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);
       Services.prefs.removeObserver(COMPACT_PREF, compactObserver);
       Services.prefs.removeObserver(THEME_MODE_PREF, switchObserver);

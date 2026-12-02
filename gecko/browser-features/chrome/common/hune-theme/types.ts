@@ -17,3 +17,5 @@ export const SWITCH_WIDGET = "hune-theme-button";
 export const CONTENT_SCHEME_PREF =
   "layout.css.prefers-color-scheme.content-override";
 export const PAGES_SHEET = "chrome://hune/content/pages.css";
+export const LAYOUT_PREF = "hune.layout.version";
+export const LAYOUT_VERSION = 1;
