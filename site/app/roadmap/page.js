@@ -18,6 +18,10 @@ const Arrow = () => (
 
 const now = phases.find((p) => p.status === 'now');
 
+// An item is done, next (in the phase being worked on or up next) or planned
+const itemState = (p, it) => (p.done.includes(it) ? 'done' : p.status === 'now' || p.status === 'next' ? 'next' : 'planned');
+const itemLabel = { done: 'Done', next: 'Next', planned: 'Planned' };
+
 export default function Roadmap() {
   return (
     <div className="m-sheet r-page" id="top">
@@ -40,29 +44,38 @@ export default function Roadmap() {
           </div>
         </header>
 
-        {/* The five phases side by side, like on the home page: one segment of the track each, filled as far as it has gone */}
-        <ol className="r-phases">
+        <ul className="r-legend" aria-label="Legend">
+          {Object.entries(itemLabel).map(([k, label]) => (
+            <li key={k} data-state={k}><span className="r-check" aria-hidden="true" />{label}</li>
+          ))}
+        </ul>
+
+        {/* The timeline: one stop per phase on a line down the page; the line under a phase fills as far as it has gone */}
+        <ol className="r-line">
           {phases.map((p) => (
-            <li key={p.n} className="r-phase" data-status={p.status}>
-              <p className="r-meta">
-                <span>0{p.n}</span>
-                <span>{statusLabel[p.status]}</span>
-                {p.progress > 0 && <span className="r-pct">{p.progress} %</span>}
-              </p>
-              <span className="r-bar" role="img" aria-label={`${p.progress} percent done`}>
-                <i style={{ width: `${p.progress}%` }} />
-                {p.status === 'now' && <b style={{ left: `${p.progress}%` }}>Now</b>}
-              </span>
-              <h2>{p.name}</h2>
-              <p className="r-outcome">{p.outcome}</p>
-              <ul>
-                {p.items.map((it) => (
-                  <li key={it} data-done={p.done.includes(it)}>
-                    <span className="r-check" aria-hidden="true" />
-                    {it}
-                    {p.done.includes(it) && <span className="sr-only"> (done)</span>}
-                  </li>
-                ))}
+            <li key={p.n} className="r-stop" data-status={p.status} style={{ '--p': `${p.progress}%` }}>
+              <span className="r-dot" aria-hidden="true" />
+              <div className="r-stop-head">
+                <p className="r-meta">
+                  <span>0{p.n}</span>
+                  <span>{statusLabel[p.status]}</span>
+                  {p.progress > 0 && <span>{p.progress} %</span>}
+                  {p.status === 'now' && <b className="r-now">Now</b>}
+                </p>
+                <h2>{p.name}</h2>
+                <p className="r-outcome">{p.outcome}</p>
+              </div>
+              <ul className="r-todo">
+                {p.items.map((it) => {
+                  const s = itemState(p, it);
+                  return (
+                    <li key={it} data-state={s}>
+                      <span className="r-check" aria-hidden="true" />
+                      {it}
+                      <span className="sr-only"> ({itemLabel[s]})</span>
+                    </li>
+                  );
+                })}
               </ul>
             </li>
           ))}

@@ -21,39 +21,50 @@
 .r-focus-text { font-size: clamp(18px, 1.5vw, 20px); line-height: 1.45; letter-spacing: -.01em; color: var(--text); text-wrap: pretty; }
 .r-focus-meta { padding-top: 4px; font: 12.5px/1.4 var(--font-mono); color: var(--text-2); }
 
-/* The phases side by side, each with its segment of the track; the phase in progress sits on a sand card */
-.r-phases {
-  margin: clamp(56px, 7vw, 96px) 0 0; padding: 0; list-style: none;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+/* The timeline: a line down the left, one stop per phase. The segment under a stop fills as far as the phase has gone. */
+.r-legend { margin: clamp(64px, 8vw, 104px) 0 0; padding: 0 0 0 var(--rail, 64px); list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; font: 12px/1 var(--font-mono); color: var(--muted); }
+.r-legend li { display: flex; align-items: center; gap: 8px; }
+.r-line { --rail: 64px; margin: 40px 0 0; padding: 0; list-style: none; }
+.r-legend { --rail: 64px; }
+.r-stop {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px clamp(32px, 5vw, 80px);
+  padding: 0 0 clamp(56px, 6vw, 88px) var(--rail);
 }
-/* Each phase spans five rows of the list (subgrid), so the outcomes and the checklists line up across the phases */
-.r-phase { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; padding: 24px clamp(14px, 1.4vw, 22px) 28px; border-radius: var(--r-card); }
-.r-phase[data-status="now"] { background: var(--surface); }
-.r-meta { margin: 0 0 18px; display: flex; gap: 10px; font: 12px/1 var(--font-mono); color: var(--muted); }
-.r-pct { margin-left: auto; color: var(--text-2); }
-.r-phase[data-status="now"] .r-meta, .r-phase[data-status="next"] .r-meta { color: var(--text); }
-.r-bar { position: relative; height: 4px; margin-bottom: 28px; border-radius: 2px; background: color-mix(in srgb, var(--text) 10%, transparent); }
-.r-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--text); }
-.r-bar b {
-  position: absolute; top: 50%; translate: -50% -50%; padding: 6px 9px; border-radius: 999px;
-  font: 500 11px/1 var(--font-mono); color: var(--on-accent); background: var(--accent); box-shadow: 0 0 0 4px var(--surface);
+.r-stop::before, .r-stop::after { content: ""; position: absolute; left: 11px; top: 12px; width: 2px; border-radius: 1px; }
+.r-stop::before { bottom: -12px; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.r-stop::after { height: var(--p); background: var(--text); }
+.r-stop:last-child::before { bottom: 0; background: linear-gradient(color-mix(in srgb, var(--text) 14%, transparent), transparent); }
+.r-dot {
+  position: absolute; left: 4px; top: 4px; width: 16px; height: 16px; border-radius: 50%; z-index: 1;
+  background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--line-2);
 }
-.r-phase h2 { margin: 0 0 10px; font-weight: 500; font-size: clamp(20px, 1.8vw, 24px); letter-spacing: -.025em; }
-.r-phase[data-status="later"] h2 { color: var(--text-2); }
-.r-outcome { margin: 0 0 22px; font-size: 14.5px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
-.r-phase ul { margin: 0; align-self: start; padding: 18px 0 0; border-top: 1px solid var(--line); list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.r-phase ul li { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
-.r-check { flex: none; width: 9px; height: 9px; border-radius: 50%; translate: 0 1px; box-shadow: inset 0 0 0 1.3px var(--line-2); }
-.r-phase li[data-done="true"] { color: var(--text); }
-.r-phase li[data-done="true"] .r-check { background: var(--text); box-shadow: none; }
+.r-stop[data-status="next"] .r-dot { box-shadow: inset 0 0 0 2px var(--text); }
+.r-stop[data-status="done"] .r-dot { background: var(--text); box-shadow: none; }
+.r-stop[data-status="now"] .r-dot { background: var(--text); box-shadow: 0 0 0 5px color-mix(in srgb, var(--dusk) 35%, transparent); }
 
-@media (max-width: 1000px) {
+.r-meta { margin: 0 0 16px; min-height: 24px; display: flex; align-items: center; gap: 12px; font: 12px/1 var(--font-mono); color: var(--muted); }
+.r-stop[data-status="now"] .r-meta, .r-stop[data-status="next"] .r-meta { color: var(--text); }
+.r-now { padding: 6px 9px; border-radius: 999px; font: 500 11px/1 var(--font-mono); color: var(--on-accent); background: var(--accent); }
+.r-stop h2 { margin: 0 0 10px; font-weight: 500; font-size: clamp(26px, 2.6vw, 36px); line-height: 1.05; letter-spacing: -.03em; }
+.r-stop[data-status="later"] h2 { color: var(--text-2); }
+.r-outcome { margin: 0; max-width: 46ch; font-size: 16px; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
+
+/* The to-do list of each phase: done (filled), next (ink ring), planned (faint ring) */
+.r-todo { margin: 0; padding: 40px 0 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.r-todo li { display: flex; align-items: baseline; gap: 12px; font-size: 15.5px; line-height: 1.5; color: var(--text); }
+.r-todo li[data-state="planned"] { color: var(--text-2); }
+.r-check { flex: none; width: 10px; height: 10px; border-radius: 50%; translate: 0 1px; box-shadow: inset 0 0 0 1.3px var(--line-2); }
+[data-state="done"] > .r-check { background: var(--text); box-shadow: none; }
+[data-state="next"] > .r-check { box-shadow: inset 0 0 0 1.5px var(--text); }
+.r-legend .r-check { translate: none; }
+
+@media (max-width: 860px) {
   .r-head-split { grid-template-columns: minmax(0, 1fr); }
   .r-focus { max-width: 560px; }
-  .r-phases { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .r-phase { grid-row: auto; display: flex; flex-direction: column; padding: 28px clamp(20px, 4vw, 32px); box-shadow: inset 0 0 0 1px var(--line); }
-  .r-phase[data-status="now"] { box-shadow: none; }
-  .r-phase ul { align-self: stretch; }
+  .r-line, .r-legend { --rail: 40px; }
+  .r-stop { grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: 56px; }
+  .r-todo { padding-top: 22px; }
 }
 
 /* Release notes, grouped by milestone. Same frame language as the roadmap: sand by day, night with violet details. */

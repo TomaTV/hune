@@ -10,7 +10,7 @@
 }
 
 /* On the home page the sheet rises over the hero with rounded corners, high enough to show what comes next */
-.hero + .m-sheet { margin-top: calc(-1 * clamp(64px, 10svh, 104px)); border-radius: var(--r-panel) var(--r-panel) 0 0; }
+.hero + .m-sheet { margin-top: calc(-1 * clamp(40px, 6svh, 64px)); border-radius: var(--r-panel) var(--r-panel) 0 0; }
 .m-wrap { max-width: 1200px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 32px); }
 .m-pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; }
 .m-kicker { margin: 0 0 22px; font: 500 12.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
