@@ -136,3 +136,50 @@ Xvfb available, no Windows.
   to work on the runner.
 - Checks: `deno check hune/*.ts`, `deno lint hune/`, `deno fmt hune/*.ts`
   clean; workflow parsed with `python3 -c "import yaml; yaml.safe_load(...)"`.
+
+## 21:28 — G2: privacy defaults and network check
+
+- `hune/prefs/hune.js` (≈ 200 defaults, LibreWolf as reference) and
+  `hune/policies/policies.json` (updates off, telemetry/studies/Pocket/
+  accounts off, DuckDuckGo default, Google/Bing/Amazon/eBay removed,
+  Brave Search/Qwant/Ecosia added, Startpage already shipped by Floorp,
+  uBlock Origin `normal_installed` from AMO, EME off). Choices made alone:
+  Safe Browsing off (Google service, as LibreWolf); `media.autoplay.default`
+  = 1 (block audible autoplay; 5 breaks too many muted previews); OCSP and
+  CRLite left at Firefox 161 defaults; web push kept (needed for site
+  notifications); DoH off by default (`network.trr.mode` = 5, user choice).
+- `floorp`'s `override.ini` had `xpinstall.signatures.required = false`
+  (unsigned add-ons allowed): **Hune sets it back to `true`.** It also showed
+  the bookmarks bar always: Hune hides it (`never`).
+- `hune/netlog.ts`: starts the package with `MOZ_LOG=nsHttp:3,nsHostResolver:3`
+  on an empty profile for 120 s, lists hosts. Firefox here does reach the
+  network (it reads the proxy from the environment), so responses were
+  logged too.
+- Run 1 (Floorp defaults + Hune prefs): 17 hosts, including
+  `www.google.com/s2/favicons` (Floorp's sidebar favicon fallback,
+  `browser-features/chrome/common/panel-sidebar/utils/favicon-getter.ts:73`,
+  and new tab `pages-newtab/src/components/TopSites/TopSiteTile.tsx:30`),
+  `translate.google.com`/`docs.floorp.app` (default sidebar panels),
+  `update.googleapis.com` + `edgedl.me.gvt1.com` (Widevine via the Chromium
+  updater even with `media.gmp-widevinecdm.enabled` = false: the check path
+  is `media.gmp-widevinecdm.allow-chromium-update`), `blog.floorp.app`
+  (release notes: my `browser.startup.homepage_override.mstone` = `ignore`
+  made Floorp think it was just updated, `NoranekoStartup.sys.mts:115`),
+  search engine favicons.
+- Fixes: favicons from `page-icon:` (local cache); default panels trimmed;
+  `allow-chromium-update` false; `RELEASE_NOTES_URL` emptied and guarded;
+  `floorp.releaseNotes.mode` = `disabled` (valid values are
+  `disabled|blocking|support`, `release-notes.ts:4`); experiments manifest
+  URL emptied with an early return; remote notifications off; engine icons
+  as `data:` monograms.
+- Run 3: **6 hosts**, all Mozilla or Cisco, all explained in
+  `docs/connections.md`:
+  firefox.settings.services.mozilla.com (26), push.services.mozilla.com (10),
+  services.addons.mozilla.org (2), aus5.mozilla.org (2),
+  addons.mozilla.org (1), ciscobinary.openh264.org (1).
+- uBlock Origin install could not be checked: `addons.mozilla.org` download
+  fails in the sandbox (`Download failed - ERROR_NETWORK_FAILURE`). Listed in
+  `TESTER.md`.
+- Floorp files touched (listed in `hune/TOUCHED.md`): Experiments.sys.mts,
+  NoranekoStartup.sys.mts, favicon-getter.ts, default-prerf.ts,
+  TopSiteTile.tsx.

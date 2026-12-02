@@ -31,8 +31,9 @@ const FORCE_ENROLLED_EXPERIMENTS_PREF = "floorp.experiments.forceEnrolled";
 // Edit this constant when you want to change the source for experiments.
 // This enforces that the fetch target is controlled by the shipping code
 // rather than passed in at runtime.
-const DEFAULT_EXPERIMENTS_URL =
-  "https://updates.floorp.app/experiments/experiments.json";
+// Hune: no remote experiments by default. A manifest URL can still be set
+// with the floorp.experiments.manifestUrl pref for local testing.
+const DEFAULT_EXPERIMENTS_URL = "";
 
 const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs",
@@ -545,6 +546,12 @@ export class ExperimentsClient {
     this.assignments = this.loadAssignmentsFromPrefs();
     this.disabledExperiments = this.loadDisabledExperiments();
     this.forceEnrolledExperiments = this.loadForceEnrolledExperiments();
+
+    // Hune: nothing to fetch when no manifest URL is configured.
+    if (!this.experimentsUrl) {
+      this.experiments = [];
+      return this;
+    }
 
     const timeoutMs = options.timeoutMs || 5000;
     try {

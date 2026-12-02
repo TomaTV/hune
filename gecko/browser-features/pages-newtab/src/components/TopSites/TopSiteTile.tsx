@@ -27,9 +27,8 @@ export function TopSiteTile(
   const isPinnedSite = isPinned;
   const faviconUrl = (site as TopSite).favicon ||
     (site as TopSite).smallFavicon ||
-    `https://www.google.com/s2/favicons?domain=${
-      new URL(site.url).hostname
-    }&sz=64`;
+    // Hune: the local favicon cache, never a third-party favicon service.
+    `page-icon:${site.url}`;
 
   return (
     <a

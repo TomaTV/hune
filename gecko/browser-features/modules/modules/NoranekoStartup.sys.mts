@@ -96,8 +96,8 @@ function getComponentRegistrar(): nsIComponentRegistrar | null {
 }
 
 const executedFunctions = new Set<string>();
-const RELEASE_NOTES_URL =
-  `https://blog.floorp.app/release/${NoranekoConstants.version2}`;
+// Hune: no release notes page yet (Floorp's blog is not Hune's).
+const RELEASE_NOTES_URL = "";
 
 export function executeOnce(id: string, callback: () => void): boolean {
   if (executedFunctions.has(id)) {
@@ -193,6 +193,7 @@ async function openReleaseNotesInRecentWindow(): Promise<void> {
   await SessionStore.promiseInitialized;
 
   if (
+    !RELEASE_NOTES_URL ||
     !isUpdated ||
     effectiveReleaseNotesMode(
         Services.prefs.getStringPref(RELEASE_NOTES_PREFS.mode, "blocking"),

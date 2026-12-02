@@ -70,7 +70,8 @@ function getFallbackFavicon(panel: Panel): string {
         panel.url?.startsWith("http://") ||
         panel.url?.startsWith("https://")
       ) {
-        return `https://www.google.com/s2/favicons?domain=${panel.url}&sz=32`;
+        // Hune: the local favicon cache, never a third-party favicon service.
+        return `page-icon:${panel.url}`;
       }
       return DEFAULT_FAVICON;
   }

@@ -63,28 +63,6 @@ const defaultData: PanelSidebarData = {
       userAgent: undefined,
       extensionId: undefined,
     },
-    {
-      id: "default-panel-translate-google-com",
-      url: "https://translate.google.com",
-      width: 0,
-      icon: undefined,
-      userContextId: undefined,
-      zoomLevel: undefined,
-      userAgent: undefined,
-      extensionId: undefined,
-      type: "web",
-    },
-    {
-      id: "default-panel-docs-floorp-app",
-      url: "https://docs.floorp.app/docs/features/",
-      width: 0,
-      icon: undefined,
-      userContextId: undefined,
-      zoomLevel: undefined,
-      userAgent: undefined,
-      extensionId: undefined,
-      type: "web",
-    },
   ],
 };
 

@@ -1,0 +1,47 @@
+# Outgoing connections of Hune (Gecko)
+
+Every connection Hune makes **on its own** (not when the user visits a
+site), measured with `hune/netlog.ts`: a packaged build started on an empty
+profile and left idle for 120 s, hosts taken from Gecko's own network log
+(`MOZ_LOG=nsHttp:3,nsHostResolver:3`). Last run: 2026-12-02, Linux package
+`0.1.0-gecko.1`, Firefox 161 runtime. Raw result: `_dist/hune-netlog/hosts.json`
+(not committed; rerun the script).
+
+| Host | What triggers it | Why it stays | How to turn it off |
+| --- | --- | --- | --- |
+| `firefox.settings.services.mozilla.com` | Remote Settings sync at start and every 24 h | Security data: certificate revocation (CRLite), add-on and plugin blocklists, intermediate certificates, Safe-content lists, search engine configuration. LibreWolf keeps it for the same reason. | Not recommended. `services.settings.server` = `""` in hune://config. |
+| `push.services.mozilla.com` | WebSocket to Mozilla's push server at start | Web push notifications (messaging and mail sites). No content is sent until a site subscribes. | `dom.push.connection.enabled` = `false` (settings: Privacy). |
+| `aus5.mozilla.org` | Media plugin (GMP) update check, once a day | Lists the OpenH264 codec (below). Widevine is listed by the server but **not downloaded**: DRM is off and the Chromium update path is off (`media.gmp-widevinecdm.allow-chromium-update` = `false`). | `media.gmp-manager.updateEnabled` = `false` (also stops OpenH264). |
+| `ciscobinary.openh264.org` | Download of the OpenH264 codec (Cisco), once | H.264 in WebRTC calls (Meet, Teams, Jitsi). Cisco pays the patent licence for this binary. | `media.gmp-gmpopenh264.enabled` = `false`. |
+| `addons.mozilla.org` | First start: uBlock Origin install from `distribution/policies.json` | Ad and tracker blocking (G2). | Remove `ExtensionSettings` from `policies.json`. |
+| `services.addons.mozilla.org` | First start: list of language packs | Floorp's i18n module installs the language pack that matches the system language (French on a French Windows). Nothing is sent but the app version. | `intl.locale.requested` = `"en-US"`. |
+| uBlock Origin's filter list hosts (`ublockorigin.github.io`, `cdn.jsdelivr.net`, `ublockorigin.pages.dev`, …) | uBlock Origin updates its lists (by itself, after install) | Filter lists. | uBlock Origin settings. Not seen in the sandbox run: AMO could not be reached there, so the add-on was not installed. |
+| `addons.mozilla.org`, `versioncheck.addons.mozilla.org` | Add-on update checks, once a day | Security fixes of installed add-ons. | `extensions.update.enabled` = `false`. |
+
+## Removed
+
+What the stock Floorp/Firefox runtime contacted in the first run and Hune
+no longer does (`JOURNAL.md`, 21:28–21:40):
+
+| Host | What it was | Fix |
+| --- | --- | --- |
+| `www.google.com` (`/s2/favicons`) | Floorp's sidebar and new tab fetched favicons from Google's favicon service | `page-icon:` (local favicon cache) in `panel-sidebar/utils/favicon-getter.ts` and `pages-newtab/.../TopSiteTile.tsx` |
+| `translate.google.com`, `docs.floorp.app` | Default web panels of Floorp's sidebar | Removed from `panel-sidebar/utils/default-prerf.ts` |
+| `update.googleapis.com`, `edgedl.me.gvt1.com`, `csp.withgoogle.com` | Widevine CDM download from Google through the Chromium updater | `media.gmp-widevinecdm.allow-chromium-update` = `false`, DRM off |
+| `blog.floorp.app` | Floorp release notes tab | `RELEASE_NOTES_URL` emptied in `NoranekoStartup.sys.mts`, `floorp.releaseNotes.mode` = `disabled` |
+| `updates.floorp.app` | Floorp experiments and remote notifications | `DEFAULT_EXPERIMENTS_URL` emptied in `experiments/Experiments.sys.mts`; `floorp.notifications.enabled` = `false` |
+| `www.startpage.com`, `search.brave.com`, `www.qwant.com`, `www.ecosia.org` (`/favicon.ico`) | Icons of the search engines added by policy | Icons embedded as `data:` monograms in `policies.json` |
+| Telemetry, studies, Normandy, Pocket, sponsored tiles, captive portal, connectivity checks, Safe Browsing (Google), geolocation (Google), region lookup, DNS and link prefetch | Firefox defaults | `hune/prefs/hune.js` and `policies.json` |
+
+## Off by default, on when the user asks
+
+- **DRM (Widevine):** `media.eme.enabled` = `false`. When switched on in
+  settings, Firefox downloads Google's Widevine module; Hune itself requests
+  no licence.
+- **DNS over HTTPS:** off (`network.trr.mode` = `5`); the provider is a user
+  choice in settings.
+- **Search suggestions:** off; turning them on sends what is typed in the
+  address bar to the search engine.
+- **Safe Browsing:** off (it is Google's service). Malware and phishing
+  protection then relies on uBlock Origin's lists and the certificate checks
+  above.

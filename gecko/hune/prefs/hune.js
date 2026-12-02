@@ -25,8 +25,10 @@ pref("app.update.url.manual", "");
 pref("app.update.url.details", "");
 pref("app.feedback.baseURL", "");
 pref("app.support.baseURL", "https://support.mozilla.org/kb/");
-pref("floorp.releaseNotes.mode", "off");
+pref("floorp.releaseNotes.mode", "disabled");
 pref("floorp.releaseNotes.choiceConfirmed", true);
+pref("floorp.notifications.enabled", false);
+pref("floorp.experiments.participationPolicy", "never");
 pref("browser.aboutwelcome.enabled", false);
 pref("trailhead.firstrun.didSeeAboutWelcome", true);
 
@@ -223,6 +225,7 @@ pref("webchannel.allowObject.urlWhitelist", "");
 pref("media.eme.enabled", false);
 pref("media.gmp-widevinecdm.enabled", false);
 pref("media.gmp-widevinecdm.visible", true);
+pref("media.gmp-widevinecdm.allow-chromium-update", false);
 pref("browser.eme.ui.enabled", true);
 
 // ---------------------------------------------------------------------------
