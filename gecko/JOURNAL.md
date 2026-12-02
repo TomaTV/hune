@@ -516,3 +516,21 @@ Xvfb available, no Windows.
   still shows it once; dismiss it once), per-site zoom indicator, reader
   view and print restyle, trimming context menus, profile switcher,
   accessibility pass beyond focus rings.
+
+## 2026-12-02 23:01–23:10 — G11 Updates and releases
+
+- **Decision:** no Firefox updater / MAR files (its updater trusts only
+  keys compiled into it; using it means compiling). Hune will check a
+  signed `hune-release.json` on GitHub releases and offer the download;
+  the user stays in control. Written in `docs/releases.md`.
+- **Decision:** manifests signed with Ed25519 (`hune/release.ts`: keygen,
+  manifest, sign, verify; `hune/release_test.ts` 4 passed). The private key
+  only in the `HUNE_RELEASE_KEY` secret; `hune/release-public-key.txt` is
+  `NONE-YET`, so a release fails closed until Thomas makes the key.
+- CI part: `.github/workflows/hune-gecko-release.yml`, only on a
+  `hune-gecko-v*` tag, creates a draft release. Not run (no CI budget
+  used).
+- Checked: Firefox 161's WebCrypto in Hune verifies a `release.ts`
+  signature and rejects a tampered body.
+- Windows code signing: not done; SignPath Foundation suggested, to decide
+  with Thomas (no Microsoft signing service).

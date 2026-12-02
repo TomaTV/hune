@@ -1,0 +1,97 @@
+# Hune on Gecko: release (G11, gecko/docs/releases.md).
+#
+# Runs only when a tag hune-gecko-v* is pushed; never on a schedule or on
+# ordinary pushes, so it costs nothing until someone releases. One Windows
+# job, 45 min timeout, the same caches as the portable build.
+#
+# It builds the portable zip, writes hune-release.json (version, sizes,
+# SHA-256), signs it with Ed25519 (secret HUNE_RELEASE_KEY; the job fails
+# without it, nothing unsigned is published) and attaches both to a draft
+# GitHub release, which a person reviews and publishes.
+
+name: "Hune Gecko: release"
+
+on:
+  push:
+    tags: ["hune-gecko-v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hune-gecko-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    steps:
+      - name: Keep line endings as committed
+        working-directory: .
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x
+          cache: true
+          cache-hash: ${{ hashFiles('gecko/deno.lock') }}
+
+      - name: Cache Firefox runtime and rcedit
+        uses: actions/cache@v4
+        with:
+          path: |
+            gecko/_dist/hune-cache
+            gecko/_tools
+          key: hune-runtime-${{ hashFiles('gecko/floorp-runtime.lock.json') }}-rcedit-2.0.0
+
+      - name: Fetch rcedit
+        run: |
+          mkdir -p _tools
+          if [ ! -f _tools/rcedit-x64.exe ]; then
+            curl -fsSL -o _tools/rcedit-x64.exe \
+              https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe
+          fi
+
+      - name: Install UI dependencies
+        run: deno install
+
+      - name: Build UI and package
+        run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")"
+
+      - name: Unit tests of the release tool
+        run: deno test -A hune/release_test.ts
+
+      - name: Smoke test
+        run: deno run -A hune/smoke.ts --target windows --url about:blank
+
+      - name: Manifest and signature
+        env:
+          HUNE_RELEASE_KEY: ${{ secrets.HUNE_RELEASE_KEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          zip="_dist/hune-package/$(cat _dist/hune-package/package-name.txt)"
+          version="${TAG#hune-gecko-v}"
+          deno run -A hune/release.ts manifest "$version" "$zip" > _dist/body.json
+          deno run -A hune/release.ts sign _dist/body.json > _dist/hune-release.json
+          deno run -A hune/release.ts verify _dist/hune-release.json "$(cat hune/release-public-key.txt)"
+
+      - name: Draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          zip="_dist/hune-package/$(cat _dist/hune-package/package-name.txt)"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+            --title "Hune ${TAG#hune-gecko-v} (Gecko)" \
+            --notes "Portable Windows build. Check: hune-release.json is signed with the key in gecko/hune/release-public-key.txt." \
+            "$zip" _dist/hune-release.json
