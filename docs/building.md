@@ -98,7 +98,9 @@ Read in debug builds; in release builds only where noted.
   memory per tab and the throttling of hidden tabs. `HUNE_SURFACE_PER_TAB=1`
   gives each tab its own surface (a WebRender instance each), for
   comparison. `HUNE_ALLOW_POPUPS=1` lets pages open tabs without a click
-  (the security run sets it). Each tab switch logs
+  (the security run sets it); `HUNE_GESTURE_ON_LOAD=1` counts a page as
+  clicked once it has loaded (the security run's popup loop, under the
+  5 s rule). Each tab switch logs
   `hune: tab switch: <ms> ms to the first frame`. Same rule for release
   builds.
 
@@ -113,7 +115,9 @@ http, navigations) and to open `data:` and `file:` URLs (links, forms,
 meta refresh, redirects), and reports each result to the server. It
 ends by opening a `blob:` page, which Hune allows. The run sets
 `HUNE_ALLOW_POPUPS=1`, so the tabs `window.open` and named link targets
-open reach the navigation checks and must stay on `about:blank`. Hune's
+open reach the navigation checks and must stay on `about:blank`. A second
+phase opens `/popups` with the gesture rule on: one simulated click, 50
+`window.open`, one tab at most. Hune's
 refusals are
 the stderr lines starting with `hune: security: refused`. Every attempt that could run a command sends
 `close`. The run fails if the page saw one succeed, did not finish, or

@@ -114,6 +114,9 @@ pub struct EngineOptions<'a> {
     /// Development only (the security run): pages open tabs without a user
     /// input.
     pub allow_popups: bool,
+    /// Development only (the security run): a page counts as clicked once
+    /// it has loaded, so the gesture rule itself is tested.
+    pub gesture_on_load: bool,
 }
 
 /// A surface texture for the compositor, in the window's GL context.
@@ -243,6 +246,8 @@ struct Shared {
     opened: RefCell<Vec<(OpenedTab, Page)>>,
     /// Development only: pages open tabs without a user input.
     allow_popups: bool,
+    /// Development only: a page counts as clicked once it has loaded.
+    gesture_on_load: bool,
 }
 
 impl Shared {
@@ -378,6 +383,7 @@ impl Engine {
             tab_count: Cell::new(0),
             opened: RefCell::default(),
             allow_popups: options.allow_popups,
+            gesture_on_load: options.gesture_on_load,
         });
         let chrome = chrome_url.map(|url| {
             let page = shared.page(Source::Chrome, size, |surface| {
@@ -437,6 +443,8 @@ impl Engine {
         if let Some(old) = self.active.and_then(|old| self.tabs.get(&old)) {
             old.webview.set_focused(false);
             old.webview.hide();
+            // A hidden tab opens no tab: forget its last click or key.
+            old.last_input.set(None);
         }
         self.active = Some(id);
         self.shared.active.set(Some(id));
@@ -962,6 +970,8 @@ impl WebViewDelegate for Delegate {
             );
             return;
         }
+        // One click or key opens one tab.
+        self.last_input.set(None);
         let tab = shared.new_tab_id();
         let size = shared.content_size.get();
         let page = shared.page(Source::Tab(tab), size, |surface| request.builder(surface));
@@ -985,8 +995,9 @@ impl WebViewDelegate for Delegate {
     }
 
     fn notify_new_frame_ready(&self, _webview: WebView) {
-        self.dirty.set(true);
+        // A hidden tab's frame is never drawn: no paint, no redraw.
         if self.shown() {
+            self.dirty.set(true);
             self.shared.host.new_frame_ready(self.view());
         }
     }
@@ -994,6 +1005,12 @@ impl WebViewDelegate for Delegate {
     fn notify_load_status_changed(&self, _webview: WebView, status: LoadStatus) {
         if matches!(status, LoadStatus::Complete) {
             self.shared.host.load_complete(self.view());
+            if self.shared.gesture_on_load && self.source != Source::Chrome {
+                self.last_input.set(Some(UserInput {
+                    at: Instant::now(),
+                    middle: false,
+                }));
+            }
         }
         let load = match status {
             LoadStatus::Started => Load::Started,

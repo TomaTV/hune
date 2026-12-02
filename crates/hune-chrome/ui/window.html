@@ -628,8 +628,9 @@
   }
   .i-close::after { transform: rotate(-45deg); }
 
-  /* A loading tab: its tile breathes. */
-  .tab.loading .fav { animation: breathe 1.4s var(--ease-soft) infinite alternate; }
+  /* A loading tab: its tile breathes a few times, then rests (an endless
+     animation repaints the chrome every frame while a page hangs). */
+  .tab.loading .fav { animation: breathe 1.4s var(--ease-soft) 6 alternate; }
   @keyframes breathe { from { opacity: 1; } to { opacity: .35; } }
 
   .tab.dragging {

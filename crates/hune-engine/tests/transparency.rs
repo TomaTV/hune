@@ -65,6 +65,7 @@ fn chrome_surface_keeps_its_alpha() {
             chrome_url: Some(SPIKE_URL),
             surface_per_tab: false,
             allow_popups: false,
+            gesture_on_load: false,
         },
         Arc::new(|| {}),
         host.clone(),

@@ -111,6 +111,9 @@ struct Switches {
     /// `HUNE_ALLOW_POPUPS=1`: pages open tabs without a click (the security
     /// run, which has no user input).
     allow_popups: bool,
+    /// `HUNE_GESTURE_ON_LOAD=1`: a page counts as clicked once it has
+    /// loaded (the security run's popup loop, under the 5 s rule).
+    gesture_on_load: bool,
 }
 
 impl Switches {
@@ -144,6 +147,7 @@ impl Switches {
             tabs_blank: var("HUNE_TABS_BLANK").is_some_and(|v| v == "1"),
             surface_per_tab: var("HUNE_SURFACE_PER_TAB").is_some_and(|v| v == "1"),
             allow_popups: var("HUNE_ALLOW_POPUPS").is_some_and(|v| v == "1"),
+            gesture_on_load: var("HUNE_GESTURE_ON_LOAD").is_some_and(|v| v == "1"),
         }
     }
 }
@@ -1093,6 +1097,7 @@ impl ApplicationHandler<UserEvent> for App {
                     chrome_url: has_chrome.then_some(chrome_url),
                     surface_per_tab: self.switches.surface_per_tab,
                     allow_popups: self.switches.allow_popups,
+                    gesture_on_load: self.switches.gesture_on_load,
                 },
                 waker,
                 host.clone(),

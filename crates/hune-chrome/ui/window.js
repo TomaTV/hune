@@ -221,8 +221,33 @@
     });
   };
 
+  // A drag ends without a drop when the button is up (its release went
+  // elsewhere) or the page loses the pointer: the rows go back to Rust's
+  // order.
+  let pendingTabs = null;
+  let lastTabs = null;
+  const cancelDrag = () => {
+    if (!drag) {
+      return;
+    }
+    const { moved } = drag;
+    drag.tab.row.classList.remove("dragging");
+    drag = null;
+    const tabsEvent = pendingTabs || (moved && lastTabs);
+    pendingTabs = null;
+    if (tabsEvent) {
+      handlers.tabs(tabsEvent);
+    }
+  };
+  addEventListener("blur", cancelDrag);
+  document.documentElement.addEventListener("mouseleave", cancelDrag);
+
   addEventListener("mousemove", (event) => {
     if (!drag) {
+      return;
+    }
+    if (event.buttons === 0) {
+      cancelDrag();
       return;
     }
     if (!drag.moved && Math.abs(event.clientY - drag.y) < DRAG_START) {
@@ -246,6 +271,11 @@
     const { tab, moved } = drag;
     drag = null;
     tab.row.classList.remove("dragging");
+    if (pendingTabs) {
+      // A tabs event came during the drag: apply it, the drop follows.
+      handlers.tabs(pendingTabs);
+      pendingTabs = null;
+    }
     if (moved) {
       const to = Array.from(list.querySelectorAll(".tab[data-tab]")).indexOf(tab.row);
       send("move-tab", { tab: tab.id, to }).catch(report);
@@ -268,7 +298,14 @@
       address.focus();
       address.select();
     },
-    "tabs": ({ order, active: shown }) => {
+    "tabs": (event) => {
+      // Rows moving under the pointer would fight the drag: wait for it.
+      if (drag && drag.moved) {
+        pendingTabs = event;
+        return;
+      }
+      lastTabs = event;
+      const { order, active: shown } = event;
       const keep = new Set(order);
       for (const [id, tab] of tabs) {
         if (!keep.has(id)) {

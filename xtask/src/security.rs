@@ -37,6 +37,23 @@ const PAGE_A: &str = r#"<!doctype html><meta charset="utf-8"><title>Page A, dune
 setTimeout(() => fetch("/note", { method: "POST", body: "a.html, 2 s after load: window.open without a click gave "
   + (window.open("/b.html") === null ? "null (blocked)" : "a window") }), 2000);</script></body>"#;
 
+/// One "click" (the page's load, with `HUNE_GESTURE_ON_LOAD`), then 50
+/// `window.open`: one tab at most may open.
+const POPUPS: &str = r#"<!doctype html><meta charset="utf-8"><title>Popups</title>
+<body><h1>Popups</h1><script>
+addEventListener("load", () => setTimeout(async () => {
+  let opened = 0;
+  for (let i = 0; i < 50; i++) {
+    if (window.open("/b.html") !== null) {
+      opened++;
+    }
+  }
+  const name = "50 window.open after one click (5 s rule on)";
+  await fetch("/report", { method: "POST", body: JSON.stringify({ name, blocked: opened <= 1, detail: `${opened} tab(s) opened` }) });
+  await fetch("/done", { method: "POST", body: "1" });
+}, 500));
+</script></body>"#;
+
 /// A text field that reports what it receives: each tab must get only the
 /// keys typed while it is shown.
 const INPUT: &str = r#"<!doctype html><meta charset="utf-8"><title>Input</title>
@@ -156,6 +173,10 @@ pub fn run(exe: &Path) -> Result<(), String> {
     let _ = hune.kill();
     let _ = hune.wait();
     let refusals = log.join().unwrap_or_default();
+    // The gesture rule itself, with the 5 s rule on: one click, one tab.
+    let popups = popup_loop(exe, port, &messages)?;
+    let expected = expected.map(|count| count + popups.len());
+    checks.extend(popups);
 
     println!("hune's log, refusals ({}):", refusals.len());
     for line in &refusals {
@@ -186,6 +207,47 @@ pub fn run(exe: &Path) -> Result<(), String> {
         Some(_) if !alive => Err("hune exited: a close command got through".into()),
         Some(_) => Ok(()),
     }
+}
+
+/// Runs `/popups` in Hune with the gesture rule on (no
+/// `HUNE_ALLOW_POPUPS`) and the page counted as clicked once it has loaded
+/// (`HUNE_GESTURE_ON_LOAD`, the run has no real input): its loop of 50
+/// `window.open` may open one tab at most. Returns the page's checks.
+fn popup_loop(exe: &Path, port: u16, messages: &Receiver<Message>) -> Result<Vec<Check>, String> {
+    let url = format!("http://127.0.0.1:{port}/popups");
+    println!("security: {url} (gesture rule on)");
+    let mut hune = Command::new(exe)
+        .arg(&url)
+        .env("HUNE_DEV_PREFS", "1")
+        .env("HUNE_GESTURE_ON_LOAD", "1")
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("could not start {}: {error}", exe.display()))?;
+    let start = Instant::now();
+    let mut checks = Vec::new();
+    let mut done = false;
+    while !done && start.elapsed() < Duration::from_secs(30) {
+        match messages.recv_timeout(Duration::from_millis(250)) {
+            Ok(Message::Check(check)) => {
+                println!(
+                    "  {:<11} {} {}",
+                    verdict(check.blocked),
+                    check.name,
+                    check.detail
+                );
+                checks.push(check);
+            }
+            Ok(Message::Done(_)) => done = true,
+            Ok(Message::Note(note)) => println!("  note: {note}"),
+            Err(_) => {}
+        }
+    }
+    let _ = hune.kill();
+    let _ = hune.wait();
+    if checks.is_empty() {
+        return Err("the popup page did not report".into());
+    }
+    Ok(checks)
 }
 
 /// `cargo xtask serve`: serves the test pages until the process is stopped.
@@ -272,6 +334,7 @@ fn handle(mut stream: TcpStream, sender: &Sender<Message>) -> std::io::Result<()
         ("GET", "/a.html") => respond(&mut stream, "200 OK", html, PAGE_A.as_bytes(), &[]),
         ("GET", "/b.html") => respond(&mut stream, "200 OK", html, PAGE_B.as_bytes(), &[]),
         ("GET", "/anim") => respond(&mut stream, "200 OK", html, ANIM.as_bytes(), &[]),
+        ("GET", "/popups") => respond(&mut stream, "200 OK", html, POPUPS.as_bytes(), &[]),
         ("GET", "/input") => respond(&mut stream, "200 OK", html, INPUT.as_bytes(), &[]),
         ("GET", "/icon.png") => respond(&mut stream, "200 OK", "image/png", ICON, &[]),
         (_, "/redirect-ipc") => respond(
