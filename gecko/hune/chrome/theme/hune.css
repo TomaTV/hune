@@ -741,3 +741,26 @@
   appearance: none !important;
   -moz-default-appearance: none !important;
 }
+
+/* ---------------------------------------------------------------------
+ * Private windows: always night (hune-theme feature), the frame tinted
+ * violet and a small label in the top bar, so they cannot be mistaken
+ * for a normal window.
+ * ------------------------------------------------------------------- */
+:root[privatebrowsingmode="temporary"] {
+  --hune-frame: #1B1530;
+  --hune-bg: #120E1F;
+  --hune-surface: #221B38;
+  --hune-panel: #221B38;
+  --hune-border: #352B52;
+  --hune-tint-sand: #2A2140;
+}
+
+:root[privatebrowsingmode="temporary"] .private-browsing-indicator-with-label {
+  color: #C9BEF2 !important;
+  font-weight: 600;
+}
+
+:root[privatebrowsingmode="temporary"] #tabbrowser-tabbox {
+  box-shadow: 0 0 0 1px #4A3D73, 0 8px 28px rgba(0, 0, 0, .55) !important;
+}

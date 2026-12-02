@@ -20,6 +20,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 | Onboarding (`about:welcome`, first run only) with import, search, layout, spaces, default browser | `docs/shots/g8-*.png`; flow in JOURNAL.md G8 |
 | Settings (`about:settings`, Menu > Settings), `hune://` alias, `hune://config` restyled | `docs/shots/g9-*.png`; JOURNAL.md G9 |
 | Every `hune.js` default applied | `deno run -A hune/prefcheck.ts` (browser running with Marionette) → 0 differ |
+| Essentials restyled, no Floorp logo or fox left in pages seen, French for Hune's words | `docs/shots/g10-*.png`, `[hune] branding: 51 mascot drawing(s) replaced` in the package log |
+| Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
 
 ## Broken or unverified
@@ -53,9 +55,14 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
   as a link inside a page (no protocol handler without C++).
 - Settings has no language choice yet (G10).
 
+- Firefox's menus are English: French needs Mozilla's language pack.
+- PDF viewer shows a "PDFs just got easier" bar once.
+- G10 leftovers in PROGRESS.md (zoom indicator, reader/print, menus,
+  profile switcher).
+
 ## Next step
 
-G10 (browser essentials restyled, EN/FR), then G11–G15. Next CI run
+G11 (releases doc), G12 (mods), G13 (smoke tests), G14 (upstream), G15. Next CI run
 (`gecko/ci/RUN`) once onboarding (G8) and settings (G9) land; 6 of 8 runs
 left.
 

@@ -14,6 +14,7 @@ import {
   labelTabGroups,
   removeSpacesTopBarButton,
 } from "./layout.ts";
+import { tr } from "./locale.ts";
 import {
   isCompactShortcut,
   isPaletteShortcut,
@@ -76,11 +77,18 @@ export default class HuneTheme extends NoraComponentBase {
     }
 
     const dark = win.matchMedia("(prefers-color-scheme: dark)");
+    // Private windows are always night, with their own tint (hune.css,
+    // "Private windows"), so they cannot be mistaken for normal ones.
+    const isPrivate = root.getAttribute("privatebrowsingmode") === "temporary";
     const applyTheme = () => {
       const mode = parseMode(
         Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
       );
-      root.setAttribute(THEME_ATTR, resolveTheme(mode, dark?.matches ?? false));
+      root.setAttribute(
+        THEME_ATTR,
+        isPrivate ? "night" : resolveTheme(mode, dark?.matches ?? false),
+      );
+      if (isPrivate) return; // the content colour scheme pref is global
       // Web pages follow the manual choice too (0 dark, 1 light, 2 system).
       const content = mode === "night" ? 0 : mode === "day" ? 1 : 2;
       if (Services.prefs.getIntPref(CONTENT_SCHEME_PREF, 2) !== content) {
@@ -127,8 +135,8 @@ export default class HuneTheme extends NoraComponentBase {
       const mode = parseMode(
         Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
       );
-      node?.setAttribute("label", MODE_LABEL[mode]);
-      node?.setAttribute("tooltiptext", MODE_LABEL[mode]);
+      node?.setAttribute("label", tr(MODE_LABEL[mode]));
+      node?.setAttribute("tooltiptext", tr(MODE_LABEL[mode]));
       node?.setAttribute("hune-mode", mode);
     };
     BrowserActionUtils.createToolbarClickActionButton(

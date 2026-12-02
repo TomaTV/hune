@@ -160,6 +160,21 @@ c'est le test de l'import.
       se télécharge depuis Google seulement si tu l'actives ; dis-moi si ça
       marche.)
 
+## 3 septies. Le quotidien (10 min)
+
+- [ ] Ctrl+Maj+P : fenêtre privée, sombre et teintée violet, logo Hune (pas
+      de Floorp, pas de renard).
+- [ ] Une page qui n'existe pas (ex. `https://hune-test.invalid`) : page
+      d'erreur aux couleurs Hune, dessin Hune.
+- [ ] Ctrl+F, Ctrl+H, Ctrl+Maj+Y, clic droit sur une page et sur un onglet :
+      tout est lisible de jour comme de nuit.
+- [ ] Ouvre un PDF : il suit le thème. Une barre « PDFs just got easier »
+      peut apparaître une fois : ferme-la, dis-moi si elle revient.
+- [ ] Windows en français : les pages Hune (nouvel onglet, accueil,
+      paramètres) et « Aujourd'hui / Plus tôt » sont en français ; les
+      menus restent en anglais (pack de langue pas encore inclus).
+- [ ] Menu ☰ > À propos : fond nuit étoilée Hune, plus de méduses.
+
 ## 4. Mémoire (20 min, plus tard)
 
 Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.

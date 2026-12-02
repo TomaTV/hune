@@ -11,6 +11,7 @@
 (() => {
   const root = document.documentElement;
   const prefs = Services.prefs;
+  const t = globalThis.HuneI18n?.t ?? ((s) => s);
 
   // --- theme (same rule as the other Hune pages) -------------------------
   const dark = matchMedia("(prefers-color-scheme: dark)");
@@ -94,6 +95,17 @@
           label: "Default browser",
           render: renderDefaultBrowser,
           keywords: "default browser windows",
+        },
+        {
+          kind: "choice",
+          label: "Language",
+          hint: "Hune's own pages. Firefox's menus follow the language of the build.",
+          pref: "hune.locale",
+          type: "string",
+          fallback: "auto",
+          options: [["auto", "Automatic"], ["en", "English"], ["fr", "Français"]],
+          after: () => location.reload(),
+          keywords: "langue french français english",
         },
         {
           kind: "action",
@@ -373,22 +385,22 @@
     state.className = "state";
     const button = document.createElement("button");
     button.className = "action";
-    button.textContent = "Make default";
+    button.textContent = t("Make default");
     const refresh = () => {
       try {
         const shell = chromeWindow()?.getShellService?.();
         const isDefault = shell?.isDefaultBrowser(false, false);
-        state.textContent = isDefault ? "Hune is your default browser" : "";
+        state.textContent = isDefault ? t("Hune is your default browser") : "";
         button.hidden = Boolean(isDefault);
       } catch (_) { /* portable build without shell service */ }
     };
     button.addEventListener("click", () => {
       try {
         chromeWindow().getShellService().setDefaultBrowser(false);
-        state.textContent = "Pick Hune in Windows' default apps.";
+        state.textContent = t("Pick Hune in Windows' default apps.");
       } catch (e) {
         console.error("[HuneSettings] default browser", e);
-        state.textContent = "Use the installed version for this.";
+        state.textContent = t("Use the installed version for this.");
       }
     });
     refresh();
@@ -435,7 +447,7 @@
     dl.className = "keys";
     for (const [keys, action] of SHORTCUTS()) {
       const dt = document.createElement("dt");
-      dt.textContent = action;
+      dt.textContent = t(action);
       const dd = document.createElement("dd");
       keys.split("+").forEach((k, i) => {
         if (i) dd.append("+");
@@ -460,11 +472,13 @@
     const credits = document.createElement("p");
     credits.className = "hint";
     credits.append(
-      "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ",
+      t(
+        "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ",
+      ),
     );
     const lic = document.createElement("a");
     lic.href = "about:license";
-    lic.textContent = "Licences";
+    lic.textContent = t("Licences");
     credits.append(lic, ".");
     box.append(line, credits);
   }
@@ -492,12 +506,12 @@
     text.className = "text";
     const label = document.createElement("div");
     label.className = "label";
-    label.textContent = row.label;
+    label.textContent = t(row.label);
     text.append(label);
     if (row.hint) {
       const hint = document.createElement("div");
       hint.className = "hint";
-      hint.textContent = row.hint;
+      hint.textContent = t(row.hint);
       text.append(hint);
     }
     el.append(text);
@@ -526,10 +540,11 @@
         const b = document.createElement("button");
         b.setAttribute("role", "radio");
         b.dataset.value = String(value);
-        b.textContent = name;
+        b.textContent = t(name);
         b.addEventListener("click", () => {
           setValue(row, value);
           refresh();
+          row.after?.();
         });
         seg.append(b);
       }
@@ -545,13 +560,20 @@
     } else if (row.kind === "action") {
       const b = document.createElement("button");
       b.className = "action";
-      b.textContent = row.button;
+      b.textContent = t(row.button);
       b.addEventListener("click", row.run);
       el.append(b);
     } else if (row.kind === "custom") {
       row.render(el);
     }
-    el.dataset.search = [row.label, row.hint, row.keywords, row.pref]
+    el.dataset.search = [
+      row.label,
+      t(row.label),
+      row.hint,
+      row.hint && t(row.hint),
+      row.keywords,
+      row.pref,
+    ]
       .filter(Boolean).join(" ").toLowerCase();
     return el;
   }
@@ -560,18 +582,18 @@
     const section = document.createElement("section");
     section.id = s.id;
     const h2 = document.createElement("h2");
-    h2.textContent = s.title;
+    h2.textContent = t(s.title);
     const group = document.createElement("div");
     group.className = "group";
     for (const row of s.rows) group.append(buildRow(row));
     section.append(h2, group);
-    section.dataset.search = s.title.toLowerCase();
+    section.dataset.search = `${s.title} ${t(s.title)}`.toLowerCase();
     sectionsBox.append(section);
 
     const li = document.createElement("li");
     const a = document.createElement("a");
     a.href = "#" + s.id;
-    a.textContent = s.title;
+    a.textContent = t(s.title);
     li.append(a);
     toc.append(li);
   }

@@ -7,7 +7,7 @@
     "tooltiptext": "Reopen the last closed tab {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "Hune-specific settings such as the panel sidebar, Workspaces, and mouse gestures are managed in Hune Hub.",
+    "message": "Hune-specific settings such as the panel sidebar, Spaces, and mouse gestures are managed in Hune Hub.",
     "openButton": "Open Hune Hub"
   },
   "floorpStartWarning": {
@@ -17,11 +17,11 @@
   "workspaces": {
     "modal": {
       "name": "Name",
-      "name-placeholder": "Enter a name for this workspace",
+      "name-placeholder": "Enter a name for this space",
       "container": "Container",
       "no-container": "No Container",
       "icon": "Icon",
-      "edit-title": "Edit Workspace",
+      "edit-title": "Edit Space",
       "save": "Save changes",
       "cancel": "Cancel"
     },
@@ -62,41 +62,41 @@
       "user": "User"
     },
     "service": {
-      "new-workspace": "New Workspace ({{count}})"
+      "new-workspace": "New Space ({{count}})"
     },
     "sync": {
-      "help": "Sync this workspace and its web tabs with your Mozilla Account.",
-      "error-title": "Workspace Sync",
+      "help": "Sync this space and its web tabs with your Mozilla Account.",
+      "error-title": "Space Sync",
       "incoming-failed": "Some synced data could not be read. Existing tabs are kept until sync succeeds.",
-      "invalid-workspace": "This workspace could not sync. Use a name and icon of at most 256 characters, then try again. Other workspaces continue syncing.",
-      "deleted-workspace": "This workspace was deleted from Sync. Restore it from an archive or create a new workspace to sync it again.",
-      "indicator-selected": "{{name}} — Included in workspace sync",
-      "indicator-attention": "{{name}} — Workspace sync error: {{error}}",
+      "invalid-workspace": "This space could not sync. Use a name and icon of at most 256 characters, then try again. Other spaces continue syncing.",
+      "deleted-workspace": "This space was deleted from Sync. Restore it from an archive or create a new space to sync it again.",
+      "indicator-selected": "{{name}} — Included in space sync",
+      "indicator-attention": "{{name}} — Space sync error: {{error}}",
       "status-selected": "Included in sync",
       "status-error": "Sync error",
       "status-paused": "Sync paused",
-      "indicator-paused": "{{name}} — Workspace sync paused: {{error}}",
-      "engine-disabled": "Workspace sync is turned off. Choose Resume Workspace Sync in the workspace menu to sync your selected workspaces."
+      "indicator-paused": "{{name}} — Space sync paused: {{error}}",
+      "engine-disabled": "Space sync is turned off. Choose Resume Space Sync in the space menu to sync your selected spaces."
     },
     "context-menu": {
-      "move-up": "Move this Workspace Up",
-      "move-down": "Move this Workspace Down",
-      "delete": "Delete Workspace",
-      "manage": "Manage Workspace",
-      "archive": "Archive Workspace",
-      "sync": "Sync This Workspace and Its Tabs",
-      "sync-paused": "Workspace Sync Needs Attention",
-      "sync-resume": "Resume Workspace Sync"
+      "move-up": "Move this Space Up",
+      "move-down": "Move this Space Down",
+      "delete": "Delete Space",
+      "manage": "Manage Space",
+      "archive": "Archive Space",
+      "sync": "Sync This Space and Its Tabs",
+      "sync-paused": "Space Sync Needs Attention",
+      "sync-resume": "Resume Space Sync"
     },
     "popup": {
-      "create-new": "Create New Workspace...",
-      "manage": "Manage Workspaces",
-      "restore": "Show Archived Workspaces",
+      "create-new": "Create New Space...",
+      "manage": "Manage Spaces",
+      "restore": "Show Archived Spaces",
       "restore-cancel": "Exit Restore Mode",
-      "restore-title": "Archived Workspaces",
-      "restore-loading": "Loading archived workspaces…",
-      "restore-empty": "No archived workspaces",
-      "restore-error": "Failed to load archived workspaces",
+      "restore-title": "Archived Spaces",
+      "restore-loading": "Loading archived spaces…",
+      "restore-empty": "No archived spaces",
+      "restore-error": "Failed to load archived spaces",
       "restore-tooltip": "Toggle restore mode",
       "restore-item": "Restore \"{{name}}\"",
       "restore-delete-tooltip": "Delete this archive",
@@ -111,43 +111,43 @@
       "restore-time-days_plural": "{{days}} days ago"
     },
     "menu": {
-      "moveTabToAnotherWorkspace": "Move Tab to Another Workspace",
+      "moveTabToAnotherWorkspace": "Move Tab to Another Space",
       "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "Open Link in Another Workspace",
-      "noOtherWorkspace": "No other workspaces available"
+      "openLinkInWorkspace": "Open Link in Another Space",
+      "noOtherWorkspace": "No other spaces available"
     },
     "error": {
-      "invalidWorkspaceID": "Not valid ID for Workspaces (maybe order is not updated)"
+      "invalidWorkspaceID": "Not valid ID for Spaces (maybe order is not updated)"
     },
     "containers": {
-      "title": "Workspace Containers",
-      "setup": "Set Up Workspace Containers…",
+      "title": "Space Containers",
+      "setup": "Set Up Space Containers…",
       "reopen": "Reopen a Tab in Its Synced Container…",
       "status-pending": "Container setup needed",
       "indicator-pending": "{{name}} — Container setup needed: {{error}}",
       "definition-missing": "The container information has not arrived yet. Tabs will open after it is available.",
-      "legacy-unresolved": "Some older synced tabs have no container assignment. Use Set Up Workspace Containers to choose where they should open.",
+      "legacy-unresolved": "Some older synced tabs have no container assignment. Use Set Up Space Containers to choose where they should open.",
       "confirmation": "Choose the container to use for “{{name}}”. Its existing sign-ins will be used on this device.",
-      "deleted": "The container linked to “{{name}}” was deleted. Link another container, create one, or stop syncing this workspace.",
-      "creating": "The workspace container is being created. Its tabs are waiting.",
+      "deleted": "The container linked to “{{name}}” was deleted. Link another container, create one, or stop syncing this space.",
+      "creating": "The space container is being created. Its tabs are waiting.",
       "disabled": "Containers are disabled on this device. Enable containers to open these tabs.",
       "deleting": "The linked container is being removed. Its tabs are waiting.",
       "creation-failed": "The container “{{name}}” could not be created or saved. Choose an existing container or try creating it again.",
       "confirm": "Use the existing container “{{name}}” for this synced container? Tabs will use its sign-ins on this device.",
       "create": "Create a new “{{name}}” container (sign-in required)",
-      "unsubscribe": "Stop syncing this workspace",
-      "operation-failed": "The container operation could not be completed. Check its status in the workspace menu and try again.",
-      "reopen-needed": "Some existing tabs need to be reopened in their synced container. Choose the reopen action in the workspace menu.",
+      "unsubscribe": "Stop syncing this space",
+      "operation-failed": "The container operation could not be completed. Check its status in the space menu and try again.",
+      "reopen-needed": "Some existing tabs need to be reopened in their synced container. Choose the reopen action in the space menu.",
       "reopen-select": "Choose a tab to reopen in its synced container.",
       "reopen-confirm": "Reopen this tab in its synced container? The current tab will be replaced after the new page loads. Unsaved form input and page state may be lost.",
-      "default-unavailable": "Container — use Set Up Workspace Containers in the workspace menu first.",
-      "legacy-scope": "Which missing container assignments should be set? Tabs means every tab in this workspace whose container is still unknown.",
-      "legacy-scope-default": "Workspace default only",
+      "default-unavailable": "Container — use Set Up Space Containers in the space menu first.",
+      "legacy-scope": "Which missing container assignments should be set? Tabs means every tab in this space whose container is still unknown.",
+      "legacy-scope-default": "Space default only",
       "legacy-scope-tabs": "All tabs with unknown containers",
-      "legacy-scope-all": "Workspace default and all tabs with unknown containers",
+      "legacy-scope-all": "Space default and all tabs with unknown containers",
       "legacy-target": "Choose the container for the selected assignments. Existing sign-ins on this device will be used.",
       "legacy-none": "No container (normal browsing)",
-      "legacy-create": "Create a container using the workspace name (sign-in required)"
+      "legacy-create": "Create a container using the space name (sign-in required)"
     }
   },
   "profile-manager-button": {
@@ -244,7 +244,7 @@
       "gecko-toggle-bookmark-toolbar": "Toggle Bookmark Toolbar",
       "gecko-open-general-preferences": "Open General Preferences",
       "gecko-open-privacy-preferences": "Open Privacy Preferences",
-      "gecko-open-workspaces-preferences": "Open Workspaces Preferences",
+      "gecko-open-workspaces-preferences": "Open Spaces Preferences",
       "gecko-open-containers-preferences": "Open Containers Preferences",
       "gecko-open-search-preferences": "Open Search Preferences",
       "gecko-open-sync-preferences": "Open Sync Preferences",
@@ -270,8 +270,8 @@
       "gecko-scroll-left": "Scroll Left",
       "gecko-scroll-to-top": "Scroll to Top",
       "gecko-scroll-to-bottom": "Scroll to Bottom",
-      "gecko-workspace-next": "Switch to Next Workspace",
-      "gecko-workspace-previous": "Switch to Previous Workspace",
+      "gecko-workspace-next": "Switch to Next Space",
+      "gecko-workspace-previous": "Switch to Previous Space",
       "floorp-toggle-zen-mode": "Toggle Zen Mode",
       "floorp-toggle-command-palette": "Toggle Command Palette",
       "floorp-open-settings": "Open Settings",
@@ -557,7 +557,7 @@
       "window": "Window",
       "tools": "Tools",
       "downloads": "Downloads",
-      "workspace": "Workspaces",
+      "workspace": "Spaces",
       "floorp": "Hune",
       "media": "Media",
       "open-tabs": "Open Tabs",
@@ -572,8 +572,8 @@
     "openUrl": "Open URL",
     "openUrlContainerStepLabel": "Open in container",
     "openUrlContainerStepPlaceholder": "Choose a container...",
-    "openUrlContainerWorkspaceDefault": "Workspace Default",
-    "openUrlContainerWorkspaceDefaultDesc": "Uses the workspace's default context",
+    "openUrlContainerWorkspaceDefault": "Space Default",
+    "openUrlContainerWorkspaceDefaultDesc": "Uses the space's default context",
     "openUrlDescription": "Open a URL in a new tab",
     "openUrlStepLabel": "Enter URL to open",
     "openUrlStepPlaceholder": "https://example.com",

@@ -149,6 +149,30 @@ function applyBranding(binDir: string, options: ApplyOptions): void {
     path.join(icons, "hune.ico"),
     path.join(brandingDir, "document.ico"),
   );
+  // Private windows (G10): the start page drew Floorp's logo and wordmark
+  // from these two files; the page is dark, so the sand wordmark.
+  copyFile(
+    path.join(icons, "icon128.png"),
+    path.join(brandingDir, "about-logo-private.png"),
+  );
+  copyFile(
+    path.join(icons, "icon256.png"),
+    path.join(brandingDir, "about-logo-private@2x.png"),
+  );
+  copyFile(
+    path.join(HUNE_DIR, "branding", "wordmark-sand.svg"),
+    path.join(brandingDir, "firefox-wordmark.svg"),
+  );
+  copyFile(
+    path.join(icons, "hune.ico"),
+    path.join(brandingDir, "floorp-pb-toolbar-icon.ico"),
+  );
+  // About dialog backdrop: Floorp's photo replaced by an original night
+  // sky (hune/branding/about-background.sh builds it).
+  copyFile(
+    path.join(HUNE_DIR, "branding", "about-background.png"),
+    path.join(brandingDir, "floorp-background.png"),
+  );
   if (existsSync(path.join(binDir, "browser/VisualElements"))) {
     // Windows Start tiles use these PNGs.
     for (
@@ -162,6 +186,40 @@ function applyBranding(binDir: string, options: ApplyOptions): void {
       );
     }
   }
+  // Firefox's mascot drawings (error pages, passwords, sidebar promos) are
+  // Firefox branding: each becomes Hune's own illustration.
+  const illustration = path.join(HUNE_DIR, "branding", "illustration.svg");
+  const MASCOT = /^(kit-.*|foxy|.*(^|[-_])fox([-_].*)?)\.svg$/i;
+  let mascots = 0;
+  const visit = (dir: string) => {
+    for (const entry of Deno.readDirSync(dir)) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory) {
+        if (entry.name !== "devtools") visit(full);
+      } else if (entry.isFile && MASCOT.test(entry.name)) {
+        copyFile(illustration, full);
+        mascots++;
+      }
+    }
+  };
+  for (const dir of ["browser/chrome", "chrome"]) {
+    if (existsSync(path.join(binDir, dir))) visit(path.join(binDir, dir));
+  }
+  // Error page drawings (the mascot falling in a hole, and friends).
+  for (const name of ["no-connection", "security-error", "error-malformed-url"]) {
+    const file = path.join(
+      binDir,
+      `chrome/toolkit/skin/classic/global/illustrations/${name}.svg`,
+    );
+    if (existsSync(file)) copyFile(illustration, file);
+  }
+  // The sidebar's Firefox logo (used by its promos).
+  const sidebarLogo = path.join(
+    binDir,
+    "browser/chrome/browser/skin/classic/browser/sidebar/firefox.svg",
+  );
+  if (existsSync(sidebarLogo)) copyFile(illustration, sidebarLogo);
+  log(`[hune] branding: ${mascots} mascot drawing(s) replaced`);
   log("[hune] branding: names and icons written");
 
   if (options.rebrandLauncher) rebrandLauncher(binDir, options);

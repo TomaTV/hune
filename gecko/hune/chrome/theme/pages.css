@@ -133,7 +133,11 @@
   url-prefix("about:downloads"), url-prefix("about:license"),
   url-prefix("about:protections"), url-prefix("about:neterror"),
   url-prefix("about:certerror"), url-prefix("about:httpsonlyerror"),
-  url-prefix("about:support"), url-prefix("about:profiles") {
+  url-prefix("about:support"), url-prefix("about:profiles"),
+  url-prefix("about:privatebrowsing"), url-prefix("about:sessionrestore"),
+  url-prefix("about:tabcrashed"), url-prefix("about:restartrequired"),
+  url-prefix("about:blocked"), url-prefix("about:certificate"),
+  url-prefix("about:sync-log"), url-prefix("about:robots") {
 
   @font-face {
     font-family: "Red Hat Display";

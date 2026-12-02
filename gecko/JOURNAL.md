@@ -471,3 +471,48 @@ Xvfb available, no Windows.
 - Requested by changing `ci/RUN`: G8 onboarding, G9 settings and the
   `hune.js` fix (tab unloading) change what Thomas tests tomorrow. Runs
   left after this one: 5.
+
+## 2026-12-02 22:50 — CI run 3/8 result
+
+- Success in 3 min 11 s:
+  https://github.com/TomaTV/hune/actions/runs/46988485679, artifact
+  `Hune-0.1.0-gecko.1-windows-x86_64-portable.zip` (172.0 MB, expires
+  2026-12-05) and the smoke test. 5 runs left.
+
+## 2026-12-02 22:47–23:01 — G10 Browser essentials
+
+- Most essentials are Firefox's and already worked; the work was making
+  them Hune's. Checked one by one with screenshots (`docs/shots/g10-*`):
+  find bar, history sidebar, page and tab context menus, downloads panel,
+  add-ons, passwords, error pages, PDF viewer (day and night follow the
+  theme), private windows.
+- **Bug found, branding:** the private window's start page showed Floorp's
+  logo and wordmark (from `about-logo-private*.png` and
+  `firefox-wordmark.svg`), and the About dialog used Floorp's jellyfish
+  photo. `apply.ts` now writes Hune's mark, the sand wordmark and an
+  original night-desert backdrop (`hune/branding/about-background.sh`).
+- **Decision: no mascot.** Firefox's fox drawings (error pages, passwords,
+  sidebar promos, private window, 51 files) are Firefox branding and the
+  design has no mascot: `apply.ts` replaces every `kit-*`, `*fox*` and
+  `foxy` SVG (devtools aside) and the error illustrations with one original
+  drawing, `hune/branding/illustration.svg` (the mark over a gust line).
+- Private windows: always night with a violet-tinted frame and ring
+  (`hune.css`, "Private windows"); they do not change the content colour
+  scheme pref shared with normal windows.
+- Firefox's remaining pages (private browsing, session restore, crashed
+  tab, blocked, certificate) get the Hune token block in `pages.css`.
+- Addresses and cards autofill off by default (`hune.js`); bookmarks bar
+  was already off.
+- Floorp's "Workspace" is "Space" in English and "espace" in French (EN,
+  EN-GB, FR strings of the browser and of the hub; keys untouched).
+- **Decision: French for Hune's own words.** `hune/chrome/pages/i18n.js`
+  (pages) and `hune-theme/locale.ts` (window: Today/Earlier, theme button,
+  spaces) translate keyed by the English text; pref `hune.locale` =
+  auto | en | fr, auto follows the interface or system locale. A Language
+  row in settings. Firefox's own menus stay in the build's language: a
+  French build needs Mozilla's French language pack, not bundled yet.
+- Not done in G10: PDF viewer promo bar (the
+  `pdfjs.featuresNotificationDismissed` default is applied but the viewer
+  still shows it once; dismiss it once), per-site zoom indicator, reader
+  view and print restyle, trimming context menus, profile switcher,
+  accessibility pass beyond focus rings.

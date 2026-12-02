@@ -7,6 +7,7 @@
 // "Today" / "Earlier" headings in the tab list.
 
 import { dayGroups } from "./controller.ts";
+import { huneLang, tr } from "./locale.ts";
 import {
   LAYOUT_PREF,
   LAYOUT_VERSION,
@@ -81,13 +82,14 @@ interface TabLike extends Element {
 
 /** Marks the first tab of each day group with its heading. */
 export function labelTabGroups(tabs: TabLike[], now = Date.now()): void {
+  const lang = huneLang();
   const visible = tabs.filter((t) => !t.pinned && !t.hidden);
   const groups = dayGroups(
     visible.map((t) => (t.selected ? now : t.lastAccessed || now)),
     now,
   );
   visible.forEach((tab, i) => {
-    const label = groups[i];
+    const label = groups[i] && tr(groups[i], lang);
     if (label) tab.setAttribute("hune-group", label);
     else tab.removeAttribute("hune-group");
   });

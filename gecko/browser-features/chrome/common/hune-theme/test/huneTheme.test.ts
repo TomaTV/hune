@@ -9,6 +9,7 @@ import {
   parseMode,
   resolveTheme,
 } from "../controller.ts";
+import { pickLang, tr } from "../locale.ts";
 import {
   assertEquals,
   runTests,
@@ -69,6 +70,17 @@ function testDayGroups(): void {
   assertEquals(dayGroups([], now).length, 0, "no tabs");
 }
 
+function testLocale(): void {
+  assertEquals(pickLang("fr", ["en-US"]), "fr", "pref fr wins");
+  assertEquals(pickLang("en", ["fr-FR"]), "en", "pref en wins");
+  assertEquals(pickLang("auto", ["en-US", "fr-FR"]), "fr", "system French");
+  assertEquals(pickLang("auto", ["en-US", "de-DE"]), "en", "English otherwise");
+  assertEquals(pickLang("auto", [undefined]), "en", "nothing known");
+  assertEquals(tr("Today", "fr"), "Aujourd'hui", "translated");
+  assertEquals(tr("Today", "en"), "Today", "English kept");
+  assertEquals(tr("Unknown words", "fr"), "Unknown words", "falls back");
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
@@ -76,6 +88,7 @@ export async function runAllTests(): Promise<void> {
     { name: "nextMode", fn: testNextMode },
     { name: "compact shortcut", fn: testCompactShortcut },
     { name: "day groups", fn: testDayGroups },
+    { name: "locale", fn: testLocale },
   ];
   await runTests("huneTheme.test.ts", tests);
 }

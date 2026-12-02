@@ -34,13 +34,14 @@
 
   // Greeting by time of day.
   const hour = new Date().getHours();
-  document.getElementById("greeting").textContent = hour < 5
+  const t = globalThis.HuneI18n?.t ?? ((s) => s);
+  document.getElementById("greeting").textContent = t(hour < 5
     ? "Good night"
     : hour < 12
     ? "Good morning"
     : hour < 18
     ? "Good afternoon"
-    : "Good evening";
+    : "Good evening");
 
   // Search: an address opens directly, anything else goes to the default
   // engine (DuckDuckGo unless the user changed it).

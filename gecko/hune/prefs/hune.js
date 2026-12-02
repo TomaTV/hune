@@ -295,3 +295,12 @@ pref("hune.onboarding.shown", false);
 pref("hune.welcome.page", "hune");
 // Firefox's import wizard opens in a settings tab (not a standalone window).
 pref("browser.migrate.content-modal.about-welcome-behavior", "default");
+
+// G10: no saved addresses or cards by default (Firefox would offer to
+// remember them); passwords stay on, local only.
+pref("extensions.formautofill.addresses.enabled", false);
+pref("extensions.formautofill.creditCards.enabled", false);
+// Language of Hune's own pages (new tab, welcome, settings): auto | en | fr.
+pref("hune.locale", "auto");
+// PDF viewer: no "PDFs just got easier" promo bar.
+pref("pdfjs.featuresNotificationDismissed", true);

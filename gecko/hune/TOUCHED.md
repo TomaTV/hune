@@ -7,6 +7,7 @@ Floorp release, these are the only files that can conflict.
 | File | Why | Milestone |
 | --- | --- | --- |
 | `browser-features/modules/modules/experiments/Experiments.sys.mts` | No remote experiments manifest | G2 |
+| `i18n/{en-US,en-GB,fr-FR}/browser-chrome.json`, hub locales | "Workspace" → "Space" / "espace" in values | G10 |
 | `browser-features/modules/modules/BrowserGlue.sys.mts` | `NRAboutPreferences` actor matches `about:preferences*` only, not Hune's about:settings | G9 |
 | `browser-features/pages-settings/src/lib/i18n/locales/{en-US,en-GB,fr-FR}.json` | Hub entry "Firefox Settings" renamed "All settings" / "Tous les paramètres" | G9 |
 | `browser-features/modules/modules/NoranekoStartup.sys.mts` | No Floorp release notes tab (G2); Hune new tab page as about:newtab and about:home unless `hune.newtab.page` = `floorp` (G4); Hune onboarding as about:welcome (G8); Hune settings as about:settings (G9) | G2, G4, G8, G9 |
@@ -32,4 +33,7 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/chrome/pages/settings.*` | Settings (about:settings) | G9 |
 | `browser-features/chrome/common/hune-spaces/` | Spaces switcher at the bottom of the sidebar, onboarding spaces setup | G6, G8 |
 | `browser-features/chrome/common/hune-pages/` | `hune://name` in the address bar → `about:name`; Menu > Settings → about:settings | G9 |
+| `hune/chrome/pages/i18n.js`, `hune-theme/locale.ts` | French for Hune's own words (`hune.locale`) | G10 |
+| `hune/branding/illustration.svg`, `about-background.*` | Replace Firefox's mascot drawings and Floorp's About photo | G10 |
+| `hune/prefcheck.ts` | Checks every `hune.js` default in the running browser | G9 |
 | `hune/chrome/fonts/` | Red Hat Display, Instrument Serif italic (OFL) | G4 |

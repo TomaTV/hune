@@ -14,6 +14,7 @@
   const SPACES_EVENT = "hune-spaces-setup";
 
   const root = document.documentElement;
+  const t = globalThis.HuneI18n?.t ?? ((s) => s);
   const steps = [...document.querySelectorAll(".step")];
   const progress = document.querySelector(".progress");
   const next = document.getElementById("next");
@@ -90,7 +91,7 @@
       if (!found.length) {
         const li = document.createElement("li");
         li.className = "muted";
-        li.textContent = "No other browser found on this computer.";
+        li.textContent = t("No other browser found on this computer.");
         list.append(li);
         return;
       }
@@ -102,10 +103,10 @@
         name.textContent = BROWSER_NAMES[key] ?? key;
         const state = document.createElement("span");
         state.className = "state";
-        state.textContent = "Found on this computer";
+        state.textContent = t("Found on this computer");
         const button = document.createElement("button");
         button.className = "primary";
-        button.textContent = "Import…";
+        button.textContent = t("Import…");
         button.addEventListener("click", () => {
           // Firefox's own wizard: choose the profile and what to import,
           // with progress. Opens in a settings tab.
@@ -113,7 +114,7 @@
             entrypoint: MigrationUtils.MIGRATION_ENTRYPOINTS.NEWTAB,
             migratorKey: key,
           });
-          state.textContent = "Import opened in a new tab";
+          state.textContent = t("Import opened in a new tab");
         });
         li.append(name, state, button);
         list.append(li);
@@ -123,7 +124,7 @@
       list.replaceChildren();
       const li = document.createElement("li");
       li.className = "muted";
-      li.textContent = "Import is not available here.";
+      li.textContent = t("Import is not available here.");
       list.append(li);
     }
   }
@@ -202,7 +203,7 @@
     try {
       const shell = chromeWindow()?.getShellService?.();
       if (shell?.isDefaultBrowser(false, false)) {
-        state.textContent = "Hune is already your default browser.";
+        state.textContent = t("Hune is already your default browser.");
         document.getElementById("make-default").hidden = true;
       }
     } catch (_) { /* no shell service (portable build): keep the button */ }
@@ -212,11 +213,12 @@
     Services.prefs.setBoolPref(DEFAULT_ASKED_PREF, true);
     try {
       chromeWindow().getShellService().setDefaultBrowser(false);
-      state.textContent = "Windows' default apps page is open: pick Hune there.";
+      state.textContent = t("Windows' default apps page is open: pick Hune there.");
     } catch (e) {
       console.error("[HuneWelcome] default browser", e);
-      state.textContent =
-        "This build cannot register itself; use the installed version.";
+      state.textContent = t(
+        "This build cannot register itself; use the installed version.",
+      );
     }
   });
 
@@ -262,7 +264,9 @@
     const last = index === steps.length - 1;
     back.hidden = index === 0;
     skip.hidden = last;
-    next.textContent = last ? "Start browsing" : index === 0 ? "Get started" : "Continue";
+    next.textContent = t(
+      last ? "Start browsing" : index === 0 ? "Get started" : "Continue",
+    );
     enter(steps[index]);
     steps[index].querySelector("h1")?.focus?.();
   }

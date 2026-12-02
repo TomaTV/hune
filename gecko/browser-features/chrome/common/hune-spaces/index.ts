@@ -19,6 +19,7 @@ import {
   workspacesDataStore,
 } from "../workspaces/data/data.ts";
 import { enabled } from "../workspaces/data/config.ts";
+import { tr } from "../hune-theme/locale.ts";
 
 const SWITCHER_ID = "hune-spaces";
 
@@ -45,7 +46,7 @@ function spaces(): SpaceView[] {
 const SPACES_VERSION_PREF = "hune.spaces.version";
 
 /**
- * First run: Floorp names the first workspace "New Workspace (0)"; Hune
+ * First run: Floorp names the first workspace "New Space (0)" (Hune strings); Hune
  * calls it "Personal", as in the prototype. Once per profile.
  */
 function nameFirstSpace(): void {
@@ -59,7 +60,7 @@ function nameFirstSpace(): void {
     const map = new Map(prev as unknown as Map<string, { name: string }>);
     const ws = map.get(id);
     if (!ws || !/\(\d+\)$/.test(ws.name)) return prev;
-    map.set(id, { ...ws, name: "Personal" });
+    map.set(id, { ...ws, name: tr("Personal") });
     return map as unknown as typeof prev;
   });
 }
@@ -99,15 +100,15 @@ export default class HuneSpaces extends NoraComponentBase {
     const root = document.createElement("div");
     root.id = SWITCHER_ID;
     root.setAttribute("role", "group");
-    root.setAttribute("aria-label", "Spaces");
+    root.setAttribute("aria-label", tr("Spaces"));
     const name = document.createElement("button");
     name.className = "hune-spaces-name";
     const dots = document.createElement("div");
     dots.className = "hune-spaces-dots";
     const add = document.createElement("button");
     add.className = "hune-spaces-add";
-    add.title = "New space";
-    add.setAttribute("aria-label", "New space");
+    add.title = tr("New space");
+    add.setAttribute("aria-label", tr("New space"));
     add.textContent = "+";
     add.addEventListener("click", () => {
       const service = ctx();
@@ -148,7 +149,7 @@ export default class HuneSpaces extends NoraComponentBase {
         const current = list.find((s) => s.selected);
         name.textContent = current?.name ?? "";
         name.title = list.length > 1
-          ? `${current?.name ?? ""}: click for the next space`
+          ? `${current?.name ?? ""}: ${tr("click for the next space")}`
           : current?.name ?? "";
         dots.replaceChildren(
           ...list.map((s) => {
