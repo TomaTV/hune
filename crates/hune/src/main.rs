@@ -58,6 +58,8 @@ const IPC_BENCH_COUNT: u32 = 500;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
+    // Page text from `alert()` must not reach a captured stdout.
+    hune_platform_win::detach_stdout();
     let url = parse_url(
         &std::env::args()
             .nth(1)

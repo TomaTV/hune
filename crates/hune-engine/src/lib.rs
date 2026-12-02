@@ -665,9 +665,27 @@ impl Engine {
 
     /// Gives the keyboard focus to `view` (the content is the active tab),
     /// and takes it from the others.
+    ///
+    /// While the active tab's `<select>` list or context menu is open, the
+    /// chrome draws it and takes the keyboard, but the page keeps its focus
+    /// too: Servo withdraws a select's list on any focus event of the
+    /// element (`HTMLSelectElement::handle_event`).
     pub fn set_focus(&self, view: View) {
+        let keep_content = view == View::Chrome
+            && self.active.is_some_and(|tab| {
+                self.shared
+                    .controls
+                    .borrow()
+                    .values()
+                    .any(|(owner, _, pending)| {
+                        *owner == tab && matches!(pending, Pending::Select(_) | Pending::Menu(_))
+                    })
+            });
+        let kept = keep_content.then(|| self.page(View::Content)).flatten();
         for page in self.pages() {
-            page.webview.set_focused(false);
+            if !kept.is_some_and(|kept| kept.webview == page.webview) {
+                page.webview.set_focused(false);
+            }
         }
         if let Some(page) = self.page(view) {
             page.webview.set_focused(true);

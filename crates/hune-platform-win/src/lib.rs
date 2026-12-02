@@ -286,6 +286,21 @@ mod imp {
     }
 }
 
+/// Detaches the process's standard output: writes to it then go nowhere.
+/// Servo 0.8.0 prints every `alert()` message there (`ALERT: …`, a hook for
+/// its test runner), which would copy page text into whatever captures
+/// Hune's output. Hune itself logs to stderr only. Rust's standard output
+/// looks the handle up on each write and treats a missing one as a sink.
+pub fn detach_stdout() {
+    #[cfg(windows)]
+    // SAFETY: SetStdHandle only swaps the process's handle slot; a null
+    // handle is valid there (the state of a process without a console).
+    unsafe {
+        use windows_sys::Win32::System::Console::{STD_OUTPUT_HANDLE, SetStdHandle};
+        SetStdHandle(STD_OUTPUT_HANDLE, std::ptr::null_mut());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::ClientRect;

@@ -1,6 +1,6 @@
 [package]
 name = "hune-platform-win"
-description = "Windows-only window features winit does not offer: Snap Layouts on the chrome's maximize button."
+description = "Windows-only features winit does not offer: Snap Layouts on the chrome's maximize button, a detached stdout."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,6 +13,7 @@ publish.workspace = true
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_System_Console",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
