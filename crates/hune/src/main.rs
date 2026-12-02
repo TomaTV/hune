@@ -15,12 +15,15 @@ use std::time::{Duration, Instant};
 
 use bench::{Bench, Phase};
 use hune_compositor::{Alpha, Compositor, Layer};
-use hune_core::frame::{Frame, HitRegions, PixelRect, ResizeEdge, WindowButton};
+use hune_core::frame::{Frame, PixelRect, ResizeEdge};
+use hune_core::ipc::{self, Regions};
 use hune_core::pointer::{Action, Delivery, Pointer, Route};
 use hune_core::shortcuts::{self, Shortcut};
 use hune_core::startup::{Mark, StartupTimeline};
+use hune_core::stats::Summary;
 use hune_engine::{
-    CHROME_URL, Cursor, Engine, EngineHost, EngineOptions, MouseButton, Painted, SPIKE_URL, View,
+    CHROME_URL, Command, Cursor, Engine, EngineHost, EngineOptions, Event, MouseButton, Painted,
+    SPIKE_URL, View,
 };
 use hune_platform_win::{ClientRect, MaximizeButtonEvent, SnapLayouts};
 use keyboard_types::KeyboardEvent;
@@ -43,9 +46,8 @@ const UNDERLAY: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 const CAPTURE_DELAY: Duration = Duration::from_millis(1500);
 /// Frames the capture mode saves after each resize of the bench.
 const FRAMES_AFTER_RESIZE: usize = 3;
-/// The chrome page's reply to this script lists its hit regions
-/// (`hune-chrome/ui/window.html`).
-const HIT_REGIONS_SCRIPT: &str = "window.__huneHitRegions ? window.__huneHitRegions() : null";
+/// Round trips the IPC bench measures (`HUNE_IPC_BENCH`).
+const IPC_BENCH_COUNT: u32 = 500;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
@@ -88,6 +90,10 @@ struct Switches {
     /// surface as PNG once both pages have loaded, and the first frames
     /// after each resize of the bench.
     capture: Option<PathBuf>,
+    /// `HUNE_IPC_BENCH=1`: once both pages have loaded, the chrome measures
+    /// `IPC_BENCH_COUNT` round trips of a `ping` command; Hune logs them to
+    /// `bench.log` and quits.
+    ipc_bench: bool,
 }
 
 impl Switches {
@@ -113,6 +119,7 @@ impl Switches {
             }),
             bench,
             capture: var("HUNE_CAPTURE").map(PathBuf::from),
+            ipc_bench: var("HUNE_IPC_BENCH").is_some_and(|v| v == "1"),
         }
     }
 }
@@ -154,12 +161,15 @@ struct Running {
     modifiers: ModifiersState,
     /// Where the content webview is drawn, as last applied.
     content_rect: PixelRect,
-    /// The chrome's hit regions are out of date: ask again on its next frame.
-    regions_wanted: bool,
-    /// A request for the hit regions is on its way.
-    regions_in_flight: bool,
+    /// Events for the chrome page, sent together on the next frame.
+    events: Vec<Event>,
+    /// The chrome has loaded and got the window's state.
+    chrome_synced: bool,
     /// The theme follows the system unless a switch forces it.
     forced_dark: Option<bool>,
+    /// `HUNE_IPC_BENCH`, and whether the chrome was asked to run it.
+    ipc_bench: bool,
+    ipc_bench_started: bool,
 }
 
 struct Host {
@@ -177,8 +187,6 @@ struct Host {
     cursors: Cell<[Cursor; 2]>,
     /// Keys the page left alone, for the page-first shortcuts.
     unhandled_keys: RefCell<Vec<KeyboardEvent>>,
-    /// The chrome's latest hit regions report, not applied yet.
-    regions_report: RefCell<Option<Option<String>>>,
 }
 
 /// What is under the pointer, for the cursor.
@@ -217,7 +225,6 @@ impl EngineHost for Host {
         if self.loaded.get() && (self.chrome_loaded.get() || !self.has_chrome) {
             self.ready_at.set(Some(now));
         }
-        // The chrome's regions can be measured now.
         self.window.request_redraw();
     }
 
@@ -286,10 +293,10 @@ impl Host {
 impl Running {
     fn redraw(&mut self, capture: Option<&PathBuf>) {
         let start = Instant::now();
-        let painted = self.engine.paint();
-        if painted.chrome && self.regions_wanted && self.host.chrome_loaded.get() {
-            self.request_regions();
+        if !self.events.is_empty() {
+            self.engine.dispatch(&std::mem::take(&mut self.events));
         }
+        let painted = self.engine.paint();
         if !painted.content && !painted.chrome && !self.needs_composite {
             return;
         }
@@ -346,34 +353,31 @@ impl Running {
         }
     }
 
-    /// Asks the chrome page for its hit regions; the reply lands in
-    /// `Host::regions_report` while Servo spins.
-    fn request_regions(&mut self) {
-        if self.regions_in_flight || !self.host.has_chrome {
-            return;
-        }
-        self.regions_in_flight = true;
-        self.regions_wanted = false;
-        let host = self.host.clone();
-        self.engine
-            .eval_in_chrome(HIT_REGIONS_SCRIPT, move |report| {
-                *host.regions_report.borrow_mut() = Some(report);
-                host.window.request_redraw();
-            });
+    /// Queues an event for the chrome page: all the events of a frame go in
+    /// one script, when it is drawn.
+    fn send(&mut self, event: Event) {
+        self.events.push(event);
+        self.host.window.request_redraw();
     }
 
-    /// Work left by Servo's callbacks: a hit regions report, keys the page
+    /// Work left by Servo's callbacks: the chrome's commands, keys the page
     /// did not use.
     fn after_spin(&mut self, event_loop: &ActiveEventLoop) {
-        let report = self.host.regions_report.borrow_mut().take();
-        if let Some(report) = report {
-            self.regions_in_flight = false;
-            if let Some(regions) = report.as_deref().and_then(HitRegions::parse) {
-                self.frame.set_regions(regions);
-                // Measured before the chrome saw the last resize: ask again.
-                self.regions_wanted = self.frame.regions_stale();
-                self.apply_layout();
-            }
+        if !self.chrome_synced && self.host.chrome_loaded.get() {
+            self.chrome_synced = true;
+            self.send(Event::Maximized {
+                on: self.frame.maximized(),
+            });
+        }
+        if self.ipc_bench && !self.ipc_bench_started && self.host.ready_at.get().is_some() {
+            self.ipc_bench_started = true;
+            self.send(Event::IpcBench {
+                count: IPC_BENCH_COUNT,
+            });
+        }
+        for request in self.engine.take_ipc_requests() {
+            let result = self.command(request.command.clone(), event_loop);
+            request.reply(result.map(|()| "{}".to_owned()));
         }
         let keys = std::mem::take(&mut *self.host.unhandled_keys.borrow_mut());
         for key in keys {
@@ -381,6 +385,50 @@ impl Running {
                 self.run_shortcut(shortcut, event_loop);
             }
         }
+    }
+
+    /// Runs a command from the chrome page.
+    fn command(
+        &mut self,
+        command: Command,
+        event_loop: &ActiveEventLoop,
+    ) -> Result<(), ipc::Error> {
+        let window = &self.host.window;
+        match command {
+            Command::Ping => {}
+            Command::HitRegions(Regions(regions)) => {
+                self.frame.set_regions(regions);
+                self.apply_layout();
+            }
+            Command::Minimize => window.set_minimized(true),
+            Command::ToggleMaximize => window.set_maximized(!window.is_maximized()),
+            Command::Close => event_loop.exit(),
+            Command::Back => self.engine.go_back(),
+            Command::Reload => self.engine.reload(),
+            Command::IpcBench(report) => {
+                if !self.ipc_bench {
+                    return Err(ipc::Error::Disabled);
+                }
+                let samples = report
+                    .samples
+                    .iter()
+                    .filter(|ms| ms.is_finite() && **ms >= 0.0)
+                    .map(|ms| Duration::from_secs_f64(ms / 1000.0))
+                    .take(ipc::MAX_SAMPLES)
+                    .collect::<Vec<_>>();
+                let summary = Summary::of(&samples)
+                    .ok_or_else(|| ipc::Error::Malformed("no samples".to_owned()))?;
+                write_local_log(
+                    "bench.log",
+                    &format!(
+                        "--- ipc round trip (ping), {}\n{summary}\n",
+                        page_name(&self.host.url)
+                    ),
+                );
+                event_loop.exit();
+            }
+        }
+        Ok(())
     }
 
     /// Places the content webview in the chrome's card, and the maximize
@@ -397,15 +445,12 @@ impl Running {
             self.host.window.request_redraw();
         }
         if let Some(snap_layouts) = &self.snap_layouts {
-            let rect = self
-                .frame
-                .button_rect(WindowButton::Maximize)
-                .map(|rect| ClientRect {
-                    left: rect.x.round() as i32,
-                    top: rect.y.round() as i32,
-                    right: (rect.x + rect.width).round() as i32,
-                    bottom: (rect.y + rect.height).round() as i32,
-                });
+            let rect = self.frame.maximize_rect().map(|rect| ClientRect {
+                left: rect.x.round() as i32,
+                top: rect.y.round() as i32,
+                right: (rect.x + rect.width).round() as i32,
+                bottom: (rect.y + rect.height).round() as i32,
+            });
             snap_layouts.set_maximize_button(rect);
         }
     }
@@ -420,10 +465,8 @@ impl Running {
         let maximized = self.host.window.is_maximized();
         if maximized != self.frame.maximized() {
             self.frame.set_maximized(maximized);
-            self.engine
-                .run_in_chrome(&format!("window.__huneFrame?.maximized({maximized})"));
+            self.send(Event::Maximized { on: maximized });
         }
-        self.regions_wanted = true;
         self.apply_layout();
         self.needs_composite = true;
         self.host.window.request_redraw();
@@ -463,7 +506,6 @@ impl Running {
 
     fn mouse_input(
         &mut self,
-        event_loop: &ActiveEventLoop,
         button: winit::event::MouseButton,
         state: ElementState,
         x: f32,
@@ -483,7 +525,7 @@ impl Running {
             self.pointer
                 .pressed(&self.frame, x, y, primary, Instant::now())
         } else {
-            self.pointer.released(&self.frame, x, y, primary)
+            self.pointer.released(&self.frame, x, y)
         };
         self.deliver(route, |engine, at| {
             engine.mouse_button(at.view, button, pressed, at.x, at.y);
@@ -497,24 +539,9 @@ impl Running {
                 window.set_maximized(!window.is_maximized());
                 Ok(())
             }
-            Some(Action::Button(button)) => {
-                self.window_button(button, event_loop);
-                Ok(())
-            }
         };
         if let Err(error) = result {
             eprintln!("hune: could not move or resize the window: {error}");
-        }
-    }
-
-    fn window_button(&self, button: WindowButton, event_loop: &ActiveEventLoop) {
-        let window = &self.host.window;
-        match button {
-            WindowButton::Back => self.engine.go_back(),
-            WindowButton::Reload => self.engine.reload(),
-            WindowButton::Minimize => window.set_minimized(true),
-            WindowButton::Maximize => window.set_maximized(!window.is_maximized()),
-            WindowButton::Close => event_loop.exit(),
         }
     }
 
@@ -531,8 +558,7 @@ impl Running {
                 if let Some(view) = self.pointer.focus(View::Chrome) {
                     self.engine.set_focus(view);
                 }
-                self.engine
-                    .run_in_chrome("window.__huneFrame?.focusAddress()");
+                self.send(Event::FocusAddress);
             }
             // One page per window until tabs land (M5): closing the tab
             // closes the window, a new tab has nowhere to go yet.
@@ -544,11 +570,10 @@ impl Running {
         }
     }
 
-    fn maximize_button(&self, event: MaximizeButtonEvent) {
+    fn maximize_button(&mut self, event: MaximizeButtonEvent) {
         match event {
             MaximizeButtonEvent::Hover(on) => {
-                self.engine
-                    .run_in_chrome(&format!("window.__huneFrame?.maximizeHover({on})"));
+                self.send(Event::MaximizeHover { on });
                 if on {
                     self.host.set_hover(Hover::Nothing);
                 }
@@ -686,7 +711,6 @@ impl ApplicationHandler<UserEvent> for App {
             hover: Cell::new(Hover::Nothing),
             cursors: Cell::new([Cursor::Default; 2]),
             unhandled_keys: RefCell::default(),
-            regions_report: RefCell::default(),
         });
         let proxy = self.proxy.clone();
         let waker = Arc::new(move || {
@@ -763,9 +787,11 @@ impl ApplicationHandler<UserEvent> for App {
             frame,
             pointer: Pointer::new(),
             modifiers: ModifiersState::empty(),
-            regions_wanted: true,
-            regions_in_flight: false,
+            events: Vec::new(),
+            chrome_synced: false,
             forced_dark: self.switches.dark,
+            ipc_bench: self.switches.ipc_bench && has_chrome && !self.switches.spike,
+            ipc_bench_started: false,
         };
         let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);
         running.set_dark(dark);
@@ -846,7 +872,6 @@ impl ApplicationHandler<UserEvent> for App {
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 running.engine.set_scale_factor(scale_factor as f32);
                 running.frame.set_scale(scale_factor as f32);
-                running.regions_wanted = true;
                 running.apply_layout();
             }
             WindowEvent::ThemeChanged(theme) => {
@@ -863,7 +888,7 @@ impl ApplicationHandler<UserEvent> for App {
                 running.host.set_hover(Hover::Nothing);
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                running.mouse_input(event_loop, button, state, x, y);
+                running.mouse_input(button, state, x, y);
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 if let Some(at) = running.pointer.wheel(&running.frame, x, y) {

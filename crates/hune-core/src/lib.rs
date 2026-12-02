@@ -1,6 +1,7 @@
 //! Browser state with no engine and no GL.
 
 pub mod frame;
+pub mod ipc;
 pub mod pointer;
 pub mod shortcuts;
 pub mod startup;

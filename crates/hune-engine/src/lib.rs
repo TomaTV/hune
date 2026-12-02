@@ -17,6 +17,8 @@ use std::sync::Arc;
 use dpi::PhysicalSize;
 use euclid::Scale;
 use gleam::gl;
+use hune_core::ipc;
+pub use hune_core::ipc::{Command, Event};
 pub use hune_core::{Cursor, View};
 pub use image::RgbaImage;
 use keyboard_types::KeyboardEvent;
@@ -24,13 +26,14 @@ use raw_window_handle::{DisplayHandle, WindowHandle};
 use servo::protocol_handler::ProtocolRegistry;
 use servo::{
     DeviceIntRect, DevicePoint, EventLoopWaker, InputEvent, InputEventId, InputEventResult,
-    JSValue, LoadStatus, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent,
-    MouseMoveEvent, PrefValue, Preferences, RenderingContext, Servo, ServoBuilder, Theme, WebView,
-    WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
+    LoadStatus, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent,
+    NavigationRequest, PrefValue, Preferences, RenderingContext, Servo, ServoBuilder, Theme,
+    WebResourceLoad, WebResourceResponse, WebView, WebViewBuilder, WebViewDelegate, WheelDelta,
+    WheelEvent, WheelMode, WindowRenderingContext,
 };
 use url::Url;
 
-use crate::protocol::{HuneProtocol, SCHEME};
+use crate::protocol::{ChromeId, HuneProtocol, SCHEME};
 use crate::surface::HuneSurface;
 
 /// The window frame: title bar, sidebar, the page as an inset card.
@@ -100,6 +103,47 @@ pub struct SurfaceTexture {
     pub size: (u32, u32),
 }
 
+/// A command from the chrome page, waiting for its reply. Dropped without
+/// one, the load goes on to the `hune://` handler: a network error.
+pub struct IpcRequest {
+    pub command: Command,
+    load: WebResourceLoad,
+}
+
+impl IpcRequest {
+    /// Answers with `Ok(json)` (status 200) or an IPC error.
+    pub fn reply(self, result: Result<String, ipc::Error>) {
+        let (status, body) = match result {
+            Ok(json) => (200, json),
+            Err(error) => (error.status(), error.to_json()),
+        };
+        respond(self.load, status, body);
+    }
+}
+
+/// Answers an intercepted `hune://ipc` request with JSON.
+fn respond(load: WebResourceLoad, status: u16, body: String) {
+    let mut headers = http::HeaderMap::new();
+    headers.insert(
+        http::header::CONTENT_TYPE,
+        http::HeaderValue::from_static("application/json"),
+    );
+    headers.insert(
+        http::header::X_CONTENT_TYPE_OPTIONS,
+        http::HeaderValue::from_static("nosniff"),
+    );
+    let status = http::StatusCode::from_u16(status).unwrap_or(http::StatusCode::BAD_REQUEST);
+    let response = WebResourceResponse::new(load.request().url.clone().into_url())
+        .headers(headers)
+        .status_code(status)
+        .status_message(status.canonical_reason().unwrap_or("").into());
+    let mut load = load.intercept(response);
+    load.send_body_data(body.into_bytes());
+    load.finish();
+}
+
+type IpcQueue = Rc<RefCell<Vec<IpcRequest>>>;
+
 /// Which webviews [`Engine::paint`] repainted.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Painted {
@@ -115,6 +159,8 @@ pub struct Painted {
 pub struct Engine {
     content: Page,
     chrome: Option<Page>,
+    /// Commands from the chrome, filled while Servo spins.
+    ipc: IpcQueue,
     servo: Servo,
     window: Rc<WindowRenderingContext>,
 }
@@ -157,9 +203,15 @@ impl Engine {
             .make_current()
             .map_err(|error| EngineError::RenderingContext(format!("{error:?}")))?;
 
+        let chrome_id = ChromeId::default();
         let mut protocols = ProtocolRegistry::default();
         // Fails only for the schemes Servo reserves, which `hune` is not.
-        let _ = protocols.register(SCHEME, HuneProtocol);
+        let _ = protocols.register(
+            SCHEME,
+            HuneProtocol {
+                chrome: chrome_id.clone(),
+            },
+        );
 
         let servo = ServoBuilder::default()
             .preferences(preferences())
@@ -169,6 +221,7 @@ impl Engine {
         servo.setup_logging();
 
         let scale = Scale::new(options.scale_factor);
+        let ipc = IpcQueue::default();
         let page = |view: View, url: Url| {
             let surface = Rc::new(HuneSurface::new(window_context.clone(), size));
             let dirty = Rc::new(Cell::new(false));
@@ -181,8 +234,13 @@ impl Engine {
                     dirty: dirty.clone(),
                     pending_keys: pending_keys.clone(),
                     host: host.clone(),
+                    chrome_id: chrome_id.clone(),
+                    ipc: ipc.clone(),
                 }))
                 .build();
+            if view == View::Chrome {
+                let _ = chrome_id.set(Some(webview.id()));
+            }
             Page {
                 webview,
                 surface,
@@ -192,11 +250,14 @@ impl Engine {
         };
         let content = page(View::Content, content_url);
         let chrome = chrome_url.map(|url| page(View::Chrome, url));
+        // Without a chrome: no webview is the chrome (the handler waits for this).
+        let _ = chrome_id.set(None);
         content.webview.set_focused(true);
 
         Ok(Self {
             content,
             chrome,
+            ipc,
             servo,
             window: window_context,
         })
@@ -275,19 +336,17 @@ impl Engine {
         }
     }
 
-    /// Runs `script` in the chrome page and passes its result to `done` if
-    /// it is a string, `None` otherwise (error, other type, no chrome).
-    pub fn eval_in_chrome(&self, script: &str, done: impl FnOnce(Option<String>) + 'static) {
-        let Some(chrome) = &self.chrome else {
-            done(None);
-            return;
-        };
-        chrome
-            .webview
-            .evaluate_javascript(script, move |result| match result {
-                Ok(JSValue::String(text)) => done(Some(text)),
-                _ => done(None),
-            });
+    /// Hands `events` to the chrome page in one script
+    /// (`window.hune.dispatch`).
+    pub fn dispatch(&self, events: &[Event]) {
+        if !events.is_empty() {
+            self.run_in_chrome(&ipc::dispatch_script(events));
+        }
+    }
+
+    /// The chrome's commands received since the last call, in order.
+    pub fn take_ipc_requests(&self) -> Vec<IpcRequest> {
+        std::mem::take(&mut *self.ipc.borrow_mut())
     }
 
     /// Resizes the window's surface and the chrome, which covers the window.
@@ -548,9 +607,56 @@ struct Delegate {
     dirty: Rc<Cell<bool>>,
     pending_keys: PendingKeys,
     host: Rc<dyn EngineHost>,
+    chrome_id: ChromeId,
+    ipc: IpcQueue,
 }
 
 impl WebViewDelegate for Delegate {
+    /// Every load of this webview passes here first (on the main thread).
+    /// `hune://ipc` commands are answered here: queued if the chrome sent
+    /// them, refused otherwise. Other loads go on as usual; `hune://chrome`
+    /// files are checked again by the scheme's handler.
+    fn load_web_resource(&self, webview: WebView, load: WebResourceLoad) {
+        let url = load.request().url.as_url().clone();
+        if url.scheme() != SCHEME || url.host_str() != Some(ipc::IPC_HOST) {
+            return;
+        }
+        let caller = ipc::caller(Some(webview.id()), self.chrome_id.get().copied().flatten());
+        if caller != ipc::Caller::Chrome || self.view != View::Chrome {
+            eprintln!("hune: refused a command to hune://ipc from a page");
+            load.intercept(WebResourceResponse::new(url)).cancel();
+            return;
+        }
+        let method = load.request().method.as_str().to_owned();
+        match ipc::parse(&method, url.path(), url.query()) {
+            Ok(command) => self.ipc.borrow_mut().push(IpcRequest { command, load }),
+            Err(error) => {
+                eprintln!(
+                    "hune: refused a command from the chrome: {}",
+                    error.to_json()
+                );
+                respond(load, error.status(), error.to_json());
+            }
+        }
+    }
+
+    /// Content pages never reach `hune://chrome` or `hune://ipc`, and the
+    /// chrome never leaves `hune://chrome` (`hune_core::ipc::may_navigate`).
+    fn request_navigation(&self, _webview: WebView, request: NavigationRequest) {
+        let url = &request.url;
+        if ipc::may_navigate(self.view, url.scheme(), url.host_str()) {
+            request.allow();
+        } else {
+            eprintln!(
+                "hune: refused a navigation of the {:?} webview to {}://{}",
+                self.view,
+                url.scheme(),
+                url.host_str().unwrap_or("")
+            );
+            request.deny();
+        }
+    }
+
     fn notify_new_frame_ready(&self, _webview: WebView) {
         self.dirty.set(true);
         self.host.new_frame_ready(self.view);

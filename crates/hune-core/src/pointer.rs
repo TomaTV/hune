@@ -1,5 +1,6 @@
 //! Where each pointer event goes: which webview, at which point, and which
-//! window action (move, resize, a chrome button) it starts.
+//! window action (move, resize, maximize) it starts. The chrome's buttons
+//! are the chrome page's: it sends their commands over IPC.
 //!
 //! A press captures the pointer for its webview until the release, so a
 //! text selection or a scrollbar drag can leave the webview's rectangle.
@@ -7,7 +8,7 @@
 use std::time::{Duration, Instant};
 
 use crate::View;
-use crate::frame::{Frame, Hit, ResizeEdge, WindowButton};
+use crate::frame::{Frame, Hit, ResizeEdge};
 
 /// Two presses on a drag region closer than this in time and space are a
 /// double click (Windows' default double-click time and size).
@@ -32,8 +33,6 @@ pub enum Action {
     Resize(ResizeEdge),
     /// Maximize or restore (double click on a drag region).
     ToggleMaximize,
-    /// A chrome button was clicked: pressed and released on it.
-    Button(WindowButton),
 }
 
 /// The outcome of one pointer event.
@@ -54,8 +53,6 @@ pub struct Pointer {
     hover: Option<View>,
     /// The webview that got the press, until the release.
     captured: Option<View>,
-    /// The chrome button the primary button went down on.
-    pressed_button: Option<WindowButton>,
     /// Time and place of the last press on a drag region.
     last_drag_press: Option<(Instant, f32, f32)>,
     focused: View,
@@ -73,7 +70,6 @@ impl Pointer {
         Self {
             hover: None,
             captured: None,
-            pressed_button: None,
             last_drag_press: None,
             focused: View::Content,
         }
@@ -154,8 +150,7 @@ impl Pointer {
                         ..Route::default()
                     };
                 }
-                Hit::Button(button) => self.pressed_button = Some(button),
-                Hit::Chrome | Hit::Content { .. } => {}
+                Hit::Button | Hit::Chrome | Hit::Content { .. } => {}
             }
         }
         let delivery = delivery_for(hit, x, y);
@@ -175,21 +170,13 @@ impl Pointer {
     }
 
     /// A button went up. The release goes to the webview that got the press.
-    pub fn released(&mut self, frame: &Frame, x: f32, y: f32, primary: bool) -> Route {
+    pub fn released(&mut self, frame: &Frame, x: f32, y: f32) -> Route {
         let delivery = self
             .captured
             .take()
             .map(|view| deliver_to(frame, view, x, y));
-        let mut action = None;
-        if primary
-            && let Some(button) = self.pressed_button.take()
-            && frame.hit_test(x, y) == Hit::Button(button)
-        {
-            action = Some(Action::Button(button));
-        }
         Route {
             delivery,
-            action,
             ..Route::default()
         }
     }
@@ -209,7 +196,7 @@ impl Pointer {
 fn delivery_for(hit: Hit, x: f32, y: f32) -> Option<Delivery> {
     match hit {
         Hit::Resize(_) => None,
-        Hit::Drag | Hit::Button(_) | Hit::Chrome => Some(Delivery {
+        Hit::Drag | Hit::Button | Hit::Chrome => Some(Delivery {
             view: View::Chrome,
             x,
             y,
@@ -242,7 +229,7 @@ mod tests {
     use super::*;
     use crate::frame::HitRegions;
 
-    const REPORT: &str = "1000 600;drag 0 0 1000 48;back 8 8 32 32;close 952 8 40 32;\
+    const REPORT: &str = "1000 600;drag 0 0 1000 48;button 8 8 32 32;button 952 8 40 32;\
         drag 0 48 240 552;chrome 8 56 224 36;content 248 48 744 544";
 
     fn frame() -> Frame {
@@ -286,7 +273,7 @@ mod tests {
             pointer.wheel(&frame, 100.0, 100.0),
             at(View::Content, -148.0, 52.0)
         );
-        let route = pointer.released(&frame, 100.0, 100.0, true);
+        let route = pointer.released(&frame, 100.0, 100.0);
         assert_eq!(route.delivery, at(View::Content, -148.0, 52.0));
         assert_eq!(route.action, None);
         let route = pointer.moved(&frame, 100.0, 100.0);
@@ -302,12 +289,16 @@ mod tests {
         assert_eq!(pointer.focused(), View::Content);
         let route = pointer.pressed(&frame, 100.0, 70.0, true, now);
         assert_eq!(route.focus, Some(View::Chrome));
-        pointer.released(&frame, 100.0, 70.0, true);
+        pointer.released(&frame, 100.0, 70.0);
         assert_eq!(pointer.focused(), View::Chrome);
-        // A window button keeps the focus where it was.
+        // A chrome button keeps the focus where it was.
+        pointer.focus(View::Content);
         let route = pointer.pressed(&frame, 20.0, 20.0, true, now);
         assert_eq!(route.focus, None);
-        pointer.released(&frame, 20.0, 20.0, true);
+        assert_eq!(route.delivery, at(View::Chrome, 20.0, 20.0));
+        pointer.released(&frame, 20.0, 20.0);
+        assert_eq!(pointer.focused(), View::Content);
+        pointer.focus(View::Chrome);
         let route = pointer.pressed(&frame, 500.0, 300.0, false, now);
         assert_eq!(route.focus, Some(View::Content));
         assert_eq!(pointer.focus(View::Content), None);
@@ -315,26 +306,17 @@ mod tests {
     }
 
     #[test]
-    fn buttons_act_on_release_over_the_same_button() {
+    fn buttons_are_the_chrome_pages() {
         let frame = frame();
         let mut pointer = Pointer::new();
         let now = Instant::now();
         let route = pointer.pressed(&frame, 960.0, 20.0, true, now);
         assert_eq!(route.delivery, at(View::Chrome, 960.0, 20.0));
         assert_eq!(route.action, None);
-        let route = pointer.released(&frame, 961.0, 21.0, true);
-        assert_eq!(route.action, Some(Action::Button(WindowButton::Close)));
-        assert_eq!(route.delivery, at(View::Chrome, 961.0, 21.0));
-        // Pressed on close, released elsewhere: nothing.
-        pointer.pressed(&frame, 960.0, 20.0, true, now);
-        let route = pointer.released(&frame, 500.0, 20.0, true);
+        // Released elsewhere: the chrome page gets it and decides.
+        let route = pointer.released(&frame, 500.0, 20.0);
+        assert_eq!(route.delivery, at(View::Chrome, 500.0, 20.0));
         assert_eq!(route.action, None);
-        // Pressed on back, released on close: nothing either.
-        pointer.pressed(&frame, 20.0, 20.0, true, now);
-        assert_eq!(pointer.released(&frame, 960.0, 20.0, true).action, None);
-        // The right button never clicks a window button.
-        pointer.pressed(&frame, 960.0, 20.0, false, now);
-        assert_eq!(pointer.released(&frame, 960.0, 20.0, false).action, None);
     }
 
     #[test]

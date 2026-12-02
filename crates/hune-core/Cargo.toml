@@ -11,6 +11,13 @@ publish.workspace = true
 # W3C keyboard events (`key`, `code`, modifiers): the shortcut table matches
 # them. Servo's input events use the same crate, at the same version.
 keyboard-types = "0.8"
+# IPC with the chrome page: commands and events as JSON, checked by serde
+# (unknown commands and fields refused). Both already in Servo's tree.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Decodes a command's arguments from the request URL (`encodeURIComponent`).
+# Already in the tree through `url`.
+percent-encoding = "2"
 
 [lints]
 workspace = true

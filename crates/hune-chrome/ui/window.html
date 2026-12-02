@@ -2,15 +2,19 @@
 <!--
   Hune's window frame (M2): a title bar with back, reload, the address field
   and the window buttons; a sidebar with the tabs and the space switcher; the
-  page as an inset card. Static data until IPC lands (M3).
+  page as an inset card. The tabs are static until M5.
 
   The content webview is drawn under this page. The card is a transparent
   hole: its spread box-shadow paints the frame colour everywhere else.
 
-  Hit regions: every element with a data-hit attribute is reported to Hune
-  by __huneHitRegions(), in document order (later elements sit on top).
-  Values: drag, chrome, content, back, reload, minimize, maximize, close.
-  See hune-core/src/frame.rs.
+  Hit regions: window.js pushes every element with a data-hit attribute to
+  Hune over IPC when the layout changes, in document order (later elements
+  sit on top). Values: drag, chrome, button, content, maximize. See
+  hune-core/src/frame.rs. A data-command button sends that command
+  (hune-core/src/ipc.rs).
+
+  Served with a strict Content-Security-Policy (hune-engine/src/protocol.rs):
+  scripts from hune://chrome files only, no inline script, no eval.
 -->
 <html lang="en">
 <head>
@@ -489,10 +493,10 @@
 
   <header class="bar" data-hit="drag">
     <div class="nav">
-      <button class="icon-btn" data-hit="back" title="Back">
+      <button class="icon-btn" data-hit="button" data-command="back" title="Back">
         <i class="i i-back"></i>
       </button>
-      <button class="icon-btn" data-hit="reload" title="Reload">
+      <button class="icon-btn" data-hit="button" data-command="reload" title="Reload">
         <i class="i i-reload"></i>
       </button>
     </div>
@@ -503,14 +507,14 @@
       </label>
     </div>
     <div class="window">
-      <button class="win-btn" data-hit="minimize" title="Minimize">
+      <button class="win-btn" data-hit="button" data-command="minimize" title="Minimize">
         <i class="w w-min"></i>
       </button>
-      <button class="win-btn max" data-hit="maximize" title="Maximize">
+      <button class="win-btn max" data-hit="maximize" data-command="toggle-maximize" title="Maximize">
         <i class="w w-max maximize"></i>
         <i class="w w-restore restore"></i>
       </button>
-      <button class="win-btn close" data-hit="close" title="Close">
+      <button class="win-btn close" data-hit="button" data-command="close" title="Close">
         <i class="w w-close"></i>
       </button>
     </div>
@@ -540,40 +544,6 @@
     </div>
   </aside>
 
-<script>
-  "use strict";
-
-  // Called by Hune (WebView::evaluate_javascript on this page only): the
-  // viewport size, then "<data-hit> x y width height" per element, in CSS
-  // pixels and document order. Temporary until the IPC of M3 pushes it.
-  window.__huneHitRegions = () => {
-    const parts = [`${innerWidth} ${innerHeight}`];
-    for (const element of document.querySelectorAll("[data-hit]")) {
-      const r = element.getBoundingClientRect();
-      parts.push(`${element.dataset.hit} ${r.x} ${r.y} ${r.width} ${r.height}`);
-    }
-    return parts.join(";");
-  };
-
-  // State Hune pushes into the frame.
-  window.__huneFrame = {
-    // Windows sends the pointer over the maximize button to the system (Snap
-    // Layouts), so the page never sees it: Hune reports the hover instead.
-    maximizeHover(on) {
-      document.querySelector(".win-btn.max").classList.toggle("hover", on);
-    },
-    maximized(on) {
-      document.documentElement.classList.toggle("maximized", on);
-    },
-    focusAddress() {
-      const input = document.getElementById("address");
-      input.focus();
-      input.select();
-    },
-    setAddress(text) {
-      document.getElementById("address").value = text;
-    },
-  };
-</script>
+<script src="window.js"></script>
 </body>
 </html>

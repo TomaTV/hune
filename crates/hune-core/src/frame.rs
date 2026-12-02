@@ -3,7 +3,8 @@
 //!
 //! The chrome page draws the whole window, including the window buttons. It
 //! marks the parts Hune must know about with `data-hit` attributes and
-//! reports their rectangles in CSS pixels (see `hune-chrome/ui/window.html`).
+//! pushes their rectangles in CSS pixels over IPC whenever its layout
+//! changes (`hit-regions` in [`crate::ipc`], `hune-chrome/ui/window.js`).
 //! Points come in physical pixels from the top left of the window.
 
 /// Width of the band along the window edges that resizes the window, in CSS
@@ -64,16 +65,6 @@ impl PixelRect {
     }
 }
 
-/// A button drawn by the chrome whose click Hune handles itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WindowButton {
-    Back,
-    Reload,
-    Minimize,
-    Maximize,
-    Close,
-}
-
 /// What a `data-hit` element is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Region {
@@ -85,8 +76,13 @@ pub enum Region {
     Chrome,
     /// `content`: where the content webview sits. One per page.
     Content,
-    /// `back`, `reload`, `minimize`, `maximize`, `close`.
-    Button(WindowButton),
+    /// `button`: a button of the chrome (back, reload, minimize, close). Goes
+    /// to the chrome page, which sends its command over IPC, and leaves the
+    /// keyboard focus where it was.
+    Button,
+    /// `maximize`: a button whose rectangle Hune also needs, because
+    /// Windows owns the pointer over it (Snap Layouts).
+    Maximize,
 }
 
 impl Region {
@@ -95,11 +91,8 @@ impl Region {
             "drag" => Region::Drag,
             "chrome" => Region::Chrome,
             "content" => Region::Content,
-            "back" => Region::Button(WindowButton::Back),
-            "reload" => Region::Button(WindowButton::Reload),
-            "minimize" => Region::Button(WindowButton::Minimize),
-            "maximize" => Region::Button(WindowButton::Maximize),
-            "close" => Region::Button(WindowButton::Close),
+            "button" => Region::Button,
+            "maximize" => Region::Maximize,
             _ => return None,
         })
     }
@@ -114,28 +107,47 @@ pub struct HitRegions {
 }
 
 impl HitRegions {
-    /// Parses the chrome's report: `"<viewport width> <viewport height>"`,
-    /// then one `"<name> <x> <y> <width> <height>"` per element, separated
-    /// by `;`. Entries with an unknown name or a bad number are skipped; a
-    /// report without a valid viewport is refused.
-    pub fn parse(report: &str) -> Option<Self> {
-        let mut entries = report.split(';');
-        let viewport = parse_numbers::<2>(entries.next()?.split_whitespace())?;
-        if viewport.iter().any(|v| *v <= 0.0) {
+    /// The chrome's regions, measured in a viewport of `viewport` CSS
+    /// pixels. `None` if the viewport is empty or a number is not finite;
+    /// empty rectangles are dropped.
+    pub fn new(viewport: (f32, f32), regions: Vec<(Region, Rect)>) -> Option<Self> {
+        let (width, height) = viewport;
+        let finite = |rect: &Rect| {
+            [rect.x, rect.y, rect.width, rect.height]
+                .iter()
+                .all(|n| n.is_finite())
+        };
+        if !(width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0)
+            || !regions.iter().all(|(_, rect)| finite(rect))
+        {
             return None;
         }
-        let regions = entries
-            .filter_map(|entry| {
-                let mut words = entry.split_whitespace();
-                let region = Region::from_name(words.next()?)?;
-                let [x, y, width, height] = parse_numbers::<4>(words)?;
-                (width > 0.0 && height > 0.0).then_some((region, Rect::new(x, y, width, height)))
-            })
+        let regions = regions
+            .into_iter()
+            .filter(|(_, rect)| rect.width > 0.0 && rect.height > 0.0)
             .collect();
-        Some(Self {
-            viewport: (viewport[0], viewport[1]),
-            regions,
-        })
+        Some(Self { viewport, regions })
+    }
+
+    /// Test shorthand: `"<width> <height>;<name> <x> <y> <width> <height>;…"`.
+    #[cfg(test)]
+    pub(crate) fn parse(report: &str) -> Option<Self> {
+        let numbers = |words: &[&str]| -> Option<Vec<f32>> {
+            words.iter().map(|word| word.parse().ok()).collect()
+        };
+        let mut entries = report.split(';');
+        let viewport = numbers(&entries.next()?.split_whitespace().collect::<Vec<_>>())?;
+        let regions = entries
+            .map(|entry| {
+                let words: Vec<&str> = entry.split_whitespace().collect();
+                let rect = numbers(&words[1..])?;
+                Some((
+                    Region::from_name(words[0])?,
+                    Rect::new(rect[0], rect[1], rect[2], rect[3]),
+                ))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Self::new((viewport[0], viewport[1]), regions)
     }
 
     pub fn viewport(&self) -> (f32, f32) {
@@ -145,19 +157,6 @@ impl HitRegions {
     pub fn regions(&self) -> &[(Region, Rect)] {
         &self.regions
     }
-}
-
-/// Exactly `N` finite numbers, nothing after them.
-fn parse_numbers<'a, const N: usize>(mut words: impl Iterator<Item = &'a str>) -> Option<[f32; N]> {
-    let mut numbers = [0.0; N];
-    for number in &mut numbers {
-        *number = words
-            .next()?
-            .parse::<f32>()
-            .ok()
-            .filter(|n| n.is_finite())?;
-    }
-    words.next().is_none().then_some(numbers)
 }
 
 /// The edge or corner a resize starts from.
@@ -180,8 +179,8 @@ pub enum Hit {
     Resize(ResizeEdge),
     /// A drag region of the chrome: starts a system move.
     Drag,
-    /// A button of the chrome that Hune handles.
-    Button(WindowButton),
+    /// A button of the chrome page, at window coordinates.
+    Button,
     /// The chrome page, at window coordinates.
     Chrome,
     /// The content webview, at this point of the webview (physical pixels).
@@ -274,15 +273,16 @@ impl Frame {
         }
     }
 
-    /// The rectangle of a button, in physical pixels, if the chrome has one.
-    pub fn button_rect(&self, button: WindowButton) -> Option<Rect> {
+    /// The rectangle of the maximize button, in physical pixels, if the
+    /// chrome has one.
+    pub fn maximize_rect(&self) -> Option<Rect> {
         self.regions
             .as_ref()?
             .regions
             .iter()
             .rev()
             .find_map(|(region, rect)| {
-                (*region == Region::Button(button)).then(|| rect.scaled(self.scale))
+                (*region == Region::Maximize).then(|| rect.scaled(self.scale))
             })
     }
 
@@ -310,7 +310,7 @@ impl Frame {
                 Region::Content => {}
                 Region::Drag => return Hit::Drag,
                 Region::Chrome => return Hit::Chrome,
-                Region::Button(button) => return Hit::Button(*button),
+                Region::Button | Region::Maximize => return Hit::Button,
             }
         }
         if self.regions.is_none() && content.contains(x, y) {
@@ -393,16 +393,17 @@ fn positive(scale: f32) -> f32 {
 mod tests {
     use super::*;
 
-    /// A 1000 × 600 CSS px window: a title bar that drags, with back and
-    /// three window buttons; a sidebar that drags, with a tab in it; the
-    /// content card at (248, 48) to (992, 592).
+    /// A 1000 × 600 CSS px window: a title bar that drags, with back, the
+    /// address field and three window buttons (maximize has its own
+    /// region); a sidebar that drags, with a tab in it; the content card at
+    /// (248, 48) to (992, 592).
     const REPORT: &str = "1000 600;\
         drag 0 0 1000 48;\
-        back 8 8 32 32;\
+        button 8 8 32 32;\
         chrome 300 8 400 32;\
-        minimize 872 8 40 32;\
+        button 872 8 40 32;\
         maximize 912 8 40 32;\
-        close 952 8 40 32;\
+        button 952 8 40 32;\
         drag 0 48 240 552;\
         chrome 8 56 224 36;\
         content 248 48 744 544";
@@ -415,36 +416,31 @@ mod tests {
     }
 
     #[test]
-    fn reports_parse_and_skip_bad_entries() {
-        let regions =
-            HitRegions::parse("800 600;drag 0 0 800 40;mystery 1 2 3 4;close 1 2 x 4;chrome 1 2 0 4;content 0 40 800 560 9;back 1 2 3 4").unwrap();
+    fn regions_need_a_viewport_and_finite_numbers() {
+        let drag = |rect| (Region::Drag, rect);
+        let regions = HitRegions::new(
+            (800.0, 600.0),
+            vec![
+                drag(Rect::new(0.0, 0.0, 800.0, 40.0)),
+                drag(Rect::new(1.0, 2.0, 0.0, 4.0)),
+            ],
+        )
+        .unwrap();
         assert_eq!(regions.viewport(), (800.0, 600.0));
-        assert_eq!(
-            regions.regions(),
-            &[
-                (Region::Drag, Rect::new(0.0, 0.0, 800.0, 40.0)),
-                (
-                    Region::Button(WindowButton::Back),
-                    Rect::new(1.0, 2.0, 3.0, 4.0)
-                ),
-            ]
-        );
-        assert!(HitRegions::parse("").is_none());
-        assert!(HitRegions::parse("800;drag 0 0 1 1").is_none());
-        assert!(HitRegions::parse("0 600").is_none());
-        assert!(HitRegions::parse("NaN 600").is_none());
+        assert_eq!(regions.regions(), &[drag(Rect::new(0.0, 0.0, 800.0, 40.0))]);
+        assert!(HitRegions::new((0.0, 600.0), vec![]).is_none());
+        assert!(HitRegions::new((f32::NAN, 600.0), vec![]).is_none());
+        let infinite = drag(Rect::new(0.0, f32::INFINITY, 1.0, 1.0));
+        assert!(HitRegions::new((800.0, 600.0), vec![infinite]).is_none());
     }
 
     #[test]
     fn later_regions_sit_on_top() {
         let frame = frame(1.0);
         assert_eq!(frame.hit_test(750.0, 30.0), Hit::Drag);
-        assert_eq!(frame.hit_test(20.0, 20.0), Hit::Button(WindowButton::Back));
+        assert_eq!(frame.hit_test(20.0, 20.0), Hit::Button);
         assert_eq!(frame.hit_test(400.0, 20.0), Hit::Chrome);
-        assert_eq!(
-            frame.hit_test(930.0, 20.0),
-            Hit::Button(WindowButton::Maximize)
-        );
+        assert_eq!(frame.hit_test(930.0, 20.0), Hit::Button);
         assert_eq!(frame.hit_test(100.0, 300.0), Hit::Drag);
         assert_eq!(frame.hit_test(100.0, 70.0), Hit::Chrome);
     }
@@ -487,13 +483,10 @@ mod tests {
             Hit::Content { x: 10.0, y: 20.0 }
         );
         assert_eq!(
-            frame.button_rect(WindowButton::Close),
-            Some(Rect::new(1428.0, 12.0, 60.0, 48.0))
+            frame.maximize_rect(),
+            Some(Rect::new(1368.0, 12.0, 60.0, 48.0))
         );
-        assert_eq!(
-            frame.hit_test(1430.0, 30.0),
-            Hit::Button(WindowButton::Close)
-        );
+        assert_eq!(frame.hit_test(1430.0, 30.0), Hit::Button);
     }
 
     #[test]
@@ -546,7 +539,7 @@ mod tests {
             Hit::Drag,
             "past the close button's right edge"
         );
-        assert_eq!(frame.hit_test(960.0, 9.0), Hit::Button(WindowButton::Close));
+        assert_eq!(frame.hit_test(960.0, 9.0), Hit::Button);
     }
 
     #[test]
@@ -566,7 +559,7 @@ mod tests {
             frame.hit_test(400.0, 300.0),
             Hit::Content { x: 400.0, y: 300.0 }
         );
-        assert_eq!(frame.button_rect(WindowButton::Maximize), None);
+        assert_eq!(frame.maximize_rect(), None);
     }
 
     #[test]

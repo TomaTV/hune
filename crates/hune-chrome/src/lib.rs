@@ -16,6 +16,13 @@ const ASSETS: &[(&str, Asset)] = &[
         },
     ),
     (
+        "window.js",
+        Asset {
+            bytes: include_bytes!("../ui/window.js"),
+            mime: "text/javascript; charset=utf-8",
+        },
+    ),
+    (
         "spike.html",
         Asset {
             bytes: include_bytes!("../ui/spike.html"),
@@ -69,8 +76,44 @@ mod tests {
                 "unknown data-hit {name:?}"
             );
         }
-        for needed in ["content", "drag", "minimize", "maximize", "close"] {
+        for needed in ["content", "drag", "button", "maximize"] {
             assert!(page.contains(&format!("data-hit=\"{needed}\"")));
+        }
+    }
+
+    #[test]
+    fn buttons_send_commands_hune_knows() {
+        let page = std::str::from_utf8(get("/window.html").unwrap().bytes).unwrap();
+        let commands: Vec<&str> = page
+            .split("data-command=\"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next())
+            .collect();
+        assert_eq!(
+            commands,
+            ["back", "reload", "minimize", "toggle-maximize", "close"]
+        );
+        for command in commands {
+            let parsed = hune_core::ipc::parse("POST", &format!("/v1/{command}"), None);
+            assert!(parsed.is_ok(), "{command}: {parsed:?}");
+        }
+    }
+
+    /// The pages are served with a CSP that refuses inline scripts and
+    /// event handler attributes: keep the code in `.js` files.
+    #[test]
+    fn pages_have_no_inline_script() {
+        for path in ["/window.html", "/spike.html"] {
+            let page = std::str::from_utf8(get(path).unwrap().bytes)
+                .unwrap()
+                .to_ascii_lowercase();
+            for (i, _) in page.match_indices("<script") {
+                let tag = &page[i..i + page[i..].find('>').unwrap()];
+                assert!(tag.contains(" src="), "{path}: inline <script>");
+            }
+            for handler in [" onclick=", " onload=", " onerror=", "javascript:"] {
+                assert!(!page.contains(handler), "{path}: {handler}");
+            }
         }
     }
 

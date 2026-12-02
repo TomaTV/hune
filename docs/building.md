@@ -86,6 +86,10 @@ Read in debug builds; in release builds only where noted.
   resize). `HUNE_SIZE=WxH` sets the initial window size in physical
   pixels; `HUNE_NO_CHROME=1` opens the content webview alone. Read in
   release builds only with `HUNE_DEV_PREFS=1`.
+- `HUNE_IPC_BENCH=1`: once both pages have loaded, the chrome page sends
+  500 `ping` commands one after the other and measures each round trip
+  (`fetch` to its reply); Hune appends p50 / p95 / max to
+  `%LOCALAPPDATA%\Hune\bench.log` and quits. Same rule for release builds.
 - `HUNE_THEME=day|night` ignores the system's dark mode (chrome and page).
   `HUNE_CHROME=spike` draws the M1 transparency page instead of the window
   frame (the bench always does). Same rule for release builds.
