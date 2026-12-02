@@ -13,7 +13,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use hune_engine::{CHROME_URL, Engine, EngineHost, EngineOptions, RgbaImage, View};
+use hune_engine::{Engine, EngineHost, EngineOptions, RgbaImage, SPIKE_URL, View};
 use winit::dpi::PhysicalSize;
 use winit::event_loop::EventLoop;
 use winit::platform::windows::EventLoopBuilderExtWindows;
@@ -63,7 +63,7 @@ fn chrome_surface_keeps_its_alpha() {
             size: SIZE,
             scale_factor: 1.0,
             content_url: "about:blank",
-            chrome_url: Some(CHROME_URL),
+            chrome_url: Some(SPIKE_URL),
         },
         Arc::new(|| {}),
         host.clone(),

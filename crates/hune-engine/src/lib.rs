@@ -8,7 +8,8 @@
 mod protocol;
 mod surface;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -16,31 +17,26 @@ use std::sync::Arc;
 use dpi::PhysicalSize;
 use euclid::Scale;
 use gleam::gl;
+pub use hune_core::{Cursor, View};
 pub use image::RgbaImage;
+use keyboard_types::KeyboardEvent;
 use raw_window_handle::{DisplayHandle, WindowHandle};
 use servo::protocol_handler::ProtocolRegistry;
 use servo::{
-    DeviceIntRect, DevicePoint, EventLoopWaker, InputEvent, LoadStatus, MouseButton,
-    MouseButtonAction, MouseButtonEvent, MouseMoveEvent, PrefValue, Preferences, RenderingContext,
-    Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent,
-    WheelMode, WindowRenderingContext,
+    DeviceIntRect, DevicePoint, EventLoopWaker, InputEvent, InputEventId, InputEventResult,
+    JSValue, LoadStatus, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent,
+    MouseMoveEvent, PrefValue, Preferences, RenderingContext, Servo, ServoBuilder, Theme, WebView,
+    WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
 use url::Url;
 
 use crate::protocol::{HuneProtocol, SCHEME};
 use crate::surface::HuneSurface;
 
-/// The interface page drawn over the content.
-pub const CHROME_URL: &str = "hune://chrome/spike.html";
-
-/// A webview of the window.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum View {
-    /// The web page.
-    Content,
-    /// Hune's interface, drawn over the content with transparency.
-    Chrome,
-}
+/// The window frame: title bar, sidebar, the page as an inset card.
+pub const CHROME_URL: &str = "hune://chrome/window.html";
+/// The M1 transparency test page, for the pixel test and the bench.
+pub const SPIKE_URL: &str = "hune://chrome/spike.html";
 
 /// Called by the engine on the main thread.
 pub trait EngineHost {
@@ -48,6 +44,21 @@ pub trait EngineHost {
     fn new_frame_ready(&self, view: View);
     /// The page of `view` and all its subresources have loaded.
     fn load_complete(&self, view: View);
+    /// `view` asks for another mouse cursor.
+    fn cursor_changed(&self, _view: View, _cursor: Cursor) {}
+    /// `view` handled a key without consuming it or preventing its default:
+    /// the browser may use it (page-first shortcuts).
+    fn key_unhandled(&self, _view: View, _event: KeyboardEvent) {}
+}
+
+/// A mouse button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MouseButton {
+    Primary,
+    Secondary,
+    Middle,
+    Back,
+    Forward,
 }
 
 /// Wakes the host's event loop from any thread, so it calls [`Engine::spin`].
@@ -113,7 +124,11 @@ struct Page {
     surface: Rc<HuneSurface>,
     /// A new frame is ready and not painted yet.
     dirty: Rc<Cell<bool>>,
+    /// Keys sent to the page and not handled yet.
+    pending_keys: PendingKeys,
 }
+
+type PendingKeys = Rc<RefCell<HashMap<InputEventId, KeyboardEvent>>>;
 
 impl Engine {
     pub fn new(
@@ -157,12 +172,14 @@ impl Engine {
         let page = |view: View, url: Url| {
             let surface = Rc::new(HuneSurface::new(window_context.clone(), size));
             let dirty = Rc::new(Cell::new(false));
+            let pending_keys = PendingKeys::default();
             let webview = WebViewBuilder::new(&servo, surface.clone())
                 .url(url)
                 .hidpi_scale_factor(scale)
                 .delegate(Rc::new(Delegate {
                     view,
                     dirty: dirty.clone(),
+                    pending_keys: pending_keys.clone(),
                     host: host.clone(),
                 }))
                 .build();
@@ -170,6 +187,7 @@ impl Engine {
                 webview,
                 surface,
                 dirty,
+                pending_keys,
             }
         };
         let content = page(View::Content, content_url);
@@ -257,12 +275,37 @@ impl Engine {
         }
     }
 
-    pub fn resize(&self, width: u32, height: u32) {
+    /// Runs `script` in the chrome page and passes its result to `done` if
+    /// it is a string, `None` otherwise (error, other type, no chrome).
+    pub fn eval_in_chrome(&self, script: &str, done: impl FnOnce(Option<String>) + 'static) {
+        let Some(chrome) = &self.chrome else {
+            done(None);
+            return;
+        };
+        chrome
+            .webview
+            .evaluate_javascript(script, move |result| match result {
+                Ok(JSValue::String(text)) => done(Some(text)),
+                _ => done(None),
+            });
+    }
+
+    /// Resizes the window's surface and the chrome, which covers the window.
+    pub fn resize_window(&self, width: u32, height: u32) {
         let size = PhysicalSize::new(width.max(1), height.max(1));
         self.make_current();
         self.window.resize(size);
-        for page in self.pages() {
-            page.webview.resize(size);
+        if let Some(chrome) = &self.chrome {
+            chrome.webview.resize(size);
+        }
+    }
+
+    /// Resizes one webview (the content follows the chrome's card).
+    pub fn resize_view(&self, view: View, width: u32, height: u32) {
+        if let Some(page) = self.page(view) {
+            self.make_current();
+            page.webview
+                .resize(PhysicalSize::new(width.max(1), height.max(1)));
         }
     }
 
@@ -273,40 +316,101 @@ impl Engine {
         }
     }
 
-    /// Pointer position in physical pixels from the top left of the webview.
-    pub fn pointer_moved(&self, x: f32, y: f32) {
-        self.content
-            .webview
-            .notify_input_event(InputEvent::MouseMove(MouseMoveEvent::new(
-                DevicePoint::new(x, y).into(),
-            )));
+    /// Tells every page whether the system is in dark mode
+    /// (`prefers-color-scheme`).
+    pub fn set_dark(&self, dark: bool) {
+        let theme = || if dark { Theme::Dark } else { Theme::Light };
+        for page in self.pages() {
+            page.webview.notify_theme_change(theme());
+        }
     }
 
-    pub fn primary_button(&self, pressed: bool, x: f32, y: f32) {
+    /// Gives the keyboard focus to `view`, and takes it from the other.
+    pub fn set_focus(&self, view: View) {
+        for page in self.pages() {
+            page.webview.set_focused(false);
+        }
+        if let Some(page) = self.page(view) {
+            page.webview.set_focused(true);
+        }
+    }
+
+    /// The cursor `view` asks for.
+    pub fn cursor(&self, view: View) -> Cursor {
+        self.page(view)
+            .map_or(Cursor::Default, |page| cursor(page.webview.cursor()))
+    }
+
+    /// The URL of the content page.
+    pub fn content_url(&self) -> Option<String> {
+        self.content.webview.url().map(String::from)
+    }
+
+    pub fn go_back(&self) {
+        if self.content.webview.can_go_back() {
+            self.content.webview.go_back(1);
+        }
+    }
+
+    pub fn go_forward(&self) {
+        if self.content.webview.can_go_forward() {
+            self.content.webview.go_forward(1);
+        }
+    }
+
+    pub fn reload(&self) {
+        self.content.webview.reload();
+    }
+
+    /// Pointer position in physical pixels from the top left of the webview.
+    pub fn pointer_moved(&self, view: View, x: f32, y: f32) {
+        self.input(
+            view,
+            InputEvent::MouseMove(MouseMoveEvent::new(DevicePoint::new(x, y).into())),
+        );
+    }
+
+    /// The pointer left `view`: its hover state ends.
+    pub fn pointer_left(&self, view: View) {
+        self.input(
+            view,
+            InputEvent::MouseLeftViewport(MouseLeftViewportEvent::default()),
+        );
+    }
+
+    pub fn mouse_button(&self, view: View, button: MouseButton, pressed: bool, x: f32, y: f32) {
         let action = if pressed {
             MouseButtonAction::Down
         } else {
             MouseButtonAction::Up
         };
-        self.content
-            .webview
-            .notify_input_event(InputEvent::MouseButton(MouseButtonEvent::new(
+        let button = match button {
+            MouseButton::Primary => servo::MouseButton::Primary,
+            MouseButton::Secondary => servo::MouseButton::Secondary,
+            MouseButton::Middle => servo::MouseButton::Auxiliary,
+            MouseButton::Back => servo::MouseButton::Back,
+            MouseButton::Forward => servo::MouseButton::Forward,
+        };
+        self.input(
+            view,
+            InputEvent::MouseButton(MouseButtonEvent::new(
                 action,
-                MouseButton::Primary,
+                button,
                 DevicePoint::new(x, y).into(),
-            )));
+            )),
+        );
     }
 
     /// Wheel scroll. `in_lines` is true for line deltas, false for pixel deltas.
-    pub fn wheel(&self, dx: f64, dy: f64, in_lines: bool, x: f32, y: f32) {
+    pub fn wheel(&self, view: View, dx: f64, dy: f64, in_lines: bool, x: f32, y: f32) {
         let mode = if in_lines {
             WheelMode::DeltaLine
         } else {
             WheelMode::DeltaPixel
         };
-        self.content
-            .webview
-            .notify_input_event(InputEvent::Wheel(WheelEvent::new(
+        self.input(
+            view,
+            InputEvent::Wheel(WheelEvent::new(
                 WheelDelta {
                     x: dx,
                     y: dy,
@@ -314,9 +418,30 @@ impl Engine {
                     mode,
                 },
                 DevicePoint::new(x, y).into(),
-            )));
+            )),
+        );
     }
 
+    /// Sends a key to `view`. If the page neither consumes it nor prevents
+    /// its default, the host gets it back through
+    /// [`EngineHost::key_unhandled`].
+    pub fn key(&self, view: View, event: KeyboardEvent) {
+        let Some(page) = self.page(view) else {
+            return;
+        };
+        let id = page
+            .webview
+            .notify_input_event(InputEvent::Keyboard(servo::KeyboardEvent::new(
+                event.clone(),
+            )));
+        page.pending_keys.borrow_mut().insert(id, event);
+    }
+
+    fn input(&self, view: View, event: InputEvent) {
+        if let Some(page) = self.page(view) {
+            page.webview.notify_input_event(event);
+        }
+    }
     fn make_current(&self) {
         if let Err(error) = self.window.make_current() {
             eprintln!("hune: could not make the window's GL context current: {error:?}");
@@ -353,6 +478,10 @@ fn preferences() -> Preferences {
         // through its empty areas, and the compositor draws an opaque underlay
         // under the content (docs/research/14-phase1-plan.md, 1.6).
         shell_background_color_rgba: [0.0, 0.0, 0.0, 0.0],
+        // Off by default in Servo 0.8.0: without it, `font-weight` does not
+        // reach the `wght` axis of a variable font, and the chrome's Red Hat
+        // Display renders every weight alike (M1).
+        layout_css_font_variations_enabled: true,
         thread_pool_workers_max: 2,
         thread_pool_async_runtime_workers_max: 2,
         thread_pool_webrender_workers_max: 2,
@@ -417,6 +546,7 @@ impl EventLoopWaker for ServoWaker {
 struct Delegate {
     view: View,
     dirty: Rc<Cell<bool>>,
+    pending_keys: PendingKeys,
     host: Rc<dyn EngineHost>,
 }
 
@@ -430,6 +560,68 @@ impl WebViewDelegate for Delegate {
         if matches!(status, LoadStatus::Complete) {
             self.host.load_complete(self.view);
         }
+    }
+
+    fn notify_cursor_changed(&self, _webview: WebView, new_cursor: servo::Cursor) {
+        self.host.cursor_changed(self.view, cursor(new_cursor));
+    }
+
+    fn notify_input_event_handled(
+        &self,
+        _webview: WebView,
+        id: InputEventId,
+        result: InputEventResult,
+    ) {
+        let Some(event) = self.pending_keys.borrow_mut().remove(&id) else {
+            return;
+        };
+        let used = InputEventResult::DefaultPrevented
+            | InputEventResult::Consumed
+            | InputEventResult::DispatchFailed;
+        if !result.intersects(used) {
+            self.host.key_unhandled(self.view, event);
+        }
+    }
+}
+
+fn cursor(cursor: servo::Cursor) -> Cursor {
+    use servo::Cursor as S;
+    match cursor {
+        S::None => Cursor::None,
+        S::Default => Cursor::Default,
+        S::Pointer => Cursor::Pointer,
+        S::ContextMenu => Cursor::ContextMenu,
+        S::Help => Cursor::Help,
+        S::Progress => Cursor::Progress,
+        S::Wait => Cursor::Wait,
+        S::Cell => Cursor::Cell,
+        S::Crosshair => Cursor::Crosshair,
+        S::Text => Cursor::Text,
+        S::VerticalText => Cursor::VerticalText,
+        S::Alias => Cursor::Alias,
+        S::Copy => Cursor::Copy,
+        S::Move => Cursor::Move,
+        S::NoDrop => Cursor::NoDrop,
+        S::NotAllowed => Cursor::NotAllowed,
+        S::Grab => Cursor::Grab,
+        S::Grabbing => Cursor::Grabbing,
+        S::EResize => Cursor::EResize,
+        S::NResize => Cursor::NResize,
+        S::NeResize => Cursor::NeResize,
+        S::NwResize => Cursor::NwResize,
+        S::SResize => Cursor::SResize,
+        S::SeResize => Cursor::SeResize,
+        S::SwResize => Cursor::SwResize,
+        S::WResize => Cursor::WResize,
+        S::EwResize => Cursor::EwResize,
+        S::NsResize => Cursor::NsResize,
+        S::NeswResize => Cursor::NeswResize,
+        S::NwseResize => Cursor::NwseResize,
+        S::ColResize => Cursor::ColResize,
+        S::RowResize => Cursor::RowResize,
+        S::AllScroll => Cursor::AllScroll,
+        S::ZoomIn => Cursor::ZoomIn,
+        S::ZoomOut => Cursor::ZoomOut,
     }
 }
 

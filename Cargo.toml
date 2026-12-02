@@ -15,6 +15,7 @@ hune-chrome = { path = "crates/hune-chrome" }
 hune-compositor = { path = "crates/hune-compositor" }
 hune-core = { path = "crates/hune-core" }
 hune-engine = { path = "crates/hune-engine" }
+hune-platform-win = { path = "crates/hune-platform-win" }
 
 # Servo's embedding API changes every month: upgrade on purpose, one PR per bump.
 # No multiprocess, devtools, WebGPU, WebXR or Bluetooth yet. WebGL, Web Crypto

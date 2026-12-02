@@ -9,12 +9,15 @@ publish.workspace = true
 
 [dependencies]
 hune-chrome.workspace = true
+hune-core.workspace = true
 servo.workspace = true
 # Types of Servo's public API that it does not re-export, at the versions it uses.
 dpi = "0.1"
 euclid = "0.22"
 raw-window-handle = "0.6"
 url = "2"
+# Keyboard events in and out of the engine; Servo's input events wrap this crate's.
+keyboard-types = "0.8"
 # `RenderingContext` methods name these types: GL bindings (gleam, glow), the
 # surfman context types WebGL goes through, and the response headers of the
 # `hune://` handler.

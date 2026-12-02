@@ -3024,6 +3024,8 @@ dependencies = [
  "hune-compositor",
  "hune-core",
  "hune-engine",
+ "hune-platform-win",
+ "keyboard-types",
  "url",
  "winit",
 ]
@@ -3031,6 +3033,9 @@ dependencies = [
 [[package]]
 name = "hune-chrome"
 version = "0.0.0"
+dependencies = [
+ "hune-core",
+]
 
 [[package]]
 name = "hune-compositor"
@@ -3042,6 +3047,9 @@ dependencies = [
 [[package]]
 name = "hune-core"
 version = "0.0.0"
+dependencies = [
+ "keyboard-types",
+]
 
 [[package]]
 name = "hune-engine"
@@ -3053,13 +3061,22 @@ dependencies = [
  "glow",
  "http",
  "hune-chrome",
+ "hune-core",
  "image",
+ "keyboard-types",
  "raw-window-handle",
  "rustls",
  "servo",
  "surfman",
  "url",
  "winit",
+]
+
+[[package]]
+name = "hune-platform-win"
+version = "0.0.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

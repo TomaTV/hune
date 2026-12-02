@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod bench;
+mod keyutils;
 
 use std::cell::{Cell, RefCell};
 use std::error::Error;
@@ -14,15 +15,23 @@ use std::time::{Duration, Instant};
 
 use bench::{Bench, Phase};
 use hune_compositor::{Alpha, Compositor, Layer};
+use hune_core::frame::{Frame, HitRegions, PixelRect, ResizeEdge, WindowButton};
+use hune_core::pointer::{Action, Delivery, Pointer, Route};
+use hune_core::shortcuts::{self, Shortcut};
 use hune_core::startup::{Mark, StartupTimeline};
-use hune_engine::{CHROME_URL, Engine, EngineHost, EngineOptions, Painted, View};
+use hune_engine::{
+    CHROME_URL, Cursor, Engine, EngineHost, EngineOptions, MouseButton, Painted, SPIKE_URL, View,
+};
+use hune_platform_win::{ClientRect, MaximizeButtonEvent, SnapLayouts};
+use keyboard_types::KeyboardEvent;
 use url::Url;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
-use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
-use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-use winit::window::{Window, WindowId};
+use winit::keyboard::ModifiersState;
+use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawWindowHandle};
+use winit::window::{CursorIcon, ResizeDirection, Window, WindowId};
 
 const DEFAULT_URL: &str = "https://servo.org";
 /// Pixels per wheel line, as in Servo's winit example and servoshell.
@@ -34,6 +43,9 @@ const UNDERLAY: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 const CAPTURE_DELAY: Duration = Duration::from_millis(1500);
 /// Frames the capture mode saves after each resize of the bench.
 const FRAMES_AFTER_RESIZE: usize = 3;
+/// The chrome page's reply to this script lists its hit regions
+/// (`hune-chrome/ui/window.html`).
+const HIT_REGIONS_SCRIPT: &str = "window.__huneHitRegions ? window.__huneHitRegions() : null";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
@@ -43,7 +55,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             .unwrap_or_else(|| DEFAULT_URL.to_owned()),
     )?;
 
-    let event_loop = EventLoop::<Wake>::with_user_event().build()?;
+    let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     let mut app = App {
         url,
         switches: Switches::read(),
@@ -63,6 +75,11 @@ struct Switches {
     /// `HUNE_NO_CHROME=1`: the content webview alone, to measure what the
     /// chrome webview costs.
     no_chrome: bool,
+    /// `HUNE_CHROME=spike`: the M1 transparency page instead of the window
+    /// frame (always with `HUNE_BENCH`).
+    spike: bool,
+    /// `HUNE_THEME=day|night`: ignores the system's dark mode.
+    dark: Option<bool>,
     /// `HUNE_SIZE=WxH`: initial inner size in physical pixels.
     size: Option<(u32, u32)>,
     /// `HUNE_BENCH=1`: see `bench.rs`.
@@ -81,35 +98,49 @@ impl Switches {
             return Self::default();
         }
         let var = |name| std::env::var(name).ok().filter(|value| !value.is_empty());
+        let bench = var("HUNE_BENCH").is_some_and(|v| v == "1");
         Self {
             no_chrome: var("HUNE_NO_CHROME").is_some_and(|v| v == "1"),
+            spike: bench || var("HUNE_CHROME").is_some_and(|v| v == "spike"),
+            dark: var("HUNE_THEME").and_then(|v| match v.as_str() {
+                "night" => Some(true),
+                "day" => Some(false),
+                _ => None,
+            }),
             size: var("HUNE_SIZE").and_then(|value| {
                 let (w, h) = value.split_once('x')?;
                 Some((w.trim().parse().ok()?, h.trim().parse().ok()?))
             }),
-            bench: var("HUNE_BENCH").is_some_and(|v| v == "1"),
+            bench,
             capture: var("HUNE_CAPTURE").map(PathBuf::from),
         }
     }
 }
 
 #[derive(Debug)]
-struct Wake;
+enum UserEvent {
+    /// Servo has work for the main thread.
+    Wake,
+    /// The pointer over the maximize button, which Windows owns for Snap
+    /// Layouts.
+    MaximizeButton(MaximizeButtonEvent),
+}
 
 struct App {
     url: Url,
     switches: Switches,
-    proxy: EventLoopProxy<Wake>,
+    proxy: EventLoopProxy<UserEvent>,
     timeline: Rc<RefCell<StartupTimeline>>,
     running: Option<Running>,
     cursor: PhysicalPosition<f64>,
 }
 
 /// Fields drop in order: the compositor's GL objects go before the engine
-/// destroys the context.
+/// destroys the context, and the window procedure hook before the window.
 struct Running {
     compositor: Compositor,
     engine: Engine,
+    snap_layouts: Option<SnapLayouts>,
     host: Rc<Host>,
     bench: Option<Bench>,
     /// Frames still to save after a resize of the bench.
@@ -118,6 +149,17 @@ struct Running {
     /// The window needs a frame even if no webview painted (first frame,
     /// resize). Otherwise a redraw with nothing new is skipped.
     needs_composite: bool,
+    frame: Frame,
+    pointer: Pointer,
+    modifiers: ModifiersState,
+    /// Where the content webview is drawn, as last applied.
+    content_rect: PixelRect,
+    /// The chrome's hit regions are out of date: ask again on its next frame.
+    regions_wanted: bool,
+    /// A request for the hit regions is on its way.
+    regions_in_flight: bool,
+    /// The theme follows the system unless a switch forces it.
+    forced_dark: Option<bool>,
 }
 
 struct Host {
@@ -130,6 +172,28 @@ struct Host {
     chrome_loaded: Cell<bool>,
     /// When both pages had loaded.
     ready_at: Cell<Option<Instant>>,
+    /// What the window cursor follows.
+    hover: Cell<Hover>,
+    cursors: Cell<[Cursor; 2]>,
+    /// Keys the page left alone, for the page-first shortcuts.
+    unhandled_keys: RefCell<Vec<KeyboardEvent>>,
+    /// The chrome's latest hit regions report, not applied yet.
+    regions_report: RefCell<Option<Option<String>>>,
+}
+
+/// What is under the pointer, for the cursor.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Hover {
+    Nothing,
+    View(View),
+    Resize(ResizeEdge),
+}
+
+fn view_index(view: View) -> usize {
+    match view {
+        View::Content => 0,
+        View::Chrome => 1,
+    }
 }
 
 impl EngineHost for Host {
@@ -153,6 +217,23 @@ impl EngineHost for Host {
         if self.loaded.get() && (self.chrome_loaded.get() || !self.has_chrome) {
             self.ready_at.set(Some(now));
         }
+        // The chrome's regions can be measured now.
+        self.window.request_redraw();
+    }
+
+    fn cursor_changed(&self, view: View, cursor: Cursor) {
+        let mut cursors = self.cursors.get();
+        cursors[view_index(view)] = cursor;
+        self.cursors.set(cursors);
+        if self.hover.get() == Hover::View(view) {
+            self.apply_cursor();
+        }
+    }
+
+    fn key_unhandled(&self, _view: View, event: KeyboardEvent) {
+        self.unhandled_keys.borrow_mut().push(event);
+        // Handled after Servo's work, in `user_event`.
+        self.window.request_redraw();
     }
 }
 
@@ -174,24 +255,54 @@ impl Host {
             write_startup_log(&self.url, &self.gl_renderer.borrow(), &timeline);
         }
     }
+
+    fn set_hover(&self, hover: Hover) {
+        if self.hover.replace(hover) != hover {
+            self.apply_cursor();
+        }
+    }
+
+    fn apply_cursor(&self) {
+        let cursor = match self.hover.get() {
+            Hover::Nothing => Cursor::Default,
+            Hover::View(view) => self.cursors.get()[view_index(view)],
+            Hover::Resize(edge) => match edge {
+                ResizeEdge::North | ResizeEdge::South => Cursor::NsResize,
+                ResizeEdge::East | ResizeEdge::West => Cursor::EwResize,
+                ResizeEdge::NorthWest | ResizeEdge::SouthEast => Cursor::NwseResize,
+                ResizeEdge::NorthEast | ResizeEdge::SouthWest => Cursor::NeswResize,
+            },
+        };
+        match cursor_icon(cursor) {
+            Some(icon) => {
+                self.window.set_cursor(icon);
+                self.window.set_cursor_visible(true);
+            }
+            None => self.window.set_cursor_visible(false),
+        }
+    }
 }
 
 impl Running {
     fn redraw(&mut self, capture: Option<&PathBuf>) {
         let start = Instant::now();
         let painted = self.engine.paint();
+        if painted.chrome && self.regions_wanted && self.host.chrome_loaded.get() {
+            self.request_regions();
+        }
         if !painted.content && !painted.chrome && !self.needs_composite {
             return;
         }
         self.needs_composite = false;
         let size = self.engine.begin_window_frame();
-        let layers: Vec<Layer> = [View::Content, View::Chrome]
+        let content_origin = (self.content_rect.x, self.content_rect.y);
+        let layers: Vec<Layer> = [(View::Content, content_origin), (View::Chrome, (0, 0))]
             .into_iter()
-            .filter_map(|view| self.engine.texture(view))
-            .map(|surface| Layer {
+            .filter_map(|(view, origin)| Some((self.engine.texture(view)?, origin)))
+            .map(|(surface, origin)| Layer {
                 texture: surface.texture,
                 size: surface.size,
-                origin: (0, 0),
+                origin,
                 alpha: Alpha::Premultiplied,
             })
             .collect();
@@ -234,6 +345,275 @@ impl Running {
             );
         }
     }
+
+    /// Asks the chrome page for its hit regions; the reply lands in
+    /// `Host::regions_report` while Servo spins.
+    fn request_regions(&mut self) {
+        if self.regions_in_flight || !self.host.has_chrome {
+            return;
+        }
+        self.regions_in_flight = true;
+        self.regions_wanted = false;
+        let host = self.host.clone();
+        self.engine
+            .eval_in_chrome(HIT_REGIONS_SCRIPT, move |report| {
+                *host.regions_report.borrow_mut() = Some(report);
+                host.window.request_redraw();
+            });
+    }
+
+    /// Work left by Servo's callbacks: a hit regions report, keys the page
+    /// did not use.
+    fn after_spin(&mut self, event_loop: &ActiveEventLoop) {
+        let report = self.host.regions_report.borrow_mut().take();
+        if let Some(report) = report {
+            self.regions_in_flight = false;
+            if let Some(regions) = report.as_deref().and_then(HitRegions::parse) {
+                self.frame.set_regions(regions);
+                // Measured before the chrome saw the last resize: ask again.
+                self.regions_wanted = self.frame.regions_stale();
+                self.apply_layout();
+            }
+        }
+        let keys = std::mem::take(&mut *self.host.unhandled_keys.borrow_mut());
+        for key in keys {
+            if let Some(shortcut) = shortcuts::shortcut(&key, shortcuts::Phase::AfterPage) {
+                self.run_shortcut(shortcut, event_loop);
+            }
+        }
+    }
+
+    /// Places the content webview in the chrome's card, and the maximize
+    /// button's rectangle in the Snap Layouts hook.
+    fn apply_layout(&mut self) {
+        let rect = self.frame.content_rect();
+        if rect != self.content_rect {
+            if (rect.width, rect.height) != (self.content_rect.width, self.content_rect.height) {
+                self.engine
+                    .resize_view(View::Content, rect.width, rect.height);
+            }
+            self.content_rect = rect;
+            self.needs_composite = true;
+            self.host.window.request_redraw();
+        }
+        if let Some(snap_layouts) = &self.snap_layouts {
+            let rect = self
+                .frame
+                .button_rect(WindowButton::Maximize)
+                .map(|rect| ClientRect {
+                    left: rect.x.round() as i32,
+                    top: rect.y.round() as i32,
+                    right: (rect.x + rect.width).round() as i32,
+                    bottom: (rect.y + rect.height).round() as i32,
+                });
+            snap_layouts.set_maximize_button(rect);
+        }
+    }
+
+    fn resized(&mut self, size: PhysicalSize<u32>) {
+        self.engine.resize_window(size.width, size.height);
+        // ANGLE resizes the swap chain only after a present: present the last
+        // frame once now, so the next one is drawn at the new size instead of
+        // being stretched (M1, "Resize").
+        self.engine.present();
+        self.frame.set_size((size.width, size.height));
+        let maximized = self.host.window.is_maximized();
+        if maximized != self.frame.maximized() {
+            self.frame.set_maximized(maximized);
+            self.engine
+                .run_in_chrome(&format!("window.__huneFrame?.maximized({maximized})"));
+        }
+        self.regions_wanted = true;
+        self.apply_layout();
+        self.needs_composite = true;
+        self.host.window.request_redraw();
+    }
+
+    fn set_dark(&self, dark: bool) {
+        self.engine.set_dark(self.forced_dark.unwrap_or(dark));
+    }
+
+    /// Sends one routed pointer event: "left" first, then the event.
+    fn deliver(&self, route: Route, send: impl FnOnce(&Engine, Delivery)) {
+        if let Some(view) = route.left {
+            self.engine.pointer_left(view);
+        }
+        if let Some(view) = route.focus {
+            self.engine.set_focus(view);
+        }
+        if let Some(delivery) = route.delivery {
+            send(&self.engine, delivery);
+        }
+    }
+
+    fn pointer_moved(&mut self, x: f32, y: f32) {
+        let route = self.pointer.moved(&self.frame, x, y);
+        self.deliver(route, |engine, at| {
+            engine.pointer_moved(at.view, at.x, at.y)
+        });
+        let hover = match route.delivery {
+            Some(delivery) => Hover::View(delivery.view),
+            None => match self.frame.hit_test(x, y) {
+                hune_core::frame::Hit::Resize(edge) => Hover::Resize(edge),
+                _ => Hover::Nothing,
+            },
+        };
+        self.host.set_hover(hover);
+    }
+
+    fn mouse_input(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        button: winit::event::MouseButton,
+        state: ElementState,
+        x: f32,
+        y: f32,
+    ) {
+        let button = match button {
+            winit::event::MouseButton::Left => MouseButton::Primary,
+            winit::event::MouseButton::Right => MouseButton::Secondary,
+            winit::event::MouseButton::Middle => MouseButton::Middle,
+            winit::event::MouseButton::Back => MouseButton::Back,
+            winit::event::MouseButton::Forward => MouseButton::Forward,
+            winit::event::MouseButton::Other(_) => return,
+        };
+        let primary = button == MouseButton::Primary;
+        let pressed = state == ElementState::Pressed;
+        let route = if pressed {
+            self.pointer
+                .pressed(&self.frame, x, y, primary, Instant::now())
+        } else {
+            self.pointer.released(&self.frame, x, y, primary)
+        };
+        self.deliver(route, |engine, at| {
+            engine.mouse_button(at.view, button, pressed, at.x, at.y);
+        });
+        let window = &self.host.window;
+        let result = match route.action {
+            None => Ok(()),
+            Some(Action::Move) => window.drag_window(),
+            Some(Action::Resize(edge)) => window.drag_resize_window(resize_direction(edge)),
+            Some(Action::ToggleMaximize) => {
+                window.set_maximized(!window.is_maximized());
+                Ok(())
+            }
+            Some(Action::Button(button)) => {
+                self.window_button(button, event_loop);
+                Ok(())
+            }
+        };
+        if let Err(error) = result {
+            eprintln!("hune: could not move or resize the window: {error}");
+        }
+    }
+
+    fn window_button(&self, button: WindowButton, event_loop: &ActiveEventLoop) {
+        let window = &self.host.window;
+        match button {
+            WindowButton::Back => self.engine.go_back(),
+            WindowButton::Reload => self.engine.reload(),
+            WindowButton::Minimize => window.set_minimized(true),
+            WindowButton::Maximize => window.set_maximized(!window.is_maximized()),
+            WindowButton::Close => event_loop.exit(),
+        }
+    }
+
+    fn key(&mut self, event: KeyboardEvent, event_loop: &ActiveEventLoop) {
+        match shortcuts::shortcut(&event, shortcuts::Phase::BeforePage) {
+            Some(shortcut) => self.run_shortcut(shortcut, event_loop),
+            None => self.engine.key(self.pointer.focused(), event),
+        }
+    }
+
+    fn run_shortcut(&mut self, shortcut: Shortcut, event_loop: &ActiveEventLoop) {
+        match shortcut {
+            Shortcut::FocusAddressBar => {
+                if let Some(view) = self.pointer.focus(View::Chrome) {
+                    self.engine.set_focus(view);
+                }
+                self.engine
+                    .run_in_chrome("window.__huneFrame?.focusAddress()");
+            }
+            // One page per window until tabs land (M5): closing the tab
+            // closes the window, a new tab has nowhere to go yet.
+            Shortcut::CloseTab => event_loop.exit(),
+            Shortcut::NewTab => eprintln!("hune: new tab (Ctrl+T): tabs arrive in M5"),
+            Shortcut::Reload => self.engine.reload(),
+            Shortcut::Back => self.engine.go_back(),
+            Shortcut::Forward => self.engine.go_forward(),
+        }
+    }
+
+    fn maximize_button(&self, event: MaximizeButtonEvent) {
+        match event {
+            MaximizeButtonEvent::Hover(on) => {
+                self.engine
+                    .run_in_chrome(&format!("window.__huneFrame?.maximizeHover({on})"));
+                if on {
+                    self.host.set_hover(Hover::Nothing);
+                }
+            }
+            MaximizeButtonEvent::Pressed => {}
+            MaximizeButtonEvent::Clicked => {
+                let window = &self.host.window;
+                window.set_maximized(!window.is_maximized());
+            }
+        }
+    }
+}
+
+fn resize_direction(edge: ResizeEdge) -> ResizeDirection {
+    match edge {
+        ResizeEdge::North => ResizeDirection::North,
+        ResizeEdge::South => ResizeDirection::South,
+        ResizeEdge::East => ResizeDirection::East,
+        ResizeEdge::West => ResizeDirection::West,
+        ResizeEdge::NorthEast => ResizeDirection::NorthEast,
+        ResizeEdge::NorthWest => ResizeDirection::NorthWest,
+        ResizeEdge::SouthEast => ResizeDirection::SouthEast,
+        ResizeEdge::SouthWest => ResizeDirection::SouthWest,
+    }
+}
+
+/// winit names cursors as CSS does. `None` hides the cursor.
+fn cursor_icon(cursor: Cursor) -> Option<CursorIcon> {
+    Some(match cursor {
+        Cursor::None => return None,
+        Cursor::Default => CursorIcon::Default,
+        Cursor::Pointer => CursorIcon::Pointer,
+        Cursor::ContextMenu => CursorIcon::ContextMenu,
+        Cursor::Help => CursorIcon::Help,
+        Cursor::Progress => CursorIcon::Progress,
+        Cursor::Wait => CursorIcon::Wait,
+        Cursor::Cell => CursorIcon::Cell,
+        Cursor::Crosshair => CursorIcon::Crosshair,
+        Cursor::Text => CursorIcon::Text,
+        Cursor::VerticalText => CursorIcon::VerticalText,
+        Cursor::Alias => CursorIcon::Alias,
+        Cursor::Copy => CursorIcon::Copy,
+        Cursor::Move => CursorIcon::Move,
+        Cursor::NoDrop => CursorIcon::NoDrop,
+        Cursor::NotAllowed => CursorIcon::NotAllowed,
+        Cursor::Grab => CursorIcon::Grab,
+        Cursor::Grabbing => CursorIcon::Grabbing,
+        Cursor::EResize => CursorIcon::EResize,
+        Cursor::NResize => CursorIcon::NResize,
+        Cursor::NeResize => CursorIcon::NeResize,
+        Cursor::NwResize => CursorIcon::NwResize,
+        Cursor::SResize => CursorIcon::SResize,
+        Cursor::SeResize => CursorIcon::SeResize,
+        Cursor::SwResize => CursorIcon::SwResize,
+        Cursor::WResize => CursorIcon::WResize,
+        Cursor::EwResize => CursorIcon::EwResize,
+        Cursor::NsResize => CursorIcon::NsResize,
+        Cursor::NeswResize => CursorIcon::NeswResize,
+        Cursor::NwseResize => CursorIcon::NwseResize,
+        Cursor::ColResize => CursorIcon::ColResize,
+        Cursor::RowResize => CursorIcon::RowResize,
+        Cursor::AllScroll => CursorIcon::AllScroll,
+        Cursor::ZoomIn => CursorIcon::ZoomIn,
+        Cursor::ZoomOut => CursorIcon::ZoomOut,
+    })
 }
 
 fn save(dir: &PathBuf, name: &str, image: Option<hune_engine::RgbaImage>) {
@@ -248,17 +628,40 @@ fn save(dir: &PathBuf, name: &str, image: Option<hune_engine::RgbaImage>) {
     }
 }
 
-impl ApplicationHandler<Wake> for App {
+/// The window's `HWND`, for the Snap Layouts hook.
+fn hwnd(window: &Window) -> Option<isize> {
+    match window.window_handle().ok()?.as_raw() {
+        RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
+        _ => None,
+    }
+}
+
+fn window_attributes(size: Option<(u32, u32)>) -> winit::window::WindowAttributes {
+    let attributes = Window::default_attributes()
+        .with_title("Hune")
+        .with_decorations(false)
+        .with_min_inner_size(LogicalSize::new(480.0, 320.0));
+    let attributes = match size {
+        Some((width, height)) => attributes.with_inner_size(PhysicalSize::new(width, height)),
+        None => attributes.with_inner_size(LogicalSize::new(1280.0, 800.0)),
+    };
+    #[cfg(windows)]
+    let attributes = {
+        use winit::platform::windows::{CornerPreference, WindowAttributesExtWindows};
+        // The system's shadow and rounded corners, kept without a title bar.
+        attributes
+            .with_undecorated_shadow(true)
+            .with_corner_preference(CornerPreference::Round)
+    };
+    attributes
+}
+
+impl ApplicationHandler<UserEvent> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.running.is_some() {
             return;
         }
-        let mut attributes = Window::default_attributes().with_title("Hune");
-        attributes = match self.switches.size {
-            Some((width, height)) => attributes.with_inner_size(PhysicalSize::new(width, height)),
-            None => attributes.with_inner_size(LogicalSize::new(1280.0, 800.0)),
-        };
-        let window = match event_loop.create_window(attributes) {
+        let window = match event_loop.create_window(window_attributes(self.switches.size)) {
             Ok(window) => window,
             Err(error) => {
                 eprintln!("hune: could not create the window: {error}");
@@ -280,69 +683,105 @@ impl ApplicationHandler<Wake> for App {
             loaded: Cell::new(false),
             chrome_loaded: Cell::new(false),
             ready_at: Cell::new(None),
+            hover: Cell::new(Hover::Nothing),
+            cursors: Cell::new([Cursor::Default; 2]),
+            unhandled_keys: RefCell::default(),
+            regions_report: RefCell::default(),
         });
         let proxy = self.proxy.clone();
         let waker = Arc::new(move || {
             // Fails only once the event loop has exited.
-            let _ = proxy.send_event(Wake);
+            let _ = proxy.send_event(UserEvent::Wake);
         });
+        let chrome_url = if self.switches.spike {
+            SPIKE_URL
+        } else {
+            CHROME_URL
+        };
 
+        let size = host.window.inner_size();
+        let scale = host.window.scale_factor() as f32;
         let engine = match (event_loop.display_handle(), host.window.window_handle()) {
-            (Ok(display), Ok(window)) => {
-                let size = host.window.inner_size();
-                Engine::new(
-                    display,
-                    window,
-                    EngineOptions {
-                        size: (size.width, size.height),
-                        scale_factor: host.window.scale_factor() as f32,
-                        content_url: self.url.as_str(),
-                        chrome_url: has_chrome.then_some(CHROME_URL),
-                    },
-                    waker,
-                    host.clone(),
-                )
-                .map_err(|error| error.to_string())
-            }
+            (Ok(display), Ok(window)) => Engine::new(
+                display,
+                window,
+                EngineOptions {
+                    size: (size.width, size.height),
+                    scale_factor: scale,
+                    content_url: self.url.as_str(),
+                    chrome_url: has_chrome.then_some(chrome_url),
+                },
+                waker,
+                host.clone(),
+            )
+            .map_err(|error| error.to_string()),
             (Err(error), _) | (_, Err(error)) => Err(error.to_string()),
         };
         let running = engine.and_then(|engine| {
             let compositor = Compositor::new(engine.gl())?;
             Ok((engine, compositor))
         });
-        match running {
-            Ok((engine, compositor)) => {
-                self.timeline
-                    .borrow_mut()
-                    .record(Mark::EngineReady, Instant::now());
-                let renderer = engine.gl_renderer();
-                let size = host.window.inner_size();
-                eprintln!(
-                    "hune: GL_RENDERER {renderer}, window {}x{}",
-                    size.width, size.height
-                );
-                *host.gl_renderer.borrow_mut() = renderer;
-                self.running = Some(Running {
-                    compositor,
-                    engine,
-                    host,
-                    bench: None,
-                    resize_captures: 0,
-                    captured: false,
-                    needs_composite: true,
-                });
-            }
+        let (engine, compositor) = match running {
+            Ok(running) => running,
             Err(error) => {
                 eprintln!("hune: could not start the engine: {error}");
                 event_loop.exit();
+                return;
             }
-        }
+        };
+        self.timeline
+            .borrow_mut()
+            .record(Mark::EngineReady, Instant::now());
+        let renderer = engine.gl_renderer();
+        eprintln!(
+            "hune: GL_RENDERER {renderer}, window {}x{}, scale {scale}",
+            size.width, size.height
+        );
+        *host.gl_renderer.borrow_mut() = renderer;
+
+        let proxy = self.proxy.clone();
+        let snap_layouts = (has_chrome && !self.switches.spike)
+            .then(|| hwnd(&host.window))
+            .flatten()
+            .and_then(|hwnd| {
+                SnapLayouts::install(hwnd, move |event| {
+                    let _ = proxy.send_event(UserEvent::MaximizeButton(event));
+                })
+            });
+        let mut frame = Frame::new((size.width, size.height), scale);
+        frame.set_maximized(host.window.is_maximized());
+        let mut running = Running {
+            compositor,
+            engine,
+            snap_layouts,
+            host,
+            bench: None,
+            resize_captures: 0,
+            captured: false,
+            needs_composite: true,
+            content_rect: frame.content_rect(),
+            frame,
+            pointer: Pointer::new(),
+            modifiers: ModifiersState::empty(),
+            regions_wanted: true,
+            regions_in_flight: false,
+            forced_dark: self.switches.dark,
+        };
+        let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);
+        running.set_dark(dark);
+        running.apply_layout();
+        self.running = Some(running);
     }
 
-    fn user_event(&mut self, _event_loop: &ActiveEventLoop, _event: Wake) {
-        if let Some(running) = &self.running {
-            running.engine.spin();
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
+        let Some(running) = &mut self.running else {
+            return;
+        };
+        running.engine.spin();
+        if let UserEvent::MaximizeButton(event) = event {
+            running.maximize_button(event);
         }
+        running.after_spin(event_loop);
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -362,7 +801,9 @@ impl ApplicationHandler<Wake> for App {
                 running.engine.run_in_chrome(script);
             }
             if let Some(dy) = actions.scroll {
-                running.engine.wheel(0.0, dy, false, 640.0, 400.0);
+                running
+                    .engine
+                    .wheel(View::Content, 0.0, dy, false, 640.0, 400.0);
             }
             if let Some((width, height)) = actions.resize {
                 let _ = running
@@ -398,39 +839,53 @@ impl ApplicationHandler<Wake> for App {
         running.engine.spin();
 
         let (x, y) = (self.cursor.x as f32, self.cursor.y as f32);
-        let engine = &running.engine;
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::RedrawRequested => running.redraw(self.switches.capture.as_ref()),
-            WindowEvent::Resized(size) => {
-                engine.resize(size.width, size.height);
-                running.needs_composite = true;
-                running.host.window.request_redraw();
-            }
+            WindowEvent::Resized(size) => running.resized(size),
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
-                engine.set_scale_factor(scale_factor as f32);
+                running.engine.set_scale_factor(scale_factor as f32);
+                running.frame.set_scale(scale_factor as f32);
+                running.regions_wanted = true;
+                running.apply_layout();
+            }
+            WindowEvent::ThemeChanged(theme) => {
+                running.set_dark(theme == winit::window::Theme::Dark);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = position;
-                engine.pointer_moved(position.x as f32, position.y as f32);
+                running.pointer_moved(position.x as f32, position.y as f32);
             }
-            WindowEvent::MouseInput {
-                state,
-                button: MouseButton::Left,
-                ..
-            } => engine.primary_button(state == ElementState::Pressed, x, y),
-            WindowEvent::MouseWheel { delta, .. } => match delta {
-                MouseScrollDelta::LineDelta(dx, dy) => engine.wheel(
-                    f64::from(dx) * LINE_HEIGHT,
-                    f64::from(dy) * LINE_HEIGHT,
-                    true,
-                    x,
-                    y,
-                ),
-                MouseScrollDelta::PixelDelta(delta) => engine.wheel(delta.x, delta.y, false, x, y),
-            },
+            WindowEvent::CursorLeft { .. } => {
+                if let Some(view) = running.pointer.left_window() {
+                    running.engine.pointer_left(view);
+                }
+                running.host.set_hover(Hover::Nothing);
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                running.mouse_input(event_loop, button, state, x, y);
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                if let Some(at) = running.pointer.wheel(&running.frame, x, y) {
+                    let (dx, dy, in_lines) = match delta {
+                        MouseScrollDelta::LineDelta(dx, dy) => (
+                            f64::from(dx) * LINE_HEIGHT,
+                            f64::from(dy) * LINE_HEIGHT,
+                            true,
+                        ),
+                        MouseScrollDelta::PixelDelta(delta) => (delta.x, delta.y, false),
+                    };
+                    running.engine.wheel(at.view, dx, dy, in_lines, at.x, at.y);
+                }
+            }
+            WindowEvent::ModifiersChanged(modifiers) => running.modifiers = modifiers.state(),
+            WindowEvent::KeyboardInput { event, .. } => {
+                let event = keyutils::keyboard_event_from_winit(&event, running.modifiers);
+                running.key(event, event_loop);
+            }
             _ => {}
         }
+        running.after_spin(event_loop);
     }
 }
 
