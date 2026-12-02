@@ -58,7 +58,9 @@ l'icône de `hune.exe` reste celle de Floorp (le reste est à jour).
 
 - [ ] YouTube en 1080p (MSE), une vidéo Twitch en direct.
 - [ ] Un appel test sur https://meet.jit.si (caméra + micro : les invites de
-      permission s'affichent).
+      permission s'affichent). Quelques minutes après le premier lancement,
+      « OpenH264 » doit être listé dans `about:addons` > Plugins (le cloud
+      ne peut pas le télécharger) ; sinon, dis-le moi.
 - [ ] Gmail ou Outlook web, Google Docs, Discord web, GitHub.
 - [ ] Netflix/Spotify : **attendu cassé** (DRM désactivé par défaut,
       `media.eme.enabled = false`). On peut l'activer dans les paramètres :
@@ -185,13 +187,6 @@ c'est le test de l'import.
       et relance Hune : l'état est gardé.
 - [ ] « Ouvrir le dossier des mods » ouvre l'Explorateur sur le dossier ;
       un fichier `.css` que tu y déposes apparaît dans la liste.
-
-## 3 nonies. Appels vidéo (5 min)
-
-- [ ] Ouvre une page de test d'appel (ex. un appel Jitsi de test) : caméra
-      et micro demandés, image visible. Dans `about:plugins` ou
-      Modules complémentaires > Plugins, « OpenH264 » est présent après
-      quelques minutes. Si non, dis-le moi.
 
 ## 4. Mémoire (20 min, plus tard)
 
