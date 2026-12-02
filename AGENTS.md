@@ -2,80 +2,106 @@
 
 > Hune (/yn/), the top of the mast.
 
-Hune is an open-source desktop web browser written in Rust, built on the
-[Servo](https://servo.org) engine. It aims to be fast, light on memory,
-beautiful and private, and good enough to be someone's main browser.
+Hune is an open-source desktop web browser built on Gecko, Firefox's
+engine: a fork of [Floorp](https://floorp.app) with Hune's own interface,
+pages and privacy defaults. It aims to be fast, light on memory, beautiful
+and private, and good enough to be someone's main browser. It began on
+[Servo](https://servo.org) in Rust; that code stays until it is removed.
 
 Code, comments, commits and documentation are in English.
 
 ## Status
 
-Pre-alpha, phase 1. The Cargo workspace (`crates/`, `xtask/`) runs Servo
-in a frameless window with an HTML/CSS chrome: address bar, tabs, dialogs
-and menus (milestones M0 to M6, results in
-`docs/research/14-phase1-plan.md`). The repository also holds the design
-direction (`.da/`), research notes (`docs/research/`), plans (`docs/plans/`)
-and the site (`site/`). Build instructions: `docs/building.md`.
+Pre-alpha. On the `gecko` branch, `gecko/` holds Floorp v12.21.4 plus
+Hune's layer, packaged on Floorp's prebuilt Firefox 161 runtime with no
+Gecko compile (milestones G0 to G15 of `docs/plans/gecko.md`, results in
+`gecko/PROGRESS.md`, history in `gecko/JOURNAL.md`, state in
+`gecko/HANDOFF.md`, Windows checks in French in `gecko/TESTER.md`). Build
+instructions: `docs/building.md`.
+
+Previous engine, kept until removed: the Cargo workspace (`crates/`,
+`xtask/`) runs Servo in a frameless window with an HTML/CSS chrome
+(milestones M0 to M6, results in `docs/research/14-phase1-plan.md`).
+
+The repository also holds the design direction (`.da/`), research notes
+(`docs/research/`), plans (`docs/plans/`) and the site (`site/`).
 
 ## Principles
 
-1. **Fast and frugal.** Optimized Rust, low memory, a responsive interface.
-   Every performance claim is measured before it is published.
+1. **Fast and frugal.** Low memory, a responsive interface, nothing loaded
+   that is not needed. Every performance claim is measured before it is
+   published.
 2. **Beautiful.** A designed interface, not a default one. See `.da/`.
 3. **Useful.** Features that change daily browsing, not a checklist.
 4. **Private.** Tracking blocked by default; user data stays on the device.
 
 ## Product scope
 
-- **Engine: Servo today, choice open.** Hune runs on Servo, which cannot
-  yet play adaptive video (MSE), hold calls (WebRTC) or play DRM. Nothing
-  from Microsoft: the WebView2 fallback is dropped. The engine is being
-  decided between Servo alone, a Firefox fork with Hune's interface, and
-  CEF with Google services off, with no Widevine licence requested (research
-  notes 18 and 19).
+- **Engine: Gecko, through Floorp.** Servo cannot yet play adaptive
+  video (MSE), hold calls (WebRTC) or play DRM, so Hune moved to a Floorp
+  fork with Hune's interface (research notes 18 and 19, plan
+  `docs/plans/gecko.md`). Nothing from Microsoft or Google: no WebView2,
+  no CEF. DRM (Widevine) is off by default and downloaded only if the user
+  turns it on.
 - **Light by design.** Sessions restore only the active tab; hidden tabs are
   throttled; inactive tabs sleep and give their memory back, keeping scroll
   position and form state.
-- **Native ad and tracker blocking** with Brave's `adblock-rust`, not an
-  extension.
+- **Ad and tracker blocking** by default: Firefox's strict tracking
+  protection plus uBlock Origin installed on first start. (The Servo
+  build planned Brave's `adblock-rust`.)
 - **Switching costs nothing.** One-shot import from Firefox (bookmarks,
   history, cookies, passwords, open tabs) and from Chromium browsers
   (bookmarks, history, and passwords through a CSV export). No sync service
   is planned for now.
-- **Extensions, step by step.** Mods (interface CSS, site styles, user scripts)
-  first, then a subset of the WebExtensions API.
+- **Extensions.** Gecko runs WebExtensions as they are. Mods (CSS files
+  for the interface or for sites) are managed in Hune's settings; user
+  scripts come later.
 
-## Architecture (planned)
+## Architecture
 
-- **Engine.** The `servo` crate from crates.io. Its embedding API (`ServoBuilder`,
-  `WebView`, delegates) changes between monthly releases: pin the exact version
-  (or the LTS line) in `Cargo.toml`, upgrade on purpose, and read the docs of
-  the pinned version (doc.servo.org) before using an API. Never write it from
-  memory.
-- **Isolation of the engine.** Only one crate depends on `servo`; the rest of
-  the code talks to it through Hune's own interfaces, so the engine decision
-  (notes 18 and 19) changes as little of the rest as possible.
-- **Interface.** Drawn in HTML/CSS and rendered by Servo in a "chrome" webview
-  composited over the content webviews by Hune's own compositor. The first
-  prototype must prove a transparent chrome page renders correctly; if it
-  cannot, the interface moves to Slint.
-- **UI to core messages.** `fetch` calls to `hune://` URLs, intercepted in Rust
-  with a check of the calling webview. Core to UI: script evaluation in the
-  chrome page.
-- **Security.** Servo has no content-process sandbox on Windows: Hune adds its
-  own. Updates are signed.
+- **Runtime.** Floorp's prebuilt Firefox runtime, pinned in
+  `gecko/floorp-runtime.lock.json` (sha256 checked). Hune never compiles
+  Gecko: a step that would need it is stopped and written down.
+- **Floorp's tree.** `gecko/` is Floorp's source at the release pinned in
+  `gecko/hune/upstream.json` (Deno, Vite, SolidJS features in
+  `browser-features/chrome/common/`, React pages). Hune edits as few of
+  Floorp's files as possible and lists each one in `gecko/hune/TOUCHED.md`.
+- **Hune's layer.** `gecko/hune/`: branding, prefs (`prefs/hune.js`, each
+  with its reason), enterprise policies, the theme and Hune's own pages
+  (`chrome/`: new tab, welcome, settings, served as `chrome://hune-*`),
+  and the scripts that package, check and test (`package.ts`, `apply.ts`,
+  `check.ts`, `smoke.ts`, `session-smoke.ts`, `prefcheck.ts`,
+  `strings.ts`, `netlog.ts`). Hune's features live next to Floorp's as
+  `browser-features/chrome/common/hune-*`.
+- **Updates and upstream.** Releases are signed manifests (Ed25519,
+  `gecko/docs/releases.md`), not Firefox's MAR updater.
+  `gecko/hune/upstream.ts` tracks Floorp and Firefox security releases
+  (`gecko/docs/upstream.md`).
+
+Previous engine, kept until removed (Servo, `crates/` and `xtask/`):
+
+- The `servo` crate, pinned in `Cargo.toml`; its embedding API changes
+  between releases, so read the docs of the pinned version (doc.servo.org)
+  and never write it from memory. Only one crate depends on `servo`.
+- The interface is HTML/CSS in a "chrome" webview composited over the
+  content webviews; UI to core through `fetch` to `hune://` URLs checked in
+  Rust, core to UI through script evaluation.
+- Servo has no content-process sandbox on Windows; Hune planned its own.
 
 ## Roadmap
 
 Each phase ends with something that can be shown publicly.
 
-1. **Prototype.** One window, Servo, an address bar, tabs; the transparency test.
-2. **Identity.** The interface designed end to end, the landing page, a first
-   public build.
-3. **Daily use.** Firefox import, ad blocking, tab sleeping, keyboard shortcuts.
-4. **Engine decision.** Servo, a Firefox fork or CEF, measured on this
-   machine and decided (notes 18 and 19).
-5. **Extensions.** Mods, then a WebExtensions subset.
+1. **Prototype** (Servo, done): one window, an address bar, tabs, the
+   transparency test.
+2. **Gecko switch** (G0 to G15, done on `gecko`, to be tested on Windows):
+   Floorp fork, Hune's theme day and night, layout, spaces, onboarding,
+   settings, mods, signed releases, upstream tracking.
+3. **First public build.** Windows tests passed, `gecko` merged, a signed
+   release, the landing page updated.
+4. **Daily use.** Import checked on real profiles, memory measured
+   (`gecko/docs/light.md`), French menus (language pack), user scripts.
+5. **Remove Servo.** Delete `crates/` and `xtask/` once nothing needs them.
 
 ## Design direction
 
@@ -101,11 +127,17 @@ in use.
 ## Working rules
 
 - Primary development platform: Windows. Keep everything building there.
-- Rust: `cargo fmt`, `cargo clippy -- -D warnings` and `cargo test` pass before
-  any commit.
+- Gecko: `deno run -A hune/check.ts` and `deno task test:host` pass before
+  any commit (in `gecko/`). Never compile Gecko.
+- Rust (previous engine): `cargo fmt`, `cargo clippy -- -D warnings` and
+  `cargo test` pass before any commit that touches `crates/` or `xtask/`.
 - Never commit profile data, cookies, passwords or any file read from a real
   browser profile, not even as a test fixture. Build fixtures by hand.
 - Import code handles secrets: keep them on the device, never log them, wipe
-  them from memory after use (`zeroize`), and delete temporary copies.
-- Dependencies: prefer well-maintained crates; record why each one is added.
+  them from memory after use (`zeroize` in Rust), and delete temporary
+  copies.
+- Dependencies: prefer well-maintained crates and packages; record why each
+  one is added.
+- No "Floorp" or "Firefox" visible in the interface, except in the credits
+  (`hune/strings.ts --check`).
 - Read [`docs/research/`](docs/research/README.md) before designing a subsystem.

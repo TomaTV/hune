@@ -1,8 +1,86 @@
 # Building Hune
 
+Hune runs on Gecko: Floorp's tree in `gecko/` plus Hune's layer, packaged
+on Floorp's prebuilt Firefox runtime. Nothing is compiled: a build
+downloads the locked runtime, builds the interface with Deno and Vite, and
+applies Hune's branding, prefs, policies and theme. The plan is
+`docs/plans/gecko.md`; the state is in `gecko/HANDOFF.md`.
+
+The Servo build below is the previous engine, kept until it is removed.
+
+## Gecko
+
+Windows 10 or 11, x86_64, is the main platform. Linux x86_64 builds too
+(the cloud sessions use it); macOS is not set up.
+
+### Requirements
+
+| Tool | Why | How |
+|---|---|---|
+| Deno 2.9 | Runs Floorp's build (Vite) and Hune's scripts | `winget install DenoLand.Deno` or <https://github.com/denoland/deno/releases> |
+| Git | Checkout; `hune/upstream.ts` uses it | <https://git-scm.com> |
+| rcedit 2.0 (optional, Windows) | Sets the icon and version strings of `hune.exe` | <https://github.com/electron/rcedit/releases> |
+
+About 2 GB of disk: the runtime (a 142 MB download for Windows, cached
+in `gecko/_dist/hune-cache`), `node_modules` (≈ 800 MB) and the package.
+
+### Build and run
+
+```powershell
+cd gecko
+deno install
+deno run -A hune/package.ts --target windows --rcedit C:\tools\rcedit-x64.exe
+```
+
+The first build takes 2 to 5 minutes. It writes
+`gecko\_dist\hune-package\Hune-<version>-windows-x86_64-portable.zip` and
+the unpacked `gecko\_dist\hune-package\windows\Hune\hune.exe`. Run that
+`hune.exe`. Its profile is in `%APPDATA%\Hune` (`~/.hune` on Linux), never
+in Floorp's folder.
+
+- `--skip-ui-build` reuses the last interface build: only when no
+  TypeScript under `gecko/browser-features` changed.
+- `deno run -A hune/apply.ts <unpacked folder>` re-applies only Hune's
+  layer (theme, pages, prefs, branding) to an unpacked package.
+- On Linux: `--target linux`, binary `hune-bin`.
+
+### Checks before a commit
+
+```powershell
+deno run -A hune/check.ts               # format, lint, types, unit tests of Hune's code
+deno task test:host                     # Floorp's tool tests
+deno run -A hune/strings.ts --check     # no "Floorp" left in visible strings
+deno run -A hune/session-smoke.ts       # start, page, settings, console, clean quit
+deno run -A hune/smoke.ts --url about:blank   # profile in Hune's folder
+```
+
+`hune/prefcheck.ts` (every Hune default applied) and `hune/netlog.ts`
+(connections at idle) need a running build; `gecko/HANDOFF.md` lists the
+commands.
+
+### CI
+
+`.github/workflows/hune-gecko-windows.yml` builds the Windows zip, runs
+the checks and both smoke tests. It starts only when `gecko/ci/RUN`
+changes (or by hand once the workflow is on `main`). The artifact is kept
+three days. Tags `hune-gecko-v*` start the signed release workflow
+(`gecko/docs/releases.md`).
+
+### Upstream
+
+`deno run -A hune/upstream.ts status` tells when Floorp or Firefox ship a
+newer release (Firefox security releases included);
+`gecko/docs/upstream.md` gives the update procedure.
+
+## Previous engine: Servo (kept until removed)
+
+The Rust workspace (`crates/`, `xtask/`) runs Hune on Servo. It still
+builds as below. It will be removed once the Gecko build replaces it for
+daily use.
+
 Windows 10 or 11, x86_64. Other platforms are not set up yet.
 
-## Requirements
+### Requirements
 
 | Tool | Why | How |
 |---|---|---|
@@ -15,7 +93,7 @@ Windows 10 or 11, x86_64. Other platforms are not set up yet.
 Having more than one Visual Studio version installed is a known source of
 trouble; build from a shell set up by Build Tools 2022's `vcvars64.bat`.
 
-## Environment
+### Environment
 
 In a `cmd` shell (adapt the GStreamer path to your installation):
 
@@ -40,7 +118,7 @@ set "PATH=%LIBCLANG_PATH%;%GSTREAMER_1_0_ROOT_MSVC_X86_64%bin;%PATH%"
   `set CARGO_BUILD_JOBS=8` (or `-j 8` on the command line), and run the
   build at low priority (`start /low /b /wait cargo ...`).
 
-## Build and run
+### Build and run
 
 Use `cargo xtask`, not plain `cargo build`: it also copies next to
 `hune.exe` the files Hune needs at run time (ANGLE's `libEGL.dll` and
@@ -88,7 +166,7 @@ cargo deny check
 
 `cargo deny` comes from `cargo install --locked cargo-deny`.
 
-## Development switches
+### Development switches
 
 Read in debug builds; in release builds only where noted.
 
@@ -155,7 +233,7 @@ logs `hune: thumbnail: <ms> ms, <bytes> bytes, <n> held, <bytes> bytes in
 all`, and each opening of the Ctrl+Tab cards
 `hune: switcher: <ms> ms to the first frame`.
 
-## Security run
+### Security run
 
 `cargo xtask security [--release]` builds Hune, serves
 `xtask/security/attack.html` from a local server (127.0.0.1, a free port)
@@ -177,7 +255,7 @@ desktop is free.
 
 Both phases run on a temporary profile of their own, deleted afterwards.
 
-## Profile run
+### Profile run
 
 `cargo xtask profile [--release]` builds Hune and runs it several times on
 one temporary profile against the same local server: a page sets a value
@@ -199,7 +277,7 @@ keyboard routing between tabs), a page that arrives over 30 seconds (`/slow`, fo
 button), one whose response waits 8 seconds (`/slow-head`), and the
 attack page. Stop it with Ctrl+C.
 
-## GPU test
+### GPU test
 
 `cargo test -p hune-engine --test transparency -- --ignored --nocapture`
 renders the chrome spike page on the GPU in a hidden window and checks the

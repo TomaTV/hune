@@ -650,3 +650,18 @@ Xvfb available, no Windows.
   editor settings and an empty submodule; the build does not use them.
 - Unit tests `hune/upstream_test.ts` (3 passed), added to `hune/check.ts`.
 - No scheduled CI job for `status` (CI budget is for Windows builds).
+
+## 2026-12-02 23:24–23:31 — G15 Documentation for the switch
+
+- `AGENTS.md` (repository root, `gecko` branch only): intro, status,
+  engine, blocking, extensions, architecture, roadmap and working rules now
+  describe the Gecko-based Hune. Servo's status and architecture are kept
+  under "previous engine, kept until removed"; principles, design direction
+  and the profile/secrets rules unchanged.
+- `docs/building.md`: a Gecko section first (requirements, build and run,
+  checks, CI, upstream); the Servo instructions kept whole under "Previous
+  engine: Servo (kept until removed)", headings one level down.
+- **Decision:** the new roadmap is Gecko switch (done) → first public build
+  → daily use → remove Servo. Engine decision (old phase 4) is closed by
+  the switch.
+- Site untouched (out of scope), `crates/` and `xtask/` untouched.
