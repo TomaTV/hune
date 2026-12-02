@@ -651,7 +651,7 @@ Xvfb available, no Windows.
 - Unit tests `hune/upstream_test.ts` (3 passed), added to `hune/check.ts`.
 - No scheduled CI job for `status` (CI budget is for Windows builds).
 
-## 2026-12-02 23:24–23:31 — G15 Documentation for the switch
+## 2026-12-02 23:24–23:26 — G15 Documentation for the switch
 
 - `AGENTS.md` (repository root, `gecko` branch only): intro, status,
   engine, blocking, extensions, architecture, roadmap and working rules now
@@ -665,3 +665,10 @@ Xvfb available, no Windows.
   → daily use → remove Servo. Engine decision (old phase 4) is closed by
   the switch.
 - Site untouched (out of scope), `crates/` and `xtask/` untouched.
+
+## 2026-12-02 23:24 — CI run 4/8
+
+- Requested by changing `ci/RUN`: run 3 predates G10 to G15 (French,
+  branding, mods, the policies runtime fix), and this run is the first to
+  run `hune/check.ts` and `hune/session-smoke.ts` on Windows. It is the
+  build Thomas tests. Runs left after this one: 4.
