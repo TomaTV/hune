@@ -48,8 +48,10 @@ const NEW_TAB_URL: &str = "about:blank";
 /// CSS pixels per wheel line, as in Servo's winit example and servoshell.
 const LINE_HEIGHT: f64 = 76.0;
 const STARTUP_LOG_MAX: u64 = 64 * 1024;
-/// Drawn under a page: white for pages without a background of their own,
-/// as on the web.
+/// Drawn under a page by day: white for pages without a background of their
+/// own, as on the web. By night Servo 0.8.0 gives such pages light text
+/// (its default colours follow `prefers-color-scheme`), so the night
+/// underlay is the theme's dark `--bg`.
 const PAGE_UNDERLAY: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 /// The window stays hidden until the chrome's first frame, so it never shows
 /// an empty white or black frame; past this, it is shown anyway (a hung
@@ -480,9 +482,9 @@ impl Running {
     fn draw(&self) {
         let size = self.engine.begin_window_frame();
         let page = self.content_painted && !self.active_nav().is_some_and(Navigation::blank);
-        let underlay = match (page, self.dark) {
-            (true, _) => PAGE_UNDERLAY,
-            (false, true) => NIGHT_BG,
+        let underlay = match (self.dark, page) {
+            (true, _) => NIGHT_BG,
+            (false, true) => PAGE_UNDERLAY,
             (false, false) => DAY_BG,
         };
         let content_origin = (self.content_rect.x, self.content_rect.y);
