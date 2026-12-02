@@ -15,6 +15,7 @@ import { createEffect, createRoot, onCleanup } from "solid-js";
 import Workspaces from "../workspaces/index.ts";
 import {
   selectedWorkspaceID,
+  setWorkspacesDataStore,
   workspacesDataStore,
 } from "../workspaces/data/data.ts";
 import { enabled } from "../workspaces/data/config.ts";
@@ -39,6 +40,28 @@ function spaces(): SpaceView[] {
     if (ws) result.push({ id, name: ws.name, selected: id === current });
   }
   return result;
+}
+
+const SPACES_VERSION_PREF = "hune.spaces.version";
+
+/**
+ * First run: Floorp names the first workspace "New Workspace (0)"; Hune
+ * calls it "Personal", as in the prototype. Once per profile.
+ */
+function nameFirstSpace(): void {
+  if (Services.prefs.getIntPref(SPACES_VERSION_PREF, 0) >= 1) return;
+  const order = workspacesDataStore.order;
+  if (order.length === 0) return; // not loaded yet
+  Services.prefs.setIntPref(SPACES_VERSION_PREF, 1);
+  if (order.length !== 1) return;
+  const id = order[0];
+  setWorkspacesDataStore("data", (prev) => {
+    const map = new Map(prev as unknown as Map<string, { name: string }>);
+    const ws = map.get(id);
+    if (!ws || !/\(\d+\)$/.test(ws.name)) return prev;
+    map.set(id, { ...ws, name: "Personal" });
+    return map as unknown as typeof prev;
+  });
 }
 
 @noraComponent(import.meta.hot)
@@ -84,6 +107,15 @@ export default class HuneSpaces extends NoraComponentBase {
     }, { passive: false });
 
     const dispose = createRoot((dispose) => {
+      createEffect(() => {
+        if (enabled() && workspacesDataStore.order.length) {
+          try {
+            nameFirstSpace();
+          } catch (e) {
+            console.error("[HuneSpaces] naming the first space", e);
+          }
+        }
+      });
       createEffect(() => {
         const list = enabled() ? spaces() : [];
         root.hidden = list.length === 0;

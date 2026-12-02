@@ -676,3 +676,68 @@
   text-transform: uppercase !important;
   color: var(--hune-muted) !important;
 }
+
+/* ------------------------------------------------------------ Ctrl+Tab */
+
+:root[hune-theme] #ctrlTab-panel {
+  appearance: none !important;
+  --panel-background: var(--hune-panel) !important;
+  --panel-border-color: var(--hune-border) !important;
+  --panel-border-radius: var(--hune-r-panel) !important;
+  --focus-outline-color: var(--hune-dusk) !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] #ctrlTab-panel::part(content) {
+  background: var(--hune-panel) !important;
+  border-radius: var(--hune-r-panel) !important;
+  padding: 10px !important;
+}
+
+:root[hune-theme] .ctrlTab-preview {
+  border-radius: var(--hune-r-tile) !important;
+  font-family: var(--hune-font) !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .ctrlTab-preview:focus-visible,
+:root[hune-theme] .ctrlTab-preview:focus,
+:root[hune-theme] .ctrlTab-preview[selected] {
+  outline: none !important;
+  background: var(--hune-hover) !important;
+}
+
+:root[hune-theme] .ctrlTab-canvas {
+  border-radius: var(--hune-r-control) !important;
+  overflow: hidden !important;
+  box-shadow: 0 0 0 1px var(--hune-card-ring) !important;
+}
+
+:root[hune-theme] .ctrlTab-label {
+  font-weight: 500 !important;
+}
+
+:root[hune-theme] .ctrlTab-preview-inner {
+  border-radius: var(--hune-r-tile) !important;
+  outline: none !important;
+}
+
+:root[hune-theme] .ctrlTab-preview:is(:focus, [selected]) > .ctrlTab-preview-inner {
+  background: var(--hune-hover) !important;
+  color: var(--hune-text) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+:root[hune-theme] #ctrlTab-panel,
+:root[hune-theme] #ctrlTab-panel * {
+  --focus-outline-color: var(--hune-dusk) !important;
+  outline-color: var(--hune-dusk) !important;
+}
+
+/* The preview is a native button: drop its system focus ring. */
+:root[hune-theme] .ctrlTab-preview,
+:root[hune-theme] .ctrlTab-preview > * {
+  appearance: none !important;
+  -moz-default-appearance: none !important;
+}
