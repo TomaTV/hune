@@ -23,3 +23,8 @@ export const LAYOUT_VERSION = 1;
 export const PALETTE_TOGGLE_EVENT = "floorp-command-palette-toggle";
 export const ONBOARDING_DONE_PREF = "hune.onboarding.done";
 export const ONBOARDING_SHOWN_PREF = "hune.onboarding.shown";
+
+/** Floorp's workspace button, replaced by the sidebar switcher. */
+export const SPACES_BUTTON = "workspaces-toolbar-button";
+/** Set once that button has been taken out of the top bar. */
+export const SPACES_BUTTON_PREF = "hune.layout.spacesButtonRemoved";

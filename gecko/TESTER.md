@@ -106,14 +106,41 @@ l'icône de `hune.exe` reste celle de Floorp (le reste est à jour).
 - [ ] Ctrl+Tab (maintenir Ctrl) : panneau avec **aperçus** des onglets
       (noirs dans le cloud, faute de compositeur). Dis-moi s'il reste un
       contour bleu autour de l'aperçu sélectionné.
-- [ ] En bas à gauche : « Personal » et un point par espace. « + » crée un
+- [ ] En bas à gauche : « Personal » (ou le nom choisi à l'accueil) et un point par espace. « + » crée un
       espace (une boîte de dialogue s'ouvre), clic sur un point = changer
       d'espace, molette = espace suivant/précédent, clic droit sur le nom =
-      renommer.
+      renommer. Le bouton d'espaces de Floorp ne doit **pas** apparaître en
+      haut à droite, même au 2e ou 3e lancement.
 - [ ] Clic droit sur un onglet → ajouter à un groupe : le groupe apparaît
       dans la liste verticale.
 - [ ] Clic droit sur un onglet → vue partagée (split view) avec un autre
       onglet.
+
+## 3 quinquies. Accueil au premier lancement (10 min)
+
+À faire sur un profil **neuf** (supprime `%APPDATA%\Hune` ou lance
+`hune.exe -P` et crée un profil). Garde Chrome, Edge ou Firefox installés,
+c'est le test de l'import.
+
+- [ ] Au premier lancement, un onglet « Welcome to Hune » s'ouvre tout seul.
+      Il ne revient pas au lancement suivant.
+- [ ] Étape 1 : les boutons Follow the system / Day / Night changent le thème
+      tout de suite, page et fenêtre.
+- [ ] Étape 2 (import) : tes navigateurs installés apparaissent en cartes
+      (Google Chrome, Microsoft Edge, Firefox…). « Import… » ouvre l'assistant
+      d'import. Importe depuis Chrome **et** depuis Firefox : favoris,
+      historique, mots de passe. Dis-moi ce qui manque. (Dans le cloud, aucun
+      autre navigateur n'est installé : je n'ai vu que « No other browser
+      found ».)
+- [ ] Étape 3 : moteurs de recherche en pastilles, DuckDuckGo choisi ; en
+      choisir un autre change la barre d'adresse.
+- [ ] Étape 4 : Sidebar / Compact ; Compact masque les barres tout de suite.
+- [ ] Étape 5 : écris deux noms d'espaces (ex. Work, Home), continue : en bas
+      à gauche, le premier espace porte le premier nom, le second existe.
+- [ ] Étape 6 : « Make Hune the default » ouvre les applications par défaut
+      de Windows (version portable : peut refuser, c'est attendu).
+- [ ] « Start browsing » mène au nouvel onglet Hune. Taper `about:welcome`
+      relance l'accueil. « Skip » à n'importe quelle étape le termine.
 
 ## 4. Mémoire (20 min, plus tard)
 

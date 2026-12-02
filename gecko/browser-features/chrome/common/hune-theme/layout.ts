@@ -7,7 +7,12 @@
 // "Today" / "Earlier" headings in the tab list.
 
 import { dayGroups } from "./controller.ts";
-import { LAYOUT_PREF, LAYOUT_VERSION } from "./types.ts";
+import {
+  LAYOUT_PREF,
+  LAYOUT_VERSION,
+  SPACES_BUTTON,
+  SPACES_BUTTON_PREF,
+} from "./types.ts";
 
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
@@ -43,6 +48,28 @@ export async function applyDefaultToolbar(
     }
   }
   Services.prefs.setIntPref(LAYOUT_PREF, LAYOUT_VERSION);
+}
+
+/**
+ * Floorp places its workspace button in the top bar on a later start than
+ * the first, so the once-per-profile pass above misses it. Hune shows spaces
+ * at the bottom of the sidebar instead: remove the button the first time it
+ * shows up, once, so a user who puts it back keeps it.
+ */
+export async function removeSpacesTopBarButton(
+  wait: (ms: number) => Promise<void>,
+): Promise<void> {
+  if (Services.prefs.getBoolPref(SPACES_BUTTON_PREF, false)) return;
+  await (CustomizableUI.readyPromise ?? Promise.resolve());
+  await wait(3000);
+  try {
+    if (CustomizableUI.getPlacementOfWidget(SPACES_BUTTON)) {
+      CustomizableUI.removeWidgetFromArea(SPACES_BUTTON);
+      Services.prefs.setBoolPref(SPACES_BUTTON_PREF, true);
+    }
+  } catch (e) {
+    console.error("[HuneTheme] could not move", SPACES_BUTTON, e);
+  }
 }
 
 interface TabLike extends Element {

@@ -9,7 +9,11 @@
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { BrowserActionUtils } from "#features-chrome/utils/browser-action.tsx";
 import { onCleanup } from "solid-js";
-import { applyDefaultToolbar, labelTabGroups } from "./layout.ts";
+import {
+  applyDefaultToolbar,
+  labelTabGroups,
+  removeSpacesTopBarButton,
+} from "./layout.ts";
 import {
   isCompactShortcut,
   isPaletteShortcut,
@@ -148,9 +152,11 @@ export default class HuneTheme extends NoraComponentBase {
 
     // Layout (G5): quiet top bar once per profile, day headings in the
     // tab list.
-    applyDefaultToolbar((ms) =>
-      new Promise((resolve) => win.setTimeout(resolve, ms))
-    ).catch((e) => console.error("[HuneTheme] layout", e));
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => win.setTimeout(resolve, ms));
+    applyDefaultToolbar(wait)
+      .then(() => removeSpacesTopBarButton(wait))
+      .catch((e) => console.error("[HuneTheme] layout", e));
     const gb = (globalThis as unknown as {
       gBrowser?: { tabs: Element[]; tabContainer: EventTarget };
     }).gBrowser;

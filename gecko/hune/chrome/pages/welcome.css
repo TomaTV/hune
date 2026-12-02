@@ -171,6 +171,11 @@ button {
 .cards li.card:nth-child(3n + 2) { background: var(--tile-2); }
 .cards li.card:nth-child(3n + 3) { background: var(--tile-3); }
 
+.cards li.muted {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
 .cards .name {
   font-weight: 600;
 }

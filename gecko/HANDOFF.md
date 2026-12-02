@@ -17,6 +17,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 | Theme day/night/system, switch button, new tab, pages colours | `docs/shots/g4-*.png`; live: `hune.theme.mode` pref |
 | Layout: vertical tabs, day headings, quiet top bar, compact mode | `docs/shots/g5-*.png`; `hune.compact.enabled`, Ctrl+Shift+S |
 | Spaces switcher, Ctrl+K palette, Ctrl+Tab, split view, tab folders | `docs/shots/g6-*.png`, `docs/shortcuts.md` |
+| Onboarding (`about:welcome`, first run only) with import, search, layout, spaces, default browser | `docs/shots/g8-*.png`; flow in JOURNAL.md G8 |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
 
 ## Broken or unverified
@@ -43,9 +44,12 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 - The settings hub keeps Floorp's layout (only colours and font are Hune's)
   and still shows a "Firefox Settings" entry: G9.
 
+- Import from other browsers not run here (none installed in the sandbox);
+  default-browser call not testable on Linux. TESTER.md 3 quinquies.
+
 ## Next step
 
-G7 (light prefs documented in `docs/light.md`), then G8–G15. Next CI run
+G9 (settings in Hune's style, hune://config), then G10–G15. Next CI run
 (`gecko/ci/RUN`) once onboarding (G8) and settings (G9) land; 6 of 8 runs
 left.
 

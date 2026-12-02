@@ -86,6 +86,8 @@ function setupSpaces(names: string[], service: SpacesService | null): void {
   for (const name of rest) {
     if (!existing.has(name)) service.createWorkspace(name);
   }
+  // Floorp switches to each new space; start in the first one.
+  if (firstId && rest.length) service.changeWorkspace(firstId);
 }
 
 @noraComponent(import.meta.hot)
@@ -177,10 +179,10 @@ export default class HuneSpaces extends NoraComponentBase {
         console.error("[HuneSpaces] setup", err);
       }
     };
-    window.addEventListener(SPACES_SETUP_EVENT, onSetup);
+    globalThis.addEventListener(SPACES_SETUP_EVENT, onSetup);
 
     onCleanup(() => {
-      window.removeEventListener(SPACES_SETUP_EVENT, onSetup);
+      globalThis.removeEventListener(SPACES_SETUP_EVENT, onSetup);
       dispose();
       root.remove();
     });

@@ -23,7 +23,7 @@
 
   const chromeWindow = () => {
     try {
-      return window.browsingContext.topChromeWindow;
+      return globalThis.browsingContext.topChromeWindow;
     } catch (_) {
       return null;
     }
@@ -135,8 +135,13 @@
     enginesListed = true;
     const box = document.getElementById("engines");
     try {
-      const engines = await Services.search.getVisibleEngines();
-      const current = await Services.search.getDefault();
+      // Firefox 161 dropped Services.search; the service is a module export.
+      const search = Services.search ?? ChromeUtils.importESModule(
+        "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+      ).SearchService;
+      await search.init?.();
+      const engines = await search.getVisibleEngines();
+      const current = await search.getDefault();
       for (const engine of engines) {
         const b = document.createElement("button");
         b.className = "chip";
@@ -144,9 +149,9 @@
         b.textContent = engine.name;
         b.setAttribute("aria-checked", String(engine.name === current.name));
         b.addEventListener("click", async () => {
-          await Services.search.setDefault(
+          await search.setDefault(
             engine,
-            Ci.nsISearchService.CHANGE_REASON_USER,
+            search.CHANGE_REASON?.USER ?? Ci.nsISearchService?.CHANGE_REASON_USER ?? 1,
           );
           for (const o of box.children) {
             o.setAttribute("aria-checked", String(o === b));

@@ -380,3 +380,37 @@ Xvfb available, no Windows.
 - `docs/light.md`: each pref with Firefox's default, Hune's value and a
   source; no number claimed (nothing measured; the cloud is Linux without a
   GPU). Measurement plan reuses note 19 §11's script on the Hune exe.
+
+## 2026-12-02 22:12–22:28 — G8 Onboarding
+
+- `about:welcome` is Hune's own page (`hune/chrome/pages/welcome.*`,
+  registered in `NoranekoStartup.sys.mts`; `hune.welcome.page="floorp"`
+  brings Floorp's back). Seven steps: welcome and theme, import, privacy and
+  search engine, layout, spaces, default browser, done. Skip at every step.
+- **Decision:** import uses Firefox's own migrators and wizard
+  (`MigrationUtils`) instead of new import code: they already read Chrome,
+  Edge, Brave, Vivaldi, Opera and Firefox profiles on Windows, passwords
+  included where the OS allows, and keep secrets out of Hune's code. The
+  page only lists what is found and opens the wizard on the chosen browser.
+- Opened once on first run by the `hune-theme` feature
+  (`hune.onboarding.shown`); finishing or skipping sets
+  `hune.onboarding.done` and goes to the new tab.
+- Bug found: Firefox 161 has no `Services.search`; the search service is
+  now the `SearchService` export of
+  `moz-src:///toolkit/components/search/SearchService.sys.mjs`. The page
+  uses either. Engines listed: DuckDuckGo (default), Brave Search, Ecosia,
+  Qwant, Startpage, You.com.
+- Bug found while checking: Floorp puts its workspace button in the top bar
+  on the second start, after Hune's once-per-profile toolbar pass. Removed
+  the first time it appears (`hune.layout.spacesButtonRemoved`), so a user
+  who adds it back keeps it. Checked over three starts.
+- Spaces step: names go to the window through the `hune-spaces-setup`
+  event; the first space is renamed, the others created, and the window
+  returns to the first space (Floorp switches to each new one).
+- Verified end to end on a fresh profile with Marionette: welcome tab opens
+  on first run; clicking through with "Work" and "Home" ends on
+  `about:newtab` with `hune.onboarding.done = true` and spaces `Work+Home`,
+  Work selected. Shots `docs/shots/g8-*-{day,night}.png`,
+  `docs/shots/g8-finished-day.png`.
+- Not verifiable here: real import (no other browser in the sandbox), the
+  default-browser call (Linux, no shell registration). In TESTER.md.
