@@ -592,6 +592,29 @@ fn keyboard_modifiers_from_winit_modifiers(mods: ModifiersState) -> Modifiers {
     modifiers
 }
 
+/// Key-up events for the modifiers held in `state` (left keys), for a page
+/// that will not see their real release (the window lost the focus).
+pub fn modifier_releases(state: ModifiersState) -> Vec<KeyboardEvent> {
+    [
+        (state.control_key(), NamedKey::Control, Code::ControlLeft),
+        (state.shift_key(), NamedKey::Shift, Code::ShiftLeft),
+        (state.alt_key(), NamedKey::Alt, Code::AltLeft),
+        (state.super_key(), NamedKey::Meta, Code::MetaLeft),
+    ]
+    .into_iter()
+    .filter(|(held, _, _)| *held)
+    .map(|(_, key, code)| KeyboardEvent {
+        state: KeyState::Up,
+        key: Key::Named(key),
+        code,
+        location: Location::Left,
+        modifiers: Modifiers::empty(),
+        repeat: false,
+        is_composing: false,
+    })
+    .collect()
+}
+
 pub fn keyboard_event_from_winit(key_event: &KeyEvent, state: ModifiersState) -> KeyboardEvent {
     KeyboardEvent {
         state: KeyState::from_winit_key_event(key_event),

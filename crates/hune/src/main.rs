@@ -48,10 +48,9 @@ const NEW_TAB_URL: &str = "about:blank";
 /// CSS pixels per wheel line, as in Servo's winit example and servoshell.
 const LINE_HEIGHT: f64 = 76.0;
 const STARTUP_LOG_MAX: u64 = 64 * 1024;
-/// Drawn under a page by day: white for pages without a background of their
-/// own, as on the web. By night Servo 0.8.0 gives such pages light text
-/// (its default colours follow `prefers-color-scheme`), so the night
-/// underlay is the theme's dark `--bg`.
+/// Drawn under a page, day and night: white for pages without a background
+/// of their own, as on the web (a page that did not ask for a dark scheme
+/// gets a light canvas).
 const PAGE_UNDERLAY: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 /// The window stays hidden until the chrome's first frame, so it never shows
 /// an empty white or black frame; past this, it is shown anyway (a hung
@@ -209,7 +208,10 @@ struct Running {
     shown: bool,
     created_at: Instant,
     chrome_delay: Duration,
-    /// The content surface holds a frame: before that it is not drawn.
+    /// The content surface holds a frame of the active tab's page: before
+    /// that it is not drawn. Reset when another tab is shown and when a
+    /// blank tab commits its first page, so neither the old frame nor a
+    /// white underlay shows until the page paints.
     content_painted: bool,
     /// The theme in use, for the colour under an empty tab.
     dark: bool,
@@ -218,7 +220,9 @@ struct Running {
     modifiers: ModifiersState,
     /// Where the content webview is drawn, as last applied.
     content_rect: PixelRect,
-    /// Events for the chrome page, sent together after Servo's work.
+    /// Events for the chrome page. Invariant: dispatched only at the end of
+    /// `after_spin` (or dropped there before the chrome has loaded), which
+    /// runs after every spin of Servo; nothing else drains this queue.
     events: Vec<Event>,
     /// The chrome has loaded and got the window's state.
     chrome_synced: bool,
@@ -482,9 +486,9 @@ impl Running {
     fn draw(&self) {
         let size = self.engine.begin_window_frame();
         let page = self.content_painted && !self.active_nav().is_some_and(Navigation::blank);
-        let underlay = match (self.dark, page) {
-            (true, _) => NIGHT_BG,
-            (false, true) => PAGE_UNDERLAY,
+        let underlay = match (page, self.dark) {
+            (true, _) => PAGE_UNDERLAY,
+            (false, true) => NIGHT_BG,
             (false, false) => DAY_BG,
         };
         let content_origin = (self.content_rect.x, self.content_rect.y);
@@ -548,7 +552,9 @@ impl Running {
     }
 
     /// Queues an event for the chrome page: the events of one pass of
-    /// `after_spin` go in one script, at its end.
+    /// `after_spin` go in one script, at its end (see `events`). Callers run
+    /// inside `user_event` or `window_event`, both of which end with
+    /// `after_spin`.
     fn send(&mut self, event: Event) {
         self.events.push(event);
     }
@@ -573,9 +579,14 @@ impl Running {
             }
         }
         let changes = std::mem::take(&mut *self.host.page_changes.borrow_mut());
+        let active = self.tabs.active();
         for (tab, change) in changes {
             if let Some(nav) = self.navs.get_mut(&tab) {
+                let was_blank = nav.blank();
                 nav.apply(change);
+                if was_blank && !nav.blank() && Some(tab) == active {
+                    self.content_painted = false;
+                }
             }
         }
         let closed = std::mem::take(&mut *self.host.closed_by_page.borrow_mut());
@@ -869,6 +880,7 @@ impl Running {
             self.engine.pointer_left(View::Content);
             self.switch_started = Some((Instant::now(), self.host.content_frames.get()));
             self.engine.show_tab(tab);
+            self.content_painted = false;
             if self.navs.get(&tab).is_some_and(Navigation::blank) {
                 self.focus_address();
             } else {
@@ -1235,6 +1247,12 @@ impl Running {
         if focused {
             self.engine.set_focus(self.pointer.focused());
         } else {
+            // The releases of keys held now (Alt of Alt+Tab) go to the other
+            // window: the page hears them here, or it thinks they stay down.
+            let view = self.pointer.focused();
+            for release in keyutils::modifier_releases(self.modifiers) {
+                self.engine.key(view, release);
+            }
             self.engine.blur_all();
             self.tabs.end_cycle();
             self.modifiers = ModifiersState::empty();
