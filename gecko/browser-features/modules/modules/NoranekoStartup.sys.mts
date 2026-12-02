@@ -417,6 +417,16 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
     welcome: "chrome://noraneko-welcome/content/index.html",
   };
 
+  // Hune: its own onboarding (hune/chrome/pages/welcome.html) as
+  // about:welcome unless hune.welcome.page is set to "floorp".
+  const huneWelcome = "chrome://hune-pages/content/welcome.html";
+  if (
+    Services.prefs.getStringPref("hune.welcome.page", "hune") === "hune" &&
+    (await isResourceAvailable(huneWelcome))
+  ) {
+    customAboutPages.welcome = huneWelcome;
+  }
+
   // Check and fallback for Dev Mode
   if (!(await isResourceAvailable(customAboutPages.hub))) {
     customAboutPages.hub = launchDevPort.httpOrigin("settings", "/");

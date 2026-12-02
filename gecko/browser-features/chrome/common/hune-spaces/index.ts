@@ -64,6 +64,30 @@ function nameFirstSpace(): void {
   });
 }
 
+const SPACES_SETUP_EVENT = "hune-spaces-setup";
+
+type SpacesService = NonNullable<ReturnType<typeof Workspaces.getCtx>>;
+
+/** Renames the first space and creates the others, skipping existing names. */
+function setupSpaces(names: string[], service: SpacesService | null): void {
+  if (!service || names.length === 0) return;
+  const [first, ...rest] = names;
+  const firstId = workspacesDataStore.order[0];
+  if (firstId) {
+    setWorkspacesDataStore("data", (prev) => {
+      const map = new Map(prev as unknown as Map<string, { name: string }>);
+      const ws = map.get(firstId);
+      if (!ws) return prev;
+      map.set(firstId, { ...ws, name: first });
+      return map as unknown as typeof prev;
+    });
+  }
+  const existing = new Set(spaces().map((s) => s.name));
+  for (const name of rest) {
+    if (!existing.has(name)) service.createWorkspace(name);
+  }
+}
+
 @noraComponent(import.meta.hot)
 export default class HuneSpaces extends NoraComponentBase {
   init(): void {
@@ -142,7 +166,21 @@ export default class HuneSpaces extends NoraComponentBase {
       return dispose;
     });
 
+    // Onboarding (hune/chrome/pages/welcome.js) sends the names of the
+    // first spaces: rename the current one, create the others.
+    const onSetup = (e: Event) => {
+      try {
+        const names = JSON.parse(String((e as CustomEvent).detail ?? "[]"));
+        if (!Array.isArray(names)) return;
+        setupSpaces(names.map(String).filter(Boolean).slice(0, 5), ctx());
+      } catch (err) {
+        console.error("[HuneSpaces] setup", err);
+      }
+    };
+    window.addEventListener(SPACES_SETUP_EVENT, onSetup);
+
     onCleanup(() => {
+      window.removeEventListener(SPACES_SETUP_EVENT, onSetup);
       dispose();
       root.remove();
     });

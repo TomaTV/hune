@@ -295,3 +295,12 @@ pref("browser.ctrlTab.sortByRecentlyUsed", true);
 // Tab folders: Firefox tab groups, shown in the vertical tab list.
 pref("browser.tabs.groups.enabled", true);
 pref("browser.tabs.groups.smart.enabled", false);
+
+// ---------------------------------------------------------------------------
+// Onboarding (G8): about:welcome, opened once on first run.
+// ---------------------------------------------------------------------------
+pref("hune.onboarding.done", false);
+pref("hune.onboarding.shown", false);
+pref("hune.welcome.page", "hune");
+// Firefox's import wizard opens in a settings tab (not a standalone window).
+pref("browser.migrate.content-modal.about-welcome-behavior", "default");

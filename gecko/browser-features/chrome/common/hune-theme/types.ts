@@ -21,3 +21,5 @@ export const LAYOUT_PREF = "hune.layout.version";
 export const LAYOUT_VERSION = 1;
 /** Event Floorp's command palette listens to (command-palette/service.ts). */
 export const PALETTE_TOGGLE_EVENT = "floorp-command-palette-toggle";
+export const ONBOARDING_DONE_PREF = "hune.onboarding.done";
+export const ONBOARDING_SHOWN_PREF = "hune.onboarding.shown";

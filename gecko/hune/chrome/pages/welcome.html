@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data:; style-src chrome: 'unsafe-inline'">
+<title>Welcome to Hune</title>
+<link rel="icon" href="chrome://hune-pages/content/favicon.svg">
+<link rel="stylesheet" href="chrome://hune-pages/content/newtab.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/welcome.css">
+</head>
+<body>
+<main class="onboarding">
+  <ol class="progress" aria-label="Steps"></ol>
+
+  <section class="step" data-step="welcome" aria-labelledby="t-welcome">
+    <svg class="mark" viewBox="0 0 408 372" aria-hidden="true"><path class="g-right" d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z" fill="currentColor"/><path class="g-left" d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z" fill="currentColor"/></svg>
+    <h1 id="t-welcome" class="serif">Welcome to Hune</h1>
+    <p class="lead">A browser as light as the wind: fast, calm, and private by default.</p>
+    <div class="choice-row" role="radiogroup" aria-label="Appearance">
+      <button class="chip" data-theme-choice="system" role="radio">Follow the system</button>
+      <button class="chip" data-theme-choice="day" role="radio">Day</button>
+      <button class="chip" data-theme-choice="night" role="radio">Night</button>
+    </div>
+  </section>
+
+  <section class="step" data-step="import" aria-labelledby="t-import" hidden>
+    <h1 id="t-import">Bring your things</h1>
+    <p class="lead">Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.</p>
+    <ul id="browsers" class="cards" aria-live="polite"><li class="muted">Looking for browsers…</li></ul>
+    <p class="note">Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.</p>
+  </section>
+
+  <section class="step" data-step="privacy" aria-labelledby="t-privacy" hidden>
+    <h1 id="t-privacy">Private by default</h1>
+    <ul class="facts">
+      <li><strong>Trackers and ads blocked</strong> by strict tracking protection and uBlock Origin.</li>
+      <li><strong>No telemetry</strong>, no studies, no sponsored content.</li>
+      <li><strong>HTTPS only</strong>: Hune asks before opening a page without encryption.</li>
+      <li><strong>DRM off</strong>: turn it on in settings if a streaming site needs it.</li>
+    </ul>
+    <h2>Search engine</h2>
+    <div id="engines" class="choice-row" role="radiogroup" aria-label="Search engine"></div>
+    <p class="note">Search suggestions are off: nothing you type is sent before you press Enter.</p>
+  </section>
+
+  <section class="step" data-step="layout" aria-labelledby="t-layout" hidden>
+    <h1 id="t-layout">Your layout</h1>
+    <div class="layouts" role="radiogroup" aria-label="Layout">
+      <button class="layout" data-layout="sidebar" role="radio">
+        <span class="sketch sketch-sidebar" aria-hidden="true"><i></i><b></b><em></em></span>
+        <span class="label">Sidebar</span>
+        <span class="hint">Tabs on the left, address bar on top.</span>
+      </button>
+      <button class="layout" data-layout="compact" role="radio">
+        <span class="sketch sketch-compact" aria-hidden="true"><em></em></span>
+        <span class="label">Compact</span>
+        <span class="hint">Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="step" data-step="spaces" aria-labelledby="t-spaces" hidden>
+    <h1 id="t-spaces">Spaces</h1>
+    <p class="lead">Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.</p>
+    <div class="fields">
+      <label>First space <input id="space-1" value="Personal" maxlength="40"></label>
+      <label>Second space <input id="space-2" placeholder="Work (optional)" maxlength="40"></label>
+    </div>
+  </section>
+
+  <section class="step" data-step="default" aria-labelledby="t-default" hidden>
+    <h1 id="t-default">Make Hune your browser?</h1>
+    <p class="lead">Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.</p>
+    <div class="choice-row">
+      <button class="primary" id="make-default">Make Hune the default</button>
+    </div>
+    <p id="default-state" class="note" aria-live="polite"></p>
+  </section>
+
+  <section class="step" data-step="done" aria-labelledby="t-done" hidden>
+    <svg class="mark" viewBox="0 0 408 372" aria-hidden="true"><path class="g-right" d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z" fill="currentColor"/><path class="g-left" d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z" fill="currentColor"/></svg>
+    <h1 id="t-done" class="serif">All set</h1>
+    <p class="lead">Run this again any time: type <span class="mono">about:welcome</span> in the address bar.</p>
+  </section>
+
+  <nav class="actions">
+    <button id="skip" class="ghost">Skip</button>
+    <span class="spacer"></span>
+    <button id="back" class="ghost">Back</button>
+    <button id="next" class="primary">Continue</button>
+  </nav>
+</main>
+<script src="chrome://hune-pages/content/welcome.js"></script>
+</body>
+</html>

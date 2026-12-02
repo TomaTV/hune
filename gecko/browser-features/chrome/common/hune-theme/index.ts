@@ -21,6 +21,8 @@ import {
   COMPACT_ATTR,
   COMPACT_PREF,
   CONTENT_SCHEME_PREF,
+  ONBOARDING_DONE_PREF,
+  ONBOARDING_SHOWN_PREF,
   PAGES_SHEET,
   PALETTE_TOGGLE_EVENT,
   SWITCH_WIDGET,
@@ -171,6 +173,27 @@ export default class HuneTheme extends NoraComponentBase {
     relabel();
     // A day can end while the window stays open.
     const dayTimer = win.setInterval(relabel, 10 * 60 * 1000);
+
+    // First run: the onboarding, once per profile, in the first window.
+    if (
+      !Services.prefs.getBoolPref(ONBOARDING_DONE_PREF, false) &&
+      !Services.prefs.getBoolPref(ONBOARDING_SHOWN_PREF, false)
+    ) {
+      Services.prefs.setBoolPref(ONBOARDING_SHOWN_PREF, true);
+      win.setTimeout(() => {
+        const g = (globalThis as unknown as {
+          gBrowser?: {
+            selectedTab: unknown;
+            addTab: (url: string, opts: object) => unknown;
+          };
+        }).gBrowser;
+        if (!g) return;
+        g.selectedTab = g.addTab("about:welcome", {
+          triggeringPrincipal: Services.scriptSecurityManager
+            .getSystemPrincipal(),
+        });
+      }, 1500);
+    }
 
     onCleanup(() => {
       for (const ev of tabEvents) {
