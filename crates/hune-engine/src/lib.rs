@@ -1200,6 +1200,15 @@ impl WebViewDelegate for Delegate {
                 (shown, Pending::Select(select))
             }
             EmbedderControl::FilePicker(picker) => {
+                // Only right after a click or a key in this page, and one
+                // dialog per input (a script's `input.click()` loop gets
+                // none). Dropping the picker answers "nothing chosen".
+                let input = self.last_input.get().map(|input| input.at);
+                if !controls::may_pick_files(input, Instant::now()) {
+                    eprintln!("{SECURITY_LOG} a file picker without a click or a key in the page");
+                    return;
+                }
+                self.last_input.set(None);
                 let request = FileRequest {
                     extensions: picker
                         .filter_patterns()

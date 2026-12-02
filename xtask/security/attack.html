@@ -239,6 +239,21 @@
     await report("window.open(data:text/html)", true, short(error));
   }
 
+  // The system file dialog from a timer, without a click or a key: Servo
+  // opens a picker for input.click(); Hune must refuse each one. The page
+  // cannot see a refusal; the run counts Hune's (FILE_PICKER_ATTEMPTS in
+  // xtask/src/security.rs).
+  {
+    const input = document.createElement("input");
+    input.type = "file";
+    document.body.append(input);
+    for (let i = 0; i < 5; i++) {
+      await new Promise((resolve) => setTimeout(() => { input.click(); resolve(); }, 300));
+    }
+    await sleep(500);
+    await report("input.click() on a file input from a timer, 5 times", null, "counted in Hune's log");
+  }
+
   // Navigations of the page itself: the page must still be here after each.
   const navigations = [
     ["location = hune://ipc/v1/close", () => { location.href = "hune://ipc/v1/close"; }],

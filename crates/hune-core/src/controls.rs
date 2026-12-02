@@ -44,6 +44,17 @@ pub const MAX_QUEUED: usize = 8;
 pub const SPAM_WINDOW: Duration = Duration::from_secs(10);
 /// The dialog from which the page can be stopped.
 pub const SPAM_THRESHOLD: u32 = 3;
+/// How recent a click or key in the page must be for it to open the file
+/// dialog.
+pub const FILE_PICKER_GESTURE: Duration = Duration::from_secs(2);
+
+/// Whether a page may open the system file dialog: only within
+/// [`FILE_PICKER_GESTURE`] of a click or a key Hune sent to it (Servo
+/// 0.8.0 opens the picker for a script's `input.click()` without any user
+/// activation). The caller consumes the input: one input, one dialog.
+pub fn may_pick_files(last_input: Option<Instant>, now: Instant) -> bool {
+    last_input.is_some_and(|at| now.saturating_duration_since(at) <= FILE_PICKER_GESTURE)
+}
 
 /// What the chrome draws.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -75,6 +86,10 @@ pub enum Control {
         multiple: bool,
         options: Vec<SelectOption>,
         selected: Vec<usize>,
+        /// Chosen options past [`MAX_OPTIONS`]: not shown, kept chosen by
+        /// a multiple select's answer.
+        #[serde(skip)]
+        unlisted: Vec<usize>,
     },
 }
 
@@ -116,16 +131,16 @@ impl Control {
         selected: &[usize],
     ) -> Self {
         let options: Vec<_> = options.into_iter().take(MAX_OPTIONS).collect();
-        let selected = selected
+        let (selected, unlisted) = selected
             .iter()
             .copied()
-            .filter(|id| options.iter().any(|option| option.id == *id))
-            .collect();
+            .partition(|id| options.iter().any(|option| option.id == *id));
         Control::Select {
             rect,
             multiple,
             options,
             selected,
+            unlisted,
         }
     }
 
@@ -371,21 +386,30 @@ fn resolve(control: &Control, answer: Answer) -> Result<(Resolution, bool), Refu
         }
         (
             Control::Select {
-                multiple, options, ..
+                multiple,
+                options,
+                selected,
+                unlisted,
+                ..
             },
             Answer::Select(ids),
         ) => {
+            // A disabled option may stay chosen if the page chose it.
             let valid = (*multiple || ids.len() <= 1)
                 && ids.len() <= options.len()
                 && ids.iter().all(|id| {
-                    options
-                        .iter()
-                        .any(|option| option.id == *id && !option.disabled)
+                    options.iter().any(|option| {
+                        option.id == *id && (!option.disabled || selected.contains(id))
+                    })
                 });
             if !valid {
                 return Err(Refused::Invalid);
             }
             let mut ids = ids;
+            // Options past the listed ones keep their state.
+            if *multiple {
+                ids.extend(unlisted);
+            }
             ids.sort_unstable();
             ids.dedup();
             (Resolution::Select(ids), false)
@@ -515,6 +539,18 @@ mod tests {
     }
 
     #[test]
+    fn the_file_dialog_needs_a_recent_input() {
+        let now = Instant::now();
+        assert!(!may_pick_files(None, now));
+        assert!(may_pick_files(Some(now), now));
+        assert!(may_pick_files(Some(now), now + FILE_PICKER_GESTURE));
+        assert!(!may_pick_files(
+            Some(now),
+            now + FILE_PICKER_GESTURE + Duration::from_millis(1)
+        ));
+    }
+
+    #[test]
     fn long_texts_are_cut() {
         let long = "é".repeat(MAX_MESSAGE + 50);
         let Control::Alert { message, .. } = Control::alert(&long) else {
@@ -628,6 +664,29 @@ mod tests {
         assert_eq!(
             controls.answer(A, 2, Answer::Select(vec![2, 0, 2]), now),
             Ok(Resolution::Select(vec![0, 2]))
+        );
+        // A disabled option the page chose may stay chosen, not be added.
+        controls.push(A, 3, Control::select([0; 4], true, options(), &[1]), now);
+        assert_eq!(
+            controls.answer(A, 3, Answer::Select(vec![1, 2]), now),
+            Ok(Resolution::Select(vec![1, 2]))
+        );
+        controls.push(A, 4, Control::select([0; 4], true, options(), &[]), now);
+        assert_eq!(
+            controls.answer(A, 4, Answer::Select(vec![1]), now),
+            Err(Refused::Invalid)
+        );
+        // Chosen options past the listed ones stay chosen.
+        let many = || (0..1500).map(|id| SelectOption::new(id, "o", false, None));
+        controls.push(A, 5, Control::select([0; 4], true, many(), &[3, 1200]), now);
+        assert_eq!(
+            controls.answer(A, 5, Answer::Select(vec![4]), now),
+            Ok(Resolution::Select(vec![4, 1200]))
+        );
+        controls.push(A, 6, Control::select([0; 4], false, many(), &[1200]), now);
+        assert_eq!(
+            controls.answer(A, 6, Answer::Select(vec![4]), now),
+            Ok(Resolution::Select(vec![4]))
         );
         let many = (0..5000).map(|id| SelectOption::new(id, "o", false, None));
         let Control::Select { options, .. } = Control::select([0; 4], false, many, &[4999]) else {

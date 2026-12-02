@@ -291,6 +291,9 @@ mod imp {
 /// its test runner), which would copy page text into whatever captures
 /// Hune's output. Hune itself logs to stderr only. Rust's standard output
 /// looks the handle up on each write and treats a missing one as a sink.
+///
+/// Does nothing on other systems (Hune builds only for Windows today): the
+/// `ALERT:` lines would reach stdout there.
 pub fn detach_stdout() {
     #[cfg(windows)]
     // SAFETY: SetStdHandle only swaps the process's handle slot; a null

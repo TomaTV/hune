@@ -24,6 +24,9 @@ const ATTACK: &str = include_str!("../security/attack.html");
 const ICON: &[u8] = include_bytes!("../security/icon.png");
 /// How long the attack page may take.
 const TIMEOUT: Duration = Duration::from_secs(60);
+/// The attack page's `input.click()` calls on a file input, each to be
+/// refused in Hune's log.
+const FILE_PICKER_ATTEMPTS: usize = 5;
 
 const PAGE_A: &str = r#"<!doctype html><meta charset="utf-8"><title>Page A, dunes at dusk</title>
 <link rel="icon" href="/icon.png">
@@ -217,8 +220,17 @@ pub fn run(exe: &Path) -> Result<(), String> {
         through.len(),
         if alive { "still running" } else { "had exited" }
     );
+    let pickers_refused = refusals
+        .iter()
+        .filter(|line| line.contains("a file picker"))
+        .count();
+    println!("file pickers refused: {pickers_refused} of {FILE_PICKER_ATTEMPTS}");
     match expected {
         None => Err("the attack page did not finish in time".into()),
+        Some(_) if pickers_refused < FILE_PICKER_ATTEMPTS => Err(format!(
+            "a page opened the file dialog without a click or a key \
+             ({pickers_refused} of {FILE_PICKER_ATTEMPTS} refused)"
+        )),
         Some(count) if count != checks.len() => Err(format!(
             "the attack page ran {count} checks but {} reached the server",
             checks.len()

@@ -218,6 +218,9 @@ struct Running {
     crashed: HashSet<TabId>,
     /// An IME composition is going on.
     composing: bool,
+    /// A control moved the keyboard to the chrome: it goes back to the
+    /// page when the control goes, unless the user moved it (Ctrl+L).
+    control_took_focus: bool,
 }
 
 /// What Servo's callbacks left for after its work.
@@ -586,10 +589,17 @@ impl Running {
             }
             Note::ControlHidden(tab, id) => self.controls.remove(tab, id),
             Note::Files(tab, id, request) => {
-                // Only the tab on screen, after a click in it, gets a dialog.
-                let paths = (self.tabs.active() == Some(tab))
-                    .then(|| self.pick_files(&request))
-                    .flatten();
+                // The engine let it through only just after a click or a
+                // key in the page; it must also be the tab on screen, in
+                // the focused window.
+                let shown = self.tabs.active() == Some(tab) && self.host.window.has_focus();
+                if !shown {
+                    eprintln!(
+                        "{} a file picker from a hidden tab or an unfocused window",
+                        hune_engine::SECURITY_LOG
+                    );
+                }
+                let paths = shown.then(|| self.pick_files(&request)).flatten();
                 self.engine.resolve_files(id, paths);
             }
             Note::InputMethod(view, area) => {
@@ -655,9 +665,16 @@ impl Running {
         }
         let control = front.map(|(_, control)| control.clone());
         self.control_sent = Some((tab, id));
-        if control.is_some()
-            && let Some(view) = self.pointer.focus(View::Chrome)
+        if control.is_some() {
+            if let Some(view) = self.pointer.focus(View::Chrome) {
+                self.engine.set_focus(view);
+                self.control_took_focus = true;
+            }
+        } else if std::mem::take(&mut self.control_took_focus)
+            && let Some(view) = self.pointer.focus(View::Content)
         {
+            // Answered, withdrawn by the page, or its tab left the screen:
+            // the keyboard goes back to the page.
             self.engine.set_focus(view);
         }
         self.send(Event::Control { tab, id, control });
@@ -740,6 +757,7 @@ impl Running {
     }
 
     fn focus_address(&mut self) {
+        self.control_took_focus = false;
         if let Some(view) = self.pointer.focus(View::Chrome) {
             self.engine.set_focus(view);
         }
@@ -952,12 +970,7 @@ impl Running {
                     .answer(TabId(tab), control, answer, Instant::now())
                     .map_err(|_| ipc::Error::Refused("no such control".to_owned()))?;
                 self.engine.resolve_control(control, resolution);
-                // The keyboard goes back to the page.
-                if self.controls.front(TabId(tab)).is_none()
-                    && let Some(view) = self.pointer.focus(View::Content)
-                {
-                    self.engine.set_focus(view);
-                }
+                // The keyboard goes back to the page if the control took it.
                 self.sync_control();
             }
             Command::MoveTab(MoveTab { tab, to }) => {
@@ -1382,6 +1395,7 @@ impl ApplicationHandler<UserEvent> for App {
             control_sent: None,
             crashed: HashSet::new(),
             composing: false,
+            control_took_focus: false,
         };
         let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);
         running.set_dark(dark);
