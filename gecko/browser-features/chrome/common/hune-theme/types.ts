@@ -19,3 +19,5 @@ export const CONTENT_SCHEME_PREF =
 export const PAGES_SHEET = "chrome://hune/content/pages.css";
 export const LAYOUT_PREF = "hune.layout.version";
 export const LAYOUT_VERSION = 1;
+/** Event Floorp's command palette listens to (command-palette/service.ts). */
+export const PALETTE_TOGGLE_EVENT = "floorp-command-palette-toggle";

@@ -552,3 +552,127 @@
 :root[hune-theme][hune-compact="true"] #sidebar-container {
   background-color: var(--hune-frame) !important;
 }
+
+/* ------------------------------------------------------------ spaces switcher */
+
+/* Bottom left of the sidebar: the current space's name and one dot per
+   space (hune-spaces feature), as in the Servo prototype. */
+:root[hune-theme] #sidebar-container {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+:root[hune-theme] #sidebar-container > sidebar-main {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+:root[hune-theme] #hune-spaces {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 6px 8px 12px;
+  padding: 8px 4px 0 6px;
+  border-top: 1px solid var(--hune-border);
+  font: 500 13px/1 var(--hune-font);
+  color: var(--hune-text-2);
+}
+
+:root[hune-theme] #hune-spaces[hidden] {
+  display: none;
+}
+
+:root[hune-theme] #hune-spaces button {
+  appearance: none;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: start;
+  padding: 6px 4px;
+  border-radius: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-name:hover {
+  background: var(--hune-hover);
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--hune-muted) 45%, transparent);
+  transition: width .25s var(--hune-ease-wind), background-color .2s var(--hune-ease-soft);
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dot[aria-current="true"] {
+  width: 18px;
+  background: var(--hune-dusk);
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-add {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  color: var(--hune-muted);
+  font-size: 15px;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-add:hover {
+  background: var(--hune-hover);
+  color: var(--hune-text);
+}
+
+:root[hune-theme][hune-compact="true"] #hune-spaces {
+  margin-bottom: 10px;
+}
+
+/* ------------------------------------------------------------ command palette */
+
+:root[hune-theme] #command-palette-overlay {
+  background: color-mix(in srgb, var(--hune-frame) 55%, transparent) !important;
+}
+
+:root[hune-theme] #command-palette-container {
+  border-radius: var(--hune-r-tile) !important;
+  border-color: var(--hune-border) !important;
+  box-shadow: 0 24px 60px -18px var(--hune-card-shadow) !important;
+  font-family: var(--hune-font) !important;
+}
+
+:root[hune-theme] .command-palette-search-wrapper {
+  border-bottom-color: var(--hune-border) !important;
+}
+
+:root[hune-theme] .command-palette-item {
+  border-radius: 10px !important;
+  border-left: none !important;
+  margin-inline: 6px !important;
+}
+
+:root[hune-theme] .command-palette-item[data-selected="true"] {
+  background: var(--hune-press) !important;
+  box-shadow: inset 3px 0 0 var(--hune-dusk) !important;
+}
+
+:root[hune-theme] .command-palette-category-header {
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: var(--hune-muted) !important;
+}

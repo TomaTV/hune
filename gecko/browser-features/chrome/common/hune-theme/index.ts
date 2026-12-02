@@ -12,6 +12,7 @@ import { onCleanup } from "solid-js";
 import { applyDefaultToolbar, labelTabGroups } from "./layout.ts";
 import {
   isCompactShortcut,
+  isPaletteShortcut,
   nextMode,
   parseMode,
   resolveTheme,
@@ -21,6 +22,7 @@ import {
   COMPACT_PREF,
   CONTENT_SCHEME_PREF,
   PAGES_SHEET,
+  PALETTE_TOGGLE_EVENT,
   SWITCH_WIDGET,
   THEME_ATTR,
   THEME_MODE_PREF,
@@ -95,6 +97,14 @@ export default class HuneTheme extends NoraComponentBase {
     dark?.addEventListener("change", applyTheme);
 
     const onKey = (e: KeyboardEvent) => {
+      if (isPaletteShortcut(e)) {
+        // Floorp's command palette (also on F2); Firefox's Ctrl+K "web
+        // search" is the address bar, which the palette covers.
+        e.preventDefault();
+        e.stopPropagation();
+        win.dispatchEvent(new Event(PALETTE_TOGGLE_EVENT));
+        return;
+      }
       if (!isCompactShortcut(e)) return;
       e.preventDefault();
       e.stopPropagation();

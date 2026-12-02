@@ -57,3 +57,15 @@ export function dayGroups(times: number[], now: number): string[] {
     return heading;
   });
 }
+
+/** Whether a key event is the command palette shortcut (Ctrl+K). */
+export function isPaletteShortcut(e: {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}): boolean {
+  return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey &&
+    e.key.toLowerCase() === "k";
+}

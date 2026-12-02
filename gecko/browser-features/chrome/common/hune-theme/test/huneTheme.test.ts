@@ -4,6 +4,7 @@
 import {
   dayGroups,
   isCompactShortcut,
+  isPaletteShortcut,
   nextMode,
   parseMode,
   resolveTheme,
@@ -47,6 +48,8 @@ function testCompactShortcut(): void {
   assertEquals(isCompactShortcut(key("s", true, false)), false, "Ctrl+S");
   assertEquals(isCompactShortcut(key("S", true, true, true)), false, "+Alt");
   assertEquals(isCompactShortcut(key("D", true, true)), false, "other key");
+  assertEquals(isPaletteShortcut(key("k", true, false)), true, "Ctrl+K");
+  assertEquals(isPaletteShortcut(key("K", true, true)), false, "Ctrl+Shift+K");
 }
 
 function testDayGroups(): void {

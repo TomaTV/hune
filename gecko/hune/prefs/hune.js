@@ -279,3 +279,12 @@ pref("sidebar.new-sidebar.has-used", true);
 pref("floorp.panelSidebar.enabled", false);
 pref("browser.tabs.inTitlebar", 1);
 pref("browser.uidensity", 0);
+
+// ---------------------------------------------------------------------------
+// Features (G6)
+// ---------------------------------------------------------------------------
+// Ctrl+Tab: most recently used order with page previews.
+pref("browser.ctrlTab.sortByRecentlyUsed", true);
+// Tab folders: Firefox tab groups, shown in the vertical tab list.
+pref("browser.tabs.groups.enabled", true);
+pref("browser.tabs.groups.smart.enabled", false);
