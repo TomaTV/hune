@@ -465,3 +465,9 @@ Xvfb available, no Windows.
 - Left for later: language choice (G10 localisation), address bar position,
   sidebar width and accent colour (not in Firefox's vertical tabs without
   more work), editable shortcuts.
+
+## 2026-12-02 22:47 — CI run 3/8
+
+- Requested by changing `ci/RUN`: G8 onboarding, G9 settings and the
+  `hune.js` fix (tab unloading) change what Thomas tests tomorrow. Runs
+  left after this one: 5.

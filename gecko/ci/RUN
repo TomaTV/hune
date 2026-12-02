@@ -1,3 +1,5 @@
 Change this file on the gecko branch to request one Windows CI run (see gecko/TESTER.md).
 
 Run 2: G4 theme and G5 layout (2026-12-02 22:05).
+
+Run 3: G8 onboarding, G9 settings, pref fix (2026-12-02 22:47).
