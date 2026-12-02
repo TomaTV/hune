@@ -29,9 +29,12 @@ and the site (`site/`). Build instructions: `docs/building.md`.
 
 - **Two engines.** Servo by default, with a per-site fallback to WebView2
   (Windows) in the same window for sites Servo cannot run yet (video calls,
-  DRM, banking, heavy web apps). This is a feature, not a stopgap: a routing
-  list of sites, a visible engine badge on each tab, and a "try with Servo"
-  action. The list shrinks as Servo improves.
+  DRM, banking, heavy web apps). This is a feature, not a stopgap: automatic
+  switching when a page needs DRM, Media Source Extensions or WebRTC, a
+  routing list of sites, a visible engine badge on each tab, a "try with
+  Servo" action, and a setting to always use WebView2. The interface looks
+  and behaves the same over both engines (one DirectComposition tree). The
+  list shrinks as Servo improves. Decision and evidence: research note 17.
 - **Light by design.** Sessions restore only the active tab; hidden tabs are
   throttled; inactive tabs sleep and give their memory back, keeping scroll
   position and form state.
