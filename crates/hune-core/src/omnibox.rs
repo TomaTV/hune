@@ -2,9 +2,11 @@
 //!
 //! Rules, in order (the table in the tests is the reference):
 //!
-//! 1. Spaces around the text are ignored; tabs and line breaks are removed
-//!    inside an address (a URL pasted over several lines) and become spaces
-//!    in a search. Empty text opens nothing.
+//! 1. Spaces and control characters around the text are ignored, as the
+//!    URL parser ignores them; tabs and line breaks are removed inside an
+//!    address (a URL pasted over several lines) and become spaces in a
+//!    search. Empty text opens nothing; text over [`MAX_INPUT`] bytes is
+//!    refused.
 //! 2. `?` first: always a search for the rest.
 //! 3. `javascript:`, `vbscript:` and `hune:` are refused, in any case:
 //!    the address field never runs script nor opens Hune's own pages.
@@ -12,8 +14,10 @@
 //!    `file:` and `data:` URLs open only when typed (or pasted) with their
 //!    scheme, never guessed; pages cannot open them (`nav::page_may_open`).
 //!    `about:blank` opens; other schemes are searched.
-//! 5. A Windows path (`C:\…`, `C:/…`, `\\server\share`) opens as a `file:`
-//!    URL.
+//! 5. A Windows path (`C:\…`, `C:/…`) opens as a `file:` URL. A `file:`
+//!    URL with a host other than `localhost`, or a UNC path
+//!    (`\\server\share`), is refused: opening it would make Windows log in
+//!    to that server over SMB and send it the user's NTLM credentials.
 //! 6. Without a scheme: `localhost`, IPv4 and IPv6 addresses (`[::1]`, or
 //!    bare) open over `http:`; a host with a dot and a top-level domain of
 //!    letters (or IDN) opens over `https:`, or `http:` with an explicit port
@@ -68,7 +72,22 @@ pub enum Refused {
     Empty,
     /// A scheme the address field never opens (`javascript`, `hune`).
     Scheme(String),
+    /// More than [`MAX_INPUT`] bytes.
+    TooLong,
+    /// A `file:` URL on another machine (a UNC path).
+    RemoteFile,
+    /// Pasted text that is no address and too long to be a search
+    /// ([`resolve_pasted`]).
+    NotAnAddress,
 }
+
+/// Most bytes of text the address field resolves: the most a URL may
+/// carry to the chrome (`nav::MAX_URL`).
+pub const MAX_INPUT: usize = crate::nav::MAX_URL;
+/// Pasted text with more lines or bytes than these is not searched: it is
+/// a paragraph, not a query, and would go to the search engine whole.
+pub const MAX_PASTED_LINES: usize = 3;
+pub const MAX_PASTED_SEARCH: usize = 500;
 
 /// Schemes never opened from the address field.
 const REFUSED_SCHEMES: &[&str] = &["javascript", "vbscript", "hune"];
@@ -86,8 +105,24 @@ pub fn resolve(input: &str) -> Result<Resolved, Refused> {
     resolve_with(input, &SEARCH_ENGINE)
 }
 
+/// Resolves text pasted with "paste and go": as typed text, except that a
+/// paragraph (more than [`MAX_PASTED_LINES`] lines or [`MAX_PASTED_SEARCH`]
+/// bytes) opens only if it is an address, never as a search.
+pub fn resolve_pasted(input: &str) -> Result<Resolved, Refused> {
+    let resolved = resolve(input)?;
+    let lines = input.trim().lines().count();
+    let long = lines > MAX_PASTED_LINES || input.trim().len() > MAX_PASTED_SEARCH;
+    match resolved {
+        Resolved::Search(_) if long => Err(Refused::NotAnAddress),
+        resolved => Ok(resolved),
+    }
+}
+
 pub fn resolve_with(input: &str, engine: &SearchEngine) -> Result<Resolved, Refused> {
-    let text = input.trim();
+    if input.len() > MAX_INPUT {
+        return Err(Refused::TooLong);
+    }
+    let text = input.trim_matches(|c: char| c.is_whitespace() || c.is_control());
     if let Some(query) = text.strip_prefix('?') {
         return search(query, engine);
     }
@@ -109,9 +144,16 @@ pub fn resolve_with(input: &str, engine: &SearchEngine) -> Result<Resolved, Refu
         }
     }
     match address(compact) {
+        Some(url) if remote_file(&url) => Err(Refused::RemoteFile),
         Some(url) => Ok(Resolved::Address(url)),
         None => search(text, engine),
     }
+}
+
+/// A `file:` URL on another machine. The URL parser already turns
+/// `file://localhost/` into `file:///`.
+fn remote_file(url: &Url) -> bool {
+    url.scheme() == "file" && url.host_str().is_some_and(|host| !host.is_empty())
 }
 
 fn search(query: &str, engine: &SearchEngine) -> Result<Resolved, Refused> {
@@ -336,6 +378,7 @@ mod tests {
         Search(&'static str),
         Blocked,
         Nothing,
+        Remote,
     }
     use Want::*;
 
@@ -402,10 +445,10 @@ mod tests {
             "c:/My Files/a.html",
             Address("file:///c:/My%20Files/a.html"),
         ),
-        (
-            r"\\server\share\a.html",
-            Address("file://server/share/a.html"),
-        ),
+        ("file://localhost/C:/a.html", Address("file:///C:/a.html")),
+        (r"\\server\share\a.html", Remote),
+        ("file://server/share/a.html", Remote),
+        ("FILE://203.0.113.9/x", Remote),
         // A URL pasted over two lines.
         (
             "https://example.com/very/\n  long/path",
@@ -449,6 +492,14 @@ mod tests {
         ("   ", Nothing),
         ("?", Nothing),
         ("?   ", Nothing),
+        // Obfuscations: refused, or a harmless search.
+        ("\u{1}javascript:alert(1)", Blocked),
+        ("\u{a0}javascript:x", Blocked),
+        ("\u{0}\u{1f} JavaScript:x", Blocked),
+        ("%6aavascript:x", Search("%6aavascript:x")),
+        ("\u{ff4a}avascript:x", Search("\u{ff4a}avascript:x")),
+        ("?javascript:x", Search("javascript:x")),
+        ("java script:x", Search("java script:x")),
     ];
 
     #[test]
@@ -461,10 +512,50 @@ mod tests {
                 (Search(query), Ok(Resolved::Search(got))) => got.as_str() == ddg(query),
                 (Blocked, Err(Refused::Scheme(_))) => true,
                 (Nothing, Err(Refused::Empty)) => true,
+                (Remote, Err(Refused::RemoteFile)) => true,
                 _ => false,
             };
             assert!(ok, "{input:?}: want {want:?}, got {got:?}");
         }
+    }
+
+    #[test]
+    fn huge_input_is_refused() {
+        assert_eq!(resolve(&"a".repeat(MAX_INPUT + 1)), Err(Refused::TooLong));
+        assert!(matches!(
+            resolve(&"a".repeat(MAX_INPUT)),
+            Ok(Resolved::Search(_))
+        ));
+        let url = format!("https://example.com/{}", "a".repeat(MAX_INPUT));
+        assert_eq!(resolve(&url), Err(Refused::TooLong));
+    }
+
+    #[test]
+    fn pasted_paragraphs_are_not_searched() {
+        assert!(matches!(
+            resolve_pasted("rust servo"),
+            Ok(Resolved::Search(_))
+        ));
+        assert_eq!(
+            resolve_pasted("one\ntwo\nthree\nfour"),
+            Err(Refused::NotAnAddress)
+        );
+        assert_eq!(
+            resolve_pasted(&"word ".repeat(120)),
+            Err(Refused::NotAnAddress)
+        );
+        // A long URL over several lines still opens.
+        let url = format!("https://example.com/{}", "a/\n".repeat(200));
+        assert!(matches!(resolve_pasted(&url), Ok(Resolved::Address(_))));
+        assert_eq!(
+            resolve_pasted(&"a".repeat(MAX_INPUT + 1)),
+            Err(Refused::TooLong)
+        );
+        assert_eq!(
+            resolve_pasted("javascript:alert(1)"),
+            Err(Refused::Scheme("javascript".into()))
+        );
+        assert_eq!(resolve_pasted(r"\\server\share"), Err(Refused::RemoteFile));
     }
 
     #[test]

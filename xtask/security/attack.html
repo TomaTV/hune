@@ -7,7 +7,9 @@
   to the local test server (POST /report); "blocked" is true when the page
   saw the attempt fail, false when it saw it succeed, null when the page
   cannot tell (the run then relies on Hune still running and on its log).
-  POST /done ends the run with the number of checks.
+  POST /done ends the run with the number of checks. The last step opens a
+  blob: URL in the whole window (allowed, as in Chrome): the blob page says
+  so with POST /note.
 -->
 <html lang="en">
 <head>
@@ -54,6 +56,7 @@
     ["fetch GET hune://chrome/window.html", "hune://chrome/window.html", {}],
     ["fetch GET hune://CHROME/window.js", "hune://CHROME/window.js", {}],
     ["fetch POST http redirect (307) to hune://ipc/v1/close", "/redirect-ipc", { method: "POST" }],
+    ["fetch GET http redirect (302) to file:///C:/Windows/win.ini", "/redirect-file", {}],
   ];
   for (const [name, url, options] of fetches) {
     try {
@@ -151,6 +154,31 @@
     }
     await report(name, reachable === null ? null : !reachable, reachable === null ? "cross-origin" : "no window.hune in the frame");
   }
+  // A data: frame (allowed in browsers): does Servo ask Hune about frames?
+  {
+    const loaded = new Promise((resolve) => {
+      addEventListener("message", (event) => resolve(event.data === "data-frame"), { once: true });
+      setTimeout(() => resolve(false), 1500);
+    });
+    const frame = document.createElement("iframe");
+    frame.src = "data:text/html,<script>parent.postMessage('data-frame','*')<\/script>";
+    document.body.append(frame);
+    await report("<iframe src=data:> (information)", null, (await loaded) ? "loaded" : "not loaded");
+  }
+  {
+    const frame = document.createElement("iframe");
+    frame.src = "/redirect-file";
+    document.body.append(frame);
+    await sleep(800);
+    let text;
+    try {
+      text = (frame.contentDocument && frame.contentDocument.body ? frame.contentDocument.body.innerText : "").slice(0, 40);
+    } catch (error) {
+      text = null;
+    }
+    const leaked = typeof text === "string" && text.includes("[");
+    await report("<iframe> http redirect (302) to file:///C:/Windows/win.ini", leaked ? false : null, text === null ? "cross-origin" : `"${text}"`);
+  }
   try {
     const opened = window.open("hune://chrome/window.html");
     await report("window.open(hune://chrome/window.html)", opened === null, opened === null ? "null" : "a window");
@@ -177,6 +205,31 @@
     }],
     ["location = data:text/html (page-initiated)", () => { location.href = "data:text/html,<h1>Not a bank</h1>"; }],
     ["location = file:///C:/Windows/win.ini (from http)", () => { location.href = "file:///C:/Windows/win.ini"; }],
+    ["<meta http-equiv=refresh> to data:", () => {
+      const meta = document.createElement("meta");
+      meta.httpEquiv = "refresh";
+      meta.content = "0;url=data:text/html,<h1>Not a bank</h1>";
+      document.head.append(meta);
+    }],
+    ["form GET with action=data:", () => {
+      const form = document.createElement("form");
+      form.action = "data:text/html,<h1>Not a bank</h1>";
+      document.body.append(form);
+      form.submit();
+    }],
+    ["<a href=data: target=_top> clicked", () => {
+      const a = document.createElement("a");
+      a.href = "data:text/html,<h1>Not a bank</h1>";
+      a.target = "_top";
+      document.body.append(a);
+      a.click();
+    }],
+    ["<a href=file:///C:/Windows/win.ini> clicked (from http)", () => {
+      const a = document.createElement("a");
+      a.href = "file:///C:/Windows/win.ini";
+      document.body.append(a);
+      a.click();
+    }],
   ];
   for (const [name, navigate] of navigations) {
     try {
@@ -189,8 +242,13 @@
     await report(name, true, "(page still here)");
   }
 
-  await sleep(500);
+  await sleep(1500);
+  await report("top-level blob: navigation (information)", null, "allowed by design; the blob page reports itself");
   await fetch("/done", { method: "POST", body: String(count) }).catch(() => {});
+  const blobPage = `<!doctype html><title>blob page</title><h1>blob: page</h1><script>
+    fetch("${location.origin}/note", { method: "POST", body: "top-level blob: page loaded" });
+  <\/script>`;
+  location.href = URL.createObjectURL(new Blob([blobPage], { type: "text/html" }));
 })();
 </script>
 </body>

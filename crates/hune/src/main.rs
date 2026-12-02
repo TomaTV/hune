@@ -18,7 +18,7 @@ use hune_compositor::{Alpha, Compositor, Layer};
 use hune_core::frame::{Frame, PixelRect, ResizeEdge};
 use hune_core::ipc::{self, Address, Regions};
 use hune_core::nav::{Change, Navigation};
-use hune_core::omnibox::{self, Refused};
+use hune_core::omnibox::{self, Refused, Resolved};
 use hune_core::pointer::{Action, Delivery, Pointer, Route};
 use hune_core::shortcuts::{self, Shortcut};
 use hune_core::startup::{Mark, StartupTimeline};
@@ -411,14 +411,19 @@ impl Running {
         }
     }
 
-    /// Opens what the user typed or pasted: an address or a search. Replies
-    /// with the URL it opens.
-    fn open(&mut self, input: &str) -> Result<String, ipc::Error> {
-        let resolved = omnibox::resolve(input).map_err(|refused| {
+    /// Opens what the user typed or pasted, resolved to an address or a
+    /// search. Replies with the URL it opens.
+    fn open(&mut self, resolved: Result<Resolved, Refused>) -> Result<String, ipc::Error> {
+        let resolved = resolved.map_err(|refused| {
             ipc::Error::Refused(match refused {
                 Refused::Empty => "nothing to open".to_owned(),
                 Refused::Scheme(scheme) => {
                     format!("{scheme}: URLs do not open from the address field")
+                }
+                Refused::TooLong => "too long for an address".to_owned(),
+                Refused::RemoteFile => "files on another machine do not open".to_owned(),
+                Refused::NotAnAddress => {
+                    "the clipboard holds text, not an address: paste it to search it".to_owned()
                 }
             })
         })?;
@@ -438,10 +443,15 @@ impl Running {
         self.nav.user_started();
     }
 
+    /// Stops a loading document. Before the response of a load the user
+    /// started there is nothing Servo 0.8.0 can stop: the load goes on and
+    /// the chrome keeps showing it (`Navigation::stoppable`).
     fn stop(&mut self) {
-        if self.nav.loading() {
+        if self.nav.stoppable() {
             self.engine.stop();
             self.nav.user_stopped();
+        } else if self.nav.loading() {
+            eprintln!("hune: stop: no response yet, nothing to stop (Servo 0.8.0)");
         }
     }
 
@@ -464,12 +474,12 @@ impl Running {
     ) -> Result<String, ipc::Error> {
         let window = &self.host.window;
         match command {
-            Command::Navigate(Address { input }) => return self.open(&input),
+            Command::Navigate(Address { input }) => return self.open(omnibox::resolve(&input)),
             Command::PasteAndGo => {
                 let text = arboard::Clipboard::new()
                     .and_then(|mut clipboard| clipboard.get_text())
                     .map_err(|_| ipc::Error::Refused("no text in the clipboard".to_owned()))?;
-                return self.open(&text);
+                return self.open(omnibox::resolve_pasted(&text));
             }
             Command::Ping => {}
             Command::HitRegions(Regions(regions)) => {

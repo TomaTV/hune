@@ -83,7 +83,8 @@ impl ProtocolHandler for HuneProtocol {
             None => {
                 if caller != ipc::Caller::Chrome {
                     eprintln!(
-                        "hune: refused a load of hune://{} from a page",
+                        "{} a load of hune://{} from a page",
+                        crate::SECURITY_LOG,
                         host.unwrap_or("")
                     );
                 }

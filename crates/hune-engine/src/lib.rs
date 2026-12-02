@@ -37,6 +37,10 @@ use url::Url;
 use crate::protocol::{ChromeId, HuneProtocol, SCHEME};
 use crate::surface::HuneSurface;
 
+/// Starts every log line about a request Hune refused to a page, for
+/// `cargo xtask security`.
+pub const SECURITY_LOG: &str = "hune: security: refused";
+
 /// The window frame: title bar, sidebar, the page as an inset card.
 pub const CHROME_URL: &str = "hune://chrome/window.html";
 /// The M1 transparency test page, for the pixel test and the bench.
@@ -647,7 +651,7 @@ impl WebViewDelegate for Delegate {
         }
         let caller = ipc::caller(Some(webview.id()), self.chrome_id.get().copied().flatten());
         if caller != ipc::Caller::Chrome || self.view != View::Chrome {
-            eprintln!("hune: refused a command to hune://ipc from a page");
+            eprintln!("{SECURITY_LOG} a command to hune://ipc from a page");
             load.intercept(WebResourceResponse::new(url)).cancel();
             return;
         }
@@ -655,10 +659,7 @@ impl WebViewDelegate for Delegate {
         match ipc::parse(&method, url.path(), url.query()) {
             Ok(command) => self.ipc.borrow_mut().push(IpcRequest { command, load }),
             Err(error) => {
-                eprintln!(
-                    "hune: refused a command from the chrome: {}",
-                    error.to_json()
-                );
+                eprintln!("hune: refused a command from the chrome: {}", error.code());
                 respond(load, error.status(), error.to_json());
             }
         }
@@ -677,7 +678,7 @@ impl WebViewDelegate for Delegate {
             request.allow();
         } else {
             eprintln!(
-                "hune: refused a navigation of the {:?} webview to {}://{}",
+                "{SECURITY_LOG} a navigation of the {:?} webview to {}://{}",
                 self.view,
                 url.scheme(),
                 url.host_str().unwrap_or("")
@@ -718,6 +719,9 @@ impl WebViewDelegate for Delegate {
     }
 
     fn notify_favicon_changed(&self, webview: WebView) {
+        if self.view != View::Content {
+            return;
+        }
         let favicon = webview.favicon().and_then(|image| {
             favicon_data_url(image.width, image.height, image.format, image.data())
         });

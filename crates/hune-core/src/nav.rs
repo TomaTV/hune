@@ -102,6 +102,9 @@ pub struct Navigation {
     url: Option<Url>,
     /// Where the user asked to go, shown until the page's URL changes.
     pending: Option<Url>,
+    /// The user started a load and the engine has said nothing since: no
+    /// response yet, nothing Hune can stop.
+    awaiting: bool,
     page_title: Option<String>,
     state: PageState,
     favicon: Option<String>,
@@ -134,6 +137,7 @@ impl Navigation {
     pub fn apply(&mut self, change: Change) {
         match change {
             Change::Url(url) => {
+                self.awaiting = false;
                 if self.url.as_ref() != Some(&url) || self.pending.is_some() {
                     self.url = Some(url);
                     self.pending = None;
@@ -152,6 +156,7 @@ impl Navigation {
                 if load == Load::Started {
                     self.set_favicon(None);
                 }
+                self.awaiting = false;
                 self.set_load(load);
             }
             Change::History { entries, current } => self.set_history(entries, current),
@@ -175,6 +180,7 @@ impl Navigation {
     /// load at all. The favicon stays: the page shown is still the old one
     /// until the new document starts.
     pub fn user_started(&mut self) {
+        self.awaiting = true;
         self.set_load(Load::Started);
     }
 
@@ -187,14 +193,19 @@ impl Navigation {
         self.user_started();
     }
 
-    /// The user stopped the load. The address field goes back to the page
-    /// still shown.
+    /// Whether stop can act: a document is loading. Before the response of
+    /// a load the user started, Servo 0.8.0 has nothing to stop (its
+    /// `window.stop()` does not cancel a pending navigation), and stopping
+    /// the old page would abort its own fetches: the load goes on and shows
+    /// as such.
+    pub fn stoppable(&self) -> bool {
+        self.loading() && !self.awaiting
+    }
+
+    /// The user stopped the load.
     pub fn user_stopped(&mut self) {
-        if self.loading() {
+        if self.stoppable() {
             self.set_load(Load::Stopped);
-        }
-        if self.pending.take().is_some() {
-            self.refresh();
         }
     }
 
@@ -283,7 +294,11 @@ impl Navigation {
 pub fn page_may_open(current: Option<&Url>, target: &Url) -> bool {
     match target.scheme() {
         "data" => false,
-        "file" => current.is_some_and(|url| url.scheme() == "file"),
+        // Never on another machine: Windows would send it NTLM credentials.
+        "file" => {
+            current.is_some_and(|url| url.scheme() == "file")
+                && target.host_str().is_none_or(str::is_empty)
+        }
         _ => true,
     }
 }
@@ -419,13 +434,21 @@ mod tests {
         assert_eq!(nav.url().unwrap().as_str(), "http://new.example/");
         assert_eq!(nav.state().url, "http://new.example/");
 
-        // Stopped before the response: back to the page still shown.
+        // Stop before the response cannot stop anything: the load goes
+        // on and shows as such.
+        nav.take_events();
         nav.user_opened(url("https://slow.example/"));
+        assert!(nav.loading() && !nav.stoppable());
+        nav.user_stopped();
+        assert_eq!(nav.state().load, Load::Started);
+        assert_eq!(nav.state().url, "https://slow.example/");
+        // Once the document starts, stop stops it.
+        nav.apply(Change::Load(Load::Started));
+        nav.apply(Change::Url(url("https://slow.example/")));
+        assert!(nav.stoppable());
         nav.user_stopped();
         let events = nav.take_events();
-        let state = page(&events).unwrap();
-        assert_eq!(state.url, "http://new.example/");
-        assert_eq!(state.load, Load::Stopped);
+        assert_eq!(page(&events).unwrap().load, Load::Stopped);
     }
 
     #[test]
@@ -462,6 +485,7 @@ mod tests {
         nav.user_stopped();
         assert!(nav.take_events().is_empty());
         nav.user_started();
+        nav.apply(Change::Load(Load::HeadParsed));
         nav.user_stopped();
         assert_eq!(page(&nav.take_events()).unwrap().load, Load::Stopped);
         assert!(!nav.loading());
@@ -606,6 +630,10 @@ mod tests {
         ));
         assert!(!page_may_open(None, &url("file:///C:/a.html")));
         assert!(page_may_open(Some(&local), &url("file:///C:/b.html")));
+        assert!(!page_may_open(
+            Some(&local),
+            &url("file://server/share/a.html")
+        ));
         assert!(page_may_open(Some(&web), &url("https://servo.org/")));
         assert!(page_may_open(Some(&local), &url("https://servo.org/")));
     }

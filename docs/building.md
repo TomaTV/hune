@@ -101,8 +101,10 @@ Read in debug builds; in release builds only where noted.
 and opens it in Hune. The page tries to reach `hune://ipc` and
 `hune://chrome` every way it can (fetch, XHR, a worker, `sendBeacon`,
 images, scripts, preloads, CSS, frames, `window.open`, redirects from
-http, navigations) and to open `data:` and `file:` URLs, and reports
-each result to the server. Every attempt that could run a command sends
+http, navigations) and to open `data:` and `file:` URLs (links, forms,
+meta refresh, redirects), and reports each result to the server. It
+ends by opening a `blob:` page, which Hune allows. Hune's refusals are
+the stderr lines starting with `hune: security: refused`. Every attempt that could run a command sends
 `close`. The run fails if the page saw one succeed, did not finish, or
 Hune exited. It opens a window for about 20 seconds: run it when the
 desktop is free.

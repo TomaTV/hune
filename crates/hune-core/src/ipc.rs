@@ -169,18 +169,29 @@ impl Error {
         }
     }
 
+    /// The error's code, safe to log: never the arguments (a `malformed`
+    /// message from serde can quote them, and they can be typed text).
+    pub fn code(&self) -> &'static str {
+        match self {
+            Error::Method => "method",
+            Error::Version => "version",
+            Error::UnknownCommand => "unknown-command",
+            Error::TooLarge => "too-large",
+            Error::Malformed(_) => "malformed",
+            Error::Disabled => "disabled",
+            Error::Refused(_) => "refused",
+        }
+    }
+
     /// `{"error": "<code>", "message": "<details>"}`.
     pub fn to_json(&self) -> String {
-        let (code, message) = match self {
-            Error::Method => ("method", "commands are POST requests"),
-            Error::Version => ("version", "expected /v1/<command>"),
-            Error::UnknownCommand => ("unknown-command", ""),
-            Error::TooLarge => ("too-large", ""),
-            Error::Malformed(message) => ("malformed", message.as_str()),
-            Error::Disabled => ("disabled", ""),
-            Error::Refused(message) => ("refused", message.as_str()),
+        let message = match self {
+            Error::Method => "commands are POST requests",
+            Error::Version => "expected /v1/<command>",
+            Error::Malformed(message) | Error::Refused(message) => message.as_str(),
+            Error::UnknownCommand | Error::TooLarge | Error::Disabled => "",
         };
-        serde_json::json!({ "error": code, "message": message }).to_string()
+        serde_json::json!({ "error": self.code(), "message": message }).to_string()
     }
 }
 
@@ -379,6 +390,10 @@ mod tests {
         assert_eq!(
             post("/v1/navigate", Some(&encode(&json))),
             Err(Error::TooLarge)
+        );
+        assert_eq!(
+            Error::Malformed("invalid type: string \"secret\"".into()).code(),
+            "malformed"
         );
         let refused = Error::Refused("javascript".into());
         assert_eq!(refused.status(), 403);

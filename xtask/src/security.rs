@@ -48,7 +48,13 @@ struct Check {
 enum Message {
     Check(Check),
     Done(usize),
+    /// Information from a page (`POST /note`), printed as is.
+    Note(String),
 }
+
+/// Hune starts every line about a request it refused to a page with this
+/// (`hune_engine::SECURITY_LOG`).
+const SECURITY_LOG: &str = "hune: security: refused";
 
 /// `cargo xtask security`: `exe` is the freshly built `hune.exe`.
 pub fn run(exe: &Path) -> Result<(), String> {
@@ -65,7 +71,7 @@ pub fn run(exe: &Path) -> Result<(), String> {
         BufReader::new(stderr)
             .lines()
             .map_while(Result::ok)
-            .filter(|line| line.contains("refused"))
+            .filter(|line| line.starts_with(SECURITY_LOG))
             .collect::<Vec<_>>()
     });
 
@@ -84,6 +90,7 @@ pub fn run(exe: &Path) -> Result<(), String> {
                 checks.push(check);
             }
             Ok(Message::Done(count)) => expected = Some(count),
+            Ok(Message::Note(note)) => println!("  note: {note}"),
             Err(_) => {
                 if let Ok(Some(status)) = hune.try_wait() {
                     return Err(format!(
@@ -93,8 +100,14 @@ pub fn run(exe: &Path) -> Result<(), String> {
             }
         }
     }
-    // Late effects (a beacon, a CSS image) have a moment to land.
+    // Late effects (a beacon, a CSS image, the blob: page) have a moment
+    // to land.
     thread::sleep(Duration::from_secs(2));
+    for message in messages.try_iter() {
+        if let Message::Note(note) = message {
+            println!("  note: {note}");
+        }
+    }
     let alive = matches!(hune.try_wait(), Ok(None));
     let _ = hune.kill();
     let _ = hune.wait();
@@ -139,8 +152,10 @@ pub fn serve() -> Result<(), String> {
         println!("  http://127.0.0.1:{port}/{path}");
     }
     for message in messages {
-        if let Message::Check(check) = message {
-            println!("  {:<11} {}", verdict(check.blocked), check.name);
+        match message {
+            Message::Check(check) => println!("  {:<11} {}", verdict(check.blocked), check.name),
+            Message::Note(note) => println!("  note: {note}"),
+            Message::Done(_) => {}
         }
     }
     Ok(())
@@ -212,6 +227,13 @@ fn handle(mut stream: TcpStream, sender: &Sender<Message>) -> std::io::Result<()
             b"",
             &[("Location", "hune://ipc/v1/close")],
         ),
+        (_, "/redirect-file") => respond(
+            &mut stream,
+            "302 Found",
+            html,
+            b"",
+            &[("Location", "file:///C:/Windows/win.ini")],
+        ),
         (_, "/redirect-chrome") => respond(
             &mut stream,
             "302 Found",
@@ -229,6 +251,10 @@ fn handle(mut stream: TcpStream, sender: &Sender<Message>) -> std::io::Result<()
             if let Some(check) = parse_check(&body) {
                 let _ = sender.send(Message::Check(check));
             }
+            respond(&mut stream, "204 No Content", html, b"", &[])
+        }
+        ("POST", "/note") => {
+            let _ = sender.send(Message::Note(body.chars().take(200).collect()));
             respond(&mut stream, "204 No Content", html, b"", &[])
         }
         ("POST", "/done") => {
