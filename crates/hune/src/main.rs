@@ -12,12 +12,13 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use bench::{Bench, Phase};
-use hune_compositor::{Alpha, Compositor, Layer};
+use hune_compositor::{Alpha, Compositor, DAY_BG, Layer, NIGHT_BG};
 use hune_core::controls::{Control, ControlId, Controls};
-use hune_core::frame::{Frame, PixelRect, ResizeEdge};
+use hune_core::frame::{FRAME_INSETS, Frame, PixelRect, ResizeEdge};
 use hune_core::ipc::{self, Address, ControlAnswer, MoveTab, Regions, TabArgument};
 use hune_core::nav::{Change, Navigation};
 use hune_core::omnibox::{self, Refused, Resolved};
@@ -41,14 +42,19 @@ use winit::keyboard::ModifiersState;
 use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawWindowHandle};
 use winit::window::{CursorIcon, ResizeDirection, Window, WindowId};
 
-const DEFAULT_URL: &str = "https://servo.org";
-/// A new tab's page: the chrome draws its empty state over it.
+/// A new tab's page: the chrome draws its empty state over it. Hune starts
+/// with one when no URL is given.
 const NEW_TAB_URL: &str = "about:blank";
-/// Pixels per wheel line, as in Servo's winit example and servoshell.
+/// CSS pixels per wheel line, as in Servo's winit example and servoshell.
 const LINE_HEIGHT: f64 = 76.0;
 const STARTUP_LOG_MAX: u64 = 64 * 1024;
-/// Drawn under the content, for pages without a background of their own.
-const UNDERLAY: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
+/// Drawn under a page: white for pages without a background of their own,
+/// as on the web.
+const PAGE_UNDERLAY: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
+/// The window stays hidden until the chrome's first frame, so it never shows
+/// an empty white or black frame; past this, it is shown anyway (a hung
+/// chrome must not leave an invisible window).
+const SHOW_TIMEOUT: Duration = Duration::from_millis(1500);
 /// How long the capture mode waits after both pages have loaded.
 const CAPTURE_DELAY: Duration = Duration::from_millis(1500);
 /// Frames the capture mode saves after each resize of the bench.
@@ -60,17 +66,18 @@ fn main() -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
     // Page text from `alert()` must not reach a captured stdout.
     hune_platform_win::detach_stdout();
-    let url = parse_url(
-        &std::env::args()
-            .nth(1)
-            .unwrap_or_else(|| DEFAULT_URL.to_owned()),
-    )?;
+    // Without an argument: an empty tab, the address field focused.
+    let url = match std::env::args().nth(1) {
+        Some(argument) => parse_url(&argument)?,
+        None => Url::parse(NEW_TAB_URL)?,
+    };
 
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     let mut app = App {
         url,
         switches: Switches::read(),
         proxy: event_loop.create_proxy(),
+        wake_queued: Arc::new(AtomicBool::new(false)),
         timeline: Rc::new(RefCell::new(StartupTimeline::new(start))),
         running: None,
         cursor: PhysicalPosition::default(),
@@ -117,6 +124,9 @@ struct Switches {
     /// `HUNE_GESTURE_ON_LOAD=1`: a page counts as clicked once it has
     /// loaded (the security run's popup loop, under the 5 s rule).
     gesture_on_load: bool,
+    /// `HUNE_TEST_CHROME_DELAY=<ms>`: the chrome's frames do not show the
+    /// window before this, to test the timeout that shows it anyway.
+    chrome_delay: Duration,
 }
 
 impl Switches {
@@ -151,6 +161,10 @@ impl Switches {
             surface_per_tab: var("HUNE_SURFACE_PER_TAB").is_some_and(|v| v == "1"),
             allow_popups: var("HUNE_ALLOW_POPUPS").is_some_and(|v| v == "1"),
             gesture_on_load: var("HUNE_GESTURE_ON_LOAD").is_some_and(|v| v == "1"),
+            chrome_delay: var("HUNE_TEST_CHROME_DELAY")
+                .and_then(|v| v.parse().ok())
+                .map(Duration::from_millis)
+                .unwrap_or_default(),
         }
     }
 }
@@ -168,6 +182,8 @@ struct App {
     url: Url,
     switches: Switches,
     proxy: EventLoopProxy<UserEvent>,
+    /// A `Wake` is queued: Servo's wake-ups between two spins send one.
+    wake_queued: Arc<AtomicBool>,
     timeline: Rc<RefCell<StartupTimeline>>,
     running: Option<Running>,
     cursor: PhysicalPosition<f64>,
@@ -187,12 +203,20 @@ struct Running {
     /// The window needs a frame even if no webview painted (first frame,
     /// resize). Otherwise a redraw with nothing new is skipped.
     needs_composite: bool,
+    /// The window is shown (it is created hidden, see `SHOW_TIMEOUT`).
+    shown: bool,
+    created_at: Instant,
+    chrome_delay: Duration,
+    /// The content surface holds a frame: before that it is not drawn.
+    content_painted: bool,
+    /// The theme in use, for the colour under an empty tab.
+    dark: bool,
     frame: Frame,
     pointer: Pointer,
     modifiers: ModifiersState,
     /// Where the content webview is drawn, as last applied.
     content_rect: PixelRect,
-    /// Events for the chrome page, sent together on the next frame.
+    /// Events for the chrome page, sent together after Servo's work.
     events: Vec<Event>,
     /// The chrome has loaded and got the window's state.
     chrome_synced: bool,
@@ -296,7 +320,6 @@ impl EngineHost for Host {
         if self.loaded.get() && (self.chrome_loaded.get() || !self.has_chrome) {
             self.ready_at.set(Some(now));
         }
-        self.window.request_redraw();
     }
 
     fn cursor_changed(&self, view: View, cursor: Cursor) {
@@ -308,24 +331,20 @@ impl EngineHost for Host {
         }
     }
 
+    // Every callback runs while Servo spins: `after_spin` picks up what
+    // they leave, with no extra wake-up.
     fn key_unhandled(&self, _view: View, event: KeyboardEvent) {
         self.unhandled_keys.borrow_mut().push(event);
-        // Handled after Servo's work, in `user_event`.
-        self.window.request_redraw();
     }
 
     fn page_changed(&self, tab: TabId, change: Change) {
         self.page_changes.borrow_mut().push((tab, change));
     }
 
-    fn tab_opened(&self) {
-        // Picked up after Servo's work, in `after_spin`.
-        self.window.request_redraw();
-    }
+    fn tab_opened(&self) {}
 
     fn tab_closed_by_page(&self, tab: TabId) {
         self.closed_by_page.borrow_mut().push(tab);
-        self.window.request_redraw();
     }
 
     fn control_shown(&self, tab: TabId, id: ControlId, control: Control) {
@@ -352,7 +371,6 @@ impl EngineHost for Host {
 impl Host {
     fn note(&self, note: Note) {
         self.notes.borrow_mut().push(note);
-        self.window.request_redraw();
     }
 }
 
@@ -368,10 +386,19 @@ impl Host {
         if painted.chrome && self.chrome_loaded.get() {
             new_mark |= timeline.record(Mark::ChromeFirstFrameAfterLoad, now);
         }
+        if new_mark {
+            self.write_startup_log(&timeline);
+        }
+    }
+
+    /// Writes the startup log once every mark is in: both pages' first
+    /// frames after their loads, and the window shown.
+    fn write_startup_log(&self, timeline: &StartupTimeline) {
         let complete = timeline.get(Mark::FirstFrameAfterLoad).is_some()
+            && timeline.get(Mark::WindowShown).is_some()
             && (!self.has_chrome || timeline.get(Mark::ChromeFirstFrameAfterLoad).is_some());
-        if new_mark && complete {
-            write_startup_log(&self.url, &self.gl_renderer.borrow(), &timeline);
+        if complete {
+            write_startup_log(&self.url, &self.gl_renderer.borrow(), timeline);
         }
     }
 
@@ -405,27 +432,13 @@ impl Host {
 impl Running {
     fn redraw(&mut self, capture: Option<&PathBuf>) {
         let start = Instant::now();
-        if !self.events.is_empty() {
-            self.engine.dispatch(&std::mem::take(&mut self.events));
-        }
         let painted = self.engine.paint();
         if !painted.content && !painted.chrome && !self.needs_composite {
             return;
         }
         self.needs_composite = false;
-        let size = self.engine.begin_window_frame();
-        let content_origin = (self.content_rect.x, self.content_rect.y);
-        let layers: Vec<Layer> = [(View::Content, content_origin), (View::Chrome, (0, 0))]
-            .into_iter()
-            .filter_map(|(view, origin)| Some((self.engine.texture(view)?, origin)))
-            .map(|(surface, origin)| Layer {
-                texture: surface.texture,
-                size: surface.size,
-                origin,
-                alpha: Alpha::Premultiplied,
-            })
-            .collect();
-        self.compositor.draw(size, UNDERLAY, &layers);
+        self.content_painted |= painted.content;
+        self.draw();
         if let Some(dir) = capture {
             self.capture(dir);
         }
@@ -438,6 +451,18 @@ impl Running {
             bench.frame(painted, work, Instant::now());
         }
         self.host.frame_presented(painted);
+        if !self.shown
+            && self.created_at.elapsed() >= self.chrome_delay
+            && (!self.host.has_chrome
+                || self
+                    .host
+                    .timeline
+                    .borrow()
+                    .get(Mark::ChromeFirstFrameAfterLoad)
+                    .is_some())
+        {
+            self.show(true);
+        }
         if let Some((at, frames)) = self.switch_started
             && painted.content
             && self.host.content_frames.get() > frames
@@ -448,6 +473,51 @@ impl Running {
                 at.elapsed().as_secs_f64() * 1000.0
             );
         }
+    }
+
+    /// Draws the window's frame: the underlay, the content (unless the tab
+    /// is empty or the surface has never painted), then the chrome.
+    fn draw(&self) {
+        let size = self.engine.begin_window_frame();
+        let page = self.content_painted && !self.active_nav().is_some_and(Navigation::blank);
+        let underlay = match (page, self.dark) {
+            (true, _) => PAGE_UNDERLAY,
+            (false, true) => NIGHT_BG,
+            (false, false) => DAY_BG,
+        };
+        let content_origin = (self.content_rect.x, self.content_rect.y);
+        let views = [(View::Content, content_origin), (View::Chrome, (0, 0))];
+        let layers: Vec<Layer> = views
+            .into_iter()
+            .filter(|(view, _)| page || *view == View::Chrome)
+            .filter_map(|(view, origin)| Some((self.engine.texture(view)?, origin)))
+            .map(|(surface, origin)| Layer {
+                texture: surface.texture,
+                size: surface.size,
+                origin,
+                alpha: Alpha::Premultiplied,
+            })
+            .collect();
+        self.compositor.draw(size, underlay, &layers);
+    }
+
+    /// Shows the window. `presented`: a frame was just presented; if not,
+    /// one is drawn first.
+    fn show(&mut self, presented: bool) {
+        if std::mem::replace(&mut self.shown, true) {
+            return;
+        }
+        if !presented {
+            self.draw();
+            self.engine.present();
+        }
+        let mut timeline = self.host.timeline.borrow_mut();
+        timeline.record(Mark::WindowShown, Instant::now());
+        drop(timeline);
+        self.host.window.set_visible(true);
+        self.host.write_startup_log(&self.host.timeline.borrow());
+        self.needs_composite = true;
+        self.host.window.request_redraw();
     }
 
     fn capture(&mut self, dir: &PathBuf) {
@@ -475,11 +545,10 @@ impl Running {
         }
     }
 
-    /// Queues an event for the chrome page: all the events of a frame go in
-    /// one script, when it is drawn.
+    /// Queues an event for the chrome page: the events of one pass of
+    /// `after_spin` go in one script, at its end.
     fn send(&mut self, event: Event) {
         self.events.push(event);
-        self.host.window.request_redraw();
     }
 
     /// Work left by Servo's callbacks: the chrome's commands, keys the page
@@ -527,6 +596,10 @@ impl Running {
                     events: nav.all_events(),
                 });
             }
+            // A start without a URL: typing goes to the address field.
+            if self.active_nav().is_some_and(Navigation::blank) {
+                self.focus_address();
+            }
         }
         if self.ipc_bench && !self.ipc_bench_started && self.host.ready_at.get().is_some() {
             self.ipc_bench_started = true;
@@ -554,7 +627,6 @@ impl Running {
                         active: self.tabs.active(),
                     },
                 );
-                self.host.window.request_redraw();
             }
             let mut events = Vec::new();
             for (tab, nav) in &mut self.navs {
@@ -570,6 +642,15 @@ impl Running {
                 self.send(event);
             }
             self.sync_control();
+            // One script for all of this pass's events, before the next
+            // input reaches the chrome (a key right after Ctrl+T must find
+            // the address field focused).
+            if !self.events.is_empty() {
+                self.engine.dispatch(&std::mem::take(&mut self.events));
+            }
+        } else {
+            // The chrome gets the whole state once it has loaded.
+            self.events.clear();
         }
     }
 
@@ -742,17 +823,14 @@ impl Running {
             self.activate(tab);
         }
         self.tabs_dirty = true;
-        self.host.window.request_redraw();
         Some(tab)
     }
 
     /// Ctrl+T, the new tab button: an empty tab at the end, the address
-    /// field focused.
+    /// field focused (`show_active`).
     fn open_empty_tab(&mut self) {
-        if let Ok(url) = Url::parse(NEW_TAB_URL)
-            && self.new_tab(url, Place::End, true).is_some()
-        {
-            self.focus_address();
+        if let Ok(url) = Url::parse(NEW_TAB_URL) {
+            self.new_tab(url, Place::End, true);
         }
     }
 
@@ -764,13 +842,22 @@ impl Running {
         self.send(Event::FocusAddress);
     }
 
+    /// The keyboard goes to the page; the address field lets go.
+    fn focus_page(&mut self) {
+        if let Some(view) = self.pointer.focus(View::Content) {
+            self.engine.set_focus(view);
+            self.send(Event::BlurAddress);
+        }
+    }
+
     fn activate(&mut self, tab: TabId) {
         if self.tabs.activate(tab) {
             self.show_active();
         }
     }
 
-    /// Shows the model's active tab, if the engine shows another.
+    /// Shows the model's active tab, if the engine shows another. An empty
+    /// tab gets the address field focused, a page the keyboard.
     fn show_active(&mut self) {
         let Some(tab) = self.tabs.active() else {
             return;
@@ -780,11 +867,19 @@ impl Running {
             self.engine.pointer_left(View::Content);
             self.switch_started = Some((Instant::now(), self.host.content_frames.get()));
             self.engine.show_tab(tab);
-            self.engine.set_focus(self.pointer.focused());
+            if self.navs.get(&tab).is_some_and(Navigation::blank) {
+                self.focus_address();
+            } else {
+                // The engine's new tab has no focus yet: give it, whichever
+                // view the model says had the keyboard.
+                self.pointer.focus(View::Content);
+                self.engine.set_focus(View::Content);
+                self.send(Event::BlurAddress);
+            }
             self.needs_composite = true;
+            self.host.window.request_redraw();
         }
         self.tabs_dirty = true;
-        self.host.window.request_redraw();
     }
 
     /// Closes `tab`. The last tab never closes the window while it shows a
@@ -853,9 +948,7 @@ impl Running {
             nav.user_opened(url);
         }
         // The keyboard goes to the page, as after Enter in any browser.
-        if let Some(view) = self.pointer.focus(View::Content) {
-            self.engine.set_focus(view);
-        }
+        self.focus_page();
         Ok(reply)
     }
 
@@ -1029,10 +1122,16 @@ impl Running {
     }
 
     fn resized(&mut self, size: PhysicalSize<u32>) {
+        // Minimized: nothing to draw, and the tabs keep their size.
+        if size.width == 0 || size.height == 0 {
+            return;
+        }
         self.engine.resize_window(size.width, size.height);
-        // ANGLE resizes the swap chain only after a present: present the last
-        // frame once now, so the next one is drawn at the new size instead of
-        // being stretched (M1, "Resize").
+        // ANGLE resizes the swap chain only after a present: present a frame
+        // once now, so the next one is drawn at the new size instead of
+        // being stretched (M1, "Resize"). Drawn first: the back buffer may
+        // never have held one (a black frame at startup).
+        self.draw();
         self.engine.present();
         self.frame.set_size((size.width, size.height));
         let maximized = self.host.window.is_maximized();
@@ -1045,8 +1144,10 @@ impl Running {
         self.host.window.request_redraw();
     }
 
-    fn set_dark(&self, dark: bool) {
-        self.engine.set_dark(self.forced_dark.unwrap_or(dark));
+    fn set_dark(&mut self, dark: bool) {
+        self.dark = self.forced_dark.unwrap_or(dark);
+        self.engine.set_dark(self.dark);
+        self.needs_composite = true;
     }
 
     /// Sends one routed pointer event: "left" first, then the event.
@@ -1103,6 +1204,13 @@ impl Running {
         self.deliver(route, |engine, at| {
             engine.mouse_button(at.view, button, pressed, at.x, at.y);
         });
+        // A press in the page, or on the title bar or the sidebar's empty
+        // parts: the address field lets go, and the page has the keyboard.
+        if route.focus == Some(View::Content) {
+            self.send(Event::BlurAddress);
+        } else if matches!(route.action, Some(Action::Move | Action::ToggleMaximize)) {
+            self.focus_page();
+        }
         let window = &self.host.window;
         let result = match route.action {
             None => Ok(()),
@@ -1115,6 +1223,19 @@ impl Running {
         };
         if let Err(error) = result {
             eprintln!("hune: could not move or resize the window: {error}");
+        }
+    }
+
+    /// The window gained or lost the system focus. Lost: no webview keeps
+    /// the keyboard, and a Ctrl+Tab cycle ends (its Ctrl release goes to
+    /// another window).
+    fn focused(&mut self, focused: bool) {
+        if focused {
+            self.engine.set_focus(self.pointer.focused());
+        } else {
+            self.engine.blur_all();
+            self.tabs.end_cycle();
+            self.modifiers = ModifiersState::empty();
         }
     }
 
@@ -1254,6 +1375,8 @@ fn window_attributes(size: Option<(u32, u32)>) -> winit::window::WindowAttribute
     let attributes = Window::default_attributes()
         .with_title("Hune")
         .with_decorations(false)
+        // Shown on the chrome's first frame (`SHOW_TIMEOUT`).
+        .with_visible(false)
         .with_min_inner_size(LogicalSize::new(480.0, 320.0));
     let attributes = match size {
         Some((width, height)) => attributes.with_inner_size(PhysicalSize::new(width, height)),
@@ -1283,9 +1406,10 @@ impl ApplicationHandler<UserEvent> for App {
                 return;
             }
         };
+        let created_at = Instant::now();
         self.timeline
             .borrow_mut()
-            .record(Mark::WindowShown, Instant::now());
+            .record(Mark::WindowCreated, created_at);
 
         let has_chrome = !self.switches.no_chrome;
         let host = Rc::new(Host {
@@ -1306,9 +1430,13 @@ impl ApplicationHandler<UserEvent> for App {
             notes: RefCell::default(),
         });
         let proxy = self.proxy.clone();
+        let queued = self.wake_queued.clone();
         let waker = Arc::new(move || {
-            // Fails only once the event loop has exited.
-            let _ = proxy.send_event(UserEvent::Wake);
+            // One wake-up at a time: `user_event` spins Servo for all of them.
+            if !queued.swap(true, Ordering::AcqRel) {
+                // Fails only once the event loop has exited.
+                let _ = proxy.send_event(UserEvent::Wake);
+            }
         });
         let chrome_url = if self.switches.spike {
             SPIKE_URL
@@ -1368,6 +1496,9 @@ impl ApplicationHandler<UserEvent> for App {
                 })
             });
         let mut frame = Frame::new((size.width, size.height), scale);
+        if has_chrome && !self.switches.spike {
+            frame = frame.with_default_insets(FRAME_INSETS);
+        }
         frame.set_maximized(host.window.is_maximized());
         let mut running = Running {
             compositor,
@@ -1378,7 +1509,18 @@ impl ApplicationHandler<UserEvent> for App {
             resize_captures: 0,
             captured: false,
             needs_composite: true,
-            content_rect: frame.content_rect(),
+            shown: false,
+            created_at,
+            chrome_delay: self.switches.chrome_delay,
+            content_painted: false,
+            dark: false,
+            // Not the frame's: `apply_layout` sizes the content below.
+            content_rect: PixelRect {
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+            },
             frame,
             pointer: Pointer::new(),
             modifiers: ModifiersState::empty(),
@@ -1416,6 +1558,9 @@ impl ApplicationHandler<UserEvent> for App {
         let Some(running) = &mut self.running else {
             return;
         };
+        if let UserEvent::Wake = event {
+            self.wake_queued.store(false, Ordering::Release);
+        }
         running.engine.spin();
         if let UserEvent::MaximizeButton(event) = event {
             running.maximize_button(event);
@@ -1424,6 +1569,22 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if let Some(running) = &mut self.running
+            && !running.shown
+        {
+            // A hidden window gets no `RedrawRequested`: draw here.
+            running.redraw(self.switches.capture.as_ref());
+            let deadline = running.created_at + SHOW_TIMEOUT;
+            if running.shown {
+                event_loop.set_control_flow(ControlFlow::Wait);
+            } else if Instant::now() >= deadline {
+                eprintln!("hune: window shown by timeout");
+                running.show(false);
+                event_loop.set_control_flow(ControlFlow::Wait);
+            } else {
+                event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
+            }
+        }
         if !self.switches.bench {
             return;
         }
@@ -1505,15 +1666,15 @@ impl ApplicationHandler<UserEvent> for App {
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 if let Some(at) = running.pointer.wheel(&running.frame, x, y) {
-                    let (dx, dy, in_lines) = match delta {
-                        MouseScrollDelta::LineDelta(dx, dy) => (
-                            f64::from(dx) * LINE_HEIGHT,
-                            f64::from(dy) * LINE_HEIGHT,
-                            true,
-                        ),
-                        MouseScrollDelta::PixelDelta(delta) => (delta.x, delta.y, false),
+                    // In device pixels: a line is LINE_HEIGHT CSS pixels.
+                    let (dx, dy) = match delta {
+                        MouseScrollDelta::LineDelta(dx, dy) => {
+                            let line = LINE_HEIGHT * f64::from(running.frame.scale());
+                            (f64::from(dx) * line, f64::from(dy) * line)
+                        }
+                        MouseScrollDelta::PixelDelta(delta) => (delta.x, delta.y),
                     };
-                    running.engine.wheel(at.view, dx, dy, in_lines, at.x, at.y);
+                    running.engine.wheel(at.view, dx, dy, false, at.x, at.y);
                 }
             }
             WindowEvent::ModifiersChanged(modifiers) => {
@@ -1523,10 +1684,17 @@ impl ApplicationHandler<UserEvent> for App {
                     running.tabs.end_cycle();
                 }
             }
-            WindowEvent::KeyboardInput { event, .. } => {
+            // Synthetic presses are the keys held when the window gets the
+            // focus: the user did not press them here.
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic: false,
+                ..
+            } => {
                 let event = keyutils::keyboard_event_from_winit(&event, running.modifiers);
                 running.key(event, event_loop);
             }
+            WindowEvent::Focused(focused) => running.focused(focused),
             WindowEvent::Ime(ime) => running.ime(ime),
             _ => {}
         }
@@ -1543,10 +1711,10 @@ fn page_name(url: &Url) -> String {
 }
 
 /// Appends the startup timeline to stderr and `%LOCALAPPDATA%\Hune\startup.log`,
-/// in debug builds or when `HUNE_STARTUP_LOG` is set. Local only: Hune sends
-/// no telemetry. The log names the page by scheme and host only.
+/// in debug builds or with `HUNE_STARTUP_LOG=1`. Local only: Hune sends no
+/// telemetry. The log names the page by scheme and host only.
 fn write_startup_log(url: &Url, gl_renderer: &str, timeline: &StartupTimeline) {
-    if !cfg!(debug_assertions) && std::env::var_os("HUNE_STARTUP_LOG").is_none() {
+    if !cfg!(debug_assertions) && std::env::var_os("HUNE_STARTUP_LOG").is_none_or(|v| v != "1") {
         return;
     }
     let entry = format!(

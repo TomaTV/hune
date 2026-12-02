@@ -682,25 +682,27 @@ impl Engine {
                     })
             });
         let kept = keep_content.then(|| self.page(View::Content)).flatten();
+        let target = self.page(view);
+        // The target is not blurred first: a blur and focus in a row would
+        // reach the page as two events (and select the address field's text
+        // again).
         for page in self.pages() {
-            if !kept.is_some_and(|kept| kept.webview == page.webview) {
+            let stays = |other: Option<&Page>| other.is_some_and(|o| o.webview == page.webview);
+            if !stays(kept) && !stays(target) {
                 page.webview.set_focused(false);
             }
         }
-        if let Some(page) = self.page(view) {
+        if let Some(page) = target {
             page.webview.set_focused(true);
         }
     }
 
-    /// The cursor `view` asks for.
-    pub fn cursor(&self, view: View) -> Cursor {
-        self.page(view)
-            .map_or(Cursor::Default, |page| cursor(page.webview.cursor()))
-    }
-
-    /// The URL of the active tab's page.
-    pub fn content_url(&self) -> Option<String> {
-        self.page(View::Content)?.webview.url().map(String::from)
+    /// The window lost the system focus: no webview has the keyboard until
+    /// [`Engine::set_focus`] gives it back.
+    pub fn blur_all(&self) {
+        for page in self.pages() {
+            page.webview.set_focused(false);
+        }
     }
 
     /// Opens `url` in tab `id`, as a new history entry. The engine's own
