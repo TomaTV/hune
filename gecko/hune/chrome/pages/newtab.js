@@ -51,14 +51,26 @@
     if (/^[a-z][a-z0-9+.-]*:\/?\//i.test(text) || /^about:/i.test(text)) return true;
     return /^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?(\/.*)?$/i.test(text);
   }
+  // hune://name opens about:name. Same table as
+  // browser-features/chrome/common/hune-pages/url.ts (the address bar).
+  const HUNE_PAGES = ["settings", "config", "newtab", "welcome", "hub"];
   async function target(text) {
+    const hune = /^hune:\/{0,2}([a-z-]+)\/?([?#].*)?$/i.exec(text);
+    if (hune && HUNE_PAGES.includes(hune[1].toLowerCase())) {
+      return `about:${hune[1].toLowerCase()}${hune[2] ?? ""}`;
+    }
     if (looksLikeAddress(text)) {
       return /^[a-z][a-z0-9+.-]*:/i.test(text) && !/^localhost:/i.test(text)
         ? text
         : `https://${text}`;
     }
     try {
-      const engine = await Services.search.getDefault();
+      // Firefox 161 dropped Services.search; the service is a module export.
+      const search = Services.search ?? ChromeUtils.importESModule(
+        "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+      ).SearchService;
+      await search.init?.();
+      const engine = await search.getDefault();
       return engine.getSubmission(text).uri.spec;
     } catch (_) {
       return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;

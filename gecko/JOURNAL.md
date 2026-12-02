@@ -414,3 +414,54 @@ Xvfb available, no Windows.
   `docs/shots/g8-finished-day.png`.
 - Not verifiable here: real import (no other browser in the sandbox), the
   default-browser call (Linux, no shell registration). In TESTER.md.
+
+## 2026-12-02 22:28–22:45 — G9 Settings and hune://config
+
+- **Decision:** Hune's settings are a page of its own
+  (`hune/chrome/pages/settings.*`) registered as `about:settings` (in
+  Firefox only an alias of `about:preferences`), not a restyle of Firefox's
+  preferences. Sections as planned: General, Appearance, Search, Privacy &
+  security, Tabs & spaces, Passwords, Downloads, Extensions & mods,
+  Shortcuts, About. Each row names the pref it writes (`settings.js`), so the
+  file is the list of what Hune exposes; "All settings" opens Firefox's
+  full `about:preferences`, restyled with Hune's colours.
+- Menu > Settings opens it: the `hune-pages` feature wraps
+  `openPreferences()` when no pane is asked for; calls for a precise pane
+  keep Firefox's page.
+- Floorp's `NRAboutPreferences` actor also matched `about:settings` and
+  injected a "disable Hune Start" banner; it now matches
+  `about:preferences*` only. Floorp hub entry "Firefox Settings" renamed
+  "All settings" (en-US, en-GB) / "Tous les paramètres" (fr-FR).
+- **Decision: `hune://` is an address-bar alias, not a protocol.** Tried
+  `Services.io.registerProtocolHandler` from JS: the tab stays blank (the
+  load runs where the handler is not registered). A real protocol needs C++
+  in the engine. So `hune://settings|config|newtab|welcome|hub` typed in the
+  address bar or the new tab search opens the `about:` page
+  (`browser-features/chrome/common/hune-pages/url.ts`, tested). Links to
+  `hune://` inside web pages do not work.
+- The bar acts on the result it computed while typing, so changing its text
+  on Enter does nothing: the handler stops the event and opens the page.
+  Checked with real keystrokes (xdotool) from the bar and from a new tab.
+- `hune://config` is Firefox's about:config with Hune's colours. Firefox's
+  pages read `light-dark()` design tokens and Hune drives their colour
+  scheme, so one token block in `pages.css` covers day and night for
+  config, preferences, add-ons, passwords, downloads, support and error
+  pages. Search, toggle, edit, reset and "show only modified" are Firefox's.
+  No restart-needed marker (Firefox has none to read).
+- **Bug found:** the new tab page searched with `Services.search`, absent in
+  Firefox 161, so every search fell back to DuckDuckGo whatever the chosen
+  engine. Fixed like the onboarding page; checked: the submission URL now
+  comes from the engine.
+- **Bug found:** two JSON prefs in `hune/prefs/hune.js` were written over
+  several lines with a trailing comma; Firefox's pref parser dropped them
+  (`floorp.tabs.autoUnload` was missing, so G7's inactivity unloading was
+  not on). All prefs are now one per line, and `hune/prefcheck.ts` compares
+  every `hune.js` value with the running browser's default branch:
+  225 prefs, 220 applied, 5 known exceptions (4 set by Marionette while it
+  runs, `toolkit.telemetry.enabled` computed by the build), 0 differ.
+- Persistence: set DRM, DNS (Mullvad), sleep delay (1 h) and compact mode
+  from the page, quit cleanly, restarted: all kept (`prefs.js` and live
+  values).
+- Left for later: language choice (G10 localisation), address bar position,
+  sidebar width and accent colour (not in Firefox's vertical tabs without
+  more work), editable shortcuts.

@@ -1,0 +1,24 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/**
+ * Hune's page names. `hune://<name>` typed in the address bar opens
+ * `about:<name>` (see JOURNAL.md, G9: a real hune: protocol would need
+ * C++ in the engine, which Hune does not build).
+ */
+export const HUNE_PAGES: Record<string, string> = {
+  settings: "about:settings",
+  config: "about:config",
+  newtab: "about:newtab",
+  welcome: "about:welcome",
+  hub: "about:hub",
+};
+
+/** about: address for a typed hune:// address, or null if it is not one. */
+export function huneToAbout(typed: string): string | null {
+  const m = /^\s*hune:\/{0,2}([a-z-]+)\/?([?#].*)?\s*$/i.exec(typed);
+  if (!m) return null;
+  const page = HUNE_PAGES[m[1].toLowerCase()];
+  return page ? page + (m[2] ?? "") : null;
+}

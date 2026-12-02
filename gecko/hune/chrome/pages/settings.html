@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: page-icon:; style-src chrome: 'unsafe-inline'">
+<title>Settings</title>
+<link rel="icon" href="chrome://hune-pages/content/favicon.svg">
+<link rel="stylesheet" href="chrome://hune-pages/content/newtab.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/settings.css">
+</head>
+<body>
+<div class="settings">
+  <nav class="toc" aria-label="Sections">
+    <h1>Settings</h1>
+    <ul id="toc"></ul>
+    <p class="toc-foot">
+      <a href="about:preferences" id="all-settings">All settings</a><br>
+      <a href="about:config" id="config">hune://config</a>
+    </p>
+  </nav>
+  <main class="panes">
+    <label class="search">
+      <span class="visually-hidden">Search settings</span>
+      <input id="filter" type="search" placeholder="Search settings" autocomplete="off" autofocus>
+    </label>
+    <div id="sections"></div>
+    <p id="nothing" class="muted" hidden>No setting matches. Try <a href="about:preferences">all settings</a> or <a href="about:config">hune://config</a>.</p>
+  </main>
+</div>
+<script src="chrome://hune-pages/content/settings.js"></script>
+</body>
+</html>

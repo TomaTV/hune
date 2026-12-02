@@ -7,7 +7,9 @@ Floorp release, these are the only files that can conflict.
 | File | Why | Milestone |
 | --- | --- | --- |
 | `browser-features/modules/modules/experiments/Experiments.sys.mts` | No remote experiments manifest | G2 |
-| `browser-features/modules/modules/NoranekoStartup.sys.mts` | No Floorp release notes tab (G2); Hune new tab page as about:newtab and about:home unless `hune.newtab.page` = `floorp` (G4) | G2, G4 |
+| `browser-features/modules/modules/BrowserGlue.sys.mts` | `NRAboutPreferences` actor matches `about:preferences*` only, not Hune's about:settings | G9 |
+| `browser-features/pages-settings/src/lib/i18n/locales/{en-US,en-GB,fr-FR}.json` | Hub entry "Firefox Settings" renamed "All settings" / "Tous les paramètres" | G9 |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | No Floorp release notes tab (G2); Hune new tab page as about:newtab and about:home unless `hune.newtab.page` = `floorp` (G4); Hune onboarding as about:welcome (G8); Hune settings as about:settings (G9) | G2, G4, G8, G9 |
 | `browser-features/chrome/common/panel-sidebar/utils/favicon-getter.ts` | Favicons from the local cache, not Google | G2 |
 | `browser-features/chrome/common/panel-sidebar/utils/default-prerf.ts` | No Google Translate / Floorp docs default panels | G2 |
 | `browser-features/pages-newtab/src/components/TopSites/TopSiteTile.tsx` | Favicons from the local cache, not Google | G2 |
@@ -24,6 +26,10 @@ Added by Hune (new files, no merge conflict possible):
 | --- | --- | --- |
 | `browser-features/chrome/common/hune-theme/` | Loads the theme, day/night/system, theme switch button, compact mode (Ctrl+Shift+S) | G4, G5 |
 | `hune/chrome/theme/hune.css` | Browser chrome theme (tokens → Firefox variables, layout) | G4, G5 |
-| `hune/chrome/theme/pages.css` | Hune colours for Floorp's pages (settings hub, welcome) | G4 |
+| `hune/chrome/theme/pages.css` | Hune colours for Floorp's pages (settings hub, welcome) and Firefox's (config, preferences, add-ons, passwords, downloads, errors) | G4, G9 |
 | `hune/chrome/pages/newtab.*` | Hune new tab page | G4 |
+| `hune/chrome/pages/welcome.*` | Onboarding (about:welcome) | G8 |
+| `hune/chrome/pages/settings.*` | Settings (about:settings) | G9 |
+| `browser-features/chrome/common/hune-spaces/` | Spaces switcher at the bottom of the sidebar, onboarding spaces setup | G6, G8 |
+| `browser-features/chrome/common/hune-pages/` | `hune://name` in the address bar → `about:name`; Menu > Settings → about:settings | G9 |
 | `hune/chrome/fonts/` | Red Hat Display, Instrument Serif italic (OFL) | G4 |

@@ -14,7 +14,7 @@
         "restart": "Redémarrer maintenant"
     },
     "sidebar": {
-        "firefoxSettings": "Paramètres de Firefox",
+        "firefoxSettings": "Tous les paramètres",
         "about": "À propos",
         "aboutNoraneko": "À propos de Noraneko",
         "debug": "Débogage",

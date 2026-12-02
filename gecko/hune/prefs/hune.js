@@ -97,10 +97,7 @@ pref("browser.newtabpage.activity-stream.system.showWeather", false);
 pref("browser.newtabpage.activity-stream.feeds.discoverystreamfeed", false);
 pref("browser.newtabpage.activity-stream.discoverystream.enabled", false);
 pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
-pref(
-  "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
-  false,
-);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
 pref("browser.newtabpage.activity-stream.unifiedAds.tiles.enabled", false);
 pref("browser.newtabpage.activity-stream.unifiedAds.spocs.enabled", false);
 pref("browser.topsites.contile.enabled", false);
@@ -246,14 +243,8 @@ pref("browser.newtab.preload", false);
 // Floorp's inactivity unloading: tabs unused for 30 min go to sleep when the
 // browser holds more than 1.5 GB (Firefox's discard keeps history, scroll
 // and form data through session restore).
-pref(
-  "floorp.tabs.autoUnload",
-  '{"enabled":true,"memoryThresholdMB":1536,"minInactiveMinutes":30,"excludePatterns":[]}',
-);
-pref(
-  "floorp.memory.idleReclaim",
-  '{"enabled":true,"idleThresholdSec":300,"pollIntervalSec":60,"minIntervalSec":600,"minResidentMB":600,"reclaimOnGhostWindows":true}',
-);
+pref("floorp.tabs.autoUnload", '{"enabled":true,"memoryThresholdMB":1536,"minInactiveMinutes":30,"excludePatterns":[]}');
+pref("floorp.memory.idleReclaim", '{"enabled":true,"idleThresholdSec":300,"pollIntervalSec":60,"minIntervalSec":600,"minResidentMB":600,"reclaimOnGhostWindows":true}');
 
 // ---------------------------------------------------------------------------
 // Interface defaults

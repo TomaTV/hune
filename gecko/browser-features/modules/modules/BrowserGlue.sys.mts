@@ -78,7 +78,8 @@ const JS_WINDOW_ACTORS: {
         DOMDocElementInserted: {},
       },
     },
-    matches: ["about:preferences*", "about:settings*"],
+    // Hune: about:settings is Hune's own page (hune/chrome/pages/settings.*).
+    matches: ["about:preferences*"],
   },
   NRSettings: {
     parent: {

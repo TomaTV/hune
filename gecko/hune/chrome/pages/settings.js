@@ -1,0 +1,649 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Hune settings (G9), registered as about:settings by NoranekoStartup.sys.mts.
+// A short page over Firefox's prefs: each row below names the pref it
+// writes, so this file is also the list of what Hune exposes. Everything
+// else stays in about:preferences ("All settings") and about:config
+// (hune://config). Runs with the system principal.
+
+"use strict";
+
+(() => {
+  const root = document.documentElement;
+  const prefs = Services.prefs;
+
+  // --- theme (same rule as the other Hune pages) -------------------------
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme() {
+    const m = prefs.getStringPref("hune.theme.mode", "system");
+    root.setAttribute(
+      "hune-theme",
+      m === "day" || m === "night" ? m : (dark.matches ? "night" : "day"),
+    );
+  }
+  applyTheme();
+  dark.addEventListener("change", applyTheme);
+
+  const chromeWindow = () => {
+    try {
+      return globalThis.browsingContext.topChromeWindow;
+    } catch (_) {
+      return null;
+    }
+  };
+  const openTab = (url) => {
+    const win = chromeWindow();
+    if (win?.switchToTabHavingURI) win.switchToTabHavingURI(url, true);
+    else location.href = url;
+  };
+
+  // --- pref access by type ------------------------------------------------
+  const read = {
+    bool: (p, d) => prefs.getBoolPref(p, d),
+    int: (p, d) => prefs.getIntPref(p, d),
+    string: (p, d) => prefs.getStringPref(p, d),
+  };
+  const write = {
+    bool: (p, v) => prefs.setBoolPref(p, v),
+    int: (p, v) => prefs.setIntPref(p, v),
+    string: (p, v) => prefs.setStringPref(p, v),
+  };
+
+  // Floorp's inactivity unloading is one JSON pref.
+  const UNLOAD_PREF = "floorp.tabs.autoUnload";
+  function readUnload() {
+    try {
+      return JSON.parse(prefs.getStringPref(UNLOAD_PREF, "{}"));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  const DNS = {
+    off: { mode: 5, uri: "" },
+    quad9: { mode: 2, uri: "https://dns.quad9.net/dns-query" },
+    mullvad: { mode: 2, uri: "https://dns.mullvad.net/dns-query" },
+  };
+
+  const SHUTDOWN_PREFS = [
+    "privacy.clearOnShutdown_v2.cookiesAndStorage",
+    "privacy.clearOnShutdown_v2.historyFormDataAndDownloads",
+    "privacy.clearOnShutdown_v2.cache",
+  ];
+
+  // --- the settings ---------------------------------------------------------
+  // kind: toggle | choice | action | custom. "invert" shows the opposite of
+  // a bool pref. "get"/"set" replace plain pref access when one row writes
+  // several prefs.
+  const SECTIONS = [
+    {
+      id: "general",
+      title: "General",
+      rows: [
+        {
+          kind: "choice",
+          label: "When Hune starts",
+          pref: "browser.startup.page",
+          type: "int",
+          fallback: 3,
+          options: [[3, "Reopen my tabs"], [1, "New tab"]],
+          hint: "Only the active tab loads; the others wait until you open them.",
+        },
+        {
+          kind: "custom",
+          label: "Default browser",
+          render: renderDefaultBrowser,
+          keywords: "default browser windows",
+        },
+        {
+          kind: "action",
+          label: "Welcome tour",
+          hint: "Theme, import, search engine, layout and spaces, again.",
+          button: "Run it again",
+          run: () => openTab("about:welcome"),
+          keywords: "onboarding import",
+        },
+      ],
+    },
+    {
+      id: "appearance",
+      title: "Appearance",
+      rows: [
+        {
+          kind: "choice",
+          label: "Theme",
+          pref: "hune.theme.mode",
+          type: "string",
+          fallback: "system",
+          options: [["system", "System"], ["day", "Day"], ["night", "Night"]],
+          keywords: "dark light night day",
+        },
+        {
+          kind: "toggle",
+          label: "Compact mode",
+          hint: "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.",
+          pref: "hune.compact.enabled",
+          fallback: false,
+        },
+        {
+          kind: "toggle",
+          label: "Tabs in a sidebar",
+          hint: "Off puts the tabs back in a row at the top.",
+          pref: "sidebar.verticalTabs",
+          fallback: true,
+          keywords: "vertical horizontal",
+        },
+      ],
+    },
+    {
+      id: "search",
+      title: "Search",
+      rows: [
+        {
+          kind: "custom",
+          label: "Search engine",
+          stack: true,
+          render: renderEngines,
+          keywords: "duckduckgo brave ecosia qwant startpage",
+        },
+        {
+          kind: "toggle",
+          label: "Search suggestions",
+          hint: "Off: nothing you type is sent before you press Enter.",
+          pref: "browser.search.suggest.enabled",
+          fallback: false,
+        },
+        {
+          kind: "action",
+          label: "Keyword shortcuts",
+          hint: "Type a keyword before your search to use another engine.",
+          button: "Edit",
+          run: () => openTab("about:preferences#search"),
+        },
+      ],
+    },
+    {
+      id: "privacy",
+      title: "Privacy & security",
+      rows: [
+        {
+          kind: "choice",
+          label: "Tracking protection",
+          pref: "browser.contentblocking.category",
+          type: "string",
+          fallback: "strict",
+          options: [["strict", "Strict"], ["standard", "Standard"]],
+          hint: "Strict blocks trackers, fingerprinting and cross-site cookies. Use Standard if a site breaks.",
+          keywords: "trackers ads cookies fingerprinting",
+        },
+        {
+          kind: "toggle",
+          label: "Clear cookies, site data and history when Hune closes",
+          hint: "You stay signed out of sites after a restart.",
+          pref: "privacy.sanitize.sanitizeOnShutdown",
+          fallback: false,
+          set: (on) => {
+            prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", on);
+            if (on) for (const p of SHUTDOWN_PREFS) prefs.setBoolPref(p, true);
+          },
+          keywords: "cookies exit shutdown",
+        },
+        {
+          kind: "toggle",
+          label: "HTTPS only",
+          hint: "Hune asks before opening a page without encryption.",
+          pref: "dom.security.https_only_mode",
+          fallback: true,
+        },
+        {
+          kind: "choice",
+          label: "Secure DNS",
+          hint: "DNS over HTTPS hides the sites you visit from your network.",
+          type: "custom",
+          options: [["off", "Off"], ["quad9", "Quad9"], ["mullvad", "Mullvad"]],
+          get: () => {
+            const mode = prefs.getIntPref("network.trr.mode", 0);
+            if (mode !== 2 && mode !== 3) return "off";
+            const uri = prefs.getStringPref("network.trr.uri", "");
+            return Object.keys(DNS).find((k) => DNS[k].uri === uri) ?? "off";
+          },
+          set: (v) => {
+            prefs.setIntPref("network.trr.mode", DNS[v].mode);
+            if (DNS[v].uri) prefs.setStringPref("network.trr.uri", DNS[v].uri);
+          },
+          watch: ["network.trr.mode", "network.trr.uri"],
+          keywords: "doh dns over https",
+        },
+        {
+          kind: "toggle",
+          label: "Play DRM-protected content",
+          hint: "Off by default. Some streaming sites need it.",
+          pref: "media.eme.enabled",
+          fallback: false,
+          keywords: "drm widevine netflix streaming eme",
+        },
+        {
+          kind: "action",
+          label: "Site permissions",
+          hint: "Camera, microphone, location, notifications.",
+          button: "Manage",
+          run: () => openTab("about:preferences#privacy-permissions"),
+          keywords: "camera microphone location notifications",
+        },
+      ],
+    },
+    {
+      id: "tabs",
+      title: "Tabs & spaces",
+      rows: [
+        {
+          kind: "choice",
+          label: "Put inactive tabs to sleep",
+          hint: "Sleeping tabs give their memory back and keep their scroll position.",
+          type: "custom",
+          options: [["15", "15 min"], ["30", "30 min"], ["60", "1 hour"], ["off", "Never"]],
+          get: () => {
+            const u = readUnload();
+            return u.enabled === false ? "off" : String(u.minInactiveMinutes ?? 30);
+          },
+          set: (v) => {
+            const u = readUnload();
+            if (v === "off") u.enabled = false;
+            else {
+              u.enabled = true;
+              u.minInactiveMinutes = Number(v);
+            }
+            prefs.setStringPref(UNLOAD_PREF, JSON.stringify(u));
+          },
+          watch: [UNLOAD_PREF],
+          keywords: "unload memory discard",
+        },
+        {
+          kind: "toggle",
+          label: "Ctrl+Tab in recently used order",
+          hint: "With previews of the tabs.",
+          pref: "browser.ctrlTab.sortByRecentlyUsed",
+          fallback: true,
+        },
+      ],
+    },
+    {
+      id: "passwords",
+      title: "Passwords",
+      rows: [
+        {
+          kind: "toggle",
+          label: "Offer to save passwords",
+          hint: "Stored on this device only.",
+          pref: "signon.rememberSignons",
+          fallback: true,
+        },
+        {
+          kind: "action",
+          label: "Saved passwords",
+          hint: "Primary password, import and export as CSV.",
+          button: "Open",
+          run: () => openTab("about:logins"),
+          keywords: "csv primary password logins",
+        },
+      ],
+    },
+    {
+      id: "downloads",
+      title: "Downloads",
+      rows: [
+        {
+          kind: "toggle",
+          label: "Ask where to save each file",
+          pref: "browser.download.useDownloadDir",
+          invert: true,
+          fallback: true,
+        },
+        {
+          kind: "action",
+          label: "Downloads folder",
+          button: "Change",
+          run: () => openTab("about:preferences#general"),
+          keywords: "folder directory",
+        },
+      ],
+    },
+    {
+      id: "extensions",
+      title: "Extensions & mods",
+      rows: [
+        {
+          kind: "action",
+          label: "Extensions",
+          hint: "uBlock Origin is installed on first start.",
+          button: "Manage",
+          run: () => openTab("about:addons"),
+          keywords: "addons ublock",
+        },
+      ],
+    },
+    {
+      id: "shortcuts",
+      title: "Shortcuts",
+      rows: [
+        {
+          kind: "custom",
+          label: "Keyboard shortcuts",
+          stack: true,
+          render: renderShortcuts,
+          keywords: SHORTCUTS().map(([k, a]) => `${k} ${a}`).join(" "),
+        },
+      ],
+    },
+    {
+      id: "about",
+      title: "About",
+      rows: [
+        {
+          kind: "custom",
+          label: "Hune",
+          stack: true,
+          render: renderAbout,
+          keywords: "version licence license credits floorp firefox mozilla",
+        },
+      ],
+    },
+  ];
+
+  function SHORTCUTS() {
+    return [
+      ["Ctrl+K", "Command palette"],
+      ["Ctrl+Shift+S", "Compact mode"],
+      ["Ctrl+T", "New tab"],
+      ["Ctrl+W", "Close tab"],
+      ["Ctrl+Shift+T", "Reopen closed tab"],
+      ["Ctrl+Tab", "Recent tabs"],
+      ["Ctrl+L", "Address bar"],
+      ["Ctrl+F", "Find in page"],
+      ["Ctrl+H", "History"],
+      ["Ctrl+Shift+O", "Bookmarks"],
+      ["Ctrl+Shift+Y", "Downloads"],
+      ["Ctrl+Shift+P", "Private window"],
+    ];
+  }
+
+  // --- custom rows ------------------------------------------------------------
+  function renderDefaultBrowser(box) {
+    const state = document.createElement("span");
+    state.className = "state";
+    const button = document.createElement("button");
+    button.className = "action";
+    button.textContent = "Make default";
+    const refresh = () => {
+      try {
+        const shell = chromeWindow()?.getShellService?.();
+        const isDefault = shell?.isDefaultBrowser(false, false);
+        state.textContent = isDefault ? "Hune is your default browser" : "";
+        button.hidden = Boolean(isDefault);
+      } catch (_) { /* portable build without shell service */ }
+    };
+    button.addEventListener("click", () => {
+      try {
+        chromeWindow().getShellService().setDefaultBrowser(false);
+        state.textContent = "Pick Hune in Windows' default apps.";
+      } catch (e) {
+        console.error("[HuneSettings] default browser", e);
+        state.textContent = "Use the installed version for this.";
+      }
+    });
+    refresh();
+    box.append(state, button);
+  }
+
+  async function renderEngines(box) {
+    const seg = document.createElement("div");
+    seg.className = "segments";
+    seg.setAttribute("role", "radiogroup");
+    seg.setAttribute("aria-label", "Search engine");
+    box.append(seg);
+    try {
+      // Firefox 161 dropped Services.search; the service is a module export.
+      const search = Services.search ?? ChromeUtils.importESModule(
+        "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+      ).SearchService;
+      await search.init?.();
+      const engines = await search.getVisibleEngines();
+      const current = await search.getDefault();
+      for (const engine of engines) {
+        const b = document.createElement("button");
+        b.setAttribute("role", "radio");
+        b.textContent = engine.name;
+        b.setAttribute("aria-checked", String(engine.name === current.name));
+        b.addEventListener("click", async () => {
+          await search.setDefault(
+            engine,
+            search.CHANGE_REASON?.USER ?? Ci.nsISearchService?.CHANGE_REASON_USER ?? 1,
+          );
+          for (const o of seg.children) {
+            o.setAttribute("aria-checked", String(o === b));
+          }
+        });
+        seg.append(b);
+      }
+    } catch (e) {
+      console.error("[HuneSettings] engines", e);
+    }
+  }
+
+  function renderShortcuts(box) {
+    const dl = document.createElement("dl");
+    dl.className = "keys";
+    for (const [keys, action] of SHORTCUTS()) {
+      const dt = document.createElement("dt");
+      dt.textContent = action;
+      const dd = document.createElement("dd");
+      keys.split("+").forEach((k, i) => {
+        if (i) dd.append("+");
+        const kbd = document.createElement("kbd");
+        kbd.textContent = k;
+        dd.append(kbd);
+      });
+      dl.append(dt, dd);
+    }
+    box.append(dl);
+  }
+
+  async function renderAbout(box) {
+    const line = document.createElement("p");
+    line.className = "about-line";
+    line.textContent = `Engine ${Services.appinfo.platformVersion}`;
+    try {
+      const dir = Services.dirsvc.get("GreD", Ci.nsIFile).path;
+      const text = await IOUtils.readUTF8(PathUtils.join(dir, "HUNE-BUILD.txt"));
+      line.textContent = text.split("\n").slice(0, 2).join(" · ");
+    } catch (_) { /* dev build: no build file */ }
+    const credits = document.createElement("p");
+    credits.className = "hint";
+    credits.append(
+      "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ",
+    );
+    const lic = document.createElement("a");
+    lic.href = "about:license";
+    lic.textContent = "Licences";
+    credits.append(lic, ".");
+    box.append(line, credits);
+  }
+
+  // --- rendering --------------------------------------------------------------
+  const sectionsBox = document.getElementById("sections");
+  const toc = document.getElementById("toc");
+  const refreshers = [];
+
+  function valueOf(row) {
+    if (row.get) return row.get();
+    const v = read[row.type ?? "bool"](row.pref, row.fallback);
+    return row.invert ? !v : v;
+  }
+
+  function setValue(row, v) {
+    if (row.set) return row.set(v);
+    write[row.type ?? "bool"](row.pref, row.invert ? !v : v);
+  }
+
+  function buildRow(row) {
+    const el = document.createElement("div");
+    el.className = "row" + (row.stack ? " stack" : "");
+    const text = document.createElement("div");
+    text.className = "text";
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = row.label;
+    text.append(label);
+    if (row.hint) {
+      const hint = document.createElement("div");
+      hint.className = "hint";
+      hint.textContent = row.hint;
+      text.append(hint);
+    }
+    el.append(text);
+    const id = "s-" + Math.random().toString(36).slice(2, 8);
+    label.id = id;
+
+    if (row.kind === "toggle") {
+      const sw = document.createElement("button");
+      sw.className = "switch";
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-labelledby", id);
+      const refresh = () => sw.setAttribute("aria-checked", String(valueOf(row)));
+      sw.addEventListener("click", () => {
+        setValue(row, !valueOf(row));
+        refresh();
+      });
+      refresh();
+      refreshers.push([row.watch ?? [row.pref], refresh]);
+      el.append(sw);
+    } else if (row.kind === "choice") {
+      const seg = document.createElement("div");
+      seg.className = "segments";
+      seg.setAttribute("role", "radiogroup");
+      seg.setAttribute("aria-labelledby", id);
+      for (const [value, name] of row.options) {
+        const b = document.createElement("button");
+        b.setAttribute("role", "radio");
+        b.dataset.value = String(value);
+        b.textContent = name;
+        b.addEventListener("click", () => {
+          setValue(row, value);
+          refresh();
+        });
+        seg.append(b);
+      }
+      const refresh = () => {
+        const current = String(valueOf(row));
+        for (const b of seg.children) {
+          b.setAttribute("aria-checked", String(b.dataset.value === current));
+        }
+      };
+      refresh();
+      refreshers.push([row.watch ?? [row.pref], refresh]);
+      el.append(seg);
+    } else if (row.kind === "action") {
+      const b = document.createElement("button");
+      b.className = "action";
+      b.textContent = row.button;
+      b.addEventListener("click", row.run);
+      el.append(b);
+    } else if (row.kind === "custom") {
+      row.render(el);
+    }
+    el.dataset.search = [row.label, row.hint, row.keywords, row.pref]
+      .filter(Boolean).join(" ").toLowerCase();
+    return el;
+  }
+
+  for (const s of SECTIONS) {
+    const section = document.createElement("section");
+    section.id = s.id;
+    const h2 = document.createElement("h2");
+    h2.textContent = s.title;
+    const group = document.createElement("div");
+    group.className = "group";
+    for (const row of s.rows) group.append(buildRow(row));
+    section.append(h2, group);
+    section.dataset.search = s.title.toLowerCase();
+    sectionsBox.append(section);
+
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = "#" + s.id;
+    a.textContent = s.title;
+    li.append(a);
+    toc.append(li);
+  }
+
+  // Keep the page in step with prefs changed elsewhere (toolbar switch,
+  // shortcuts, about:preferences).
+  const watched = new Map();
+  for (const [names, refresh] of refreshers) {
+    for (const n of names) {
+      if (!watched.has(n)) watched.set(n, []);
+      watched.get(n).push(refresh);
+    }
+  }
+  const observer = {
+    observe(_s, _t, name) {
+      for (const r of watched.get(name) ?? []) r();
+      if (name === "hune.theme.mode") applyTheme();
+    },
+  };
+  for (const n of [...watched.keys(), "hune.theme.mode"]) {
+    prefs.addObserver(n, observer);
+  }
+  addEventListener("unload", () => {
+    for (const n of [...watched.keys(), "hune.theme.mode"]) {
+      prefs.removeObserver(n, observer);
+    }
+  });
+
+  // --- search -----------------------------------------------------------------
+  const filter = document.getElementById("filter");
+  const nothing = document.getElementById("nothing");
+  filter.addEventListener("input", () => {
+    const q = filter.value.trim().toLowerCase();
+    let any = false;
+    for (const section of sectionsBox.children) {
+      const titleHit = section.dataset.search.includes(q);
+      let shown = 0;
+      for (const row of section.querySelectorAll(".row")) {
+        const hit = !q || titleHit || row.dataset.search.includes(q);
+        row.hidden = !hit;
+        if (hit) shown++;
+      }
+      section.hidden = shown === 0;
+      toc.querySelector(`a[href="#${section.id}"]`).parentElement.hidden =
+        section.hidden;
+      any ||= shown > 0;
+    }
+    nothing.hidden = any;
+  });
+
+  // Links to about: pages open in a tab of their own.
+  for (const a of document.querySelectorAll('a[href^="about:"]')) {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      openTab(a.getAttribute("href"));
+    });
+  }
+
+  // --- table of contents follows the scroll -----------------------------------
+  const links = new Map(
+    [...toc.querySelectorAll("a")].map((a) => [a.hash.slice(1), a]),
+  );
+  const spy = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      for (const a of links.values()) a.removeAttribute("aria-current");
+      links.get(e.target.id)?.setAttribute("aria-current", "true");
+    }
+  }, { rootMargin: "-10% 0px -70% 0px" });
+  for (const s of sectionsBox.children) spy.observe(s);
+
+  if (location.hash) {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+})();

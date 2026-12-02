@@ -427,6 +427,14 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
     customAboutPages.welcome = huneWelcome;
   }
 
+  // Hune: its own settings page (hune/chrome/pages/settings.html) as
+  // about:settings, which Firefox only uses as an alias of about:preferences.
+  // Firefox's full preferences stay at about:preferences.
+  const huneSettings = "chrome://hune-pages/content/settings.html";
+  if (await isResourceAvailable(huneSettings)) {
+    customAboutPages.settings = huneSettings;
+  }
+
   // Check and fallback for Dev Mode
   if (!(await isResourceAvailable(customAboutPages.hub))) {
     customAboutPages.hub = launchDevPort.httpOrigin("settings", "/");

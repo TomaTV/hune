@@ -142,6 +142,24 @@ c'est le test de l'import.
 - [ ] « Start browsing » mène au nouvel onglet Hune. Taper `about:welcome`
       relance l'accueil. « Skip » à n'importe quelle étape le termine.
 
+## 3 sexies. Paramètres (10 min)
+
+- [ ] Menu ☰ > Paramètres (Settings) ouvre la page de réglages Hune, pas
+      celle de Firefox. Même chose avec la roue dentée en bas de la barre
+      latérale : dis-moi laquelle s'ouvre.
+- [ ] Taper `hune://settings` puis `hune://config` dans la barre d'adresse :
+      chaque page s'ouvre (l'adresse affichée reste `about:…`, c'est normal).
+- [ ] Dans les réglages : la recherche filtre (« cookie », « dns »), chaque
+      interrupteur bouge, le thème change tout de suite.
+- [ ] Change 3 réglages (ex. DNS sécurisé Quad9, onglets en veille 1 h,
+      DRM activé), ferme Hune **normalement**, rouvre : ils sont gardés.
+- [ ] « Make default » : la page Windows des applications par défaut s'ouvre
+      (version portable : peut refuser).
+- [ ] « All settings » ouvre les paramètres complets, aux couleurs Hune.
+- [ ] Le DRM activé ici : Netflix ou Spotify fonctionnent-ils ? (Widevine
+      se télécharge depuis Google seulement si tu l'actives ; dis-moi si ça
+      marche.)
+
 ## 4. Mémoire (20 min, plus tard)
 
 Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.

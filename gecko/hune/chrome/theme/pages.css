@@ -122,3 +122,70 @@
     filter: invert(1) sepia(.3) !important;
   }
 }
+
+/* Firefox's own pages (hune://config, All settings, add-ons, passwords,
+ * downloads, error pages). They read Firefox's design tokens, which use
+ * light-dark(); Hune sets the content colour scheme from its theme, so one
+ * set of light-dark() values covers day and night. Skipped in forced
+ * colours (high contrast) so the system colours stay. */
+@-moz-document url-prefix("about:config"), url-prefix("about:preferences"),
+  url-prefix("about:addons"), url-prefix("about:logins"),
+  url-prefix("about:downloads"), url-prefix("about:license"),
+  url-prefix("about:protections"), url-prefix("about:neterror"),
+  url-prefix("about:certerror"), url-prefix("about:httpsonlyerror"),
+  url-prefix("about:support"), url-prefix("about:profiles") {
+
+  @font-face {
+    font-family: "Red Hat Display";
+    src: url("chrome://hune-fonts/content/RedHatDisplay.ttf") format("truetype");
+    font-weight: 300 900;
+  }
+
+  @media not (forced-colors: active) {
+    :root {
+      --background-color-canvas: light-dark(#FBF6EE, #0E0C11) !important;
+      --background-color-box: light-dark(#FFFCF7, #1A1720) !important;
+      --input-background-color: light-dark(#FFFCF7, #1A1720) !important;
+      --text-color: light-dark(#2B2118, #F3EADF) !important;
+      --text-color-deemphasized: light-dark(#7A6A58, #B3A69A) !important;
+      --border-color: light-dark(#E8D9C4, #2A2530) !important;
+      --border-color-interactive: light-dark(#B9A58D, #5A5162) !important;
+      --color-accent-primary: light-dark(#1F1A17, #F3EADF) !important;
+      --color-accent-primary-hover: light-dark(#3A2F27, #FFFFFF) !important;
+      --color-accent-primary-active: light-dark(#4A3B2D, #DCD1C4) !important;
+      --button-text-color-primary: light-dark(#FBF6EE, #15121A) !important;
+      --focus-outline-color: light-dark(#E0763A, #A99BE6) !important;
+      --link-color: light-dark(#C8632B, #BDB2EE) !important;
+      --link-color-hover: light-dark(#A8501F, #D3CBF3) !important;
+      --table-row-background-color: light-dark(#FBF6EE, #0E0C11) !important;
+      --table-row-background-color-alternate: light-dark(#F6EDE0, #15121A) !important;
+      --background-color-list-item-hover: light-dark(#F3E7D6, #221E29) !important;
+      --border-radius-small: 8px !important;
+      --border-radius-medium: 12px !important;
+      --border-radius-large: 16px !important;
+      /* Older in-content names some of these pages still read. */
+      --in-content-page-background: light-dark(#FBF6EE, #0E0C11) !important;
+      --in-content-box-background: light-dark(#FFFCF7, #1A1720) !important;
+      --in-content-page-color: light-dark(#2B2118, #F3EADF) !important;
+    }
+
+    body, button, input, select, textarea {
+      font-family: "Red Hat Display", system-ui, sans-serif !important;
+    }
+
+    /* about:config: the table in a card, values in mono. */
+    #prefs {
+      border-radius: 16px !important;
+      overflow: hidden !important;
+    }
+
+    #prefs td.cell-value,
+    #prefs th {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    #about-config-search {
+      border-radius: 12px !important;
+    }
+  }
+}

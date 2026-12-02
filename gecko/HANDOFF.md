@@ -18,6 +18,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 | Layout: vertical tabs, day headings, quiet top bar, compact mode | `docs/shots/g5-*.png`; `hune.compact.enabled`, Ctrl+Shift+S |
 | Spaces switcher, Ctrl+K palette, Ctrl+Tab, split view, tab folders | `docs/shots/g6-*.png`, `docs/shortcuts.md` |
 | Onboarding (`about:welcome`, first run only) with import, search, layout, spaces, default browser | `docs/shots/g8-*.png`; flow in JOURNAL.md G8 |
+| Settings (`about:settings`, Menu > Settings), `hune://` alias, `hune://config` restyled | `docs/shots/g9-*.png`; JOURNAL.md G9 |
+| Every `hune.js` default applied | `deno run -A hune/prefcheck.ts` (browser running with Marionette) → 0 differ |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
 
 ## Broken or unverified
@@ -47,9 +49,13 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 - Import from other browsers not run here (none installed in the sandbox);
   default-browser call not testable on Linux. TESTER.md 3 quinquies.
 
+- `hune://` works only typed in the address bar or the new tab search, not
+  as a link inside a page (no protocol handler without C++).
+- Settings has no language choice yet (G10).
+
 ## Next step
 
-G9 (settings in Hune's style, hune://config), then G10–G15. Next CI run
+G10 (browser essentials restyled, EN/FR), then G11–G15. Next CI run
 (`gecko/ci/RUN`) once onboarding (G8) and settings (G9) land; 6 of 8 runs
 left.
 
@@ -64,6 +70,7 @@ deno run -A hune/apply.ts _dist/hune-package/linux/Hune   # re-apply Hune layer 
 deno run -A hune/smoke.ts --target linux --url about:blank
 DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120
 deno run -A hune/strings.ts --check
+deno run -A hune/prefcheck.ts                          # needs a running build
 ```
 
 Live inspection of the packaged build (Xvfb on `:99`):
