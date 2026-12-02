@@ -20,6 +20,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::View;
+use crate::controls::{Answer, Control, ControlId};
 use crate::frame::{HitRegions, Rect, Region};
 use crate::nav::PageState;
 use crate::tabs::TabId;
@@ -83,6 +84,9 @@ pub enum Command {
     MoveTab(MoveTab),
     /// Opens the last closed tab again, where it was.
     ReopenTab,
+    /// The user answered a dialog, menu or picker of a tab
+    /// (`hune_core::controls`).
+    ControlAnswer(ControlAnswer),
     /// Development only (`HUNE_IPC_BENCH`): the round trips the chrome
     /// measured, in milliseconds.
     IpcBench(BenchSamples),
@@ -158,6 +162,18 @@ pub struct TabArgument {
 pub struct MoveTab {
     pub tab: u64,
     pub to: usize,
+}
+
+/// The `control-answer` arguments:
+/// `{"tab": 3, "control": 7, "answer": "dismiss"}`; the answer is
+/// `"dismiss"`, `{"accept": {"value": "…", "block": false}}`, `{"item": 2}`
+/// or `{"select": [0, 4]}`.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ControlAnswer {
+    pub tab: u64,
+    pub control: ControlId,
+    pub answer: Answer,
 }
 
 /// The `ipc-bench` arguments: `{"samples": [0.41, 0.38, …]}`.
@@ -338,6 +354,16 @@ pub enum Event {
     Status { text: Option<String> },
     /// The page's clean URL went to the clipboard (Ctrl+Shift+C).
     UrlCopied,
+    /// The control a tab shows (`id` and `control`), or none. Sent for the
+    /// active tab only: a hidden tab's controls wait.
+    Control {
+        tab: TabId,
+        id: Option<ControlId>,
+        control: Option<Control>,
+    },
+    /// The tab's page stopped (its content process crashed), or runs again.
+    /// Always inside a `tab` event.
+    Crashed { on: bool },
     /// Development only: run `count` pings and report them (`ipc-bench`).
     IpcBench { count: u32 },
 }
@@ -473,6 +499,74 @@ mod tests {
             post("/v1/close-tab", None),
             Err(Error::Malformed(_))
         ));
+    }
+
+    #[test]
+    fn control_answers_parse_strictly() {
+        let answer = |json: &str| post("/v1/control-answer", Some(&encode(json)));
+        assert_eq!(
+            answer(r#"{"tab":1,"control":7,"answer":"dismiss"}"#),
+            Ok(Command::ControlAnswer(ControlAnswer {
+                tab: 1,
+                control: 7,
+                answer: Answer::Dismiss
+            }))
+        );
+        assert_eq!(
+            answer(r#"{"tab":1,"control":7,"answer":{"accept":{"value":"dune","block":true}}}"#),
+            Ok(Command::ControlAnswer(ControlAnswer {
+                tab: 1,
+                control: 7,
+                answer: Answer::Accept {
+                    value: Some("dune".to_owned()),
+                    block: true
+                }
+            }))
+        );
+        assert_eq!(
+            answer(r#"{"tab":1,"control":7,"answer":{"accept":{}}}"#),
+            Ok(Command::ControlAnswer(ControlAnswer {
+                tab: 1,
+                control: 7,
+                answer: Answer::Accept {
+                    value: None,
+                    block: false
+                }
+            }))
+        );
+        assert_eq!(
+            answer(r#"{"tab":2,"control":1,"answer":{"select":[0,3]}}"#),
+            Ok(Command::ControlAnswer(ControlAnswer {
+                tab: 2,
+                control: 1,
+                answer: Answer::Select(vec![0, 3])
+            }))
+        );
+        for json in [
+            r#"{"tab":1,"control":7}"#,
+            r#"{"tab":1,"control":7,"answer":"accept"}"#,
+            r#"{"tab":1,"control":7,"answer":{"item":-1}}"#,
+            r#"{"tab":1,"control":7,"answer":{"item":1},"x":1}"#,
+            r#"{"tab":1,"control":7,"answer":{"accept":{"value":1}}}"#,
+            r#"{"tab":1,"control":7,"answer":{"accept":{"other":1}}}"#,
+            r#"{"tab":"1","control":7,"answer":"dismiss"}"#,
+        ] {
+            assert!(matches!(answer(json), Err(Error::Malformed(_))), "{json}");
+        }
+    }
+
+    #[test]
+    fn control_events_are_tagged_data() {
+        let event = Event::Control {
+            tab: TabId(3),
+            id: Some(9),
+            control: Some(Control::alert("</script>\u{2028}")),
+        };
+        let script = dispatch_script(&[event]);
+        assert!(script.contains(r#""type":"control""#));
+        assert!(script.contains(r#""kind":"alert""#));
+        assert!(script.contains("\\u2028"));
+        assert!(!script.contains('\u{2028}'));
     }
 
     #[test]

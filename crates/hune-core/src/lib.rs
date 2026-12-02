@@ -1,5 +1,6 @@
 //! Browser state with no engine and no GL.
 
+pub mod controls;
 pub mod frame;
 pub mod ipc;
 pub mod nav;
