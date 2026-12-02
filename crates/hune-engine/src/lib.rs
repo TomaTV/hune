@@ -159,11 +159,18 @@ impl Engine {
     }
 }
 
-/// Servo's preferences, with overrides from `HUNE_PREFS`
+/// Servo's preferences with Hune's defaults, then overrides from `HUNE_PREFS`
 /// (`name=value;name=value`, Servo's field names). For measurements only:
 /// settings will get their own UI.
 fn preferences() -> Preferences {
-    let mut preferences = Preferences::default();
+    // Smaller pools: 8 fewer threads, same load and scroll times on a 4000-card
+    // page (docs/research/14-phase1-plan.md, "Runtime after M0").
+    let mut preferences = Preferences {
+        thread_pool_workers_max: 2,
+        thread_pool_async_runtime_workers_max: 2,
+        thread_pool_webrender_workers_max: 2,
+        ..Preferences::default()
+    };
     let overrides = std::env::var("HUNE_PREFS").unwrap_or_default();
     for item in overrides.split(';').filter(|item| !item.trim().is_empty()) {
         let Some((name, value)) = item.split_once('=') else {
