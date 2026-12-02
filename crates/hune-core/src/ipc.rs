@@ -78,7 +78,8 @@ pub enum Command {
     NewTab,
     /// Shows this tab.
     ActivateTab(TabArgument),
-    /// Closes this tab; closing the last one closes the window.
+    /// Closes this tab. The last tab, if it shows a page, gives way to an
+    /// empty tab; closing the last empty tab closes the window.
     CloseTab(TabArgument),
     /// Moves a tab to an index of the list (drag to reorder).
     MoveTab(MoveTab),
@@ -338,6 +339,10 @@ pub enum Event {
     MaximizeHover { on: bool },
     /// Focus the address field and select its text (Ctrl+L).
     FocusAddress,
+    /// The user pressed outside the chrome's controls (in the page, or on a
+    /// drag region): the address field drops its focus and selection and
+    /// shows the page's address again.
+    BlurAddress,
     /// The tabs in sidebar order, and the one shown.
     Tabs {
         order: Vec<TabId>,
@@ -741,8 +746,12 @@ mod tests {
     #[test]
     fn dispatched_events_stay_data() {
         assert_eq!(
-            dispatch_script(&[Event::Maximized { on: true }, Event::FocusAddress]),
-            r#"window.hune?.dispatch([{"type":"maximized","on":true},{"type":"focus-address"}])"#
+            dispatch_script(&[
+                Event::Maximized { on: true },
+                Event::FocusAddress,
+                Event::BlurAddress
+            ]),
+            r#"window.hune?.dispatch([{"type":"maximized","on":true},{"type":"focus-address"},{"type":"blur-address"}])"#
         );
         let page = dispatch_script(&[Event::Page(PageState {
             url: "https://servo.org/".into(),
@@ -753,7 +762,7 @@ mod tests {
         })]);
         assert_eq!(
             page,
-            r#"window.hune?.dispatch([{"type":"page","url":"https://servo.org/","address":"servo.org","title":"Servo","load":"idle","canGoBack":true,"canGoForward":false,"security":"other"}])"#
+            r#"window.hune?.dispatch([{"type":"page","url":"https://servo.org/","address":"servo.org","title":"Servo","load":"idle","canGoBack":true,"canGoForward":false,"security":"other","blank":true}])"#
         );
         assert_eq!(
             dispatch_script(&[Event::Favicon { url: None }, Event::UrlCopied]),

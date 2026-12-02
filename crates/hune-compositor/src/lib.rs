@@ -9,6 +9,16 @@ use std::sync::Arc;
 
 use glow::HasContext;
 
+/// `--bg` of `.da/tokens.css` by day (`#FBF6EE`), as the underlay's
+/// colour: what shows where no surface has painted yet.
+pub const DAY_BG: [f32; 4] = rgb(0xFB, 0xF6, 0xEE);
+/// `--bg` of `.da/tokens.css` by night (`#0E0C11`).
+pub const NIGHT_BG: [f32; 4] = rgb(0x0E, 0x0C, 0x11);
+
+const fn rgb(r: u8, g: u8, b: u8) -> [f32; 4] {
+    [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0]
+}
+
 /// How the colour channels of a texture relate to its alpha.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Alpha {
@@ -303,6 +313,27 @@ mod tests {
             gl_rect(800, &layer((264, 56), (100, 50))),
             [264.0, 694.0, 100.0, 50.0]
         );
+    }
+
+    /// The `--bg` values of the day block and the night block.
+    fn token_backgrounds() -> Vec<[f32; 4]> {
+        let tokens = include_str!("../../../.da/tokens.css");
+        tokens
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("--bg: #")?.strip_suffix(';'))
+            .map(|hex| {
+                let byte = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).unwrap();
+                rgb(byte(0), byte(2), byte(4))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn theme_constants_match_tokens() {
+        let backgrounds = token_backgrounds();
+        assert_eq!(backgrounds.first(), Some(&DAY_BG));
+        assert!(backgrounds.len() >= 2);
+        assert!(backgrounds[1..].iter().all(|bg| *bg == NIGHT_BG));
     }
 
     #[test]

@@ -12,6 +12,11 @@
 pub const RESIZE_BORDER: f32 = 6.0;
 /// Size of the corner zones that resize in two directions, in CSS pixels.
 pub const RESIZE_CORNER: f32 = 16.0;
+/// Where the window frame (`hune-chrome/ui/window.html`: `--side`, `--bar`,
+/// `--gap`) puts the content card, as left, top, right and bottom distances
+/// to the window edges in CSS pixels. Used until the chrome reports its
+/// regions, so the first page is laid out at its real size.
+pub const FRAME_INSETS: (f32, f32, f32, f32) = (240.0, 48.0, 8.0, 8.0);
 
 /// A rectangle, top left origin, y down.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -194,6 +199,9 @@ pub struct Frame {
     scale: f32,
     maximized: bool,
     regions: Option<HitRegions>,
+    /// The content's insets until the chrome reports its regions; none: the
+    /// whole window.
+    default_insets: Option<(f32, f32, f32, f32)>,
 }
 
 impl Frame {
@@ -204,7 +212,15 @@ impl Frame {
             scale: positive(scale),
             maximized: false,
             regions: None,
+            default_insets: None,
         }
+    }
+
+    /// Places the content at `insets` (CSS pixels, see [`FRAME_INSETS`])
+    /// until the chrome reports its regions.
+    pub fn with_default_insets(mut self, insets: (f32, f32, f32, f32)) -> Self {
+        self.default_insets = Some(insets);
+        self
     }
 
     pub fn size(&self) -> (u32, u32) {
@@ -235,21 +251,10 @@ impl Frame {
         self.regions = Some(regions);
     }
 
-    /// The regions were measured at another window size or scale than the
-    /// current one (or never): ask the chrome again.
-    pub fn regions_stale(&self) -> bool {
-        let Some(regions) = &self.regions else {
-            return true;
-        };
-        let (width, height) = self.css_size();
-        let (measured_width, measured_height) = regions.viewport;
-        (width - measured_width).abs() > 1.0 || (height - measured_height).abs() > 1.0
-    }
-
     /// Where the content webview sits, in physical pixels. The chrome's
     /// `content` region is kept as distances to the window edges, so it
-    /// follows a resize before the chrome reports again. The whole window
-    /// until the chrome reports one.
+    /// follows a resize before the chrome reports again. Until the chrome
+    /// reports one, the default insets, or the whole window.
     pub fn content_rect(&self) -> PixelRect {
         let (width, height) = (self.size.0 as i32, self.size.1 as i32);
         let Some((left, top, right, bottom)) = self.content_insets() else {
@@ -314,22 +319,20 @@ impl Frame {
             }
         }
         if self.regions.is_none() && content.contains(x, y) {
-            return Hit::Content { x, y };
+            return Hit::Content {
+                x: x - content.x as f32,
+                y: y - content.y as f32,
+            };
         }
         Hit::Chrome
-    }
-
-    fn css_size(&self) -> (f32, f32) {
-        (
-            self.size.0 as f32 / self.scale,
-            self.size.1 as f32 / self.scale,
-        )
     }
 
     /// Left, top, right, bottom distances of the content region to the
     /// edges of the viewport it was measured in, in CSS pixels.
     fn content_insets(&self) -> Option<(f32, f32, f32, f32)> {
-        let regions = self.regions.as_ref()?;
+        let Some(regions) = self.regions.as_ref() else {
+            return self.default_insets;
+        };
         let (_, rect) = regions
             .regions
             .iter()
@@ -492,9 +495,7 @@ mod tests {
     #[test]
     fn the_content_follows_a_resize_before_the_chrome_reports_again() {
         let mut frame = frame(1.0);
-        assert!(!frame.regions_stale());
         frame.set_size((1200, 700));
-        assert!(frame.regions_stale());
         assert_eq!(
             frame.content_rect(),
             PixelRect {
@@ -504,9 +505,6 @@ mod tests {
                 height: 644
             }
         );
-        frame.set_scale(2.0);
-        frame.set_size((2000, 1200));
-        assert!(!frame.regions_stale());
     }
 
     #[test]
@@ -545,7 +543,6 @@ mod tests {
     #[test]
     fn without_a_report_the_content_fills_the_window() {
         let frame = Frame::new((800, 600), 1.0);
-        assert!(frame.regions_stale());
         assert_eq!(
             frame.content_rect(),
             PixelRect {
@@ -560,6 +557,25 @@ mod tests {
             Hit::Content { x: 400.0, y: 300.0 }
         );
         assert_eq!(frame.maximize_rect(), None);
+    }
+
+    #[test]
+    fn until_the_report_the_content_sits_in_the_default_card() {
+        let frame = Frame::new((2000, 1200), 2.0).with_default_insets(FRAME_INSETS);
+        assert_eq!(
+            frame.content_rect(),
+            PixelRect {
+                x: 480,
+                y: 96,
+                width: 1504,
+                height: 1088
+            }
+        );
+        assert_eq!(
+            frame.hit_test(500.0, 100.0),
+            Hit::Content { x: 20.0, y: 4.0 }
+        );
+        assert_eq!(frame.hit_test(100.0, 100.0), Hit::Chrome);
     }
 
     #[test]

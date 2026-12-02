@@ -5,6 +5,9 @@ use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
+    /// The window exists, hidden.
+    WindowCreated,
+    /// The window is shown: on the chrome's first frame, or by the timeout.
     WindowShown,
     EngineReady,
     FirstFrame,
@@ -17,6 +20,7 @@ pub enum Mark {
 impl Mark {
     pub fn name(self) -> &'static str {
         match self {
+            Mark::WindowCreated => "window_created",
             Mark::WindowShown => "window_shown",
             Mark::EngineReady => "engine_ready",
             Mark::FirstFrame => "first_frame",

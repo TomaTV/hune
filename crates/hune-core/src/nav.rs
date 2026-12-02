@@ -82,7 +82,7 @@ pub enum Change {
 
 /// The page as the chrome shows it, sent whole on each change (event
 /// `page`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PageState {
     /// The full URL (cut at [`MAX_URL`]), for the focused address field.
@@ -95,6 +95,30 @@ pub struct PageState {
     pub can_go_back: bool,
     pub can_go_forward: bool,
     pub security: Security,
+    /// No page committed yet, or `about:blank`: the chrome shows the new
+    /// tab's empty state. A load the user started does not count until its
+    /// page commits.
+    pub blank: bool,
+}
+
+impl Default for PageState {
+    fn default() -> Self {
+        Self {
+            url: String::new(),
+            address: String::new(),
+            title: String::new(),
+            load: Load::default(),
+            can_go_back: false,
+            can_go_forward: false,
+            security: Security::default(),
+            blank: true,
+        }
+    }
+}
+
+/// Whether `url`, the committed URL of a tab, is an empty tab.
+pub fn is_blank(url: Option<&Url>) -> bool {
+    url.is_none_or(|url| url.as_str() == "about:blank")
 }
 
 #[derive(Debug, Default)]
@@ -128,6 +152,11 @@ impl Navigation {
 
     pub fn url(&self) -> Option<&Url> {
         self.url.as_ref()
+    }
+
+    /// The tab shows no page (see [`PageState::blank`]).
+    pub fn blank(&self) -> bool {
+        self.state.blank
     }
 
     pub fn loading(&self) -> bool {
@@ -283,6 +312,7 @@ impl Navigation {
         self.state.address = address;
         self.state.security = security;
         self.state.title = title(self.page_title.as_deref(), self.url.as_ref());
+        self.state.blank = is_blank(self.url.as_ref());
         self.page_dirty = true;
     }
 }
@@ -413,6 +443,23 @@ mod tests {
         nav.apply(Change::Load(Load::Complete));
         assert!(!nav.loading());
         assert_eq!(page(&nav.take_events()).unwrap().load, Load::Complete);
+    }
+
+    #[test]
+    fn a_tab_is_blank_until_a_page_commits() {
+        let mut nav = Navigation::new();
+        assert!(nav.blank());
+        nav.apply(Change::Url(url("about:blank")));
+        assert!(nav.blank());
+
+        nav.user_opened(url("https://servo.org/"));
+        let events = nav.take_events();
+        let state = page(&events).unwrap();
+        assert!(state.blank, "typed, not committed yet");
+        assert_eq!(state.url, "https://servo.org/");
+
+        nav.apply(Change::Url(url("https://servo.org/")));
+        assert!(!page(&nav.take_events()).unwrap().blank);
     }
 
     #[test]
