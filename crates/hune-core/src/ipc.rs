@@ -97,6 +97,9 @@ pub enum Command {
     /// The address field got (`true`) or lost the keyboard: in compact
     /// mode the title bar stays while it has it.
     AddressFocus(OnArgument),
+    /// "Clear browsing data": `{"kinds": ["cookies", "site-data"]}`, all
+    /// time (Servo 0.8.0 clears no time range).
+    ClearData(ClearData),
     /// Development only (`HUNE_IPC_BENCH`): the round trips the chrome
     /// measured, in milliseconds.
     IpcBench(BenchSamples),
@@ -107,6 +110,54 @@ pub enum Command {
 #[serde(deny_unknown_fields)]
 pub struct CompactArgument {
     pub mode: Mode,
+}
+
+/// The `clear-data` arguments: one kind at least, each once at most.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "ClearDataJson")]
+pub struct ClearData {
+    pub kinds: Vec<DataKind>,
+}
+
+/// What `clear-data` clears. More kinds come with their data (history,
+/// downloads).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DataKind {
+    Cookies,
+    /// localStorage and sessionStorage.
+    SiteData,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClearDataJson {
+    kinds: Vec<DataKind>,
+}
+
+impl TryFrom<ClearDataJson> for ClearData {
+    type Error = &'static str;
+
+    fn try_from(json: ClearDataJson) -> Result<Self, Self::Error> {
+        let kinds = json.kinds;
+        if kinds.is_empty() {
+            return Err("no kind of data to clear");
+        }
+        if kinds
+            .iter()
+            .enumerate()
+            .any(|(n, k)| kinds[..n].contains(k))
+        {
+            return Err("a kind of data twice");
+        }
+        Ok(ClearData { kinds })
+    }
+}
+
+impl ClearData {
+    pub fn has(&self, kind: DataKind) -> bool {
+        self.kinds.contains(&kind)
+    }
 }
 
 /// A yes or no: `{"on": true}`.
@@ -589,6 +640,36 @@ mod tests {
                 "{json}"
             );
         }
+    }
+
+    #[test]
+    fn clear_data_takes_known_kinds_once() {
+        let clear = |json: &str| post("/v1/clear-data", Some(&encode(json)));
+        let Ok(Command::ClearData(data)) = clear(r#"{"kinds":["cookies","site-data"]}"#) else {
+            panic!()
+        };
+        assert!(data.has(DataKind::Cookies) && data.has(DataKind::SiteData));
+        let Ok(Command::ClearData(data)) = clear(r#"{"kinds":["cookies"]}"#) else {
+            panic!()
+        };
+        assert!(!data.has(DataKind::SiteData));
+        for json in [
+            r#"{"kinds":[]}"#,
+            r#"{"kinds":["cookies","cookies"]}"#,
+            r#"{"kinds":["history"]}"#,
+            r#"{"kinds":"cookies"}"#,
+            r#"{"kinds":["cookies"],"range":"all"}"#,
+            r#"{"kinds":[1]}"#,
+            "{}",
+        ] {
+            assert!(matches!(clear(json), Err(Error::Malformed(_))), "{json}");
+        }
+        assert!(matches!(
+            post("/v1/clear-data", None),
+            Err(Error::Malformed(_))
+        ));
+        let oversized = format!(r#"{{"kinds":["{}"]}}"#, "c".repeat(MAX_ARGUMENTS));
+        assert_eq!(clear(&oversized), Err(Error::TooLarge));
     }
 
     #[test]

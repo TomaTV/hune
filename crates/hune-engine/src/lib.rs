@@ -36,10 +36,10 @@ use servo::{
     CompositionEvent, CompositionState, ContextMenuItem, CreateNewWebViewRequest, DeviceIntRect,
     DevicePoint, EmbedderControl, EmbedderControlId, EventLoopWaker, ImeEvent, InputEvent,
     InputEventId, InputEventResult, LoadStatus, MouseButtonAction, MouseButtonEvent,
-    MouseLeftViewportEvent, MouseMoveEvent, NavigationRequest, PrefValue, Preferences,
-    RenderingContext, SelectElementOptionOrOptgroup, Servo, ServoBuilder, SimpleDialog, Theme,
-    UserContentManager, WebResourceLoad, WebResourceResponse, WebView, WebViewBuilder,
-    WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
+    MouseLeftViewportEvent, MouseMoveEvent, NavigationRequest, Opts, PrefValue, Preferences,
+    RenderingContext, SelectElementOptionOrOptgroup, Servo, ServoBuilder, SimpleDialog,
+    StorageType, Theme, UserContentManager, WebResourceLoad, WebResourceResponse, WebView,
+    WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
 use url::Url;
 
@@ -54,6 +54,12 @@ pub const SECURITY_LOG: &str = "hune: security: refused";
 pub const CHROME_URL: &str = "hune://chrome/window.html";
 /// The M1 transparency test page, for the pixel test and the bench.
 pub const SPIKE_URL: &str = "hune://chrome/spike.html";
+
+/// The engine's folder in the profile, and the version that writes it:
+/// a folder from another version is set aside (`Profile::engine_dir`).
+/// Keep in step with the `servo` pin in the workspace `Cargo.toml`.
+pub const ENGINE_NAME: &str = "servo";
+pub const ENGINE_VERSION: &str = "0.8.0";
 
 /// Called by the engine on the main thread.
 pub trait EngineHost {
@@ -164,6 +170,11 @@ pub struct EngineOptions<'a> {
     /// Development only (the security run): a page counts as clicked once
     /// it has loaded, so the gesture rule itself is tested.
     pub gesture_on_load: bool,
+    /// Where Servo keeps its data: cookies and HSTS (JSON, saved every
+    /// 10 s when changed and at exit, `vendor/servo-net/persist.rs`),
+    /// localStorage and IndexedDB (SQLite, written as pages write). `None`:
+    /// all in memory, except IndexedDB in a temporary folder.
+    pub data_dir: Option<PathBuf>,
 }
 
 /// A surface texture for the compositor, in the window's GL context.
@@ -418,7 +429,12 @@ impl Engine {
             },
         );
 
+        let opts = Opts {
+            config_dir: options.data_dir,
+            ..Opts::default()
+        };
         let servo = ServoBuilder::default()
+            .opts(opts)
             .preferences(preferences())
             .protocol_registry(protocols)
             .event_loop_waker(Box::new(ServoWaker(waker)))
@@ -544,6 +560,26 @@ impl Engine {
 
     pub fn active_tab(&self) -> Option<TabId> {
         self.active
+    }
+
+    /// "Clear browsing data": every cookie, and localStorage and
+    /// sessionStorage of every site. Servo 0.8.0 clears neither by time
+    /// range nor IndexedDB.
+    pub fn clear_data(&self, cookies: bool, site_data: bool) {
+        let manager = self.servo.site_data_manager();
+        if cookies {
+            manager.clear_cookies(None);
+        }
+        if site_data {
+            let kinds = StorageType::Local | StorageType::Session;
+            let sites: Vec<String> = manager
+                .site_data(kinds)
+                .iter()
+                .map(|site| site.name())
+                .collect();
+            let sites: Vec<&str> = sites.iter().map(String::as_str).collect();
+            manager.clear_site_data(&sites, kinds);
+        }
     }
 
     /// Lets Servo process its pending messages. Call on every event loop wake-up.

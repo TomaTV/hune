@@ -66,6 +66,7 @@ fn chrome_surface_keeps_its_alpha() {
             surface_per_tab: false,
             allow_popups: false,
             gesture_on_load: false,
+            data_dir: None,
         },
         Arc::new(|| {}),
         host.clone(),

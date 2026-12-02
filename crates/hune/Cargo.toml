@@ -12,6 +12,7 @@ hune-compositor.workspace = true
 hune-core.workspace = true
 hune-engine.workspace = true
 hune-platform-win.workspace = true
+hune-storage.workspace = true
 # Keyboard events for the engine and the shortcut table (servoshell's key mapping).
 keyboard-types = "0.8"
 # Same version as Servo 0.8.0 uses in its own examples and servoshell.

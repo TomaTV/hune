@@ -55,6 +55,13 @@ cargo xtask run --release -- https://servo.org
 
 Without a URL, Hune opens an empty tab with the address field focused.
 
+Hune keeps its profile in `%LOCALAPPDATA%\Hune\Profiles\default\`
+(settings in `config.toml`, Servo's cookies and site data in `servo\`);
+`hune --profile <folder> [url]` uses another one, created if missing. One
+Hune runs per profile: a second one on the same profile says so and exits
+with code 3. Edit `config.toml` while Hune is closed (`theme`, `compact`,
+`search`, as its header lists).
+
 A first build takes 15 to 25 minutes and about 15 GB of disk.
 
 Before a commit:
@@ -124,6 +131,11 @@ Read in debug builds; in release builds only where noted.
   `hune: tab switch: <ms> ms to the first frame`. Same rule for release
   builds.
 
+- `HUNE_PROFILE=<folder>` is `--profile <folder>` (the command line wins).
+  `HUNE_NO_DIALOGS=1`: a profile in use exits without its message box.
+  `HUNE_CLEAR_DATA=cookies,site-data` clears that data as the engine
+  starts, as the `clear-data` command does. For scripted runs.
+
 With the development switches (debug builds, or `HUNE_DEV_PREFS=1`), on
 stderr only (nothing is written to disk): each switcher thumbnail
 logs `hune: thumbnail: <ms> ms, <bytes> bytes, <n> held, <bytes> bytes in
@@ -149,6 +161,19 @@ the stderr lines starting with `hune: security: refused`. Every attempt that cou
 `close`. The run fails if the page saw one succeed, did not finish, or
 Hune exited. It opens a window for about 20 seconds: run it when the
 desktop is free.
+
+Both phases run on a temporary profile of their own, deleted afterwards.
+
+## Profile run
+
+`cargo xtask profile [--release]` builds Hune and runs it several times on
+one temporary profile against the same local server: a page sets a value
+in an HTTP cookie, a script cookie, localStorage and IndexedDB; Hune is
+closed as the user would (`WM_CLOSE`) and started again to read them back;
+a second Hune on the profile must exit with code 3; Hune is killed 5 s and
+15 s after a new value (what survives is printed; cookies are saved every
+10 s); `HUNE_CLEAR_DATA` must empty the cookies and localStorage. It opens
+windows for about a minute: run it when the desktop is free.
 
 `cargo xtask serve` starts the same server alone and prints its pages:
 two linked pages with a favicon (page A also opens page B in a new tab

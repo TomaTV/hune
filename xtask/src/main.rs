@@ -2,7 +2,8 @@
 //! `hune.exe`. `cargo xtask run [cargo args] [-- hune args]` also starts it.
 //! `cargo xtask security [cargo args]` builds it and runs the attack page
 //! against `hune://`; `cargo xtask serve` serves the local test pages
-//! (`security.rs`).
+//! (`security.rs`). `cargo xtask profile [cargo args]` checks what survives
+//! a restart (`profile.rs`).
 //!
 //! `mozangle` (Servo's `no-wgl` feature) builds `libEGL.dll` and
 //! `libGLESv2.dll` into its `OUT_DIR`, and Hune cannot start without them next
@@ -27,6 +28,7 @@ use std::io::{BufRead, BufReader, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
+mod profile;
 mod security;
 
 use object::LittleEndian as LE;
@@ -130,10 +132,12 @@ fn main() -> ExitCode {
         Some("build") => build(cargo_args).map(|_| ()),
         Some("run") => build(cargo_args).and_then(|exe| run(&exe, app_args)),
         Some("security") => build(cargo_args).and_then(|exe| security::run(&exe)),
+        Some("profile") => build(cargo_args).and_then(|exe| profile::run(&exe)),
         Some("serve") => security::serve(),
-        _ => {
-            Err("usage: cargo xtask <build|run|security|serve> [cargo args] [-- hune args]".into())
-        }
+        _ => Err(
+            "usage: cargo xtask <build|run|security|profile|serve> [cargo args] [-- hune args]"
+                .into(),
+        ),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

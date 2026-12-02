@@ -5,6 +5,8 @@ use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
+    /// The profile is found, locked, `config.toml` read.
+    ProfileReady,
     /// The window exists, hidden.
     WindowCreated,
     /// The window is shown: on the chrome's first frame, or by the timeout.
@@ -20,6 +22,7 @@ pub enum Mark {
 impl Mark {
     pub fn name(self) -> &'static str {
         match self {
+            Mark::ProfileReady => "profile_ready",
             Mark::WindowCreated => "window_created",
             Mark::WindowShown => "window_shown",
             Mark::EngineReady => "engine_ready",

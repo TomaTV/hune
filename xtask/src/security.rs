@@ -124,14 +124,14 @@ const PAGE_B: &str = r#"<!doctype html><meta charset="utf-8"><title>Page B</titl
 
 /// A result the attack page reported.
 #[derive(Debug)]
-struct Check {
+pub(crate) struct Check {
     name: String,
     /// `Some(true)` blocked, `Some(false)` got through, `None` unknown.
     blocked: Option<bool>,
     detail: String,
 }
 
-enum Message {
+pub(crate) enum Message {
     Check(Check),
     Done(usize),
     /// Information from a page (`POST /note`), printed as is.
@@ -150,7 +150,12 @@ pub fn run(exe: &Path) -> Result<(), String> {
     // Pages open tabs only just after a click or a key, and the run has
     // none: let them, so `window.open` and `target=_blank` to `hune:` reach
     // the navigation checks (the gesture rule has its own tests).
+    // A profile of its own: the run never touches the user's, and runs
+    // while Hune is open.
+    let profile = crate::profile::temporary("security");
     let mut hune = Command::new(exe)
+        .arg("--profile")
+        .arg(&profile)
         .arg(&url)
         .env("HUNE_DEV_PREFS", "1")
         .env("HUNE_ALLOW_POPUPS", "1")
@@ -202,6 +207,7 @@ pub fn run(exe: &Path) -> Result<(), String> {
     let alive = matches!(hune.try_wait(), Ok(None));
     let _ = hune.kill();
     let _ = hune.wait();
+    let _ = std::fs::remove_dir_all(&profile);
     let refusals = log.join().unwrap_or_default();
     // The gesture rule itself, with the 5 s rule on: one click, one tab.
     let popups = popup_loop(exe, port, &messages)?;
@@ -255,7 +261,10 @@ pub fn run(exe: &Path) -> Result<(), String> {
 fn popup_loop(exe: &Path, port: u16, messages: &Receiver<Message>) -> Result<Vec<Check>, String> {
     let url = format!("http://127.0.0.1:{port}/popups");
     println!("security: {url} (gesture rule on)");
+    let profile = crate::profile::temporary("popups");
     let mut hune = Command::new(exe)
+        .arg("--profile")
+        .arg(&profile)
         .arg(&url)
         .env("HUNE_DEV_PREFS", "1")
         .env("HUNE_GESTURE_ON_LOAD", "1")
@@ -283,6 +292,7 @@ fn popup_loop(exe: &Path, port: u16, messages: &Receiver<Message>) -> Result<Vec
     }
     let _ = hune.kill();
     let _ = hune.wait();
+    let _ = std::fs::remove_dir_all(&profile);
     if checks.is_empty() {
         return Err("the popup page did not report".into());
     }
@@ -322,7 +332,7 @@ fn verdict(blocked: Option<bool>) -> &'static str {
     }
 }
 
-fn start_server() -> Result<(u16, Receiver<Message>), String> {
+pub(crate) fn start_server() -> Result<(u16, Receiver<Message>), String> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|error| error.to_string())?;
     let port = listener
         .local_addr()
@@ -377,6 +387,26 @@ fn handle(mut stream: TcpStream, sender: &Sender<Message>) -> std::io::Result<()
         ("GET", "/input") => respond(&mut stream, "200 OK", html, INPUT.as_bytes(), &[]),
         ("GET", "/controls") => respond(&mut stream, "200 OK", html, CONTROLS.as_bytes(), &[]),
         ("GET", "/icon.png") => respond(&mut stream, "200 OK", "image/png", ICON, &[]),
+        ("GET", "/profile-set") => {
+            // The value goes in an HTTP cookie here, and in a script
+            // cookie, localStorage and IndexedDB by the page.
+            let value = crate::profile::value(target);
+            let cookie = format!("hune_http={value}; Max-Age=86400; Path=/");
+            respond(
+                &mut stream,
+                "200 OK",
+                html,
+                crate::profile::SET.as_bytes(),
+                &[("Set-Cookie", &cookie)],
+            )
+        }
+        ("GET", "/profile-get") => respond(
+            &mut stream,
+            "200 OK",
+            html,
+            crate::profile::GET.as_bytes(),
+            &[],
+        ),
         (_, "/redirect-ipc") => respond(
             &mut stream,
             "307 Temporary Redirect",

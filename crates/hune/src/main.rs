@@ -33,10 +33,11 @@ use hune_core::stats::Summary;
 use hune_core::switcher::{self, Card, Step, Switcher, Thumbnails};
 use hune_core::tabs::{Place, Tabs};
 use hune_engine::{
-    CHROME_URL, Command, Composition, Cursor, Engine, EngineHost, EngineOptions, Event,
-    FileRequest, MouseButton, Painted, SPIKE_URL, TabId, View,
+    CHROME_URL, Command, Composition, Cursor, ENGINE_NAME, ENGINE_VERSION, Engine, EngineHost,
+    EngineOptions, Event, FileRequest, MouseButton, Painted, SPIKE_URL, TabId, View,
 };
 use hune_platform_win::{ClientRect, MaximizeButtonEvent, SnapLayouts};
+use hune_storage::{Config, LockError, Profile, ProfileLock, Storage, StorageEvent};
 use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
 use url::Url;
 use winit::application::ApplicationHandler;
@@ -68,28 +69,162 @@ const FRAMES_AFTER_RESIZE: usize = 3;
 /// Round trips the IPC bench measures (`HUNE_IPC_BENCH`).
 const IPC_BENCH_COUNT: u32 = 500;
 
+/// The exit code of a second Hune on a profile already in use.
+const EXIT_PROFILE_IN_USE: i32 = 3;
+
 fn main() -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
     // Page text from `alert()` must not reach a captured stdout.
     hune_platform_win::detach_stdout();
+    let arguments = Arguments::parse(std::env::args().skip(1))?;
     // Without an argument: an empty tab, the address field focused.
-    let url = match std::env::args().nth(1) {
-        Some(argument) => parse_url(&argument)?,
+    let url = match &arguments.url {
+        Some(argument) => parse_url(argument)?,
         None => Url::parse(NEW_TAB_URL)?,
     };
+    let switches = Switches::read();
+    let timeline = Rc::new(RefCell::new(StartupTimeline::new(start)));
+    let profile = match open_profile(arguments.profile.or(switches.profile.clone())) {
+        Ok(profile) => profile,
+        Err(ProfileFailure::InUse(dir)) => {
+            profile_in_use(&dir, switches.no_dialogs);
+            std::process::exit(EXIT_PROFILE_IN_USE);
+        }
+        Err(ProfileFailure::Other(error)) => return Err(error),
+    };
+    timeline
+        .borrow_mut()
+        .record(Mark::ProfileReady, Instant::now());
 
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     let mut app = App {
         url,
-        switches: Switches::read(),
+        switches,
         proxy: event_loop.create_proxy(),
         wake_queued: Arc::new(AtomicBool::new(false)),
-        timeline: Rc::new(RefCell::new(StartupTimeline::new(start))),
+        timeline,
         running: None,
         cursor: PhysicalPosition::default(),
+        profile,
     };
     event_loop.run_app(&mut app)?;
     Ok(())
+}
+
+/// The command line: `hune [--profile <dir>] [url]`.
+#[derive(Debug, Default, PartialEq)]
+struct Arguments {
+    url: Option<String>,
+    profile: Option<PathBuf>,
+}
+
+impl Arguments {
+    fn parse(mut arguments: impl Iterator<Item = String>) -> Result<Self, String> {
+        let mut parsed = Arguments::default();
+        while let Some(argument) = arguments.next() {
+            let profile = if argument == "--profile" {
+                Some(arguments.next().ok_or("--profile needs a folder")?)
+            } else {
+                argument.strip_prefix("--profile=").map(str::to_owned)
+            };
+            match profile {
+                Some(_) if parsed.profile.is_some() => return Err("--profile given twice".into()),
+                Some(dir) if dir.trim().is_empty() => return Err("--profile needs a folder".into()),
+                Some(dir) => parsed.profile = Some(PathBuf::from(dir)),
+                None if argument.starts_with("--") => {
+                    return Err(format!("unknown option {argument}"));
+                }
+                None if parsed.url.is_some() => return Err("more than one URL".into()),
+                None => parsed.url = Some(argument),
+            }
+        }
+        Ok(parsed)
+    }
+}
+
+/// The profile Hune runs on, held until it exits. Fields drop in order:
+/// the lock goes last.
+struct ProfileState {
+    config: Config,
+    /// `config.toml` did not load: set aside before the first save.
+    config_invalid: bool,
+    /// Servo's folder in the profile.
+    servo_dir: PathBuf,
+    lock: ProfileLock,
+    profile: Profile,
+}
+
+enum ProfileFailure {
+    InUse(PathBuf),
+    Other(Box<dyn Error>),
+}
+
+/// Finds and locks the profile (`--profile`, `HUNE_PROFILE`, or the
+/// default one) and reads its settings: a few small files, before the
+/// window. The database opens later, on the writer thread.
+fn open_profile(dir: Option<PathBuf>) -> Result<ProfileState, ProfileFailure> {
+    let other = |error: Box<dyn Error>| ProfileFailure::Other(error);
+    let dir = match dir {
+        Some(dir) => dir,
+        None => Profile::default_dir().map_err(|error| other(error.into()))?,
+    };
+    let profile = Profile::open(dir).map_err(|error| other(error.into()))?;
+    // A new profile is the user's alone, whatever its parent folder allows.
+    if profile.created()
+        && let Err(error) = hune_platform_win::restrict_to_user(profile.root())
+    {
+        eprintln!("hune: the profile folder keeps its parent's permissions: {error}");
+    }
+    let lock = match ProfileLock::acquire(&profile) {
+        Ok(lock) => lock,
+        Err(LockError::InUse) => return Err(ProfileFailure::InUse(profile.root().to_owned())),
+        Err(error) => return Err(other(error.into())),
+    };
+    let (config, config_invalid) = match Config::load(&profile.path(hune_storage::profile::CONFIG))
+    {
+        Ok(config) => (config, false),
+        Err(error) => {
+            eprintln!("hune: config.toml ignored, default settings used: {error}");
+            (Config::default(), true)
+        }
+    };
+    let servo = profile
+        .engine_dir(ENGINE_NAME, ENGINE_VERSION)
+        .map_err(|error| other(error.into()))?;
+    if let Some(old) = &servo.reset_from {
+        eprintln!(
+            "hune: the site data of Servo {old} was set aside for Servo {ENGINE_VERSION}: sites need a new sign-in"
+        );
+    }
+    Ok(ProfileState {
+        config,
+        config_invalid,
+        servo_dir: servo.path,
+        lock,
+        profile,
+    })
+}
+
+/// A second Hune on a profile in use: says so and exits. Bringing the
+/// first window forward (and handing it the URL) comes with the
+/// default-browser work, which needs a channel between the two processes.
+fn profile_in_use(dir: &std::path::Path, no_dialogs: bool) {
+    let message = format!(
+        "Hune is already running with this profile:\n{}\n\nUse its window, or close it first.",
+        dir.display()
+    );
+    eprintln!("hune: {}", message.replace("\n\n", " ").replace('\n', " "));
+    #[cfg(windows)]
+    if !no_dialogs {
+        rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Info)
+            .set_title("Hune")
+            .set_description(message)
+            .set_buttons(rfd::MessageButtons::Ok)
+            .show();
+    }
+    #[cfg(not(windows))]
+    let _ = no_dialogs;
 }
 
 /// Development switches, read in debug builds, or in release builds with
@@ -135,6 +270,14 @@ struct Switches {
     chrome_delay: Duration,
     /// Development switches are on: the switcher's timings go to stderr.
     timings: bool,
+    /// `HUNE_PROFILE=<dir>`: the profile folder, as `--profile`.
+    profile: Option<PathBuf>,
+    /// `HUNE_NO_DIALOGS=1`: a profile in use exits without a message box
+    /// (scripted runs).
+    no_dialogs: bool,
+    /// `HUNE_CLEAR_DATA=cookies,site-data`: clears that data once the
+    /// engine starts, as the `clear-data` command does (scripted runs).
+    clear_data: Option<ipc::ClearData>,
 }
 
 impl Switches {
@@ -174,6 +317,18 @@ impl Switches {
                 .map(Duration::from_millis)
                 .unwrap_or_default(),
             timings: true,
+            profile: var("HUNE_PROFILE").map(PathBuf::from),
+            no_dialogs: var("HUNE_NO_DIALOGS").is_some_and(|v| v == "1"),
+            clear_data: var("HUNE_CLEAR_DATA").map(|v| ipc::ClearData {
+                kinds: v
+                    .split(',')
+                    .filter_map(|kind| match kind.trim() {
+                        "cookies" => Some(ipc::DataKind::Cookies),
+                        "site-data" => Some(ipc::DataKind::SiteData),
+                        _ => None,
+                    })
+                    .collect(),
+            }),
         }
     }
 }
@@ -194,8 +349,11 @@ struct App {
     /// A `Wake` is queued: Servo's wake-ups between two spins send one.
     wake_queued: Arc<AtomicBool>,
     timeline: Rc<RefCell<StartupTimeline>>,
+    /// Dropped before `profile`: Servo writes its data at exit, and the
+    /// writer thread finishes, before the profile lock is released.
     running: Option<Running>,
     cursor: PhysicalPosition<f64>,
+    profile: ProfileState,
 }
 
 /// Fields drop in order: the compositor's GL objects go before the engine
@@ -275,6 +433,11 @@ struct Running {
     thumbnails: Thumbnails,
     /// Compact mode and what it reveals.
     compact: Compact,
+    /// The user's settings as last saved.
+    config: Config,
+    /// The writer thread: settings and Hune's database, off this thread.
+    /// After `engine`, so Servo has exited when it finishes.
+    storage: Storage,
 }
 
 /// What Servo's callbacks left for after its work.
@@ -1092,12 +1255,22 @@ impl Running {
     ) -> Result<String, ipc::Error> {
         let window = &self.host.window;
         match command {
-            Command::Navigate(Address { input }) => return self.open(omnibox::resolve(&input)),
+            Command::Navigate(Address { input }) => {
+                let engine = self.config.search_engine();
+                return self.open(omnibox::resolve_with(&input, engine));
+            }
             Command::PasteAndGo => {
                 let text = arboard::Clipboard::new()
                     .and_then(|mut clipboard| clipboard.get_text())
                     .map_err(|_| ipc::Error::Refused("no text in the clipboard".to_owned()))?;
-                return self.open(omnibox::resolve_pasted(&text));
+                let engine = self.config.search_engine();
+                return self.open(omnibox::resolve_pasted_with(&text, engine));
+            }
+            Command::ClearData(data) => {
+                self.engine.clear_data(
+                    data.has(ipc::DataKind::Cookies),
+                    data.has(ipc::DataKind::SiteData),
+                );
             }
             Command::Ping => {}
             Command::HitRegions(Regions(regions)) => {
@@ -1479,12 +1652,24 @@ impl Running {
         }
     }
 
+    /// Queues `config.toml` for the writer thread.
+    fn save_settings(&self) {
+        let write = hune_storage::Write::Config(self.config.clone());
+        if !self.storage.send(write) {
+            eprintln!("hune: settings not saved: the storage queue is full");
+        }
+    }
+
     fn toggle_compact(&mut self) {
         self.compact.toggle();
         self.send_compact();
     }
 
     fn send_compact(&mut self) {
+        if self.config.compact != self.compact.mode() {
+            self.config.compact = self.compact.mode();
+            self.save_settings();
+        }
         self.send(Event::Compact {
             mode: self.compact.mode(),
             side: self.compact.revealed(Part::Side),
@@ -1692,6 +1877,7 @@ impl ApplicationHandler<UserEvent> for App {
                     surface_per_tab: self.switches.surface_per_tab,
                     allow_popups: self.switches.allow_popups,
                     gesture_on_load: self.switches.gesture_on_load,
+                    data_dir: Some(self.profile.servo_dir.clone()),
                 },
                 waker,
                 host.clone(),
@@ -1735,6 +1921,22 @@ impl ApplicationHandler<UserEvent> for App {
             frame = frame.with_default_insets(FRAME_INSETS);
         }
         frame.set_maximized(host.window.is_maximized());
+        let profile = &self.profile;
+        let options = hune_storage::Options::for_profile(
+            &profile.profile,
+            profile.lock.previous_run_unclean(),
+            profile.config_invalid,
+        );
+        let storage = match Storage::start(options, log_storage_event) {
+            Ok(storage) => storage,
+            Err(error) => {
+                eprintln!("hune: could not start the storage thread: {error}");
+                event_loop.exit();
+                return;
+            }
+        };
+        let mut compact = Compact::new();
+        compact.set_mode(profile.config.compact);
         let mut running = Running {
             compositor,
             engine,
@@ -1764,7 +1966,7 @@ impl ApplicationHandler<UserEvent> for App {
             modifiers: ModifiersState::empty(),
             events: Vec::new(),
             chrome_synced: false,
-            forced_dark: self.switches.dark,
+            forced_dark: self.switches.dark.or(profile.config.theme.forced_dark()),
             ipc_bench: self.switches.ipc_bench && has_chrome && !self.switches.spike,
             ipc_bench_started: false,
             tabs: Tabs::new(),
@@ -1779,8 +1981,17 @@ impl ApplicationHandler<UserEvent> for App {
             switcher: Switcher::new(),
             switcher_opened: None,
             thumbnails: Thumbnails::new(),
-            compact: Compact::new(),
+            compact,
+            config: self.profile.config.clone(),
+            storage,
         };
+        if let Some(data) = &self.switches.clear_data {
+            running.engine.clear_data(
+                data.has(ipc::DataKind::Cookies),
+                data.has(ipc::DataKind::SiteData),
+            );
+            eprintln!("hune: cleared {:?}", data.kinds);
+        }
         let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);
         running.set_dark(dark);
         running.apply_layout();
@@ -1957,6 +2168,36 @@ impl ApplicationHandler<UserEvent> for App {
     }
 }
 
+/// What the writer thread reports, on stderr. Paths and counts only: no
+/// setting values, no page data.
+fn log_storage_event(event: StorageEvent) {
+    match event {
+        StorageEvent::Opened { opened, took } => eprintln!(
+            "hune: storage: hune.db {}, {:.1} ms",
+            match opened {
+                hune_storage::db::Opened::Created => "created".to_owned(),
+                hune_storage::db::Opened::Existing { from } => format!("opened (schema {from})"),
+                hune_storage::db::Opened::Recreated { moved_to } => format!(
+                    "damaged, moved to {} and created again: history and bookmarks start empty",
+                    moved_to.display()
+                ),
+            },
+            took.as_secs_f64() * 1000.0
+        ),
+        StorageEvent::Failed(error) => eprintln!("hune: storage: hune.db not opened: {error}"),
+        StorageEvent::ConfigSetAside(path) => {
+            eprintln!(
+                "hune: storage: the invalid config.toml was kept as {}",
+                path.display()
+            )
+        }
+        StorageEvent::ConfigNotSaved(error) => {
+            eprintln!("hune: storage: config.toml not saved: {error}")
+        }
+        StorageEvent::WriteFailed(error) => eprintln!("hune: storage: a write failed: {error}"),
+    }
+}
+
 /// The page by scheme and host only, for local logs.
 fn page_name(url: &Url) -> String {
     match url.host_str() {
@@ -2023,7 +2264,31 @@ fn parse_url(input: &str) -> Result<Url, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_url;
+    use super::{Arguments, parse_url};
+    use std::path::PathBuf;
+
+    fn arguments(list: &[&str]) -> Result<Arguments, String> {
+        Arguments::parse(list.iter().map(|s| s.to_string()))
+    }
+
+    #[test]
+    fn the_command_line_takes_a_profile_and_a_url() {
+        assert_eq!(arguments(&[]).unwrap(), Arguments::default());
+        let parsed = arguments(&["--profile", r"C:\p", "servo.org"]).unwrap();
+        assert_eq!(parsed.profile, Some(PathBuf::from(r"C:\p")));
+        assert_eq!(parsed.url.as_deref(), Some("servo.org"));
+        let parsed = arguments(&["servo.org", "--profile=D:\\q"]).unwrap();
+        assert_eq!(parsed.profile, Some(PathBuf::from(r"D:\q")));
+        for bad in [
+            &["--profile"][..],
+            &["--profile", ""],
+            &["--profile=a", "--profile", "b"],
+            &["--private"],
+            &["a.org", "b.org"],
+        ] {
+            assert!(arguments(bad).is_err(), "{bad:?}");
+        }
+    }
 
     #[test]
     fn urls_without_a_scheme_use_https() {
