@@ -124,7 +124,8 @@ desktop is free.
 two linked pages with a favicon (page A also opens page B in a new tab
 by a link and by `window.open`, and tries a popup without a click), an
 animation that prints its frames every 2 seconds (`/anim`, for hidden
-tabs), a page that arrives over 30 seconds (`/slow`, for the stop
+tabs), a text field that prints the keys it receives (`/input`, for
+keyboard routing between tabs), a page that arrives over 30 seconds (`/slow`, for the stop
 button), one whose response waits 8 seconds (`/slow-head`), and the
 attack page. Stop it with Ctrl+C.
 

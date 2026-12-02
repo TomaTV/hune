@@ -37,6 +37,21 @@ const PAGE_A: &str = r#"<!doctype html><meta charset="utf-8"><title>Page A, dune
 setTimeout(() => fetch("/note", { method: "POST", body: "a.html, 2 s after load: window.open without a click gave "
   + (window.open("/b.html") === null ? "null (blocked)" : "a window") }), 2000);</script></body>"#;
 
+/// A text field that reports what it receives: each tab must get only the
+/// keys typed while it is shown.
+const INPUT: &str = r#"<!doctype html><meta charset="utf-8"><title>Input</title>
+<body style="font: 16px/1.5 system-ui; margin: 32px; background: #e3e6d4; color: #1d221b">
+<h1>Input</h1><input id="field" autofocus style="font: inherit; padding: 6px 10px">
+<script>
+const id = Math.random().toString(36).slice(2, 6);
+const field = document.getElementById("field");
+field.focus();
+document.title = `Input ${id}`;
+document.addEventListener("keydown", (event) => {
+  fetch("/note", { method: "POST", body: `input ${id}: key ${event.key}, field "${field.value}"` });
+});
+</script></body>"#;
+
 /// A page that animates without end and reports, every 2 s, how many
 /// animation frames it ran: a hidden tab should run none (throttled).
 const ANIM: &str = r#"<!doctype html><meta charset="utf-8"><title>Animation</title>
@@ -181,6 +196,7 @@ pub fn serve() -> Result<(), String> {
         "a.html",
         "b.html",
         "anim",
+        "input",
         "slow",
         "slow-head",
         "attack.html",
@@ -256,6 +272,7 @@ fn handle(mut stream: TcpStream, sender: &Sender<Message>) -> std::io::Result<()
         ("GET", "/a.html") => respond(&mut stream, "200 OK", html, PAGE_A.as_bytes(), &[]),
         ("GET", "/b.html") => respond(&mut stream, "200 OK", html, PAGE_B.as_bytes(), &[]),
         ("GET", "/anim") => respond(&mut stream, "200 OK", html, ANIM.as_bytes(), &[]),
+        ("GET", "/input") => respond(&mut stream, "200 OK", html, INPUT.as_bytes(), &[]),
         ("GET", "/icon.png") => respond(&mut stream, "200 OK", "image/png", ICON, &[]),
         (_, "/redirect-ipc") => respond(
             &mut stream,
