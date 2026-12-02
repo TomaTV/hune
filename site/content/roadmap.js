@@ -83,6 +83,14 @@ export const releases = [
   {
     milestone: 'Prototype',
     date: '2026-12-02',
+    title: 'See your tabs, or nothing but the page',
+    summary: 'Hold Ctrl+Tab to see your recent tabs as cards with a small preview, and let go to jump. Compact mode hands the whole window to the page; the sidebar and the toolbar slide back when you reach the edge.',
+    points: ['Ctrl+Tab cards in the order you used them', 'Previews kept in memory only, a few kilobytes each', 'Compact mode with Ctrl+Shift+S, panels on hover', 'Still zero CPU when nothing moves'],
+    sha: '386b722',
+  },
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
     title: 'More of the web works',
     summary: 'YouTube’s pages load again, GitHub shows its icons and its files, Figma opens, and pages without a dark theme stay black on white at night. Hune turns on more of Servo’s web features, keeps the risky ones off, and says it is Hune in its user agent.',
     points: ['YouTube pages load (video playback still needs work in Servo)', 'Icons drawn with the page’s text colour', 'Pages without a dark theme stay readable at night', 'Clipboard reading stays off until Hune can ask you'],
