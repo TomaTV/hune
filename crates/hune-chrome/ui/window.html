@@ -670,11 +670,13 @@
     border-radius: 1px;
     background: linear-gradient(90deg, transparent, var(--dusk), transparent);
     opacity: .7;
-    animation: drift 5s var(--ease-soft) infinite alternate;
+    /* There and back once, then still: an endless animation would repaint
+       the chrome 60 times a second (15 % of a core, measured in M5). */
+    animation: drift 4s var(--ease-soft) 2 alternate both;
   }
   .gusts span:nth-child(1) { top: 6px; width: 70%; }
-  .gusts span:nth-child(2) { top: 21px; width: 100%; opacity: .45; animation-delay: -1.6s; }
-  .gusts span:nth-child(3) { top: 36px; width: 55%; opacity: .3; animation-delay: -3.2s; }
+  .gusts span:nth-child(2) { top: 21px; width: 100%; opacity: .45; animation-delay: .25s; }
+  .gusts span:nth-child(3) { top: 36px; width: 55%; opacity: .3; animation-delay: .5s; }
   @keyframes drift {
     from { transform: translateX(-14px); }
     to { transform: translateX(46px); }
