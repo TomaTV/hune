@@ -7,7 +7,7 @@ export function Status() {
       <p className="m-kicker">Where it stands</p>
       <h2 className="m-title" id="status-title">Early, and in the open.</h2>
       <p className="m-lede m-status-lede">
-        Today there are research notes, a design direction, this site and a plan. The browser itself starts with phase one.
+        Today there are research notes, a design direction, this site and a plan. The browser itself has just started: Servo opens a page in its own window.
       </p>
 
       <ol className="m-tl">

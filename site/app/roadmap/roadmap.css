@@ -21,50 +21,61 @@
 .r-focus-text { font-size: clamp(18px, 1.5vw, 20px); line-height: 1.45; letter-spacing: -.01em; color: var(--text); text-wrap: pretty; }
 .r-focus-meta { padding-top: 4px; font: 12.5px/1.4 var(--font-mono); color: var(--text-2); }
 
-/* The timeline: a line down the left, one stop per phase. The segment under a stop fills as far as the phase has gone. */
-.r-legend { margin: clamp(64px, 8vw, 104px) 0 0; padding: 0 0 0 var(--rail, 64px); list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; font: 12px/1 var(--font-mono); color: var(--muted); }
-.r-legend li { display: flex; align-items: center; gap: 8px; }
-.r-line { --rail: 64px; margin: 40px 0 0; padding: 0; list-style: none; }
-.r-legend { --rail: 64px; }
-.r-stop {
-  position: relative;
-  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px clamp(32px, 5vw, 80px);
-  padding: 0 0 clamp(56px, 6vw, 88px) var(--rail);
+/* The Gantt chart, in an inset card, tone on tone: every bar in the same light tone; the part already done is filled
+   in ink by day and sand by night. Positions come from content/roadmap.js (spans and scale).
+   On a narrow screen the chart scrolls sideways inside the card. */
+.g-card {
+  --g-track: color-mix(in srgb, var(--text) 9%, transparent);
+  --g-edge: color-mix(in srgb, var(--text) 26%, transparent);
+  margin-top: clamp(64px, 8vw, 104px);
+  padding: clamp(24px, 3.2vw, 44px);
+  border-radius: var(--r-panel);
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
 }
-.r-stop::before, .r-stop::after { content: ""; position: absolute; left: 11px; top: 12px; width: 2px; border-radius: 1px; }
-.r-stop::before { bottom: -12px; background: color-mix(in srgb, var(--text) 14%, transparent); }
-.r-stop::after { height: var(--p); background: var(--text); }
-.r-stop:last-child::before { bottom: 0; background: linear-gradient(color-mix(in srgb, var(--text) 14%, transparent), transparent); }
-.r-dot {
-  position: absolute; left: 4px; top: 4px; width: 16px; height: 16px; border-radius: 50%; z-index: 1;
-  background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--line-2);
+:root[data-theme="night"] .g-card { background: var(--surface); }
+.g-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; }
+.g-legend { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; font: 12px/1 var(--font-mono); color: var(--muted); }
+.g-legend li { display: flex; align-items: center; gap: 8px; }
+.g-legend i { width: 22px; height: 10px; border-radius: 5px; }
+.g-legend [data-state="done"] i { background: var(--accent); }
+.g-legend [data-state="active"] i { background: linear-gradient(90deg, var(--accent) 50%, var(--g-track) 0); }
+.g-legend [data-state="planned"] i { background: color-mix(in srgb, var(--text) 4%, transparent); outline: 1.3px dashed var(--g-edge); outline-offset: -1.3px; }
+.g-note { margin: 0; font: 12px/1.4 var(--font-mono); color: var(--muted); }
+
+.g-scroll { margin: 28px calc(-1 * clamp(24px, 3.2vw, 44px)) 0; padding: 0 clamp(24px, 3.2vw, 44px); overflow-x: auto; overscroll-behavior-x: contain; }
+.g { position: relative; min-width: 720px; }
+.g-axis { position: relative; height: 44px; }
+.g-band { position: absolute; top: 14px; padding-left: 10px; font: 12px/1 var(--font-mono); color: var(--muted); }
+.g-now-pill {
+  position: absolute; top: 6px; z-index: 2; translate: -50% 0;
+  padding: 6px 10px; border-radius: 999px;
+  font: 500 11.5px/1 var(--font-mono); letter-spacing: .03em; color: var(--deep); background: var(--dusk);
 }
-.r-stop[data-status="next"] .r-dot { box-shadow: inset 0 0 0 2px var(--text); }
-.r-stop[data-status="done"] .r-dot { background: var(--text); box-shadow: none; }
-.r-stop[data-status="now"] .r-dot { background: var(--text); box-shadow: 0 0 0 5px color-mix(in srgb, var(--dusk) 35%, transparent); }
+/* Faint column separators for Next and Later, and today as a thin line in the detail colour */
+.g-over { position: absolute; inset: 0; pointer-events: none; }
+.g-guide, .g-now { position: absolute; top: 0; bottom: 0; width: 1px; }
+.g-guide { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.g-now { top: 20px; background: var(--dusk); }
 
-.r-meta { margin: 0 0 16px; min-height: 24px; display: flex; align-items: center; gap: 12px; font: 12px/1 var(--font-mono); color: var(--muted); }
-.r-stop[data-status="now"] .r-meta, .r-stop[data-status="next"] .r-meta { color: var(--text); }
-.r-now { padding: 6px 9px; border-radius: 999px; font: 500 11px/1 var(--font-mono); color: var(--on-accent); background: var(--accent); }
-.r-stop h2 { margin: 0 0 10px; font-weight: 500; font-size: clamp(26px, 2.6vw, 36px); line-height: 1.05; letter-spacing: -.03em; }
-.r-stop[data-status="later"] h2 { color: var(--text-2); }
-.r-outcome { margin: 0; max-width: 46ch; font-size: 16px; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
-
-/* The to-do list of each phase: done (filled), next (ink ring), planned (faint ring) */
-.r-todo { margin: 0; padding: 40px 0 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
-.r-todo li { display: flex; align-items: baseline; gap: 12px; font-size: 15.5px; line-height: 1.5; color: var(--text); }
-.r-todo li[data-state="planned"] { color: var(--text-2); }
-.r-check { flex: none; width: 10px; height: 10px; border-radius: 50%; translate: 0 1px; box-shadow: inset 0 0 0 1.3px var(--line-2); }
-[data-state="done"] > .r-check { background: var(--text); box-shadow: none; }
-[data-state="next"] > .r-check { box-shadow: inset 0 0 0 1.5px var(--text); }
-.r-legend .r-check { translate: none; }
+.g-rows { position: relative; margin: 0; padding: 8px 0 4px; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.g-row { position: relative; height: 42px; }
+.g-bar { position: absolute; top: 0; bottom: 0; overflow: hidden; border-radius: 999px; background: var(--g-track); color: var(--text); white-space: nowrap; }
+.g-bar, .g-fill { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; }
+/* The done part: the label is drawn twice, and the inverse copy shows only over the fill */
+.g-fill { position: absolute; inset: 0; background: var(--accent); color: var(--on-accent); clip-path: inset(0 calc(100% - var(--p)) 0 0); }
+.g-name { display: flex; align-items: baseline; gap: 8px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; font-size: 15px; letter-spacing: -.01em; }
+.g-n, .g-st { font: 500 11.5px/1 var(--font-mono); opacity: .7; }
+.g-st { font-weight: 400; opacity: .8; }
+/* Planned: the lightest tone, with a soft dashed edge */
+.g-row[data-status="later"] .g-bar, .g-row[data-status="next"] .g-bar {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  outline: 1.5px dashed var(--g-edge); outline-offset: -1.5px;
+  color: var(--text-2);
+}
 
 @media (max-width: 860px) {
   .r-head-split { grid-template-columns: minmax(0, 1fr); }
   .r-focus { max-width: 560px; }
-  .r-line, .r-legend { --rail: 40px; }
-  .r-stop { grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: 56px; }
-  .r-todo { padding-top: 22px; }
 }
 
 /* Release notes, grouped by milestone. Same frame language as the roadmap: sand by day, night with violet details. */

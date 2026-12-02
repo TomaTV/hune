@@ -9,8 +9,8 @@
   overflow: clip;
 }
 
-/* On the home page the sheet rises over the hero with rounded corners, high enough to show what comes next */
-.hero + .m-sheet { margin-top: calc(-1 * clamp(40px, 6svh, 64px)); border-radius: var(--r-panel) var(--r-panel) 0 0; }
+/* On the home page the sheet starts right at the bottom of the hero, with rounded corners, and rises over it as the page scrolls */
+.hero + .m-sheet { border-radius: var(--r-panel) var(--r-panel) 0 0; }
 .m-wrap { max-width: 1200px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 32px); }
 .m-pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; }
 .m-kicker { margin: 0 0 22px; font: 500 12.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -22,7 +22,7 @@
 }
 
 /* Manifesto: one statement, revealed word by word as it scrolls in, right under the hero */
-.m-manifesto { padding-block: clamp(64px, 9svh, 104px) clamp(24px, 5svh, 64px); }
+.m-manifesto { padding-block: clamp(104px, 14svh, 160px) clamp(24px, 5svh, 64px); }
 .m-statement {
   margin: 0; max-width: 30ch;
   font-weight: 400; font-size: clamp(24px, 2.7vw, 40px); line-height: 1.28; letter-spacing: -.025em;

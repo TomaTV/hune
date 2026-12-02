@@ -10,10 +10,10 @@ export const phases = [
     n: 1,
     name: 'Prototype',
     outcome: 'A window that opens real pages with Servo, and the answer to how the interface is drawn.',
-    done: [],
-    progress: 0,
+    done: ['Servo in a window'],
+    progress: 15,
     summary: 'Servo in a window, an address bar, tabs, and the transparency test.',
-    status: 'next',
+    status: 'now',
     items: ['Servo in a window', 'An address bar', 'Tabs', 'The transparency test: a see-through interface page drawn over the content'],
   },
   {
@@ -59,9 +59,14 @@ export const phases = [
 ];
 
 // What is being worked on right now, shown at the top of the roadmap
-export const focus = 'The interface, designed end to end, while the Servo prototype gets ready to start.';
+export const focus = 'Two things side by side: the Servo prototype, which now opens a page in its own window, and the interface, designed end to end.';
 
-export const statusLabel = { done: 'Done', now: 'Started', next: 'Up next', later: 'Planned' };
+// The Gantt chart on the roadmap page: where each phase sits on a relative scale, in rough units of work,
+// 0 being today. An estimate of the order and overlap, not a schedule: no dates until they can be kept.
+export const spans = { 1: [-0.5, 4], 2: [-1.5, 3], 3: [3.5, 7.5], 4: [6, 10], 5: [8.5, 12] };
+export const scale = { from: -2, to: 12, bands: [['Now', 0], ['Next', 3], ['Later', 7]] };
+
+export const statusLabel ={ done: 'Done', now: 'Started', next: 'Up next', later: 'Planned' };
 
 // What exists today, said plainly
 export const today = [
@@ -75,6 +80,22 @@ export const today = [
 // Release notes, newest first, grouped by milestone. Written for people, not as a commit list:
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
+  {
+    milestone: 'Identity',
+    date: '2026-12-02',
+    title: 'A clearer roadmap',
+    summary: 'The roadmap page now shows the five phases one after the other, with what is done and what comes next in each. The home page gives the dune a little more room before the page begins.',
+    points: ['Each phase with what is done and what comes next', 'More room under the hero', 'A settings page, hune://config, added to the plans'],
+    sha: '8bb6664',
+  },
+  {
+    milestone: 'Identity',
+    date: '2026-12-02',
+    title: 'The landing page, version one',
+    summary: 'The site in full: the dune and the wordmark, the idea in one statement, light, fast and private from day to night, and how the two engines will share the work. With a roadmap, these notes, and a license.',
+    points: ['Day by default, night one click away', 'A new typeface, Red Hat Display', 'Roadmap and release notes pages', 'Research on other browsers and the first plans', 'Open source under MPL-2.0'],
+    sha: '9c82710',
+  },
   {
     milestone: 'Identity',
     date: '2026-12-01',

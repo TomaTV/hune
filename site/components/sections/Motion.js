@@ -40,7 +40,7 @@ export function Motion({ children }) {
           scrollTrigger: { trigger: '.m-scenes', start: 'top bottom', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
         });
         // On a phone the frame is tall, so it peeks in with less taken off the sides to still read as a wide band
-        const peek = () => (innerWidth < 760 ? 'inset(3% 5% round 24px)' : 'inset(4% 15% round 28px)');
+        const peek = () => (innerWidth < 760 ? 'inset(8% 10% round 24px)' : 'inset(11% 22% round 28px)');
         scenes
           .fromTo('.m-frame', { clipPath: peek }, { clipPath: 'inset(0% 0% round 28px)', duration: 1.45, ease: 'power1.inOut' }, 0)
           .fromTo('.m-shot', { scale: 1.12 }, { scale: 1, duration: 1.8 }, 0)
