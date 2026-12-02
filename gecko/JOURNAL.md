@@ -366,3 +366,17 @@ Xvfb available, no Windows.
   (extensionless imports resolved by Vite); with it, `hune-theme` and
   `hune-spaces` type-check with 0 errors.
 - Shortcuts: `docs/shortcuts.md`.
+
+## 2026-12-02 22:12–22:20 — G7 Light by default
+
+- Checked every G7 pref name against the runtime's defaults
+  (`greprefs.js`, `browser/defaults/preferences/firefox.js`): all exist.
+  `browser.tabs.unloadOnLowMemory` defaults to `false` in this Linux
+  runtime; Hune sets it to `true` everywhere.
+- **Decision:** turn on Floorp's inactivity unloading
+  (`floorp.tabs.autoUnload`: 30 min, above 1.5 GB) on top of Firefox's
+  low-memory unloading. Firefox's discard keeps history, scroll and form
+  data through session restore.
+- `docs/light.md`: each pref with Firefox's default, Hune's value and a
+  source; no number claimed (nothing measured; the cloud is Linux without a
+  GPU). Measurement plan reuses note 19 §11's script on the Hune exe.

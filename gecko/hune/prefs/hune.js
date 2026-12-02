@@ -243,6 +243,13 @@ pref("browser.sessionstore.interval", 60000);
 pref("media.autoplay.default", 1);
 pref("media.autoplay.blocking_policy", 0);
 pref("browser.newtab.preload", false);
+// Floorp's inactivity unloading: tabs unused for 30 min go to sleep when the
+// browser holds more than 1.5 GB (Firefox's discard keeps history, scroll
+// and form data through session restore).
+pref(
+  "floorp.tabs.autoUnload",
+  '{"enabled":true,"memoryThresholdMB":1536,"minInactiveMinutes":30,"excludePatterns":[]}',
+);
 pref(
   "floorp.memory.idleReclaim",
   '{"enabled":true,"idleThresholdSec":300,"pollIntervalSec":60,"minIntervalSec":600,"minResidentMB":600,"reclaimOnGhostWindows":true}',
