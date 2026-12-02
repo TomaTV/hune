@@ -81,6 +81,14 @@ export const today = [
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
   {
+    milestone: 'Daily use',
+    date: '2026-12-02',
+    title: 'Hune remembers',
+    summary: 'Your sign-ins, site data and settings now survive a restart, in a profile only your Windows account can read. Cookies are saved as you go, so a crash no longer signs you out, and a Servo update will not either.',
+    points: ['Cookies, site storage and settings kept across restarts', 'A private profile folder, one Hune per profile', 'HTTP passwords no longer written to disk', 'Clearing your data stays cleared, even after a crash'],
+    sha: 'dfd2a00',
+  },
+  {
     milestone: 'Prototype',
     date: '2026-12-02',
     title: 'See your tabs, or nothing but the page',
