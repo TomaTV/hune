@@ -27,14 +27,12 @@ and the site (`site/`). Build instructions: `docs/building.md`.
 
 ## Product scope
 
-- **Two engines.** Servo by default, with a per-site fallback to WebView2
-  (Windows) in the same window for sites Servo cannot run yet (video calls,
-  DRM, banking, heavy web apps). This is a feature, not a stopgap: automatic
-  switching when a page needs DRM, Media Source Extensions or WebRTC, a
-  routing list of sites, a visible engine badge on each tab, a "try with
-  Servo" action, and a setting to always use WebView2. The interface looks
-  and behaves the same over both engines (one DirectComposition tree). The
-  list shrinks as Servo improves. Decision and evidence: research note 17.
+- **Engine: Servo today, choice open.** Hune runs on Servo, which cannot
+  yet play adaptive video (MSE), hold calls (WebRTC) or play DRM. Nothing
+  from Microsoft: the WebView2 fallback is dropped. The engine is being
+  decided between Servo alone, a Firefox fork with Hune's interface, and
+  CEF with Google services off, with no Widevine licence requested (research
+  notes 18 and 19).
 - **Light by design.** Sessions restore only the active tab; hidden tabs are
   throttled; inactive tabs sleep and give their memory back, keeping scroll
   position and form state.
@@ -55,8 +53,8 @@ and the site (`site/`). Build instructions: `docs/building.md`.
   the pinned version (doc.servo.org) before using an API. Never write it from
   memory.
 - **Isolation of the engine.** Only one crate depends on `servo`; the rest of
-  the code talks to it through Hune's own interfaces, so the WebView2 fallback
-  can sit behind the same layer.
+  the code talks to it through Hune's own interfaces, so the engine decision
+  (notes 18 and 19) changes as little of the rest as possible.
 - **Interface.** Drawn in HTML/CSS and rendered by Servo in a "chrome" webview
   composited over the content webviews by Hune's own compositor. The first
   prototype must prove a transparent chrome page renders correctly; if it
@@ -75,7 +73,8 @@ Each phase ends with something that can be shown publicly.
 2. **Identity.** The interface designed end to end, the landing page, a first
    public build.
 3. **Daily use.** Firefox import, ad blocking, tab sleeping, keyboard shortcuts.
-4. **Two engines.** The WebView2 fallback, its routing list and engine badge.
+4. **Engine decision.** Servo, a Firefox fork or CEF, measured on this
+   machine and decided (notes 18 and 19).
 5. **Extensions.** Mods, then a WebExtensions subset.
 
 ## Design direction
