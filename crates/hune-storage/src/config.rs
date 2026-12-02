@@ -153,10 +153,21 @@ pub(crate) fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
     result
 }
 
-/// `config.toml` that did not load is moved here before the first write,
-/// so the user's edit is not lost.
+/// `config.toml` that did not load is moved to
+/// `config.toml.invalid-<unix seconds>` before the first write, so the
+/// user's edit is not lost, nor an earlier one set aside.
 pub fn set_aside(path: &Path) -> io::Result<PathBuf> {
-    let aside = with_suffix(path, ".invalid");
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or_default();
+    let aside = (0..)
+        .map(|n| match n {
+            0 => with_suffix(path, &format!(".invalid-{seconds}")),
+            n => with_suffix(path, &format!(".invalid-{seconds}-{n}")),
+        })
+        .find(|aside| !aside.exists())
+        .expect("a free name");
     fs::rename(path, &aside)?;
     Ok(aside)
 }
@@ -270,7 +281,19 @@ mod tests {
         let path = dir.path().join(crate::profile::CONFIG);
         fs::write(&path, "theme = \"dusk\"").unwrap();
         let aside = set_aside(&path).unwrap();
-        assert_eq!(fs::read_to_string(aside).unwrap(), "theme = \"dusk\"");
+        assert!(
+            aside
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("config.toml.invalid-")
+        );
+        assert_eq!(fs::read_to_string(&aside).unwrap(), "theme = \"dusk\"");
         assert!(!path.exists());
+        // A second one keeps the first.
+        fs::write(&path, "theme = 1").unwrap();
+        let second = set_aside(&path).unwrap();
+        assert_ne!(second, aside);
+        assert_eq!(fs::read_to_string(&aside).unwrap(), "theme = \"dusk\"");
     }
 }

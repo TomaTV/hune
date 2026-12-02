@@ -10,7 +10,7 @@
 //! ```
 //!
 //! Each engine gets its own folder: neither reads the other's files, and
-//! one can be reset (a new engine version) without touching the other or
+//! one can be reset (a new data format) without touching the other or
 //! Hune's own data.
 
 use std::fmt;
@@ -18,13 +18,13 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const LOCK: &str = "lock";
 pub const CONFIG: &str = "config.toml";
 pub const DATABASE: &str = "hune.db";
-/// In an engine's folder: the engine version that wrote it.
-const ENGINE_VERSION: &str = "engine-version";
+/// In an engine's folder: the data format it holds.
+const DATA_FORMAT: &str = "data-format";
 
 /// A profile: on disk, or in memory and a temporary folder (private
 /// windows, later).
@@ -32,7 +32,6 @@ const ENGINE_VERSION: &str = "engine-version";
 pub struct Profile {
     root: PathBuf,
     ephemeral: bool,
-    created: bool,
 }
 
 #[derive(Debug)]
@@ -65,9 +64,9 @@ impl std::error::Error for ProfileError {}
 #[derive(Debug, PartialEq, Eq)]
 pub struct EngineDir {
     pub path: PathBuf,
-    /// The folder held another engine version's data: it was moved to
-    /// `<name>.old-<version>` and the engine starts clean (sites need a
-    /// sign-in again).
+    /// The folder held data in another format (this one): it was moved to
+    /// `<name>.old-<format>-<unix seconds>` and the engine starts clean
+    /// (sites need a sign-in again).
     pub reset_from: Option<String>,
 }
 
@@ -84,11 +83,9 @@ impl Profile {
     }
 
     /// The profile in `root`, created if missing. Files inside inherit the
-    /// folder's permissions: the caller restricts a folder it just created
-    /// ([`Profile::created`]) to the user.
+    /// folder's permissions: the caller restricts the folder to the user.
     pub fn open(root: impl Into<PathBuf>) -> Result<Profile, ProfileError> {
         let root = root.into();
-        let created = !root.exists();
         fs::create_dir_all(&root).map_err(|error| ProfileError::Io(root.clone(), error))?;
         let root = std::path::absolute(&root).map_err(|error| ProfileError::Io(root, error))?;
         check_dir(&root)?;
@@ -98,13 +95,7 @@ impl Profile {
         Ok(Profile {
             root,
             ephemeral: false,
-            created,
         })
-    }
-
-    /// [`Profile::open`] created the folder.
-    pub fn created(&self) -> bool {
-        self.created
     }
 
     /// A profile that leaves nothing behind: Hune's database in memory and
@@ -119,7 +110,6 @@ impl Profile {
         Ok(Profile {
             root,
             ephemeral: true,
-            created: true,
         })
     }
 
@@ -135,32 +125,39 @@ impl Profile {
         self.root.join(name)
     }
 
-    /// The data folder of engine `name` (`servo`, later `webview2`), for
-    /// data written by `version`. A folder written by another version is
-    /// set aside: engines do not promise to read their old formats.
-    pub fn engine_dir(&self, name: &str, version: &str) -> Result<EngineDir, ProfileError> {
+    /// The data folder of engine `name` (`servo`, later `webview2`) for
+    /// data in `format`, a number Hune bumps by hand when an engine
+    /// upgrade can no longer read its folder (not the engine's version: an
+    /// upgrade that reads its data must not sign the user out). A folder in
+    /// another format is set aside as `<name>.old-<format>-<unix seconds>`,
+    /// never over an earlier one; [`purge_set_aside`] deletes them.
+    pub fn engine_dir(&self, name: &str, format: u32) -> Result<EngineDir, ProfileError> {
         let path = self.root.join(name);
         let io = |error| ProfileError::Io(path.clone(), error);
         refuse_reparse_point(&path)?;
-        let stamp = path.join(ENGINE_VERSION);
+        let stamp = path.join(DATA_FORMAT);
         let mut reset_from = None;
         if path.exists() {
             check_dir(&path)?;
             match fs::read_to_string(&stamp) {
-                Ok(found) if found.trim() == version => {
+                Ok(found) if found.trim() == format.to_string() => {
                     return Ok(EngineDir { path, reset_from });
                 }
                 Ok(found) => {
-                    let found = found.trim().to_owned();
-                    let safe: String = found
+                    let found: String = found
+                        .trim()
                         .chars()
-                        .filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-')
-                        .take(32)
+                        .filter(char::is_ascii_alphanumeric)
+                        .take(16)
                         .collect();
-                    let old = self.root.join(format!("{name}.old-{safe}"));
-                    if old.exists() {
-                        fs::remove_dir_all(&old).map_err(io)?;
-                    }
+                    let seconds = unix_seconds();
+                    let old = (0..)
+                        .map(|n| match n {
+                            0 => self.root.join(format!("{name}.old-{found}-{seconds}")),
+                            n => self.root.join(format!("{name}.old-{found}-{seconds}-{n}")),
+                        })
+                        .find(|old| !old.exists())
+                        .expect("a free name");
                     fs::rename(&path, &old).map_err(io)?;
                     reset_from = Some(found);
                 }
@@ -170,9 +167,47 @@ impl Profile {
             }
         }
         fs::create_dir_all(&path).map_err(io)?;
-        fs::write(&stamp, version).map_err(io)?;
+        crate::config::write_atomically(&stamp, format.to_string().as_bytes()).map_err(io)?;
         Ok(EngineDir { path, reset_from })
     }
+}
+
+/// Deletes the folders [`Profile::engine_dir`] set aside for engine `name`
+/// in the profile at `root`: those set aside more than `older_than` ago, or
+/// all of them with `None` ("clear browsing data"). Returns how many went.
+/// A free function, so a thread can run it with the root alone.
+pub fn purge_set_aside(root: &Path, name: &str, older_than: Option<Duration>) -> usize {
+    let Ok(entries) = fs::read_dir(root) else {
+        return 0;
+    };
+    let prefix = format!("{name}.old-");
+    let now = unix_seconds();
+    let mut purged = 0;
+    for entry in entries.flatten() {
+        let file_name = entry.file_name();
+        let Some(rest) = file_name.to_str().and_then(|n| n.strip_prefix(&prefix)) else {
+            continue;
+        };
+        // `<format>-<seconds>[-<n>]`.
+        let seconds = rest.split('-').nth(1).and_then(|s| s.parse::<u64>().ok());
+        let old_enough = match (older_than, seconds) {
+            (None, _) => true,
+            (Some(age), Some(seconds)) => now.saturating_sub(seconds) > age.as_secs(),
+            (Some(_), None) => false,
+        };
+        let path = entry.path();
+        if old_enough && refuse_reparse_point(&path).is_ok() && fs::remove_dir_all(&path).is_ok() {
+            purged += 1;
+        }
+    }
+    purged
+}
+
+fn unix_seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or_default()
 }
 
 impl Drop for Profile {
@@ -223,44 +258,84 @@ mod tests {
     fn a_profile_is_created_with_its_engine_folder() {
         let dir = tempfile::tempdir().unwrap();
         let profile = Profile::open(dir.path().join("p")).unwrap();
-        assert!(profile.root().is_dir() && profile.created());
-        assert!(!Profile::open(dir.path().join("p")).unwrap().created());
-        let servo = profile.engine_dir("servo", "0.8.0").unwrap();
+        assert!(profile.root().is_dir());
+        let servo = profile.engine_dir("servo", 1).unwrap();
         assert_eq!(servo.path, profile.path("servo"));
         assert_eq!(servo.reset_from, None);
         assert_eq!(
-            fs::read_to_string(servo.path.join(ENGINE_VERSION)).unwrap(),
-            "0.8.0"
+            fs::read_to_string(servo.path.join(DATA_FORMAT)).unwrap(),
+            "1"
         );
-        // The same version again: kept.
+        // The same format again: kept.
         fs::write(servo.path.join("cookie_jar.json"), "{}").unwrap();
-        let again = profile.engine_dir("servo", "0.8.0").unwrap();
+        let again = profile.engine_dir("servo", 1).unwrap();
         assert_eq!(again.reset_from, None);
         assert!(again.path.join("cookie_jar.json").exists());
     }
 
+    fn set_aside(profile: &Profile) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(profile.root())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with("servo.old-"))
+            .collect();
+        names.sort();
+        names
+    }
+
     #[test]
-    fn another_engine_version_starts_clean_and_keeps_the_old_folder() {
+    fn another_data_format_starts_clean_and_never_overwrites_a_set_aside_folder() {
         let dir = tempfile::tempdir().unwrap();
         let profile = Profile::open(dir.path()).unwrap();
-        let servo = profile.engine_dir("servo", "0.8.0").unwrap();
-        fs::write(servo.path.join("cookie_jar.json"), "{}").unwrap();
+        let servo = profile.engine_dir("servo", 1).unwrap();
+        fs::write(servo.path.join("cookie_jar.json"), "one").unwrap();
         fs::write(profile.path(DATABASE), "hune's own").unwrap();
-        let newer = profile.engine_dir("servo", "0.9.0").unwrap();
-        assert_eq!(newer.reset_from.as_deref(), Some("0.8.0"));
-        assert!(!newer.path.join("cookie_jar.json").exists());
-        assert!(profile.path("servo.old-0.8.0/cookie_jar.json").exists());
+        let two = profile.engine_dir("servo", 2).unwrap();
+        assert_eq!(two.reset_from.as_deref(), Some("1"));
+        assert!(!two.path.join("cookie_jar.json").exists());
         assert!(profile.path(DATABASE).exists());
+        // A round trip 2 → 1 → 2 within the same second keeps both.
+        fs::write(two.path.join("cookie_jar.json"), "two").unwrap();
+        profile.engine_dir("servo", 1).unwrap();
+        profile.engine_dir("servo", 2).unwrap();
+        let aside = set_aside(&profile);
+        assert_eq!(aside.len(), 3, "{aside:?}");
+        let jars: Vec<String> = aside
+            .iter()
+            .filter_map(|name| fs::read_to_string(profile.path(name).join("cookie_jar.json")).ok())
+            .collect();
+        assert!(jars.contains(&"one".to_owned()) && jars.contains(&"two".to_owned()));
         // Engines do not share a folder.
-        let other = profile.engine_dir("webview2", "1").unwrap();
-        assert_ne!(other.path, newer.path);
+        let other = profile.engine_dir("webview2", 1).unwrap();
+        assert_ne!(other.path, two.path);
+    }
+
+    #[test]
+    fn set_aside_folders_go_after_30_days_or_on_a_clear() {
+        let dir = tempfile::tempdir().unwrap();
+        let profile = Profile::open(dir.path()).unwrap();
+        let month = Duration::from_secs(30 * 24 * 3600);
+        let now = unix_seconds();
+        for name in [
+            format!("servo.old-1-{}", now - 31 * 24 * 3600),
+            format!("servo.old-1-{}", now - 3600),
+            "servo.old-0.8.0".to_owned(),
+        ] {
+            fs::create_dir(profile.path(&name)).unwrap();
+        }
+        fs::create_dir(profile.path("servo")).unwrap();
+        assert_eq!(purge_set_aside(profile.root(), "servo", Some(month)), 1);
+        assert_eq!(set_aside(&profile).len(), 2);
+        assert_eq!(purge_set_aside(profile.root(), "servo", None), 2);
+        assert!(set_aside(&profile).is_empty());
+        assert!(profile.path("servo").is_dir());
     }
 
     #[test]
     fn an_ephemeral_profile_is_deleted_when_dropped() {
         let profile = Profile::ephemeral().unwrap();
         let root = profile.root().to_owned();
-        profile.engine_dir("servo", "0.8.0").unwrap();
+        profile.engine_dir("servo", 1).unwrap();
         assert!(profile.is_ephemeral() && root.is_dir());
         drop(profile);
         assert!(!root.exists());

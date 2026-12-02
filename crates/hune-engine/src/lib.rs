@@ -55,11 +55,14 @@ pub const CHROME_URL: &str = "hune://chrome/window.html";
 /// The M1 transparency test page, for the pixel test and the bench.
 pub const SPIKE_URL: &str = "hune://chrome/spike.html";
 
-/// The engine's folder in the profile, and the version that writes it:
-/// a folder from another version is set aside (`Profile::engine_dir`).
-/// Keep in step with the `servo` pin in the workspace `Cargo.toml`.
+/// The engine's folder in the profile.
 pub const ENGINE_NAME: &str = "servo";
-pub const ENGINE_VERSION: &str = "0.8.0";
+/// The format of that folder, a number Hune owns. Bump it by hand only
+/// when a Servo upgrade can no longer read what the previous one wrote
+/// (check its cookie jar, web storage and IndexedDB schemas on every
+/// upgrade): the folder is then set aside and the user signed out of
+/// every site (`Profile::engine_dir`). An upgrade that reads it keeps it.
+pub const ENGINE_DATA_FORMAT: u32 = 1;
 
 /// Called by the engine on the main thread.
 pub trait EngineHost {

@@ -33,7 +33,7 @@ use hune_core::stats::Summary;
 use hune_core::switcher::{self, Card, Step, Switcher, Thumbnails};
 use hune_core::tabs::{Place, Tabs};
 use hune_engine::{
-    CHROME_URL, Command, Composition, Cursor, ENGINE_NAME, ENGINE_VERSION, Engine, EngineHost,
+    CHROME_URL, Command, Composition, Cursor, ENGINE_DATA_FORMAT, ENGINE_NAME, Engine, EngineHost,
     EngineOptions, Event, FileRequest, MouseButton, Painted, SPIKE_URL, TabId, View,
 };
 use hune_platform_win::{ClientRect, MaximizeButtonEvent, SnapLayouts};
@@ -164,15 +164,26 @@ enum ProfileFailure {
 /// window. The database opens later, on the writer thread.
 fn open_profile(dir: Option<PathBuf>) -> Result<ProfileState, ProfileFailure> {
     let other = |error: Box<dyn Error>| ProfileFailure::Other(error);
+    let default = dir.is_none();
     let dir = match dir {
         Some(dir) => dir,
         None => Profile::default_dir().map_err(|error| other(error.into()))?,
     };
     let profile = Profile::open(dir).map_err(|error| other(error.into()))?;
-    // A new profile is the user's alone, whatever its parent folder allows.
-    if profile.created()
-        && let Err(error) = hune_platform_win::restrict_to_user(profile.root())
-    {
+    // The profile is the user's alone, whatever its parent folder allows:
+    // checked at every start (one read when already so). The default
+    // profile does not start otherwise; a `--profile` folder is the user's
+    // choice (docs/building.md asks for a private one).
+    if let Err(error) = hune_platform_win::restrict_to_user(profile.root()) {
+        if default {
+            return Err(other(
+                format!(
+                    "could not make {} private to this user: {error}",
+                    profile.root().display()
+                )
+                .into(),
+            ));
+        }
         eprintln!("hune: the profile folder keeps its parent's permissions: {error}");
     }
     let lock = match ProfileLock::acquire(&profile) {
@@ -189,13 +200,14 @@ fn open_profile(dir: Option<PathBuf>) -> Result<ProfileState, ProfileFailure> {
         }
     };
     let servo = profile
-        .engine_dir(ENGINE_NAME, ENGINE_VERSION)
+        .engine_dir(ENGINE_NAME, ENGINE_DATA_FORMAT)
         .map_err(|error| other(error.into()))?;
     if let Some(old) = &servo.reset_from {
         eprintln!(
-            "hune: the site data of Servo {old} was set aside for Servo {ENGINE_VERSION}: sites need a new sign-in"
+            "hune: Servo's site data in format {old} was set aside for format {ENGINE_DATA_FORMAT}: sites need a new sign-in"
         );
     }
+    purge_set_aside(profile.root(), Some(SET_ASIDE_KEPT));
     Ok(ProfileState {
         config,
         config_invalid,
@@ -203,6 +215,37 @@ fn open_profile(dir: Option<PathBuf>) -> Result<ProfileState, ProfileFailure> {
         lock,
         profile,
     })
+}
+
+/// How long an engine folder set aside after a data format change is kept
+/// (to go back to the previous build) before it is deleted.
+const SET_ASIDE_KEPT: Duration = Duration::from_secs(30 * 24 * 3600);
+
+/// Deletes the engine folders set aside more than `older_than` ago (all
+/// with `None`), on a thread of its own: an old folder can be large.
+fn purge_set_aside(root: &std::path::Path, older_than: Option<Duration>) {
+    let root = root.to_owned();
+    let spawned = std::thread::Builder::new()
+        .name("hune-purge".to_owned())
+        .spawn(move || {
+            let purged = hune_storage::profile::purge_set_aside(&root, ENGINE_NAME, older_than);
+            if purged > 0 {
+                eprintln!("hune: deleted {purged} engine folder(s) set aside");
+            }
+        });
+    if let Err(error) = spawned {
+        eprintln!("hune: could not start the purge: {error}");
+    }
+}
+
+/// Clears what `data` names in Servo, and the engine folders set aside
+/// (they hold old cookies and site data).
+fn clear_data(engine: &Engine, profile_root: &std::path::Path, data: &ipc::ClearData) {
+    engine.clear_data(
+        data.has(ipc::DataKind::Cookies),
+        data.has(ipc::DataKind::SiteData),
+    );
+    purge_set_aside(profile_root, None);
 }
 
 /// A second Hune on a profile in use: says so and exits. Bringing the
@@ -435,6 +478,8 @@ struct Running {
     compact: Compact,
     /// The user's settings as last saved.
     config: Config,
+    /// The profile folder, for "clear browsing data".
+    profile_root: PathBuf,
     /// The writer thread: settings and Hune's database, off this thread.
     /// After `engine`, so Servo has exited when it finishes.
     storage: Storage,
@@ -1266,12 +1311,7 @@ impl Running {
                 let engine = self.config.search_engine();
                 return self.open(omnibox::resolve_pasted_with(&text, engine));
             }
-            Command::ClearData(data) => {
-                self.engine.clear_data(
-                    data.has(ipc::DataKind::Cookies),
-                    data.has(ipc::DataKind::SiteData),
-                );
-            }
+            Command::ClearData(data) => clear_data(&self.engine, &self.profile_root, &data),
             Command::Ping => {}
             Command::HitRegions(Regions(regions)) => {
                 self.frame.set_regions(regions);
@@ -1983,13 +2023,11 @@ impl ApplicationHandler<UserEvent> for App {
             thumbnails: Thumbnails::new(),
             compact,
             config: self.profile.config.clone(),
+            profile_root: self.profile.profile.root().to_owned(),
             storage,
         };
         if let Some(data) = &self.switches.clear_data {
-            running.engine.clear_data(
-                data.has(ipc::DataKind::Cookies),
-                data.has(ipc::DataKind::SiteData),
-            );
+            clear_data(&running.engine, &running.profile_root, data);
             eprintln!("hune: cleared {:?}", data.kinds);
         }
         let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);

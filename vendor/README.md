@@ -22,14 +22,17 @@ release. Each one is patched in through `[patch.crates-io]` in the workspace
   merged on 2026-11-17, after 0.8.0 was cut. See
   `docs/research/15-site-compatibility.md`, §1.
 - **Change, Hune's own (M9):** the cookie jar and HSTS list on disk
-  (`persist.rs`, three hunks in `resource_thread.rs`, `serde_json` in
-  `Cargo.toml`, `mod persist` in `lib.rs`). Upstream writes
+  (`persist.rs`, hunks marked `Hune` in `resource_thread.rs`, `serde_json`
+  in `Cargo.toml`, `mod persist` in `lib.rs`). Upstream writes
   `cookie_jar.json` and `hsts_list.json` only at a clean exit, with
   `File::create`: a crash or a kill loses every cookie set since start, and
   a crash during the write empties the jar. Here they are written to a
-  `.tmp` file and renamed, at exit and by a thread that saves the public
-  jar and list every 10 s when they changed (it compares the serialized
-  bytes; nothing is written while nothing changes). The HTTP
+  `.tmp` file and renamed: at exit (the last write: nothing is written
+  after it), at once after cookies are cleared (so a crash cannot bring
+  them back), and by a thread that saves the public jar and list every
+  10 s when they changed (it compares the serialized bytes with what is on
+  disk, updated only on a successful write; nothing is written while
+  nothing changes). The HTTP
   authentication cache (`auth_cache.json`, user names and passwords in
   plain text) is no longer read or written: it stays in memory, as in
   Firefox. See `docs/research/14-phase1-plan.md`, "M9 results".

@@ -57,10 +57,23 @@ Without a URL, Hune opens an empty tab with the address field focused.
 
 Hune keeps its profile in `%LOCALAPPDATA%\Hune\Profiles\default\`
 (settings in `config.toml`, Servo's cookies and site data in `servo\`);
-`hune --profile <folder> [url]` uses another one, created if missing. One
-Hune runs per profile: a second one on the same profile says so and exits
-with code 3. Edit `config.toml` while Hune is closed (`theme`, `compact`,
-`search`, as its header lists).
+`hune --profile <folder> [url]` uses another one, created if missing. The
+folder must be private to you (not shared, not synced): Hune sets its
+access list to you and SYSTEM at every start, and the default profile
+does not start if that fails. One Hune runs per profile: a second one on
+the same profile says so and exits with code 3. Edit `config.toml` while
+Hune is closed (`theme`, `compact`, `search`, as its header lists); a file
+that does not load is kept as `config.toml.invalid-<unix seconds>`.
+
+`servo\` holds a `data-format` number that Hune owns (`ENGINE_DATA_FORMAT`
+in `hune-engine`), not Servo's version: bump it only when a Servo upgrade
+cannot read the folder. Hune then moves it to
+`servo.old-<format>-<unix seconds>` (never over an earlier one) and
+deletes those after 30 days, or at once on "clear browsing data".
+
+"Clear browsing data" (`clear-data`) clears cookies, localStorage and
+sessionStorage only: not IndexedDB, the Cache API or the HSTS list,
+which Servo 0.8.0 cannot clear from the embedder.
 
 A first build takes 15 to 25 minutes and about 15 GB of disk.
 
@@ -172,7 +185,9 @@ in an HTTP cookie, a script cookie, localStorage and IndexedDB; Hune is
 closed as the user would (`WM_CLOSE`) and started again to read them back;
 a second Hune on the profile must exit with code 3; Hune is killed 5 s and
 15 s after a new value (what survives is printed; cookies are saved every
-10 s); `HUNE_CLEAR_DATA` must empty the cookies and localStorage. It opens
+10 s); `HUNE_CLEAR_DATA` must empty the cookies and localStorage, keep
+them empty after a hard kill right after, and delete a set-aside
+`servo.old-*` folder. It opens
 windows for about a minute: run it when the desktop is free.
 
 `cargo xtask serve` starts the same server alone and prints its pages:

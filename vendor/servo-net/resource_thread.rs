@@ -464,10 +464,12 @@ impl ResourceChannelManager {
                     .cookie_jar
                     .write()
                     .delete_cookies_for_sites(&sites);
+                crate::persist::save_if_public(http_state);
                 let _ = sender.send(());
             },
             CoreResourceMsg::DeleteSessionCookies(sender) => {
                 http_state.cookie_jar.write().clear_session_cookies();
+                crate::persist::save_if_public(http_state);
                 let _ = sender.send(());
             },
             CoreResourceMsg::DeleteCookies(request, sender) => {
@@ -475,6 +477,7 @@ impl ResourceChannelManager {
                     .cookie_jar
                     .write()
                     .clear_storage(request.as_ref());
+                crate::persist::save_if_public(http_state);
                 if let Some(sender) = sender {
                     let _ = sender.send(());
                 }
@@ -597,6 +600,7 @@ impl ResourceChannelManager {
             },
             CoreResourceMsg::EmbedderClearCookies(operation_id) => {
                 http_state.cookie_jar.write().clear_storage(None);
+                crate::persist::save_if_public(http_state);
                 http_state
                     .embedder_proxy
                     .send(NetToEmbedderMsg::EmbedderCookieOperationResponse(
@@ -605,6 +609,7 @@ impl ResourceChannelManager {
             },
             CoreResourceMsg::EmbedderClearSessionCookies(operation_id) => {
                 http_state.cookie_jar.write().clear_session_cookies();
+                crate::persist::save_if_public(http_state);
                 http_state
                     .embedder_proxy
                     .send(NetToEmbedderMsg::EmbedderCookieOperationResponse(
@@ -672,10 +677,7 @@ impl ResourceChannelManager {
                 // authentication cache (user names and passwords in plain
                 // text), which stays in memory (`persist.rs`).
                 if let Some(ref config_dir) = self.config_dir {
-                    let jar = http_state.cookie_jar.read();
-                    crate::persist::write_json_atomically(&*jar, config_dir, "cookie_jar.json");
-                    let hsts = http_state.hsts_list.read();
-                    crate::persist::write_json_atomically(&*hsts, config_dir, "hsts_list.json");
+                    crate::persist::save_at_exit(http_state, config_dir);
                 }
                 self.resource_manager.exit();
 

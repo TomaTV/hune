@@ -305,9 +305,10 @@ pub fn detach_stdout() {
 }
 
 /// Gives the folder `path` an access list of its own, inherited by what is
-/// created inside: the current user and SYSTEM, nobody else. For a profile
-/// folder Hune has just created, whatever its parent allows. Does nothing
-/// on other systems.
+/// created inside: the current user and SYSTEM, nobody else, whatever its
+/// parent allows. Reads the list first and writes nothing when it is
+/// already so (Hune calls it at every start). Does nothing on other
+/// systems.
 pub fn restrict_to_user(path: &std::path::Path) -> std::io::Result<()> {
     #[cfg(windows)]
     return acl::restrict_to_user(path);
@@ -328,7 +329,8 @@ mod acl {
 
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LocalFree};
     use windows_sys::Win32::Security::Authorization::{
-        ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
+        ConvertSecurityDescriptorToStringSecurityDescriptorW, ConvertSidToStringSidW,
+        ConvertStringSecurityDescriptorToSecurityDescriptorW, GetNamedSecurityInfoW,
         SDDL_REVISION_1, SE_FILE_OBJECT, SetNamedSecurityInfoW,
     };
     use windows_sys::Win32::Security::{
@@ -375,27 +377,103 @@ mod acl {
         // the buffer; its SID points inside the buffer, alive here.
         let sid = unsafe { (*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid };
         let mut text = null_mut();
-        // SAFETY: `sid` is valid; the string is freed with LocalFree.
+        // SAFETY: `sid` is valid; the string is freed by `take_local`.
         if unsafe { ConvertSidToStringSidW(sid, &mut text) } == 0 {
             return Err(io::Error::last_os_error());
         }
-        // SAFETY: a NUL-terminated string from ConvertSidToStringSidW.
+        Ok(take_local(text))
+    }
+
+    /// Copies a NUL-terminated string Windows allocated, and frees it.
+    fn take_local(text: *mut u16) -> String {
+        // SAFETY: a NUL-terminated string from a Win32 call.
         let length = (0..).take_while(|&n| unsafe { *text.add(n) } != 0).count();
         // SAFETY: `length` u16s before the NUL.
-        let sid = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, length) });
-        // SAFETY: allocated by ConvertSidToStringSidW.
+        let copy = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, length) });
+        // SAFETY: allocated with LocalAlloc by the call that returned it.
         unsafe { LocalFree(text.cast()) };
-        Ok(sid)
+        copy
+    }
+
+    /// The folder's access list in SDDL (`D:PAI(A;OICI;FA;;;SY)…`).
+    fn current_dacl(name: &[u16]) -> io::Result<String> {
+        let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
+        // SAFETY: `name` is NUL-terminated; `descriptor` is freed below.
+        let error = unsafe {
+            GetNamedSecurityInfoW(
+                name.as_ptr(),
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION,
+                null_mut(),
+                null_mut(),
+                null_mut(),
+                null_mut(),
+                &mut descriptor,
+            )
+        };
+        if error != 0 {
+            return Err(io::Error::from_raw_os_error(error as i32));
+        }
+        let mut text = null_mut();
+        // SAFETY: `descriptor` is valid; the string is freed by `take_local`.
+        let ok = unsafe {
+            ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                descriptor,
+                SDDL_REVISION_1,
+                DACL_SECURITY_INFORMATION,
+                &mut text,
+                null_mut(),
+            )
+        };
+        let result = if ok == 0 {
+            Err(io::Error::last_os_error())
+        } else {
+            Ok(take_local(text))
+        };
+        // SAFETY: allocated by GetNamedSecurityInfoW.
+        unsafe { LocalFree(descriptor) };
+        result
+    }
+
+    /// `current` is protected and holds exactly the `wanted` entries.
+    fn same_dacl(current: &str, wanted: &[String]) -> bool {
+        let Some(rest) = current.strip_prefix("D:") else {
+            return false;
+        };
+        let (flags, entries) = rest.split_at(rest.find('(').unwrap_or(rest.len()));
+        let mut entries: Vec<&str> = entries
+            .split(')')
+            .filter(|e| !e.is_empty())
+            .map(|e| e.trim_start_matches('('))
+            .collect();
+        entries.sort_unstable();
+        let mut wanted: Vec<&str> = wanted.iter().map(String::as_str).collect();
+        wanted.sort_unstable();
+        flags.contains('P') && entries == wanted
+    }
+
+    /// A protected list (P): nothing inherited from the parent. Full access
+    /// (FA) for SYSTEM and the user, inherited by files (OI) and folders
+    /// (CI).
+    fn wanted_entries() -> io::Result<[String; 2]> {
+        let sid = user_sid()?;
+        Ok(["A;OICI;FA;;;SY".to_owned(), format!("A;OICI;FA;;;{sid}")])
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_restricted(path: &Path) -> bool {
+        let entries = wanted_entries().unwrap();
+        current_dacl(&wide(path.as_os_str())).is_ok_and(|current| same_dacl(&current, &entries))
     }
 
     pub fn restrict_to_user(path: &Path) -> io::Result<()> {
-        let sid = user_sid()?;
-        // A protected list (P): nothing inherited from the parent. Full
-        // access (FA) for SYSTEM and the user, inherited by files (OI) and
-        // folders (CI).
-        let sddl = wide(OsStr::new(&format!(
-            "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;{sid})"
-        )));
+        let entries = wanted_entries()?;
+        let name = wide(path.as_os_str());
+        // Already so: nothing to write (and nothing to propagate inside).
+        if current_dacl(&name).is_ok_and(|current| same_dacl(&current, &entries)) {
+            return Ok(());
+        }
+        let sddl = wide(OsStr::new(&format!("D:P({})({})", entries[0], entries[1])));
         let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
         // SAFETY: `sddl` is NUL-terminated; `descriptor` is freed below.
         let ok = unsafe {
@@ -419,7 +497,6 @@ mod acl {
         let result = if ok == 0 || present == 0 {
             Err(io::Error::last_os_error())
         } else {
-            let name = wide(path.as_os_str());
             // SAFETY: `name` is NUL-terminated, `dacl` valid until the
             // descriptor is freed.
             let error = unsafe {
@@ -476,6 +553,9 @@ mod tests {
             2,
             "{file}"
         );
+        // Again: seen as already done.
+        assert!(super::acl::is_restricted(&dir));
+        super::restrict_to_user(&dir).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

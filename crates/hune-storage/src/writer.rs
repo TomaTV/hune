@@ -385,15 +385,14 @@ mod tests {
         }));
         drop(storage);
         let events: Vec<_> = events.try_iter().collect();
-        assert!(
-            events
-                .iter()
-                .any(|event| matches!(event, StorageEvent::ConfigSetAside(_)))
-        );
-        assert_eq!(
-            std::fs::read_to_string(profile.path("config.toml.invalid")).unwrap(),
-            "theme = \"dusk\""
-        );
+        let aside = events
+            .iter()
+            .find_map(|event| match event {
+                StorageEvent::ConfigSetAside(path) => Some(path),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(std::fs::read_to_string(aside).unwrap(), "theme = \"dusk\"");
         assert_eq!(
             Config::load(&profile.path(CONFIG)).unwrap().theme,
             Theme::Night

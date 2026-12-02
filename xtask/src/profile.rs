@@ -8,7 +8,9 @@
 //! 3. Hard kills (`TerminateProcess`) 5 s and 15 s after a new value: what
 //!    is kept is printed (cookies are saved every 10 s, the rest as pages
 //!    write).
-//! 4. `HUNE_CLEAR_DATA=cookies,site-data`: `/profile-get` reads nothing.
+//! 4. `HUNE_CLEAR_DATA=cookies,site-data`: `/profile-get` reads nothing,
+//!    and still nothing after a hard kill right after (the jar is saved at
+//!    once on a clear); engine folders set aside are purged.
 //!
 //! It opens windows: run it on a desktop that is free.
 
@@ -260,15 +262,31 @@ pub fn run(exe: &Path) -> Result<(), String> {
         }
     }
 
-    println!("4. clear-data cookies and site data");
-    let got = run.read(true)?;
+    println!("4. clear-data cookies and site data, then a kill");
+    // An engine folder set aside by an earlier data format, with cookies.
+    let aside = profile.join("servo.old-0-1");
+    fs::create_dir_all(&aside).map_err(|error| error.to_string())?;
+    fs::write(aside.join("cookie_jar.json"), "{}").map_err(|error| error.to_string())?;
+    let mut hune = run.start("profile-get", true)?;
+    let notes = run.wait_done(&mut hune);
+    let _ = hune.kill();
+    let _ = hune.wait();
+    let got = notes?
+        .into_iter()
+        .find(|note| note.starts_with("cookie="))
+        .unwrap_or_default();
     // IndexedDB is not part of Servo 0.8.0's site data.
     pass &= expect("after clear-data", &got, "cookie=|local=|idb=killedfifteen");
     let got = run.read(false)?;
     pass &= expect(
-        "cleared data stays cleared",
+        "killed just after clear-data, still cleared",
         &got,
         "cookie=|local=|idb=killedfifteen",
+    );
+    pass &= expect(
+        "set-aside engine folder purged by clear-data",
+        &aside.exists().to_string(),
+        "false",
     );
 
     let _ = fs::remove_dir_all(&profile);
