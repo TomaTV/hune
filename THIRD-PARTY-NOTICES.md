@@ -83,3 +83,8 @@ Unicode-3.0, and others). `cargo deny check licenses` (`deny.toml`) keeps
 that list to licences compatible with distributing Hune under MPL-2.0. The
 full list of these crates with their copyright notices is still to be
 generated (for example with `cargo about`) before the first public build.
+
+One of them is modified: Servo's `servo-net` 0.8.0 (MPL-2.0) is built from
+the copy in `vendor/servo-net/`, which adds one upstream fix (a larger
+HTTP/2 header limit, servo/servo#49981). Its source, with the change, is in
+Hune's repository; `vendor/README.md` describes it.

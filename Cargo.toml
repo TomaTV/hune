@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "xtask"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.0.0"
@@ -32,6 +33,11 @@ servo = { version = "=0.8.0", default-features = false, features = [
     "subtlecrypto",
     "webgl",
 ] }
+
+# Servo 0.8.0's network crate with one upstream fix (HTTP/2 header limit, so
+# YouTube loads). Temporary: drop it with Servo 0.9 (vendor/README.md).
+[patch.crates-io]
+servo-net = { path = "vendor/servo-net" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
