@@ -62,8 +62,9 @@ fn chrome_surface_keeps_its_alpha() {
         EngineOptions {
             size: SIZE,
             scale_factor: 1.0,
-            content_url: "about:blank",
             chrome_url: Some(SPIKE_URL),
+            surface_per_tab: false,
+            allow_popups: false,
         },
         Arc::new(|| {}),
         host.clone(),

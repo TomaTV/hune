@@ -5,6 +5,7 @@ mod bench;
 mod keyutils;
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::error::Error;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -16,16 +17,17 @@ use std::time::{Duration, Instant};
 use bench::{Bench, Phase};
 use hune_compositor::{Alpha, Compositor, Layer};
 use hune_core::frame::{Frame, PixelRect, ResizeEdge};
-use hune_core::ipc::{self, Address, Regions};
-use hune_core::nav::{Change, Navigation};
+use hune_core::ipc::{self, Address, MoveTab, Regions, TabArgument};
+use hune_core::nav::{self, Change, Navigation};
 use hune_core::omnibox::{self, Refused, Resolved};
 use hune_core::pointer::{Action, Delivery, Pointer, Route};
 use hune_core::shortcuts::{self, Shortcut};
 use hune_core::startup::{Mark, StartupTimeline};
 use hune_core::stats::Summary;
+use hune_core::tabs::{Place, Tabs};
 use hune_engine::{
     CHROME_URL, Command, Cursor, Engine, EngineHost, EngineOptions, Event, MouseButton, Painted,
-    SPIKE_URL, View,
+    SPIKE_URL, TabId, View,
 };
 use hune_platform_win::{ClientRect, MaximizeButtonEvent, SnapLayouts};
 use keyboard_types::KeyboardEvent;
@@ -39,6 +41,8 @@ use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawWindowHandl
 use winit::window::{CursorIcon, ResizeDirection, Window, WindowId};
 
 const DEFAULT_URL: &str = "https://servo.org";
+/// A new tab's page: the chrome draws its empty state over it.
+const NEW_TAB_URL: &str = "about:blank";
 /// Pixels per wheel line, as in Servo's winit example and servoshell.
 const LINE_HEIGHT: f64 = 76.0;
 const STARTUP_LOG_MAX: u64 = 64 * 1024;
@@ -96,6 +100,17 @@ struct Switches {
     /// `IPC_BENCH_COUNT` round trips of a `ping` command; Hune logs them to
     /// `bench.log` and quits.
     ipc_bench: bool,
+    /// `HUNE_TABS=N`: opens N tabs of the start page (or one and N - 1
+    /// empty tabs with `HUNE_TABS_BLANK=1`), the last one active. For the
+    /// memory per tab and the throttling of hidden tabs.
+    tabs: usize,
+    tabs_blank: bool,
+    /// `HUNE_SURFACE_PER_TAB=1`: a surface (a WebRender instance) per tab,
+    /// to measure what the shared one saves.
+    surface_per_tab: bool,
+    /// `HUNE_ALLOW_POPUPS=1`: pages open tabs without a click (the security
+    /// run, which has no user input).
+    allow_popups: bool,
 }
 
 impl Switches {
@@ -122,6 +137,13 @@ impl Switches {
             bench,
             capture: var("HUNE_CAPTURE").map(PathBuf::from),
             ipc_bench: var("HUNE_IPC_BENCH").is_some_and(|v| v == "1"),
+            tabs: var("HUNE_TABS")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(1)
+                .clamp(1, 50),
+            tabs_blank: var("HUNE_TABS_BLANK").is_some_and(|v| v == "1"),
+            surface_per_tab: var("HUNE_SURFACE_PER_TAB").is_some_and(|v| v == "1"),
+            allow_popups: var("HUNE_ALLOW_POPUPS").is_some_and(|v| v == "1"),
         }
     }
 }
@@ -172,8 +194,15 @@ struct Running {
     /// `HUNE_IPC_BENCH`, and whether the chrome was asked to run it.
     ipc_bench: bool,
     ipc_bench_started: bool,
-    /// The content page as the chrome shows it.
-    nav: Navigation,
+    /// The tabs: order, active, recent order, closed ones.
+    tabs: Tabs,
+    /// Each tab's page as the chrome shows it.
+    navs: HashMap<TabId, Navigation>,
+    /// The tab list changed since the chrome last heard of it.
+    tabs_dirty: bool,
+    /// A tab switch waiting for its first frame: when it started and the
+    /// content frames counted then.
+    switch_started: Option<(Instant, u64)>,
 }
 
 struct Host {
@@ -191,8 +220,12 @@ struct Host {
     cursors: Cell<[Cursor; 2]>,
     /// Keys the page left alone, for the page-first shortcuts.
     unhandled_keys: RefCell<Vec<KeyboardEvent>>,
-    /// Changes of the content page, applied after Servo's work.
-    page_changes: RefCell<Vec<Change>>,
+    /// Changes of the tabs' pages, applied after Servo's work.
+    page_changes: RefCell<Vec<(TabId, Change)>>,
+    /// Tabs pages closed (`window.close()`), handled after Servo's work.
+    closed_by_page: RefCell<Vec<TabId>>,
+    /// New frames of the active tab, to time tab switches.
+    content_frames: Cell<u64>,
 }
 
 /// What is under the pointer, for the cursor.
@@ -211,7 +244,10 @@ fn view_index(view: View) -> usize {
 }
 
 impl EngineHost for Host {
-    fn new_frame_ready(&self, _view: View) {
+    fn new_frame_ready(&self, view: View) {
+        if view == View::Content {
+            self.content_frames.set(self.content_frames.get() + 1);
+        }
         self.window.request_redraw();
     }
 
@@ -249,10 +285,18 @@ impl EngineHost for Host {
         self.window.request_redraw();
     }
 
-    fn page_changed(&self, view: View, change: Change) {
-        if view == View::Content {
-            self.page_changes.borrow_mut().push(change);
-        }
+    fn page_changed(&self, tab: TabId, change: Change) {
+        self.page_changes.borrow_mut().push((tab, change));
+    }
+
+    fn tab_opened(&self) {
+        // Picked up after Servo's work, in `after_spin`.
+        self.window.request_redraw();
+    }
+
+    fn tab_closed_by_page(&self, tab: TabId) {
+        self.closed_by_page.borrow_mut().push(tab);
+        self.window.request_redraw();
     }
 }
 
@@ -338,6 +382,16 @@ impl Running {
             bench.frame(painted, work, Instant::now());
         }
         self.host.frame_presented(painted);
+        if let Some((at, frames)) = self.switch_started
+            && painted.content
+            && self.host.content_frames.get() > frames
+        {
+            self.switch_started = None;
+            eprintln!(
+                "hune: tab switch: {:.1} ms to the first frame",
+                at.elapsed().as_secs_f64() * 1000.0
+            );
+        }
     }
 
     fn capture(&mut self, dir: &PathBuf) {
@@ -376,16 +430,38 @@ impl Running {
     /// did not use.
     fn after_spin(&mut self, event_loop: &ActiveEventLoop) {
         let changes = std::mem::take(&mut *self.host.page_changes.borrow_mut());
-        for change in changes {
-            self.nav.apply(change);
+        for (tab, change) in changes {
+            if let Some(nav) = self.navs.get_mut(&tab) {
+                nav.apply(change);
+            }
+        }
+        for opened in self.engine.take_opened_tabs() {
+            if self
+                .tabs
+                .insert(opened.tab, Place::After(opened.opener))
+                .is_some()
+            {
+                self.navs.insert(opened.tab, Navigation::new());
+                self.activate(opened.tab);
+            } else {
+                self.engine.close_tab(opened.tab);
+            }
+        }
+        let closed = std::mem::take(&mut *self.host.closed_by_page.borrow_mut());
+        for tab in closed {
+            self.close_tab(tab, event_loop);
         }
         if !self.chrome_synced && self.host.chrome_loaded.get() {
             self.chrome_synced = true;
             self.send(Event::Maximized {
                 on: self.frame.maximized(),
             });
-            for event in self.nav.all_events() {
-                self.send(event);
+            self.tabs_dirty = true;
+            for (tab, nav) in &mut self.navs {
+                self.events.push(Event::Tab {
+                    tab: *tab,
+                    events: nav.all_events(),
+                });
             }
         }
         if self.ipc_bench && !self.ipc_bench_started && self.host.ready_at.get().is_some() {
@@ -405,10 +481,150 @@ impl Running {
             }
         }
         if self.chrome_synced {
-            for event in self.nav.take_events() {
+            if std::mem::take(&mut self.tabs_dirty) {
+                // Before the pages' events: the chrome adds a row per tab.
+                self.events.insert(
+                    0,
+                    Event::Tabs {
+                        order: self.tabs.order(),
+                        active: self.tabs.active(),
+                    },
+                );
+                self.host.window.request_redraw();
+            }
+            let mut events = Vec::new();
+            for (tab, nav) in &mut self.navs {
+                let changes = nav.take_events();
+                if !changes.is_empty() {
+                    events.push(Event::Tab {
+                        tab: *tab,
+                        events: changes,
+                    });
+                }
+            }
+            for event in events {
                 self.send(event);
             }
         }
+    }
+
+    fn active_nav(&self) -> Option<&Navigation> {
+        self.navs.get(&self.tabs.active()?)
+    }
+
+    /// Opens `url` in a new tab at `place`; shown if `show`. None if the
+    /// window is full.
+    fn new_tab(&mut self, url: Url, place: Place, show: bool) -> Option<TabId> {
+        if !self.tabs.has_room() {
+            eprintln!("hune: no new tab: the window is full");
+            return None;
+        }
+        let tab = self.engine.open_tab(url);
+        self.tabs.insert(tab, place);
+        self.navs.insert(tab, Navigation::new());
+        if show {
+            self.activate(tab);
+        }
+        self.tabs_dirty = true;
+        self.host.window.request_redraw();
+        Some(tab)
+    }
+
+    /// Ctrl+T, the new tab button: an empty tab at the end, the address
+    /// field focused.
+    fn open_empty_tab(&mut self) {
+        if let Ok(url) = Url::parse(NEW_TAB_URL)
+            && self.new_tab(url, Place::End, true).is_some()
+        {
+            self.focus_address();
+        }
+    }
+
+    fn focus_address(&mut self) {
+        if let Some(view) = self.pointer.focus(View::Chrome) {
+            self.engine.set_focus(view);
+        }
+        self.send(Event::FocusAddress);
+    }
+
+    fn activate(&mut self, tab: TabId) {
+        if self.tabs.activate(tab) {
+            self.show_active();
+        }
+    }
+
+    /// Shows the model's active tab, if the engine shows another.
+    fn show_active(&mut self) {
+        let Some(tab) = self.tabs.active() else {
+            return;
+        };
+        if self.engine.active_tab() != Some(tab) {
+            // The page left behind ends its hover state.
+            self.engine.pointer_left(View::Content);
+            self.switch_started = Some((Instant::now(), self.host.content_frames.get()));
+            self.engine.show_tab(tab);
+            self.engine.set_focus(self.pointer.focused());
+            self.needs_composite = true;
+        }
+        self.tabs_dirty = true;
+        self.host.window.request_redraw();
+    }
+
+    /// Closes `tab`. The last tab never closes the window while it shows a
+    /// page: an empty tab takes its place, and closing that one closes the
+    /// window (no dialog; nothing is lost that Ctrl+Shift+T cannot bring
+    /// back, until the window closes).
+    fn close_tab(&mut self, tab: TabId, event_loop: &ActiveEventLoop) {
+        let Some(nav) = self.navs.get(&tab) else {
+            return;
+        };
+        let (url, title) = match nav.url().filter(|url| url.as_str() != NEW_TAB_URL) {
+            Some(url) => (url.to_string(), nav.state().title.clone()),
+            None => (String::new(), String::new()),
+        };
+        if self.tabs.len() == 1 {
+            if url.is_empty() {
+                event_loop.exit();
+                return;
+            }
+            self.open_empty_tab();
+        }
+        self.tabs.close(tab, &url, &title);
+        self.engine.close_tab(tab);
+        self.navs.remove(&tab);
+        self.show_active();
+    }
+
+    /// Ctrl+Shift+T: the last closed tab, where it was.
+    fn reopen_tab(&mut self) {
+        while let Some(closed) = self.tabs.reopen() {
+            if let Ok(url) = Url::parse(&closed.url) {
+                self.new_tab(url, Place::At(closed.index), true);
+                return;
+            }
+        }
+    }
+
+    /// A middle click on a link opens it in a background tab after the
+    /// active one. The link is the one the page reported under the pointer
+    /// (its status text); the page's own rules apply (`nav::page_may_open`).
+    fn open_link_in_background(&mut self) -> bool {
+        let Some(active) = self.tabs.active() else {
+            return false;
+        };
+        let Some(nav) = self.navs.get(&active) else {
+            return false;
+        };
+        let Some(url) = nav.status().and_then(|text| Url::parse(text).ok()) else {
+            return false;
+        };
+        let allowed = ipc::may_navigate(View::Content, url.scheme(), url.host_str())
+            && nav::page_may_open(nav.url(), &url)
+            && matches!(url.scheme(), "http" | "https" | "file");
+        if !allowed {
+            return false;
+        }
+        self.new_tab(url, Place::After(active), false).is_some()
     }
 
     /// Opens what the user typed or pasted, resolved to an address or a
@@ -429,8 +645,13 @@ impl Running {
         })?;
         let url = resolved.url().clone();
         let reply = ipc::opened_reply(url.as_str());
-        self.engine.load(url.clone());
-        self.nav.user_opened(url);
+        let Some(tab) = self.tabs.active() else {
+            return Err(ipc::Error::Refused("no tab".to_owned()));
+        };
+        self.engine.load(tab, url.clone());
+        if let Some(nav) = self.navs.get_mut(&tab) {
+            nav.user_opened(url);
+        }
         // The keyboard goes to the page, as after Enter in any browser.
         if let Some(view) = self.pointer.focus(View::Content) {
             self.engine.set_focus(view);
@@ -439,25 +660,52 @@ impl Running {
     }
 
     fn reload(&mut self) {
-        self.engine.reload();
-        self.nav.user_started();
+        let Some(tab) = self.tabs.active() else {
+            return;
+        };
+        self.engine.reload(tab);
+        if let Some(nav) = self.navs.get_mut(&tab) {
+            nav.user_started();
+        }
+    }
+
+    fn go_back(&self) {
+        if let Some(tab) = self.tabs.active() {
+            self.engine.go_back(tab);
+        }
+    }
+
+    fn go_forward(&self) {
+        if let Some(tab) = self.tabs.active() {
+            self.engine.go_forward(tab);
+        }
     }
 
     /// Stops a loading document. Before the response of a load the user
     /// started there is nothing Servo 0.8.0 can stop: the load goes on and
     /// the chrome keeps showing it (`Navigation::stoppable`).
     fn stop(&mut self) {
-        if self.nav.stoppable() {
-            self.engine.stop();
-            self.nav.user_stopped();
-        } else if self.nav.loading() {
+        let Some(tab) = self.tabs.active() else {
+            return;
+        };
+        let Some(nav) = self.navs.get_mut(&tab) else {
+            return;
+        };
+        if nav.stoppable() {
+            self.engine.stop(tab);
+            nav.user_stopped();
+        } else if nav.loading() {
             eprintln!("hune: stop: no response yet, nothing to stop (Servo 0.8.0)");
         }
     }
 
     /// Copies the page's URL without its trackers (`omnibox::clean_url`).
     fn copy_clean_url(&mut self) {
-        let Some(url) = self.nav.url().map(omnibox::clean_url) else {
+        let Some(url) = self
+            .active_nav()
+            .and_then(Navigation::url)
+            .map(omnibox::clean_url)
+        else {
             return;
         };
         match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(url.as_str())) {
@@ -489,10 +737,32 @@ impl Running {
             Command::Minimize => window.set_minimized(true),
             Command::ToggleMaximize => window.set_maximized(!window.is_maximized()),
             Command::Close => event_loop.exit(),
-            Command::Back => self.engine.go_back(),
-            Command::Forward => self.engine.go_forward(),
+            Command::Back => self.go_back(),
+            Command::Forward => self.go_forward(),
             Command::Reload => self.reload(),
             Command::Stop => self.stop(),
+            Command::NewTab => self.open_empty_tab(),
+            Command::ReopenTab => self.reopen_tab(),
+            Command::ActivateTab(TabArgument { tab }) => {
+                let tab = TabId(tab);
+                if !self.tabs.contains(tab) {
+                    return Err(ipc::Error::Refused("no such tab".to_owned()));
+                }
+                self.activate(tab);
+            }
+            Command::CloseTab(TabArgument { tab }) => {
+                let tab = TabId(tab);
+                if !self.tabs.contains(tab) {
+                    return Err(ipc::Error::Refused("no such tab".to_owned()));
+                }
+                self.close_tab(tab, event_loop);
+            }
+            Command::MoveTab(MoveTab { tab, to }) => {
+                if !self.tabs.move_to(TabId(tab), to) {
+                    return Err(ipc::Error::Refused("no such tab".to_owned()));
+                }
+                self.tabs_dirty = true;
+            }
             Command::IpcBench(report) => {
                 if !self.ipc_bench {
                     return Err(ipc::Error::Disabled);
@@ -617,6 +887,12 @@ impl Running {
         self.deliver(route, |engine, at| {
             engine.mouse_button(at.view, button, pressed, at.x, at.y);
         });
+        if button == MouseButton::Middle
+            && pressed
+            && route.delivery.is_some_and(|at| at.view == View::Content)
+        {
+            self.open_link_in_background();
+        }
         let window = &self.host.window;
         let result = match route.action {
             None => Ok(()),
@@ -641,19 +917,33 @@ impl Running {
 
     fn run_shortcut(&mut self, shortcut: Shortcut, event_loop: &ActiveEventLoop) {
         match shortcut {
-            Shortcut::FocusAddressBar => {
-                if let Some(view) = self.pointer.focus(View::Chrome) {
-                    self.engine.set_focus(view);
+            Shortcut::FocusAddressBar => self.focus_address(),
+            Shortcut::CloseTab => {
+                if let Some(tab) = self.tabs.active() {
+                    self.close_tab(tab, event_loop);
                 }
-                self.send(Event::FocusAddress);
             }
-            // One page per window until tabs land (M5): closing the tab
-            // closes the window, a new tab has nowhere to go yet.
-            Shortcut::CloseTab => event_loop.exit(),
-            Shortcut::NewTab => eprintln!("hune: new tab (Ctrl+T): tabs arrive in M5"),
+            Shortcut::NewTab => self.open_empty_tab(),
+            Shortcut::ReopenTab => self.reopen_tab(),
+            Shortcut::NextRecentTab | Shortcut::PreviousRecentTab => {
+                let backward = shortcut == Shortcut::PreviousRecentTab;
+                if self.tabs.cycle(backward).is_some() {
+                    self.show_active();
+                }
+            }
+            Shortcut::NextTab | Shortcut::PreviousTab => {
+                if let Some(tab) = self.tabs.step(shortcut == Shortcut::PreviousTab) {
+                    self.activate(tab);
+                }
+            }
+            Shortcut::SelectTab(n) => {
+                if let Some(tab) = self.tabs.nth(n) {
+                    self.activate(tab);
+                }
+            }
             Shortcut::Reload => self.reload(),
-            Shortcut::Back => self.engine.go_back(),
-            Shortcut::Forward => self.engine.go_forward(),
+            Shortcut::Back => self.go_back(),
+            Shortcut::Forward => self.go_forward(),
             Shortcut::Stop => self.stop(),
             Shortcut::CopyCleanUrl => self.copy_clean_url(),
         }
@@ -801,6 +1091,8 @@ impl ApplicationHandler<UserEvent> for App {
             cursors: Cell::new([Cursor::Default; 2]),
             unhandled_keys: RefCell::default(),
             page_changes: RefCell::default(),
+            closed_by_page: RefCell::default(),
+            content_frames: Cell::new(0),
         });
         let proxy = self.proxy.clone();
         let waker = Arc::new(move || {
@@ -822,8 +1114,9 @@ impl ApplicationHandler<UserEvent> for App {
                 EngineOptions {
                     size: (size.width, size.height),
                     scale_factor: scale,
-                    content_url: self.url.as_str(),
                     chrome_url: has_chrome.then_some(chrome_url),
+                    surface_per_tab: self.switches.surface_per_tab,
+                    allow_popups: self.switches.allow_popups,
                 },
                 waker,
                 host.clone(),
@@ -882,11 +1175,23 @@ impl ApplicationHandler<UserEvent> for App {
             forced_dark: self.switches.dark,
             ipc_bench: self.switches.ipc_bench && has_chrome && !self.switches.spike,
             ipc_bench_started: false,
-            nav: Navigation::new(),
+            tabs: Tabs::new(),
+            navs: HashMap::new(),
+            tabs_dirty: true,
+            switch_started: None,
         };
         let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);
         running.set_dark(dark);
         running.apply_layout();
+        let blank = Url::parse(NEW_TAB_URL).ok();
+        for n in 0..self.switches.tabs {
+            let url = match (&blank, n > 0 && self.switches.tabs_blank) {
+                (Some(blank), true) => blank.clone(),
+                _ => self.url.clone(),
+            };
+            running.new_tab(url, Place::End, n + 1 == self.switches.tabs);
+        }
+        running.switch_started = None;
         self.running = Some(running);
     }
 
@@ -994,7 +1299,13 @@ impl ApplicationHandler<UserEvent> for App {
                     running.engine.wheel(at.view, dx, dy, in_lines, at.x, at.y);
                 }
             }
-            WindowEvent::ModifiersChanged(modifiers) => running.modifiers = modifiers.state(),
+            WindowEvent::ModifiersChanged(modifiers) => {
+                running.modifiers = modifiers.state();
+                // Ctrl released: the tab Ctrl+Tab reached becomes the most recent.
+                if !running.modifiers.control_key() {
+                    running.tabs.end_cycle();
+                }
+            }
             WindowEvent::KeyboardInput { event, .. } => {
                 let event = keyutils::keyboard_event_from_winit(&event, running.modifiers);
                 running.key(event, event_loop);

@@ -2,8 +2,9 @@
 //! through the types in this crate, so a Servo upgrade (and later the WebView2
 //! fallback) touches one place.
 //!
-//! Each webview draws into its own `HuneSurface`: a texture in the window's
-//! GL context. Hune's compositor then draws the textures into the window.
+//! The chrome draws into its own `HuneSurface`, and every tab into one shared
+//! content `HuneSurface`: textures in the window's GL context. Hune's
+//! compositor then draws the textures into the window.
 
 mod protocol;
 mod surface;
@@ -13,6 +14,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Instant;
 
 use dpi::PhysicalSize;
 use euclid::Scale;
@@ -20,17 +22,19 @@ use gleam::gl;
 use hune_core::ipc;
 pub use hune_core::ipc::{Command, Event};
 use hune_core::nav::{self, Change, Load};
+use hune_core::tabs;
+pub use hune_core::tabs::TabId;
 pub use hune_core::{Cursor, View};
 pub use image::RgbaImage;
 use keyboard_types::KeyboardEvent;
 use raw_window_handle::{DisplayHandle, WindowHandle};
 use servo::protocol_handler::ProtocolRegistry;
 use servo::{
-    DeviceIntRect, DevicePoint, EventLoopWaker, InputEvent, InputEventId, InputEventResult,
-    LoadStatus, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent,
-    NavigationRequest, PrefValue, Preferences, RenderingContext, Servo, ServoBuilder, Theme,
-    WebResourceLoad, WebResourceResponse, WebView, WebViewBuilder, WebViewDelegate, WheelDelta,
-    WheelEvent, WheelMode, WindowRenderingContext,
+    CreateNewWebViewRequest, DeviceIntRect, DevicePoint, EventLoopWaker, InputEvent, InputEventId,
+    InputEventResult, LoadStatus, MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent,
+    MouseMoveEvent, NavigationRequest, PrefValue, Preferences, RenderingContext, Servo,
+    ServoBuilder, Theme, WebResourceLoad, WebResourceResponse, WebView, WebViewBuilder,
+    WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
 use url::Url;
 
@@ -52,14 +56,18 @@ pub trait EngineHost {
     fn new_frame_ready(&self, view: View);
     /// The page of `view` and all its subresources have loaded.
     fn load_complete(&self, view: View);
-    /// `view` asks for another mouse cursor.
+    /// `view` asks for another mouse cursor (of the tabs, the active one).
     fn cursor_changed(&self, _view: View, _cursor: Cursor) {}
     /// `view` handled a key without consuming it or preventing its default:
     /// the browser may use it (page-first shortcuts).
     fn key_unhandled(&self, _view: View, _event: KeyboardEvent) {}
-    /// The page of `view` changed: URL, title, load, history, favicon, hover
-    /// text.
-    fn page_changed(&self, _view: View, _change: Change) {}
+    /// The page of tab `tab` changed: URL, title, load, history, favicon,
+    /// hover text.
+    fn page_changed(&self, _tab: TabId, _change: Change) {}
+    /// A page opened a tab: [`Engine::take_opened_tabs`] has it.
+    fn tab_opened(&self) {}
+    /// A page closed its own tab (`window.close()`).
+    fn tab_closed_by_page(&self, _tab: TabId) {}
 }
 
 /// A mouse button.
@@ -98,9 +106,14 @@ pub struct EngineOptions<'a> {
     /// Window size in physical pixels.
     pub size: (u32, u32),
     pub scale_factor: f32,
-    pub content_url: &'a str,
-    /// `None` opens the content webview alone.
+    /// `None`: the tabs alone.
     pub chrome_url: Option<&'a str>,
+    /// Development only, to measure what sharing saves: a surface (so a
+    /// WebRender instance) per tab instead of one for all.
+    pub surface_per_tab: bool,
+    /// Development only (the security run): pages open tabs without a user
+    /// input.
+    pub allow_popups: bool,
 }
 
 /// A surface texture for the compositor, in the window's GL context.
@@ -159,16 +172,27 @@ pub struct Painted {
     pub chrome: bool,
 }
 
-/// One Servo instance drawing a content webview and an optional chrome
+/// A tab a page opened (`window.open`, `target=_blank`) while Servo spun.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OpenedTab {
+    pub opener: TabId,
+    pub tab: TabId,
+}
+
+/// One Servo instance drawing the tabs' webviews and an optional chrome
 /// webview into textures of a native window's GL context.
+///
+/// All tabs share one content surface, so one WebRender instance (Servo
+/// keeps one painter per rendering context): only the active tab is shown
+/// and painted, the others are hidden, which also throttles them.
 ///
 /// Fields drop in order: the webviews close before Servo shuts down, and the
 /// window context outlives the surfaces Servo still holds.
 pub struct Engine {
-    content: Page,
+    tabs: HashMap<TabId, Page>,
+    active: Option<TabId>,
     chrome: Option<Page>,
-    /// Commands from the chrome, filled while Servo spins.
-    ipc: IpcQueue,
+    shared: Rc<Shared>,
     servo: Servo,
     window: Rc<WindowRenderingContext>,
 }
@@ -176,15 +200,115 @@ pub struct Engine {
 struct Page {
     webview: WebView,
     surface: Rc<HuneSurface>,
-    /// A new frame is ready and not painted yet.
+    /// A new frame is ready and not painted yet (shared by the tabs).
     dirty: Rc<Cell<bool>>,
     /// Keys sent to the page and not handled yet.
     pending_keys: PendingKeys,
+    /// The user's last click or key in the page: it may open a tab shortly
+    /// after (`hune_core::tabs::may_open_tab`).
+    last_input: Rc<Cell<Option<Instant>>>,
 }
 
 type PendingKeys = Rc<RefCell<HashMap<InputEventId, KeyboardEvent>>>;
 
+/// What the delegates need to build pages: the content surface, the
+/// window's state, the host.
+struct Shared {
+    host: Rc<dyn EngineHost>,
+    chrome_id: ChromeId,
+    /// Commands from the chrome, filled while Servo spins.
+    ipc: IpcQueue,
+    window: Rc<WindowRenderingContext>,
+    /// The surface every tab draws into (`None` with `surface_per_tab`).
+    content_surface: Option<Rc<HuneSurface>>,
+    /// The size of the content webview, for a new surface per tab.
+    content_size: Cell<PhysicalSize<u32>>,
+    content_dirty: Rc<Cell<bool>>,
+    scale: Cell<f32>,
+    dark: Cell<Option<bool>>,
+    next_tab: Cell<u64>,
+    active: Cell<Option<TabId>>,
+    tab_count: Cell<usize>,
+    /// Pages opened by pages, waiting for [`Engine::take_opened_tabs`].
+    opened: RefCell<Vec<(OpenedTab, Page)>>,
+    /// Development only: pages open tabs without a user input.
+    allow_popups: bool,
+}
+
+impl Shared {
+    fn new_tab_id(&self) -> TabId {
+        let id = self.next_tab.get() + 1;
+        self.next_tab.set(id);
+        TabId(id)
+    }
+
+    /// Builds a page with `builder`, its delegate and Hune's settings.
+    fn page(
+        self: &Rc<Self>,
+        source: Source,
+        size: PhysicalSize<u32>,
+        builder: impl FnOnce(Rc<dyn RenderingContext>) -> WebViewBuilder,
+    ) -> Page {
+        let surface = match (source, &self.content_surface) {
+            (Source::Tab(_), Some(surface)) => surface.clone(),
+            _ => {
+                if let Err(error) = self.window.make_current() {
+                    eprintln!("hune: could not make the window's GL context current: {error:?}");
+                }
+                Rc::new(HuneSurface::new(self.window.clone(), size))
+            }
+        };
+        let dirty = match source {
+            Source::Tab(_) => self.content_dirty.clone(),
+            Source::Chrome => Rc::new(Cell::new(false)),
+        };
+        let pending_keys = PendingKeys::default();
+        let last_input = Rc::new(Cell::new(None));
+        let webview = builder(surface.clone())
+            .hidpi_scale_factor(Scale::new(self.scale.get()))
+            .delegate(Rc::new(Delegate {
+                source,
+                dirty: dirty.clone(),
+                pending_keys: pending_keys.clone(),
+                last_input: last_input.clone(),
+                shared: self.clone(),
+            }))
+            .build();
+        if let Some(dark) = self.dark.get() {
+            webview.notify_theme_change(if dark { Theme::Dark } else { Theme::Light });
+        }
+        if let Source::Tab(_) = source {
+            self.tab_count.set(self.tab_count.get() + 1);
+        }
+        Page {
+            webview,
+            surface,
+            dirty,
+            pending_keys,
+            last_input,
+        }
+    }
+}
+
+/// Which webview a delegate serves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Source {
+    Chrome,
+    Tab(TabId),
+}
+
+impl Source {
+    fn view(self) -> View {
+        match self {
+            Source::Chrome => View::Chrome,
+            Source::Tab(_) => View::Content,
+        }
+    }
+}
+
 impl Engine {
+    /// Starts Servo with the chrome page (if any). Tabs open with
+    /// [`Engine::open_tab`].
     pub fn new(
         display: DisplayHandle<'_>,
         window: WindowHandle<'_>,
@@ -192,7 +316,6 @@ impl Engine {
         waker: Waker,
         host: Rc<dyn EngineHost>,
     ) -> Result<Self, EngineError> {
-        let content_url = Url::parse(options.content_url).map_err(EngineError::InvalidUrl)?;
         let chrome_url = options
             .chrome_url
             .map(Url::parse)
@@ -228,47 +351,110 @@ impl Engine {
             .build();
         servo.setup_logging();
 
-        let scale = Scale::new(options.scale_factor);
-        let ipc = IpcQueue::default();
-        let page = |view: View, url: Url| {
-            let surface = Rc::new(HuneSurface::new(window_context.clone(), size));
-            let dirty = Rc::new(Cell::new(false));
-            let pending_keys = PendingKeys::default();
-            let webview = WebViewBuilder::new(&servo, surface.clone())
-                .url(url)
-                .hidpi_scale_factor(scale)
-                .delegate(Rc::new(Delegate {
-                    view,
-                    dirty: dirty.clone(),
-                    pending_keys: pending_keys.clone(),
-                    host: host.clone(),
-                    chrome_id: chrome_id.clone(),
-                    ipc: ipc.clone(),
-                }))
-                .build();
-            if view == View::Chrome {
-                let _ = chrome_id.set(Some(webview.id()));
-            }
-            Page {
-                webview,
-                surface,
-                dirty,
-                pending_keys,
-            }
-        };
-        let content = page(View::Content, content_url);
-        let chrome = chrome_url.map(|url| page(View::Chrome, url));
+        let content_surface = (!options.surface_per_tab)
+            .then(|| Rc::new(HuneSurface::new(window_context.clone(), size)));
+        let shared = Rc::new(Shared {
+            host,
+            chrome_id: chrome_id.clone(),
+            ipc: IpcQueue::default(),
+            window: window_context.clone(),
+            content_surface,
+            content_size: Cell::new(size),
+            content_dirty: Rc::new(Cell::new(false)),
+            scale: Cell::new(options.scale_factor),
+            dark: Cell::new(None),
+            next_tab: Cell::new(0),
+            active: Cell::new(None),
+            tab_count: Cell::new(0),
+            opened: RefCell::default(),
+            allow_popups: options.allow_popups,
+        });
+        let chrome = chrome_url.map(|url| {
+            let page = shared.page(Source::Chrome, size, |surface| {
+                WebViewBuilder::new(&servo, surface).url(url)
+            });
+            let _ = chrome_id.set(Some(page.webview.id()));
+            page
+        });
         // Without a chrome: no webview is the chrome (the handler waits for this).
         let _ = chrome_id.set(None);
-        content.webview.set_focused(true);
 
         Ok(Self {
-            content,
+            tabs: HashMap::new(),
+            active: None,
             chrome,
-            ipc,
+            shared,
             servo,
             window: window_context,
         })
+    }
+
+    /// Opens `url` in a new hidden tab. [`Engine::show_tab`] shows it.
+    pub fn open_tab(&mut self, url: Url) -> TabId {
+        let id = self.shared.new_tab_id();
+        let size = self.shared.content_size.get();
+        let page = self.shared.page(Source::Tab(id), size, |surface| {
+            WebViewBuilder::new(&self.servo, surface).url(url)
+        });
+        // Every webview starts shown and focused.
+        page.webview.hide();
+        page.webview.set_focused(false);
+        self.tabs.insert(id, page);
+        id
+    }
+
+    /// Tabs pages opened while Servo spun, hidden, in order.
+    pub fn take_opened_tabs(&mut self) -> Vec<OpenedTab> {
+        let opened = std::mem::take(&mut *self.shared.opened.borrow_mut());
+        opened
+            .into_iter()
+            .map(|(opened, page)| {
+                page.webview.hide();
+                page.webview.set_focused(false);
+                self.tabs.insert(opened.tab, page);
+                opened
+            })
+            .collect()
+    }
+
+    /// Shows `id` in the content surface and hides the tab shown before,
+    /// which Servo then throttles. The new tab has no keyboard focus until
+    /// [`Engine::set_focus`] gives it.
+    pub fn show_tab(&mut self, id: TabId) {
+        if self.active == Some(id) || !self.tabs.contains_key(&id) {
+            return;
+        }
+        if let Some(old) = self.active.and_then(|old| self.tabs.get(&old)) {
+            old.webview.set_focused(false);
+            old.webview.hide();
+        }
+        self.active = Some(id);
+        self.shared.active.set(Some(id));
+        let page = &self.tabs[&id];
+        self.make_current();
+        page.webview.resize(self.shared.content_size.get());
+        page.webview.show();
+        page.dirty.set(true);
+        self.shared
+            .host
+            .cursor_changed(View::Content, cursor(page.webview.cursor()));
+    }
+
+    /// Closes `id`: its webview goes, and its page with it.
+    pub fn close_tab(&mut self, id: TabId) {
+        if self.tabs.remove(&id).is_some() {
+            self.shared
+                .tab_count
+                .set(self.shared.tab_count.get().saturating_sub(1));
+        }
+        if self.active == Some(id) {
+            self.active = None;
+            self.shared.active.set(None);
+        }
+    }
+
+    pub fn active_tab(&self) -> Option<TabId> {
+        self.active
     }
 
     /// Lets Servo process its pending messages. Call on every event loop wake-up.
@@ -286,7 +472,8 @@ impl Engine {
         self.window.glow_gl_api()
     }
 
-    /// Paints into its texture each webview that has a new frame, and only those.
+    /// Paints into its texture each webview that has a new frame, and only
+    /// those. Of the tabs, only the active one paints.
     pub fn paint(&self) -> Painted {
         let paint = |page: &Page| {
             let dirty = page.dirty.replace(false);
@@ -296,7 +483,7 @@ impl Engine {
             dirty
         };
         Painted {
-            content: paint(&self.content),
+            content: self.page(View::Content).is_some_and(paint),
             chrome: self.chrome.as_ref().is_some_and(paint),
         }
     }
@@ -354,7 +541,7 @@ impl Engine {
 
     /// The chrome's commands received since the last call, in order.
     pub fn take_ipc_requests(&self) -> Vec<IpcRequest> {
-        std::mem::take(&mut *self.ipc.borrow_mut())
+        std::mem::take(&mut *self.shared.ipc.borrow_mut())
     }
 
     /// Resizes the window's surface and the chrome, which covers the window.
@@ -367,16 +554,21 @@ impl Engine {
         }
     }
 
-    /// Resizes one webview (the content follows the chrome's card).
+    /// Resizes one webview (the content follows the chrome's card). Every
+    /// tab shares the content surface: resizing the active one resizes all.
     pub fn resize_view(&self, view: View, width: u32, height: u32) {
+        let size = PhysicalSize::new(width.max(1), height.max(1));
+        if view == View::Content {
+            self.shared.content_size.set(size);
+        }
         if let Some(page) = self.page(view) {
             self.make_current();
-            page.webview
-                .resize(PhysicalSize::new(width.max(1), height.max(1)));
+            page.webview.resize(size);
         }
     }
 
     pub fn set_scale_factor(&self, scale_factor: f32) {
+        self.shared.scale.set(scale_factor);
         for page in self.pages() {
             page.webview
                 .set_hidpi_scale_factor(Scale::new(scale_factor));
@@ -386,13 +578,15 @@ impl Engine {
     /// Tells every page whether the system is in dark mode
     /// (`prefers-color-scheme`).
     pub fn set_dark(&self, dark: bool) {
+        self.shared.dark.set(Some(dark));
         let theme = || if dark { Theme::Dark } else { Theme::Light };
         for page in self.pages() {
             page.webview.notify_theme_change(theme());
         }
     }
 
-    /// Gives the keyboard focus to `view`, and takes it from the other.
+    /// Gives the keyboard focus to `view` (the content is the active tab),
+    /// and takes it from the others.
     pub fn set_focus(&self, view: View) {
         for page in self.pages() {
             page.webview.set_focused(false);
@@ -408,45 +602,53 @@ impl Engine {
             .map_or(Cursor::Default, |page| cursor(page.webview.cursor()))
     }
 
-    /// The URL of the content page.
+    /// The URL of the active tab's page.
     pub fn content_url(&self) -> Option<String> {
-        self.content.webview.url().map(String::from)
+        self.page(View::Content)?.webview.url().map(String::from)
     }
 
-    /// Opens `url` in the content webview, as a new history entry. The
-    /// engine's own loads skip `request_navigation`: the caller checks the
-    /// URL (the address field's rules, `hune_core::omnibox`).
-    pub fn load(&self, url: Url) {
-        self.content.webview.load(url);
-    }
-
-    pub fn go_back(&self) {
-        if self.content.webview.can_go_back() {
-            self.content.webview.go_back(1);
+    /// Opens `url` in tab `id`, as a new history entry. The engine's own
+    /// loads skip `request_navigation`: the caller checks the URL (the
+    /// address field's rules, `hune_core::omnibox`).
+    pub fn load(&self, id: TabId, url: Url) {
+        if let Some(page) = self.tabs.get(&id) {
+            page.webview.load(url);
         }
     }
 
-    pub fn go_forward(&self) {
-        if self.content.webview.can_go_forward() {
-            self.content.webview.go_forward(1);
+    pub fn go_back(&self, id: TabId) {
+        if let Some(page) = self.tabs.get(&id)
+            && page.webview.can_go_back()
+        {
+            page.webview.go_back(1);
         }
     }
 
-    pub fn reload(&self) {
-        self.content.webview.reload();
+    pub fn go_forward(&self, id: TabId) {
+        if let Some(page) = self.tabs.get(&id)
+            && page.webview.can_go_forward()
+        {
+            page.webview.go_forward(1);
+        }
     }
 
-    /// Stops the content page's load. Servo 0.8.0 has no `WebView::stop`:
+    pub fn reload(&self, id: TabId) {
+        if let Some(page) = self.tabs.get(&id) {
+            page.webview.reload();
+        }
+    }
+
+    /// Stops the page's load in tab `id`. Servo 0.8.0 has no `WebView::stop`:
     /// this runs the page's `window.stop()`, which aborts the current
     /// document's loading (parser, subresources) and reports
     /// `LoadStatus::Stopped`. A navigation whose response has not arrived
     /// yet is not cancelled (Servo's `stop_loading` has a TODO to send
     /// `AbortLoadUrl`). Call it only while the page loads: on a loaded page
     /// it would abort the page's own fetches.
-    pub fn stop(&self) {
-        self.content
-            .webview
-            .evaluate_javascript("window.stop()", |_| {});
+    pub fn stop(&self, id: TabId) {
+        if let Some(page) = self.tabs.get(&id) {
+            page.webview.evaluate_javascript("window.stop()", |_| {});
+        }
     }
 
     /// Pointer position in physical pixels from the top left of the webview.
@@ -478,6 +680,9 @@ impl Engine {
             MouseButton::Back => servo::MouseButton::Back,
             MouseButton::Forward => servo::MouseButton::Forward,
         };
+        if let Some(page) = self.page(view) {
+            page.last_input.set(Some(Instant::now()));
+        }
         self.input(
             view,
             InputEvent::MouseButton(MouseButtonEvent::new(
@@ -516,6 +721,7 @@ impl Engine {
         let Some(page) = self.page(view) else {
             return;
         };
+        page.last_input.set(Some(Instant::now()));
         let id = page
             .webview
             .notify_input_event(InputEvent::Keyboard(servo::KeyboardEvent::new(
@@ -529,21 +735,23 @@ impl Engine {
             page.webview.notify_input_event(event);
         }
     }
+
     fn make_current(&self) {
         if let Err(error) = self.window.make_current() {
             eprintln!("hune: could not make the window's GL context current: {error:?}");
         }
     }
 
+    /// The chrome, or the active tab for [`View::Content`].
     fn page(&self, view: View) -> Option<&Page> {
         match view {
-            View::Content => Some(&self.content),
+            View::Content => self.tabs.get(&self.active?),
             View::Chrome => self.chrome.as_ref(),
         }
     }
 
     fn pages(&self) -> impl Iterator<Item = &Page> {
-        std::iter::once(&self.content).chain(self.chrome.as_ref())
+        self.tabs.values().chain(self.chrome.as_ref())
     }
 }
 
@@ -631,12 +839,32 @@ impl EventLoopWaker for ServoWaker {
 }
 
 struct Delegate {
-    view: View,
+    source: Source,
     dirty: Rc<Cell<bool>>,
     pending_keys: PendingKeys,
-    host: Rc<dyn EngineHost>,
-    chrome_id: ChromeId,
-    ipc: IpcQueue,
+    last_input: Rc<Cell<Option<Instant>>>,
+    shared: Rc<Shared>,
+}
+
+impl Delegate {
+    fn view(&self) -> View {
+        self.source.view()
+    }
+
+    /// Whether this delegate's webview is the one on screen (the chrome, or
+    /// the active tab).
+    fn shown(&self) -> bool {
+        match self.source {
+            Source::Chrome => true,
+            Source::Tab(tab) => self.shared.active.get() == Some(tab),
+        }
+    }
+
+    fn page_changed(&self, change: Change) {
+        if let Source::Tab(tab) = self.source {
+            self.shared.host.page_changed(tab, change);
+        }
+    }
 }
 
 impl WebViewDelegate for Delegate {
@@ -649,15 +877,20 @@ impl WebViewDelegate for Delegate {
         if url.scheme() != SCHEME || !ipc::host_is(url.host_str(), ipc::IPC_HOST) {
             return;
         }
-        let caller = ipc::caller(Some(webview.id()), self.chrome_id.get().copied().flatten());
-        if caller != ipc::Caller::Chrome || self.view != View::Chrome {
+        let chrome = self.shared.chrome_id.get().copied().flatten();
+        let caller = ipc::caller(Some(webview.id()), chrome);
+        if caller != ipc::Caller::Chrome || self.source != Source::Chrome {
             eprintln!("{SECURITY_LOG} a command to hune://ipc from a page");
             load.intercept(WebResourceResponse::new(url)).cancel();
             return;
         }
         let method = load.request().method.as_str().to_owned();
         match ipc::parse(&method, url.path(), url.query()) {
-            Ok(command) => self.ipc.borrow_mut().push(IpcRequest { command, load }),
+            Ok(command) => self
+                .shared
+                .ipc
+                .borrow_mut()
+                .push(IpcRequest { command, load }),
             Err(error) => {
                 eprintln!("hune: refused a command from the chrome: {}", error.code());
                 respond(load, error.status(), error.to_json());
@@ -669,17 +902,18 @@ impl WebViewDelegate for Delegate {
     /// chrome never leaves `hune://chrome` (`hune_core::ipc::may_navigate`).
     /// Content pages open no `data:` URL, and `file:` URLs only from a
     /// `file:` page (`hune_core::nav::page_may_open`). Servo asks here for
-    /// the page's own navigations only: links, `location`, forms.
+    /// the page's own navigations only: links, `location`, forms, and the
+    /// first page of a tab a page opened (`window.open`).
     fn request_navigation(&self, webview: WebView, request: NavigationRequest) {
         let url = &request.url;
-        let allowed = ipc::may_navigate(self.view, url.scheme(), url.host_str())
-            && (self.view == View::Chrome || nav::page_may_open(webview.url().as_ref(), url));
+        let view = self.view();
+        let allowed = ipc::may_navigate(view, url.scheme(), url.host_str())
+            && (view == View::Chrome || nav::page_may_open(webview.url().as_ref(), url));
         if allowed {
             request.allow();
         } else {
             eprintln!(
-                "{SECURITY_LOG} a navigation of the {:?} webview to {}://{}",
-                self.view,
+                "{SECURITY_LOG} a navigation of the {view:?} webview to {}://{}",
                 url.scheme(),
                 url.host_str().unwrap_or("")
             );
@@ -687,14 +921,55 @@ impl WebViewDelegate for Delegate {
         }
     }
 
+    /// A page opens a tab (`window.open`, `target=_blank`): only shortly
+    /// after the user clicked or typed in it (Servo 0.8.0 has no popup
+    /// blocker), never from the chrome. The new tab shares the content
+    /// surface; its first page comes through `request_navigation`.
+    fn request_create_new(&self, _parent: WebView, request: CreateNewWebViewRequest) {
+        let Source::Tab(opener) = self.source else {
+            eprintln!("{SECURITY_LOG} a new window from the chrome");
+            return;
+        };
+        let shared = &self.shared;
+        if !shared.allow_popups && !tabs::may_open_tab(self.last_input.get(), Instant::now()) {
+            eprintln!("hune: blocked a tab opened without a click or a key in the page");
+            return;
+        }
+        if shared.tab_count.get() >= tabs::MAX_TABS {
+            eprintln!(
+                "hune: blocked a tab: the window has {} tabs",
+                tabs::MAX_TABS
+            );
+            return;
+        }
+        let tab = shared.new_tab_id();
+        let size = shared.content_size.get();
+        let page = shared.page(Source::Tab(tab), size, |surface| request.builder(surface));
+        shared
+            .opened
+            .borrow_mut()
+            .push((OpenedTab { opener, tab }, page));
+        shared.host.tab_opened();
+    }
+
+    /// The page closed its tab (`window.close()`; Servo lets a page close
+    /// only a tab a page opened).
+    fn notify_closed(&self, _webview: WebView) {
+        if let Source::Tab(tab) = self.source {
+            self.shared.host.tab_closed_by_page(tab);
+        }
+    }
+
     fn notify_new_frame_ready(&self, _webview: WebView) {
         self.dirty.set(true);
-        self.host.new_frame_ready(self.view);
+        if self.shown() {
+            self.shared.host.new_frame_ready(self.view());
+        }
     }
 
     fn notify_load_status_changed(&self, _webview: WebView, status: LoadStatus) {
         if matches!(status, LoadStatus::Complete) {
-            self.host.load_complete(self.view);
+            self.shared.host.load_complete(self.view());
         }
         let load = match status {
             LoadStatus::Started => Load::Started,
@@ -702,38 +977,41 @@ impl WebViewDelegate for Delegate {
             LoadStatus::Complete => Load::Complete,
             LoadStatus::Stopped => Load::Stopped,
         };
-        self.host.page_changed(self.view, Change::Load(load));
+        self.page_changed(Change::Load(load));
     }
 
     fn notify_url_changed(&self, _webview: WebView, url: Url) {
-        self.host.page_changed(self.view, Change::Url(url));
+        self.page_changed(Change::Url(url));
     }
 
     fn notify_page_title_changed(&self, _webview: WebView, title: Option<String>) {
-        self.host.page_changed(self.view, Change::Title(title));
+        self.page_changed(Change::Title(title));
     }
 
     fn notify_history_changed(&self, _webview: WebView, entries: Vec<Url>, current: usize) {
-        self.host
-            .page_changed(self.view, Change::History { entries, current });
+        self.page_changed(Change::History { entries, current });
     }
 
     fn notify_favicon_changed(&self, webview: WebView) {
-        if self.view != View::Content {
+        if self.source == Source::Chrome {
             return;
         }
         let favicon = webview.favicon().and_then(|image| {
             favicon_data_url(image.width, image.height, image.format, image.data())
         });
-        self.host.page_changed(self.view, Change::Favicon(favicon));
+        self.page_changed(Change::Favicon(favicon));
     }
 
     fn notify_status_text_changed(&self, _webview: WebView, status: Option<String>) {
-        self.host.page_changed(self.view, Change::Status(status));
+        self.page_changed(Change::Status(status));
     }
 
     fn notify_cursor_changed(&self, _webview: WebView, new_cursor: servo::Cursor) {
-        self.host.cursor_changed(self.view, cursor(new_cursor));
+        if self.shown() {
+            self.shared
+                .host
+                .cursor_changed(self.view(), cursor(new_cursor));
+        }
     }
 
     fn notify_input_event_handled(
@@ -748,8 +1026,8 @@ impl WebViewDelegate for Delegate {
         let used = InputEventResult::DefaultPrevented
             | InputEventResult::Consumed
             | InputEventResult::DispatchFailed;
-        if !result.intersects(used) {
-            self.host.key_unhandled(self.view, event);
+        if !result.intersects(used) && self.shown() {
+            self.shared.host.key_unhandled(self.view(), event);
         }
     }
 }
