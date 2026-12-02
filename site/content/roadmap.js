@@ -10,8 +10,8 @@ export const phases = [
     n: 1,
     name: 'Prototype',
     outcome: 'A window that opens real pages with Servo, and the answer to how the interface is drawn.',
-    done: ['Servo in a window', 'An address bar', 'The transparency test: a see-through interface page drawn over the content'],
-    progress: 70,
+    done: ['Servo in a window', 'An address bar', 'Tabs', 'The transparency test: a see-through interface page drawn over the content'],
+    progress: 90,
     summary: 'Servo in a window, an address bar, tabs, and the transparency test.',
     status: 'now',
     items: ['Servo in a window', 'An address bar', 'Tabs', 'The transparency test: a see-through interface page drawn over the content'],
@@ -59,7 +59,7 @@ export const phases = [
 ];
 
 // What is being worked on right now, shown at the top of the roadmap
-export const focus = 'The Servo prototype: Hune has its own window, interface and address bar; tabs come next.'
+export const focus = 'The Servo prototype: window, interface, address bar and tabs work; dialogs, menus and file pickers come next.'
 
 // The Gantt chart on the roadmap page: where each phase sits on a relative scale, in rough units of work,
 // 0 being today. An estimate of the order and overlap, not a schedule: no dates until they can be kept.
@@ -80,6 +80,14 @@ export const today = [
 // Release notes, newest first, grouped by milestone. Written for people, not as a commit list:
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
+    title: 'Tabs, light ones',
+    summary: 'Hune opens as many tabs as you need in the sidebar. They share one renderer, so each extra tab costs a few megabytes instead of a whole engine, and tabs you are not looking at stop drawing. One click opens one tab, never a flood.',
+    points: ['A vertical tab list: open, close, switch, drag to reorder', 'Ctrl+T, Ctrl+W, Ctrl+Tab, Alt+1..9, reopen a closed tab', 'Links that open a new tab land right after their page', 'Hidden tabs stop drawing and give their CPU back'],
+    sha: '881bb90',
+  },
   {
     milestone: 'Prototype',
     date: '2026-12-02',
