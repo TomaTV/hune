@@ -16,6 +16,9 @@ pub struct TabId(pub u64);
 pub const MAX_CLOSED: usize = 25;
 /// Most tabs in a window. A guard against a page opening tabs in a loop.
 pub const MAX_TABS: usize = 500;
+/// Most tabs a Ctrl+Tab cycle walks, the most recent ones: as many as the
+/// switcher shows. Ctrl+PageDown and the sidebar reach the others.
+pub const MAX_CYCLE: usize = 20;
 
 /// Where a new tab goes in the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -156,7 +159,7 @@ impl Tabs {
         if !self.contains(id) {
             return false;
         }
-        self.end_cycle();
+        self.cancel_cycle();
         self.set_active(id);
         true
     }
@@ -189,7 +192,7 @@ impl Tabs {
     /// one above.
     pub fn close(&mut self, id: TabId, url: &str, title: &str) -> Option<TabId> {
         let index = self.index(id)?;
-        self.end_cycle();
+        self.cancel_cycle();
         let tab = self.list.remove(index);
         self.mru.retain(|tab| *tab != id);
         if !url.is_empty() {
@@ -250,18 +253,21 @@ impl Tabs {
         }
     }
 
-    /// The next tab in most-recently-used order (Ctrl+Tab), or the previous
-    /// one (Ctrl+Shift+Tab), and makes it active. While Ctrl stays down,
-    /// each press goes one step further along the order the cycle started
-    /// with; [`Tabs::end_cycle`] (Ctrl released) settles it.
+    /// Moves the Ctrl+Tab selection to the next tab in most-recently-used
+    /// order, or the previous one (Ctrl+Shift+Tab), and returns it. The
+    /// active tab does not change: while Ctrl stays down, each press goes
+    /// one step further along the order the cycle started with (at most
+    /// [`MAX_CYCLE`] tabs); [`Tabs::end_cycle`] (Ctrl released) shows the
+    /// selection, [`Tabs::cancel_cycle`] (Escape) forgets it.
     pub fn cycle(&mut self, backward: bool) -> Option<TabId> {
         if self.mru.len() < 2 {
             return None;
         }
         let mut cycle = self.cycle.take().unwrap_or_else(|| Cycle {
-            order: self.mru.clone(),
+            order: self.mru.iter().copied().take(MAX_CYCLE).collect(),
             at: 0,
         });
+        let selected = cycle.order.get(cycle.at).copied();
         cycle
             .order
             .retain(|id| self.list.iter().any(|tab| tab.id == *id));
@@ -269,26 +275,53 @@ impl Tabs {
         if len < 2 {
             return None;
         }
+        // A closed tab leaves the order: the selection stays on its tab.
+        let at = selected
+            .and_then(|id| cycle.order.iter().position(|tab| *tab == id))
+            .unwrap_or(0);
         cycle.at = if backward {
-            (cycle.at + len - 1) % len
+            (at + len - 1) % len
         } else {
-            (cycle.at + 1) % len
+            (at + 1) % len
         };
         let id = cycle.order[cycle.at];
-        // The order stays put until Ctrl is released.
-        self.active = Some(id);
         self.cycle = Some(cycle);
         Some(id)
     }
 
-    /// Ctrl was released: the selected tab becomes the most recent, and the
-    /// next Ctrl+Tab starts from the new order.
-    pub fn end_cycle(&mut self) {
-        if self.cycle.take().is_some()
-            && let Some(id) = self.active
-        {
-            self.set_active(id);
+    /// Whether a Ctrl+Tab cycle is going on.
+    pub fn cycling(&self) -> bool {
+        self.cycle.is_some()
+    }
+
+    /// The tab a Ctrl+Tab cycle selects, if one is going on.
+    pub fn selected(&self) -> Option<TabId> {
+        let cycle = self.cycle.as_ref()?;
+        cycle.order.get(cycle.at).copied()
+    }
+
+    /// The order a Ctrl+Tab cycle walks (the switcher's cards), if one is
+    /// going on.
+    pub fn cycle_order(&self) -> Option<&[TabId]> {
+        self.cycle.as_ref().map(|cycle| cycle.order.as_slice())
+    }
+
+    /// Ctrl was released: the selected tab becomes the active and most
+    /// recent one, and the next Ctrl+Tab starts from the new order. Returns
+    /// it, if a cycle was going on.
+    pub fn end_cycle(&mut self) -> Option<TabId> {
+        let id = self.selected()?;
+        self.cycle = None;
+        if !self.contains(id) {
+            return None;
         }
+        self.set_active(id);
+        Some(id)
+    }
+
+    /// Escape: the cycle ends where it started, the order untouched.
+    pub fn cancel_cycle(&mut self) {
+        self.cycle = None;
     }
 
     /// The next tab in sidebar order (Ctrl+PageDown), or the previous one,
@@ -429,12 +462,70 @@ mod tests {
         assert_eq!(tabs.cycle(false), Some(TabId(3)));
         assert_eq!(tabs.cycle(false), Some(TabId(1)), "Ctrl still held");
         assert_eq!(tabs.cycle(true), Some(TabId(3)));
-        tabs.end_cycle();
+        assert_eq!(tabs.active(), Some(TabId(2)), "shown on release only");
+        assert_eq!(tabs.end_cycle(), Some(TabId(3)));
         // Released on 3: MRU is now 3, 2, 1, 4 and Ctrl+Tab goes back to 2.
         assert_eq!(tabs.mru(), ids(&[3, 2, 1, 4]));
+        assert_eq!(tabs.active(), Some(TabId(3)));
         assert_eq!(tabs.cycle(false), Some(TabId(2)));
         tabs.end_cycle();
         assert_eq!(tabs.cycle(true), Some(TabId(4)), "backward wraps");
+        assert_eq!(tabs.end_cycle(), Some(TabId(4)));
+        assert_eq!(tabs.end_cycle(), None, "no cycle");
+    }
+
+    #[test]
+    fn switcher_walk() {
+        let mut tabs = with(5);
+        for id in [5, 4, 3, 2, 1] {
+            tabs.activate(TabId(id));
+        }
+        // MRU: 1, 2, 3, 4, 5. Three presses: the third most recent after
+        // the current one.
+        tabs.cycle(false);
+        tabs.cycle(false);
+        assert_eq!(tabs.cycle(false), Some(TabId(4)));
+        assert_eq!(tabs.cycle_order(), Some(&ids(&[1, 2, 3, 4, 5])[..]));
+        assert_eq!(tabs.end_cycle(), Some(TabId(4)));
+        assert_eq!(tabs.active(), Some(TabId(4)));
+        assert_eq!(tabs.mru(), ids(&[4, 1, 2, 3, 5]));
+    }
+
+    #[test]
+    fn escape_keeps_the_tab_and_the_order() {
+        let mut tabs = with(5);
+        tabs.activate(TabId(3));
+        let before = tabs.mru().to_vec();
+        tabs.cycle(false);
+        tabs.cycle(false);
+        tabs.cancel_cycle();
+        assert!(!tabs.cycling());
+        assert_eq!(tabs.active(), Some(TabId(3)));
+        assert_eq!(tabs.mru(), before);
+        assert_eq!(tabs.end_cycle(), None);
+    }
+
+    #[test]
+    fn a_click_or_a_close_during_a_cycle_ends_it() {
+        let mut tabs = with(4);
+        tabs.cycle(false);
+        tabs.activate(TabId(4));
+        assert!(!tabs.cycling());
+        assert_eq!(tabs.mru()[0], TabId(4));
+        tabs.cycle(false);
+        tabs.close(TabId(2), "https://b/", "B");
+        assert!(!tabs.cycling());
+    }
+
+    #[test]
+    fn a_cycle_walks_the_most_recent_tabs_only() {
+        let mut tabs = with(30);
+        tabs.cycle(false);
+        assert_eq!(tabs.cycle_order().map(<[TabId]>::len), Some(MAX_CYCLE));
+        for _ in 0..MAX_CYCLE {
+            tabs.cycle(false);
+        }
+        assert_eq!(tabs.selected(), Some(TabId(2)), "wrapped within 20");
     }
 
     #[test]

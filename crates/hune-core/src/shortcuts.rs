@@ -31,6 +31,8 @@ pub enum Shortcut {
     ReopenTab,
     /// Alt+1 to Alt+8: that tab; Alt+9: the last one.
     SelectTab(u8),
+    /// Ctrl+Shift+S: compact mode on or off.
+    ToggleCompact,
 }
 
 /// When a shortcut is looked up.
@@ -128,6 +130,12 @@ const TABLE: &[(Phase, Modifiers, Binding, Shortcut)] = &[
         Modifiers::CONTROL.union(Modifiers::SHIFT),
         Binding::Character('t'),
         Shortcut::ReopenTab,
+    ),
+    (
+        Phase::BeforePage,
+        Modifiers::CONTROL.union(Modifiers::SHIFT),
+        Binding::Character('s'),
+        Shortcut::ToggleCompact,
     ),
     (
         Phase::AfterPage,
@@ -295,6 +303,20 @@ mod tests {
         assert_eq!(
             shortcut(&press(char_key("c"), Modifiers::CONTROL), Phase::BeforePage),
             None
+        );
+    }
+
+    #[test]
+    fn compact_mode_is_ctrl_shift_s() {
+        let both = Modifiers::CONTROL | Modifiers::SHIFT;
+        assert_eq!(
+            shortcut(&press(char_key("S"), both), Phase::BeforePage),
+            Some(Shortcut::ToggleCompact)
+        );
+        assert_eq!(
+            shortcut(&press(char_key("s"), Modifiers::CONTROL), Phase::BeforePage),
+            None,
+            "Ctrl+S is the page's"
         );
     }
 

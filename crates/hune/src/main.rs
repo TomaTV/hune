@@ -3,6 +3,7 @@
 
 mod bench;
 mod keyutils;
+mod thumbnail;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -17,22 +18,26 @@ use std::time::{Duration, Instant};
 
 use bench::{Bench, Phase};
 use hune_compositor::{Alpha, Compositor, DAY_BG, Layer, NIGHT_BG};
+use hune_core::compact::{Compact, Part};
 use hune_core::controls::{Control, ControlId, Controls};
 use hune_core::frame::{FRAME_INSETS, Frame, PixelRect, ResizeEdge};
-use hune_core::ipc::{self, Address, ControlAnswer, MoveTab, Regions, TabArgument};
+use hune_core::ipc::{
+    self, Address, CompactArgument, ControlAnswer, MoveTab, OnArgument, Regions, TabArgument,
+};
 use hune_core::nav::{Change, Navigation};
 use hune_core::omnibox::{self, Refused, Resolved};
 use hune_core::pointer::{Action, Delivery, Pointer, Route};
 use hune_core::shortcuts::{self, Shortcut};
 use hune_core::startup::{Mark, StartupTimeline};
 use hune_core::stats::Summary;
+use hune_core::switcher::{self, Card, Step, Switcher, Thumbnails};
 use hune_core::tabs::{Place, Tabs};
 use hune_engine::{
     CHROME_URL, Command, Composition, Cursor, Engine, EngineHost, EngineOptions, Event,
     FileRequest, MouseButton, Painted, SPIKE_URL, TabId, View,
 };
 use hune_platform_win::{ClientRect, MaximizeButtonEvent, SnapLayouts};
-use keyboard_types::KeyboardEvent;
+use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
 use url::Url;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
@@ -251,6 +256,14 @@ struct Running {
     /// A control moved the keyboard to the chrome: it goes back to the
     /// page when the control goes, unless the user moved it (Ctrl+L).
     control_took_focus: bool,
+    /// The Ctrl+Tab switcher's overlay, and when it was asked for (until
+    /// the chrome's next frame, to time it).
+    switcher: Switcher,
+    switcher_opened: Option<Instant>,
+    /// The thumbnails of the most recent tabs, in memory only.
+    thumbnails: Thumbnails,
+    /// Compact mode and what it reveals.
+    compact: Compact,
 }
 
 /// What Servo's callbacks left for after its work.
@@ -469,6 +482,14 @@ impl Running {
         {
             self.show(true);
         }
+        if painted.chrome
+            && let Some(at) = self.switcher_opened.take()
+        {
+            eprintln!(
+                "hune: switcher: {:.1} ms to the first frame",
+                at.elapsed().as_secs_f64() * 1000.0
+            );
+        }
         if let Some((at, frames)) = self.switch_started
             && painted.content
             && self.host.content_frames.get() > frames
@@ -602,6 +623,7 @@ impl Running {
             self.send(Event::Maximized {
                 on: self.frame.maximized(),
             });
+            self.send_compact();
             self.tabs_dirty = true;
             for (tab, nav) in &mut self.navs {
                 self.events.push(Event::Tab {
@@ -629,6 +651,11 @@ impl Running {
             if let Some(shortcut) = shortcuts::shortcut(&key, shortcuts::Phase::AfterPage) {
                 self.run_shortcut(shortcut, event_loop);
             }
+        }
+        // A click on a card, a closed tab or a page's own switch ended the
+        // Ctrl+Tab cycle: the overlay goes with it.
+        if !self.tabs.cycling() {
+            self.close_switcher();
         }
         if self.chrome_synced {
             if std::mem::take(&mut self.tabs_dirty) {
@@ -849,6 +876,10 @@ impl Running {
 
     fn focus_address(&mut self) {
         self.control_took_focus = false;
+        // In compact mode the field is hidden with the title bar.
+        if self.compact.reveal(Part::Bar, Instant::now()) {
+            self.send_compact();
+        }
         if let Some(view) = self.pointer.focus(View::Chrome) {
             self.engine.set_focus(view);
         }
@@ -859,8 +890,15 @@ impl Running {
     fn focus_page(&mut self) {
         if let Some(view) = self.pointer.focus(View::Content) {
             self.engine.set_focus(view);
-            self.send(Event::BlurAddress);
+            self.blur_address();
         }
+    }
+
+    /// The address field lets go; in compact mode the title bar no longer
+    /// waits for it.
+    fn blur_address(&mut self) {
+        self.compact.hold(Part::Bar, false, Instant::now());
+        self.send(Event::BlurAddress);
     }
 
     fn activate(&mut self, tab: TabId) {
@@ -876,6 +914,9 @@ impl Running {
             return;
         };
         if self.engine.active_tab() != Some(tab) {
+            if let Some(leaving) = self.engine.active_tab() {
+                self.capture_thumbnail(leaving);
+            }
             // The page left behind ends its hover state.
             self.engine.pointer_left(View::Content);
             self.switch_started = Some((Instant::now(), self.host.content_frames.get()));
@@ -888,7 +929,7 @@ impl Running {
                 // view the model says had the keyboard.
                 self.pointer.focus(View::Content);
                 self.engine.set_focus(View::Content);
-                self.send(Event::BlurAddress);
+                self.blur_address();
             }
             self.needs_composite = true;
             self.host.window.request_redraw();
@@ -920,6 +961,7 @@ impl Running {
             self.engine.dismiss_control(id);
         }
         self.crashed.remove(&tab);
+        self.thumbnails.remove(tab);
         self.engine.close_tab(tab);
         self.navs.remove(&tab);
         self.show_active();
@@ -1086,6 +1128,15 @@ impl Running {
                 }
                 self.tabs_dirty = true;
             }
+            Command::SetCompact(CompactArgument { mode }) => {
+                if self.compact.set_mode(mode) {
+                    self.send_compact();
+                }
+            }
+            Command::ToggleCompact => self.toggle_compact(),
+            Command::AddressFocus(OnArgument { on }) => {
+                self.compact.hold(Part::Bar, on, Instant::now());
+            }
             Command::IpcBench(report) => {
                 if !self.ipc_bench {
                     return Err(ipc::Error::Disabled);
@@ -1178,6 +1229,9 @@ impl Running {
     }
 
     fn pointer_moved(&mut self, x: f32, y: f32) {
+        let scale = self.frame.scale();
+        self.compact
+            .pointer_moved(x / scale, y / scale, Instant::now());
         let route = self.pointer.moved(&self.frame, x, y);
         self.deliver(route, |engine, at| {
             engine.pointer_moved(at.view, at.x, at.y)
@@ -1221,7 +1275,7 @@ impl Running {
         // A press in the page, or on the title bar or the sidebar's empty
         // parts: the address field lets go, and the page has the keyboard.
         if route.focus == Some(View::Content) {
-            self.send(Event::BlurAddress);
+            self.blur_address();
         } else if matches!(route.action, Some(Action::Move | Action::ToggleMaximize)) {
             self.focus_page();
         }
@@ -1241,8 +1295,8 @@ impl Running {
     }
 
     /// The window gained or lost the system focus. Lost: no webview keeps
-    /// the keyboard, and a Ctrl+Tab cycle ends (its Ctrl release goes to
-    /// another window).
+    /// the keyboard, and a Ctrl+Tab cycle is cancelled (its Ctrl release
+    /// goes to another window).
     fn focused(&mut self, focused: bool) {
         if focused {
             self.engine.set_focus(self.pointer.focused());
@@ -1253,13 +1307,26 @@ impl Running {
             for release in keyutils::modifier_releases(self.modifiers) {
                 self.engine.key(view, release);
             }
+            // A Ctrl+Tab cycle ends where it started: the user went
+            // elsewhere (Ctrl+Escape, which Windows takes for its Start
+            // menu, lands here too).
+            self.tabs.cancel_cycle();
+            self.close_switcher();
             self.engine.blur_all();
-            self.tabs.end_cycle();
             self.modifiers = ModifiersState::empty();
         }
     }
 
     fn key(&mut self, event: KeyboardEvent, event_loop: &ActiveEventLoop) {
+        // Escape during Ctrl+Tab: back where the cycle started.
+        if self.tabs.cycling()
+            && event.state == KeyState::Down
+            && event.key == Key::Named(NamedKey::Escape)
+        {
+            self.tabs.cancel_cycle();
+            self.close_switcher();
+            return;
+        }
         match shortcuts::shortcut(&event, shortcuts::Phase::BeforePage) {
             Some(shortcut) => self.run_shortcut(shortcut, event_loop),
             None => self.engine.key(self.pointer.focused(), event),
@@ -1278,8 +1345,12 @@ impl Running {
             Shortcut::ReopenTab => self.reopen_tab(),
             Shortcut::NextRecentTab | Shortcut::PreviousRecentTab => {
                 let backward = shortcut == Shortcut::PreviousRecentTab;
-                if self.tabs.cycle(backward).is_some() {
-                    self.show_active();
+                if let Some(selected) = self.tabs.cycle(backward) {
+                    match self.switcher.press(Instant::now()) {
+                        Step::Wait => {}
+                        Step::Open => self.open_switcher(),
+                        Step::Select => self.send(Event::SwitcherSelect { tab: selected }),
+                    }
                 }
             }
             Shortcut::NextTab | Shortcut::PreviousTab => {
@@ -1297,6 +1368,115 @@ impl Running {
             Shortcut::Forward => self.go_forward(),
             Shortcut::Stop => self.stop(),
             Shortcut::CopyCleanUrl => self.copy_clean_url(),
+            Shortcut::ToggleCompact => self.toggle_compact(),
+        }
+    }
+
+    /// Keeps a small image of `tab`'s page, which the content surface
+    /// shows now (call before another tab is shown in it). Nothing for an
+    /// empty or crashed tab, or a page that has not painted.
+    fn capture_thumbnail(&mut self, tab: TabId) {
+        let page = self.content_painted
+            && self.engine.active_tab() == Some(tab)
+            && !self.crashed.contains(&tab)
+            && self.navs.get(&tab).is_some_and(|nav| !nav.blank());
+        let Some(surface) = page.then(|| self.engine.texture(View::Content)).flatten() else {
+            self.thumbnails.remove(tab);
+            return;
+        };
+        let start = Instant::now();
+        let (width, height) = switcher::THUMBNAIL_SIZE;
+        self.engine.begin_window_frame();
+        let jpeg = self
+            .compositor
+            .thumbnail(surface.texture, surface.size, (width, height))
+            .and_then(|rgba| thumbnail::encode(&rgba, width, height));
+        let bytes = jpeg.as_ref().map_or(0, Vec::len);
+        match jpeg {
+            Some(jpeg) => {
+                self.thumbnails.put(tab, jpeg, self.tabs.mru());
+            }
+            None => self.thumbnails.remove(tab),
+        }
+        eprintln!(
+            "hune: thumbnail: {:.2} ms, {bytes} bytes, {} held, {} bytes in all",
+            start.elapsed().as_secs_f64() * 1000.0,
+            self.thumbnails.len(),
+            self.thumbnails.bytes()
+        );
+    }
+
+    /// Shows the switcher's cards: the tabs in the order the cycle walks,
+    /// the most recent ones with their thumbnail. The tab on screen gets a
+    /// fresh one first.
+    fn open_switcher(&mut self) {
+        let (Some(order), Some(selected)) = (self.tabs.cycle_order(), self.tabs.selected()) else {
+            return;
+        };
+        let order = order.to_vec();
+        if let Some(active) = self.tabs.active() {
+            self.capture_thumbnail(active);
+        }
+        let cards = order
+            .into_iter()
+            .map(|tab| Card {
+                tab,
+                thumbnail: self.thumbnails.get(tab).map(thumbnail::data_url),
+            })
+            .collect();
+        self.switcher_opened = Some(Instant::now());
+        self.send(Event::Switcher { cards, selected });
+    }
+
+    /// Ctrl was released: the selected tab is shown and the overlay
+    /// closes.
+    fn end_switch(&mut self) {
+        if self.tabs.end_cycle().is_some() {
+            self.show_active();
+        }
+        self.close_switcher();
+    }
+
+    fn close_switcher(&mut self) {
+        if self.switcher.close() {
+            self.switcher_opened = None;
+            self.send(Event::SwitcherClose);
+        }
+    }
+
+    fn toggle_compact(&mut self) {
+        self.compact.toggle();
+        self.send_compact();
+    }
+
+    fn send_compact(&mut self) {
+        self.send(Event::Compact {
+            mode: self.compact.mode(),
+            side: self.compact.revealed(Part::Side),
+            bar: self.compact.revealed(Part::Bar),
+        });
+    }
+
+    /// Timers: the switcher's hold, compact mode's reveal and hide delays.
+    /// Returns whether something changed.
+    fn tick(&mut self, now: Instant) -> bool {
+        let mut changed = false;
+        if self.switcher.tick(now) {
+            self.open_switcher();
+            changed = true;
+        }
+        if self.compact.tick(now) {
+            self.send_compact();
+            changed = true;
+        }
+        changed
+    }
+
+    /// When [`Running::tick`] next has something to do.
+    fn deadline(&self) -> Option<Instant> {
+        match (self.switcher.deadline(), self.compact.deadline()) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
         }
     }
 
@@ -1558,6 +1738,10 @@ impl ApplicationHandler<UserEvent> for App {
             crashed: HashSet::new(),
             composing: false,
             control_took_focus: false,
+            switcher: Switcher::new(),
+            switcher_opened: None,
+            thumbnails: Thumbnails::new(),
+            compact: Compact::new(),
         };
         let dark = running.host.window.theme() == Some(winit::window::Theme::Dark);
         running.set_dark(dark);
@@ -1604,6 +1788,17 @@ impl ApplicationHandler<UserEvent> for App {
             } else {
                 event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
             }
+        }
+        if let Some(running) = &mut self.running
+            && running.shown
+        {
+            if running.tick(Instant::now()) {
+                running.after_spin(event_loop);
+            }
+            event_loop.set_control_flow(match running.deadline() {
+                Some(deadline) => ControlFlow::WaitUntil(deadline),
+                None => ControlFlow::Wait,
+            });
         }
         if !self.switches.bench {
             return;
@@ -1676,6 +1871,7 @@ impl ApplicationHandler<UserEvent> for App {
                 running.pointer_moved(position.x as f32, position.y as f32);
             }
             WindowEvent::CursorLeft { .. } => {
+                running.compact.pointer_left(Instant::now());
                 if let Some(view) = running.pointer.left_window() {
                     running.engine.pointer_left(view);
                 }
@@ -1699,9 +1895,10 @@ impl ApplicationHandler<UserEvent> for App {
             }
             WindowEvent::ModifiersChanged(modifiers) => {
                 running.modifiers = modifiers.state();
-                // Ctrl released: the tab Ctrl+Tab reached becomes the most recent.
+                // Ctrl released: the tab Ctrl+Tab reached is shown and
+                // becomes the most recent.
                 if !running.modifiers.control_key() {
-                    running.tabs.end_cycle();
+                    running.end_switch();
                 }
             }
             // Synthetic presses are the keys held when the window gets the

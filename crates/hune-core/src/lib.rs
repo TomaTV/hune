@@ -1,5 +1,6 @@
 //! Browser state with no engine and no GL.
 
+pub mod compact;
 pub mod controls;
 pub mod frame;
 pub mod ipc;
@@ -9,6 +10,7 @@ pub mod pointer;
 pub mod shortcuts;
 pub mod startup;
 pub mod stats;
+pub mod switcher;
 pub mod tabs;
 
 /// A webview of the window.

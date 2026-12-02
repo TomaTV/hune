@@ -3024,10 +3024,12 @@ name = "hune"
 version = "0.0.0"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "hune-compositor",
  "hune-core",
  "hune-engine",
  "hune-platform-win",
+ "image",
  "keyboard-types",
  "rfd",
  "url",

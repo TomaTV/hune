@@ -155,6 +155,92 @@ impl Compositor {
         saved.restore(gl);
     }
 
+    /// A small copy of `texture` (`size` pixels, rows bottom up), for the
+    /// tab switcher: the top of the image, cropped to the aspect ratio of
+    /// `out` and scaled down to it on the GPU (linear blits, halving the
+    /// size until twice `out`, so every source pixel counts), then read
+    /// back. Returns RGBA rows, top first; `None` if GL failed. The GL
+    /// state it changes is restored.
+    pub fn thumbnail(&self, texture: u32, size: (u32, u32), out: (u32, u32)) -> Option<Vec<u8>> {
+        let texture = std::num::NonZeroU32::new(texture).map(glow::NativeTexture)?;
+        let passes = downscale_passes(size, out)?;
+        let gl = &self.gl;
+        unsafe {
+            let read = gl.get_parameter_framebuffer(glow::READ_FRAMEBUFFER_BINDING);
+            let draw = gl.get_parameter_framebuffer(glow::DRAW_FRAMEBUFFER_BINDING);
+            let active_texture = gl.get_parameter_i32(glow::ACTIVE_TEXTURE) as u32;
+            gl.active_texture(glow::TEXTURE0);
+            let bound = gl.get_parameter_texture(glow::TEXTURE_BINDING_2D);
+            let scissor = gl.is_enabled(glow::SCISSOR_TEST);
+            gl.disable(glow::SCISSOR_TEST);
+            while gl.get_error() != glow::NO_ERROR {}
+
+            let source = gl.create_framebuffer().ok()?;
+            gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(source));
+            gl.framebuffer_texture_2d(
+                glow::READ_FRAMEBUFFER,
+                glow::COLOR_ATTACHMENT0,
+                glow::TEXTURE_2D,
+                Some(texture),
+                0,
+            );
+            let mut targets = Vec::new();
+            let mut from = passes[0].0;
+            for &(_, to) in &passes {
+                let Some(target) = Target::new(gl, to.2 as i32, to.3 as i32) else {
+                    break;
+                };
+                gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, Some(target.framebuffer));
+                gl.blit_framebuffer(
+                    from.0 as i32,
+                    from.1 as i32,
+                    (from.0 + from.2) as i32,
+                    (from.1 + from.3) as i32,
+                    0,
+                    0,
+                    to.2 as i32,
+                    to.3 as i32,
+                    glow::COLOR_BUFFER_BIT,
+                    glow::LINEAR,
+                );
+                gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(target.framebuffer));
+                from = to;
+                targets.push(target);
+            }
+            let mut pixels = vec![0u8; out.0 as usize * out.1 as usize * 4];
+            let complete = targets.len() == passes.len();
+            if complete {
+                gl.read_pixels(
+                    0,
+                    0,
+                    out.0 as i32,
+                    out.1 as i32,
+                    glow::RGBA,
+                    glow::UNSIGNED_BYTE,
+                    glow::PixelPackData::Slice(Some(&mut pixels)),
+                );
+            }
+            let ok = complete && gl.get_error() == glow::NO_ERROR;
+
+            for target in targets {
+                target.delete(gl);
+            }
+            gl.delete_framebuffer(source);
+            gl.bind_framebuffer(glow::READ_FRAMEBUFFER, read);
+            gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, draw);
+            gl.bind_texture(glow::TEXTURE_2D, bound);
+            gl.active_texture(active_texture);
+            if scissor {
+                gl.enable(glow::SCISSOR_TEST);
+            }
+            if !ok {
+                return None;
+            }
+            flip_rows(&mut pixels, out.0 as usize * 4);
+            Some(pixels)
+        }
+    }
+
     /// Waits until the GPU has finished every command sent so far. For
     /// measurements only.
     pub fn finish(&self) {
@@ -262,6 +348,100 @@ impl Drop for Compositor {
     }
 }
 
+/// A colour texture and its framebuffer, for one pass of
+/// [`Compositor::thumbnail`].
+struct Target {
+    framebuffer: glow::Framebuffer,
+    texture: glow::Texture,
+}
+
+impl Target {
+    /// Leaves the new framebuffer bound for drawing.
+    unsafe fn new(gl: &glow::Context, width: i32, height: i32) -> Option<Self> {
+        unsafe {
+            let texture = gl.create_texture().ok()?;
+            gl.bind_texture(glow::TEXTURE_2D, Some(texture));
+            gl.tex_storage_2d(glow::TEXTURE_2D, 1, glow::RGBA8, width, height);
+            let Ok(framebuffer) = gl.create_framebuffer() else {
+                gl.delete_texture(texture);
+                return None;
+            };
+            gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, Some(framebuffer));
+            gl.framebuffer_texture_2d(
+                glow::DRAW_FRAMEBUFFER,
+                glow::COLOR_ATTACHMENT0,
+                glow::TEXTURE_2D,
+                Some(texture),
+                0,
+            );
+            Some(Self {
+                framebuffer,
+                texture,
+            })
+        }
+    }
+
+    unsafe fn delete(self, gl: &glow::Context) {
+        unsafe {
+            gl.delete_framebuffer(self.framebuffer);
+            gl.delete_texture(self.texture);
+        }
+    }
+}
+
+/// A rectangle in GL pixels: x, y (from the bottom), width, height.
+type Pixels = (u32, u32, u32, u32);
+
+/// The blits of a thumbnail of a `size` image at `out`: each pass's source
+/// and target rectangles. The first source is the top of the image,
+/// centred, at the aspect ratio of `out`. Each pass halves the size until
+/// it is at most twice `out`; the last one lands on `out`. `None` for an
+/// empty size.
+fn downscale_passes(size: (u32, u32), out: (u32, u32)) -> Option<Vec<(Pixels, Pixels)>> {
+    let (width, height) = size;
+    let (out_width, out_height) = out;
+    if width == 0 || height == 0 || out_width == 0 || out_height == 0 {
+        return None;
+    }
+    let wide = u64::from(width) * u64::from(out_height) > u64::from(height) * u64::from(out_width);
+    let (crop_width, crop_height) = if wide {
+        let w = u64::from(height) * u64::from(out_width) / u64::from(out_height);
+        (w.max(1) as u32, height)
+    } else {
+        let h = u64::from(width) * u64::from(out_height) / u64::from(out_width);
+        (width, h.max(1) as u32)
+    };
+    // Rows go bottom up: the top of the image is at the highest y.
+    let mut from = (
+        (width - crop_width) / 2,
+        height - crop_height,
+        crop_width,
+        crop_height,
+    );
+    let mut passes = Vec::new();
+    loop {
+        let to = if from.2 > out_width * 2 && from.3 > out_height * 2 {
+            (0, 0, from.2 / 2, from.3 / 2)
+        } else {
+            (0, 0, out_width, out_height)
+        };
+        passes.push((from, to));
+        if (to.2, to.3) == out {
+            return Some(passes);
+        }
+        from = to;
+    }
+}
+
+/// Reverses the order of the rows of `pixels` (GL reads bottom up).
+fn flip_rows(pixels: &mut [u8], stride: usize) {
+    let rows = pixels.len() / stride;
+    for y in 0..rows / 2 {
+        let (top, bottom) = pixels.split_at_mut((rows - y - 1) * stride);
+        top[y * stride..(y + 1) * stride].swap_with_slice(&mut bottom[..stride]);
+    }
+}
+
 /// `GL_RENDERER` of the current context: which GPU (and, through ANGLE, which
 /// Direct3D adapter) renders.
 pub fn renderer(gl: &glow::Context) -> String {
@@ -334,6 +514,33 @@ mod tests {
         assert_eq!(backgrounds.first(), Some(&DAY_BG));
         assert!(backgrounds.len() >= 2);
         assert!(backgrounds[1..].iter().all(|bg| *bg == NIGHT_BG));
+    }
+
+    #[test]
+    fn thumbnails_keep_the_top_of_the_page_and_halve_down() {
+        // 1032x744 is taller than 240x150: full width, the top 645 rows.
+        let passes = downscale_passes((1032, 744), (240, 150)).unwrap();
+        assert_eq!(passes[0], ((0, 99, 1032, 645), (0, 0, 516, 322)));
+        assert_eq!(passes[1], ((0, 0, 516, 322), (0, 0, 258, 161)));
+        assert_eq!(passes[2], ((0, 0, 258, 161), (0, 0, 240, 150)));
+        assert_eq!(passes.len(), 3);
+        // A wide 4K page: centred, halved twice, then the last pass.
+        let passes = downscale_passes((3840, 1200), (240, 150)).unwrap();
+        assert_eq!(passes[0].0, (960, 0, 1920, 1200));
+        assert_eq!(passes.len(), 3);
+        // Already small: one pass.
+        assert_eq!(
+            downscale_passes((200, 100), (240, 150)).unwrap(),
+            vec![((20, 0, 160, 100), (0, 0, 240, 150))]
+        );
+        assert_eq!(downscale_passes((0, 10), (240, 150)), None);
+    }
+
+    #[test]
+    fn rows_flip() {
+        let mut pixels = vec![1, 1, 2, 2, 3, 3];
+        flip_rows(&mut pixels, 2);
+        assert_eq!(pixels, vec![3, 3, 2, 2, 1, 1]);
     }
 
     #[test]

@@ -21,6 +21,10 @@ url = "2"
 # Paste and go, copy clean URL: the system clipboard, with the crate Servo
 # uses for its own clipboard delegate, text only.
 arboard = { version = "3", default-features = false }
+# The Ctrl+Tab switcher's thumbnails: JPEG, in memory, as `data:` URLs.
+# Both already in the tree through Servo (image's JPEG codec too).
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+base64 = "0.22"
 
 # The system file dialog for `<input type=file>` (IFileOpenDialog on
 # Windows), MIT. Saves Hune its own COM code; no default features: no

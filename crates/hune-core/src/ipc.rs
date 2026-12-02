@@ -20,9 +20,11 @@
 use serde::{Deserialize, Serialize};
 
 use crate::View;
+use crate::compact::Mode;
 use crate::controls::{Answer, Control, ControlId};
 use crate::frame::{HitRegions, Rect, Region};
 use crate::nav::PageState;
+use crate::switcher::Card;
 use crate::tabs::TabId;
 
 /// The scheme of Hune's own pages.
@@ -88,9 +90,30 @@ pub enum Command {
     /// The user answered a dialog, menu or picker of a tab
     /// (`hune_core::controls`).
     ControlAnswer(ControlAnswer),
+    /// Sets compact mode: `{"mode": "off" | "sidebar" | "all"}`.
+    SetCompact(CompactArgument),
+    /// Compact mode off, or back to the last mode (the button, Ctrl+Shift+S).
+    ToggleCompact,
+    /// The address field got (`true`) or lost the keyboard: in compact
+    /// mode the title bar stays while it has it.
+    AddressFocus(OnArgument),
     /// Development only (`HUNE_IPC_BENCH`): the round trips the chrome
     /// measured, in milliseconds.
     IpcBench(BenchSamples),
+}
+
+/// The `set-compact` arguments: `{"mode": "sidebar"}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompactArgument {
+    pub mode: Mode,
+}
+
+/// A yes or no: `{"on": true}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OnArgument {
+    pub on: bool,
 }
 
 /// The `hit-regions` arguments:
@@ -271,7 +294,8 @@ pub fn parse(method: &str, path: &str, query: Option<&str>) -> Result<Command, E
     }
     serde_json::from_value(message.into()).map_err(|error| {
         let error = error.to_string();
-        if error.starts_with("unknown variant") {
+        // Not an unknown value inside the arguments (a `set-compact` mode).
+        if error.starts_with(&format!("unknown variant `{name}`")) {
             Error::UnknownCommand
         } else {
             Error::Malformed(error)
@@ -369,6 +393,15 @@ pub enum Event {
     /// The tab's page stopped (its content process crashed), or runs again.
     /// Always inside a `tab` event.
     Crashed { on: bool },
+    /// Ctrl+Tab is held: the switcher's cards, most recent first, and the
+    /// selected tab.
+    Switcher { cards: Vec<Card>, selected: TabId },
+    /// The switcher's selection moved.
+    SwitcherSelect { tab: TabId },
+    /// The switcher closes (Ctrl released, Escape, a click).
+    SwitcherClose,
+    /// Compact mode, and which hidden parts are shown over the page.
+    Compact { mode: Mode, side: bool, bar: bool },
     /// Development only: run `count` pings and report them (`ipc-bench`).
     IpcBench { count: u32 },
 }
@@ -415,6 +448,7 @@ mod tests {
         assert_eq!(post("/v1/paste-and-go", None), Ok(Command::PasteAndGo));
         assert_eq!(post("/v1/new-tab", None), Ok(Command::NewTab));
         assert_eq!(post("/v1/reopen-tab", None), Ok(Command::ReopenTab));
+        assert_eq!(post("/v1/toggle-compact", None), Ok(Command::ToggleCompact));
         assert_eq!(post("/v1/ping", Some(&encode("null"))), Ok(Command::Ping));
     }
 
@@ -504,6 +538,73 @@ mod tests {
             post("/v1/close-tab", None),
             Err(Error::Malformed(_))
         ));
+    }
+
+    #[test]
+    fn set_compact_takes_one_of_three_modes() {
+        let set = |json: &str| post("/v1/set-compact", Some(&encode(json)));
+        for (name, mode) in [
+            ("off", Mode::Off),
+            ("sidebar", Mode::Sidebar),
+            ("all", Mode::All),
+        ] {
+            assert_eq!(
+                set(&format!(r#"{{"mode":"{name}"}}"#)),
+                Ok(Command::SetCompact(CompactArgument { mode }))
+            );
+        }
+        for json in [
+            r#"{"mode":"bar"}"#,
+            r#"{"mode":"ALL"}"#,
+            r#"{"mode":1}"#,
+            r#"{"mode":"all","x":1}"#,
+            "{}",
+            r#""all""#,
+        ] {
+            assert!(matches!(set(json), Err(Error::Malformed(_))), "{json}");
+        }
+        assert!(matches!(
+            post("/v1/set-compact", None),
+            Err(Error::Malformed(_))
+        ));
+        assert!(matches!(
+            post("/v1/toggle-compact", Some(&encode("{}"))),
+            Err(Error::Malformed(_))
+        ));
+        assert_eq!(
+            post("/v1/address-focus", Some(&encode(r#"{"on":true}"#))),
+            Ok(Command::AddressFocus(OnArgument { on: true }))
+        );
+        for json in [
+            r#"{"on":1}"#,
+            r#"{"on":"true"}"#,
+            "{}",
+            r#"{"on":false,"x":0}"#,
+        ] {
+            assert!(
+                matches!(
+                    post("/v1/address-focus", Some(&encode(json))),
+                    Err(Error::Malformed(_))
+                ),
+                "{json}"
+            );
+        }
+    }
+
+    #[test]
+    fn switcher_and_compact_events_are_data() {
+        assert_eq!(
+            dispatch_script(&[
+                Event::SwitcherSelect { tab: TabId(4) },
+                Event::SwitcherClose,
+                Event::Compact {
+                    mode: Mode::Sidebar,
+                    side: true,
+                    bar: false
+                },
+            ]),
+            r#"window.hune?.dispatch([{"type":"switcher-select","tab":4},{"type":"switcher-close"},{"type":"compact","mode":"sidebar","side":true,"bar":false}])"#
+        );
     }
 
     #[test]
