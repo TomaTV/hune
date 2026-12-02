@@ -88,6 +88,32 @@ setInterval(() => {
 }, 2000);
 </script></body>"#;
 
+/// The M6 demo: every embedder control, and a page that spams dialogs.
+const CONTROLS: &str = r#"<!doctype html><meta charset="utf-8"><title>Controls</title>
+<body style="font: 16px/1.5 system-ui; margin: 32px; background: #f6efe4; color: #2b2118">
+<h1>Controls</h1>
+<p><select id="one"><option>Sand</option><option>Rose</option><optgroup label="Night"><option>Violet</option><option disabled>Ink</option></optgroup><option>Sage</option></select>
+<select id="many" multiple size="1"><option>A</option><option selected>B</option><option>C</option></select>
+<select id="huge"></select></p>
+<p><input type="file" id="file" accept=".png,.jpg"> <input type="file" id="files" multiple></p>
+<p><button id="alert">alert</button> <button id="confirm">confirm</button> <button id="prompt">prompt</button>
+<button id="spam">10 alerts</button> <button id="long">a long alert</button></p>
+<p><a href="/b.html">A link to page B</a> &middot; <input id="text" value="Type here (IME)"></p>
+<pre id="log"></pre>
+<script>
+const log = (text) => { document.getElementById("log").append(text, document.createElement("br")); };
+const huge = document.getElementById("huge");
+for (let i = 0; i < 3000; i++) { huge.add(new Option(`Option ${i}`)); }
+for (const id of ["one", "many", "huge", "file", "files"]) {
+  document.getElementById(id).addEventListener("change", (e) => log(`${id}: ${e.target.type === "file" ? Array.from(e.target.files, (f) => f.name).join(", ") : Array.from(e.target.selectedOptions, (o) => o.text).join(", ")}`));
+}
+document.getElementById("alert").onclick = () => { alert("Wind over the dunes."); log("alert done"); };
+document.getElementById("confirm").onclick = () => log(`confirm: ${confirm("Leave at dusk?")}`);
+document.getElementById("prompt").onclick = () => log(`prompt: ${prompt("Your name?", "Toma")}`);
+document.getElementById("spam").onclick = () => { for (let i = 1; i <= 10; i++) { alert(`Alert ${i} of 10`); } log("spam done"); };
+document.getElementById("long").onclick = () => { alert("A long message. ".repeat(400)); log("long done"); };
+</script></body>"#;
+
 const PAGE_B: &str = r#"<!doctype html><meta charset="utf-8"><title>Page B</title>
 <body style="font: 16px/1.5 system-ui; margin: 32px; background: #f3f7ee; color: #1d221b">
 <h1>Page B</h1><p><a href="/a.html">Back to page A</a></p></body>"#;
@@ -336,6 +362,7 @@ fn handle(mut stream: TcpStream, sender: &Sender<Message>) -> std::io::Result<()
         ("GET", "/anim") => respond(&mut stream, "200 OK", html, ANIM.as_bytes(), &[]),
         ("GET", "/popups") => respond(&mut stream, "200 OK", html, POPUPS.as_bytes(), &[]),
         ("GET", "/input") => respond(&mut stream, "200 OK", html, INPUT.as_bytes(), &[]),
+        ("GET", "/controls") => respond(&mut stream, "200 OK", html, CONTROLS.as_bytes(), &[]),
         ("GET", "/icon.png") => respond(&mut stream, "200 OK", "image/png", ICON, &[]),
         (_, "/redirect-ipc") => respond(
             &mut stream,

@@ -571,6 +571,9 @@ impl Running {
     fn handle_note(&mut self, note: Note) {
         match note {
             Note::ControlShown(tab, id, control) => {
+                if cfg!(debug_assertions) {
+                    eprintln!("hune: control {id} of tab {tab:?}");
+                }
                 if !self.tabs.contains(tab) {
                     self.engine.dismiss_control(id);
                     return;

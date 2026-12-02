@@ -1232,6 +1232,18 @@ impl WebViewDelegate for Delegate {
         }
     }
 
+    /// The webviews' consoles, in debug builds only (pages can log anything).
+    fn show_console_message(
+        &self,
+        _webview: WebView,
+        level: servo::ConsoleLogLevel,
+        message: String,
+    ) {
+        if cfg!(debug_assertions) {
+            eprintln!("hune: console of {:?} {level:?}: {message}", self.view());
+        }
+    }
+
     fn notify_crashed(&self, _webview: WebView, reason: String, _backtrace: Option<String>) {
         eprintln!("hune: a page crashed: {reason}");
         if let Source::Tab(tab) = self.source {
