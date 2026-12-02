@@ -93,6 +93,14 @@ Read in debug builds; in release builds only where noted.
 - `HUNE_THEME=day|night` ignores the system's dark mode (chrome and page).
   `HUNE_CHROME=spike` draws the M1 transparency page instead of the window
   frame (the bench always does). Same rule for release builds.
+- `HUNE_TABS=N` opens N tabs of the start page, the last one shown
+  (`HUNE_TABS_BLANK=1`: the first one and N − 1 empty tabs), to measure
+  memory per tab and the throttling of hidden tabs. `HUNE_SURFACE_PER_TAB=1`
+  gives each tab its own surface (a WebRender instance each), for
+  comparison. `HUNE_ALLOW_POPUPS=1` lets pages open tabs without a click
+  (the security run sets it). Each tab switch logs
+  `hune: tab switch: <ms> ms to the first frame`. Same rule for release
+  builds.
 
 ## Security run
 
@@ -103,16 +111,22 @@ and opens it in Hune. The page tries to reach `hune://ipc` and
 images, scripts, preloads, CSS, frames, `window.open`, redirects from
 http, navigations) and to open `data:` and `file:` URLs (links, forms,
 meta refresh, redirects), and reports each result to the server. It
-ends by opening a `blob:` page, which Hune allows. Hune's refusals are
+ends by opening a `blob:` page, which Hune allows. The run sets
+`HUNE_ALLOW_POPUPS=1`, so the tabs `window.open` and named link targets
+open reach the navigation checks and must stay on `about:blank`. Hune's
+refusals are
 the stderr lines starting with `hune: security: refused`. Every attempt that could run a command sends
 `close`. The run fails if the page saw one succeed, did not finish, or
 Hune exited. It opens a window for about 20 seconds: run it when the
 desktop is free.
 
 `cargo xtask serve` starts the same server alone and prints its pages:
-two linked pages with a favicon, a page that arrives over 30 seconds
-(`/slow`, for the stop button), one whose response waits 8 seconds
-(`/slow-head`), and the attack page. Stop it with Ctrl+C.
+two linked pages with a favicon (page A also opens page B in a new tab
+by a link and by `window.open`, and tries a popup without a click), an
+animation that prints its frames every 2 seconds (`/anim`, for hidden
+tabs), a page that arrives over 30 seconds (`/slow`, for the stop
+button), one whose response waits 8 seconds (`/slow-head`), and the
+attack page. Stop it with Ctrl+C.
 
 ## GPU test
 
