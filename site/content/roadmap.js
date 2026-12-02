@@ -59,7 +59,7 @@ export const phases = [
 ];
 
 // What is being worked on right now, shown at the top of the roadmap
-export const focus = 'The Servo prototype: the see-through interface works over a live page, next comes the window frame, the address bar and tabs.';
+export const focus = 'The Servo prototype: Hune has its own window and interface, next the interface talks to the engine, then the address bar and tabs.';
 
 // The Gantt chart on the roadmap page: where each phase sits on a relative scale, in rough units of work,
 // 0 being today. An estimate of the order and overlap, not a schedule: no dates until they can be kept.
@@ -80,6 +80,14 @@ export const today = [
 // Release notes, newest first, grouped by milestone. Written for people, not as a commit list:
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
+  {
+    milestone: 'Prototype',
+    date: '2026-12-02',
+    title: 'A window of its own',
+    summary: 'Hune now draws its own window: no Windows title bar, a sidebar for tabs on the left, back and reload at the top, and the page in a rounded card. Clicks and typing reach the interface or the page depending on where they land, by day and by night.',
+    points: ['A frameless window you can move, resize and maximise', 'A first sidebar and toolbar in Hune’s colours', 'Keyboard shortcuts caught before the page', 'Red Hat Display in all its weights'],
+    sha: '3b73e70',
+  },
   {
     milestone: 'Prototype',
     date: '2026-12-02',
