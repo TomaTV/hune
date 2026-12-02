@@ -1,0 +1,22 @@
+import { Logo } from '../Logo';
+import { footerLinks } from '../links';
+
+export function Footer({ home = true }) {
+  return (
+    <footer className="m-footer">
+      <div className="m-wrap m-footer-row">
+        <a className="brand" href={home ? '#top' : '/'} aria-label={home ? 'Hune, back to top' : 'Hune, home'}>
+          <Logo />
+          <span>Hune</span>
+        </a>
+        <nav className="m-footer-links" aria-label="Footer">
+          {footerLinks(home).map(([label, href]) => <a key={label} href={href}>{label}</a>)}
+        </nav>
+      </div>
+      <div className="m-wrap m-footer-row m-footer-meta">
+        <p>Built in the open.</p>
+        <p>Hune (/yn/), the top of the mast.</p>
+      </div>
+    </footer>
+  );
+}

@@ -2,9 +2,15 @@
   --font-sans: var(--nf-sans), system-ui, sans-serif;
   --font-mono: var(--nf-mono), ui-monospace, monospace;
   --font-serif: var(--nf-serif), Georgia, serif;
+  /* Scenes below the hero are inset frames: this gap from the window edges, and the panel radius */
+  --frame-gap: clamp(8px, 1.2vw, 16px);
 }
 
 * { box-sizing: border-box; }
+/* A long in-page jump fades the page out and back in (SmoothScroll.js) */
+html[data-jump] body { transition: opacity .2s var(--ease-soft); }
+html[data-jump="out"] body { opacity: 0; }
+::selection { background: color-mix(in srgb, var(--dusk) 30%, transparent); color: inherit; }
 html { -webkit-font-smoothing: antialiased; background: var(--bg); }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
 a { color: inherit; text-decoration: none; }
@@ -17,33 +23,36 @@ button { font: inherit; color: inherit; }
   padding: 14px 24px; border-radius: 999px;
   background: var(--accent); color: var(--on-accent);
   font-weight: 500; font-size: 16px;
-  transition: transform .5s var(--ease-wind), box-shadow .5s var(--ease-wind);
+  transition: transform .5s var(--ease-wind);
 }
-.btn:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--accent) 80%, transparent); }
+.btn:hover { transform: translateY(-1px); }
 .btn-small { padding: 9px 16px; font-size: 14.5px; }
 .link { display: inline-flex; gap: 6px; font-weight: 500; font-size: 16px; color: var(--text); }
-.link span { transition: translate .5s var(--ease-wind); }
-.link:hover span { translate: 4px 0; }
+.link { align-items: center; }
+.link .arrow { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: translate .5s var(--ease-wind); }
+.link:hover .arrow { translate: 2px -2px; }
 
 /* Nav: bare text over the hero, a floating glass bar once the page scrolls */
-.nav { position: fixed; inset: 0 0 auto; z-index: 10; padding: 14px clamp(12px, 3vw, 28px); pointer-events: none; }
+.nav { position: fixed; inset: 0 0 auto; z-index: 10; padding: 14px clamp(12px, 3vw, 28px); pointer-events: none; color: var(--text); transition: color .5s; }
 .nav-bar {
   pointer-events: auto;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
   max-width: 1600px; margin: 0 auto; padding: 10px 10px 10px 22px;
   border-radius: 999px;
-  transition: max-width .7s var(--ease-wind), background .5s, box-shadow .5s, backdrop-filter .5s;
+  transition: max-width .7s var(--ease-wind), background .5s, box-shadow .5s, backdrop-filter .5s, translate .8s var(--ease-wind), opacity .5s;
 }
+/* The pill steps aside while a scene is immersive (Scenes, pinned) and comes back after it */
+.nav[data-hidden="true"]:not([data-open="true"]) .nav-bar { translate: 0 -150%; opacity: 0; pointer-events: none; }
 .nav[data-scrolled="true"] .nav-bar,
 .nav[data-open="true"] .nav-bar {
   max-width: 980px;
-  background: var(--glass);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent), 0 12px 40px -20px rgba(20, 14, 10, .35);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), 0 12px 40px -20px rgba(20, 14, 10, .35);
 }
-.brand { justify-self: start; display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; letter-spacing: -.02em; }
-.brand svg { width: 24px; height: 22px; fill: currentColor; }
+.brand { justify-self: start; display: inline-flex; align-items: center; gap: .26em; font-weight: 500; font-size: 20px; letter-spacing: -.045em; }
+.brand svg { width: 1.05em; height: .95em; fill: currentColor; }
 .links { display: flex; gap: 30px; font-size: 15px; }
 .links a { color: var(--text-2); transition: color .3s; }
 .links a:hover { color: var(--text); }
@@ -86,7 +95,7 @@ button { font: inherit; color: inherit; }
 /* The title is clipped to the sky above the ridge, so the dune passes in front of it whatever the theme. */
 .night { opacity: 0; }
 [data-theme="night"] .night { opacity: 1; }
-.behind { clip-path: url(#ridge); }
+.behind { -webkit-mask: var(--ridge) 0 0 / 100% 100% no-repeat; mask: var(--ridge) 0 0 / 100% 100% no-repeat; }
 
 .gusts { overflow: visible; }
 .gusts path { fill: none; stroke: var(--text); stroke-opacity: .28; stroke-width: 1.2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -95,36 +104,44 @@ button { font: inherit; color: inherit; }
 .stage a { pointer-events: auto; }
 
 .title {
-  --size: min(21cqw, 31vw);
+  --size: min(25cqw, 36vw);
   position: absolute; left: 50.5%; bottom: 47.7%;
   translate: -50% .24em;
   display: flex; flex-direction: column; align-items: center;
   font-size: var(--size);
   user-select: none;
 }
-.wordmark { margin: 0; font-size: 1em; font-weight: 500; line-height: .8; letter-spacing: -.06em; color: var(--text); }
+/* A faint tone-on-tone gradient, painted per letter once SplitText has run (each letter is its own box).
+   The padding gives the glyphs room inside the painted box, since line-height is tighter than the letters. */
+.wordmark { --wm-ink: linear-gradient(180deg, var(--text) 30%, color-mix(in srgb, var(--text) 70%, var(--sky-2)) 100%); margin: 0; font-size: 1em; font-weight: 500; line-height: .8; letter-spacing: -.06em; white-space: nowrap; color: var(--text); }
+.wordmark, .wm-char {
+  padding: .12em; margin: -.12em;
+  background: var(--wm-ink); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.wordmark:has(.wm-char) { background: none; }
 
 .copy {
   position: absolute; left: 50.5%;
-  top: calc(52.3% + min(21cqw, 31vw) * .3 + clamp(28px, 4vw, 56px));
+  top: calc(52.3% + min(25cqw, 36vw) * .26 + clamp(28px, 3.5vw, 52px));
   translate: -50% 0;
   width: min(92vw, 640px);
   display: flex; flex-direction: column; align-items: center; gap: 14px;
   text-align: center;
   pointer-events: auto;
 }
-.headline { margin: 0; font-size: clamp(24px, 2.6vw, 38px); font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
+.headline { margin: 0; font-size: clamp(24px, 2.6vw, 38px); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
 .lede { margin: 0; max-width: 470px; font-size: clamp(15px, 1.15vw, 17px); line-height: 1.6; color: var(--text-2); }
-.hero-ctas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 22px; padding-top: 10px; }
+.copy-in { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.status { margin: 0; padding-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font: 12.5px/1.4 var(--font-mono); letter-spacing: .02em; color: var(--text-2); }
+.status a { display: inline-flex; align-items: center; gap: 4px; color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent); text-underline-offset: 4px; transition: text-decoration-color .3s; }
+.status a:hover { text-decoration-color: currentColor; }
+.status .arrow { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 [data-theme="day"] .copy { --text-2: #3A2C20; }
 
-.grain {
-  position: absolute; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
 
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-reveal], .js .gusts path, .js .nav .brand svg { visibility: hidden; }
+  [data-intro="wait"] :is([data-reveal], .world, .gusts path, .hero .nav .brand svg,
+  .hero .nav .brand span, .hero .nav .links, .hero .nav .actions) { visibility: hidden; }
 }
 
 
@@ -165,4 +182,9 @@ footer p { margin: 0; font: 13px var(--font-mono); }
   .actions .btn-small { display: none; }
   .burger { display: grid; }
   .nav[data-open="true"] .menu { display: flex; }
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }

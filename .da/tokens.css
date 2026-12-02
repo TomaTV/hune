@@ -5,12 +5,12 @@
   data-theme="day" or .day forces day.
 */
 
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap");
 
 :root,
 .day {
   /* Type */
-  --font-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "Red Hat Display", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-serif: "Instrument Serif", Georgia, serif;
 

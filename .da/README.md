@@ -24,7 +24,7 @@ between day and night with the system (the landing page also has a toggle).
 - Logo: two mirrored flowing strokes, set left of the "Hune" wordmark.
 - Logo animation: the two strokes arrive from opposite corners like two gusts
   meeting, then the wordmark rises. Off when reduced motion is requested.
-- Type: Space Grotesk (main), JetBrains Mono (technical), Instrument Serif
+- Type: Red Hat Display (main), JetBrains Mono (technical), Instrument Serif
   italic (rare signature).
 - Colour: a desert at dusk. Light sand by day, a truly dark desert night with
   stars and an orange glow. Tinted cards (sand, dune rose, sage). Ink accent

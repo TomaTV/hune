@@ -1,0 +1,96 @@
+// Static data for the roadmap, the release notes and the "where it stands" block. No API call at runtime:
+// add a release note by hand when something public lands, with the commit it points to.
+
+import { repo } from '../components/links';
+
+// The five phases from AGENTS.md. Each one ends with something that can be shown publicly.
+// status: 'done' | 'now' | 'next' | 'later'; progress: rough share of the phase done, in percent
+export const phases = [
+  {
+    n: 1,
+    name: 'Prototype',
+    outcome: 'A window that opens real pages with Servo, and the answer to how the interface is drawn.',
+    done: [],
+    progress: 0,
+    summary: 'Servo in a window, an address bar, tabs, and the transparency test.',
+    status: 'next',
+    items: ['Servo in a window', 'An address bar', 'Tabs', 'The transparency test: a see-through interface page drawn over the content'],
+  },
+  {
+    n: 2,
+    name: 'Identity',
+    outcome: 'A first public build, with the interface designed end to end.',
+    done: ['The design direction: colour, type, the logo', 'This site'],
+    progress: 40,
+    summary: 'The interface designed end to end, and a first public build.',
+    status: 'now',
+    items: ['The design direction: colour, type, the logo', 'This site', 'The interface designed end to end', 'A first public build'],
+  },
+  {
+    n: 3,
+    name: 'Daily use',
+    outcome: 'A browser good enough to switch to for everyday browsing.',
+    done: [],
+    progress: 0,
+    summary: 'Browser import, ad blocking, sleeping tabs, shortcuts.',
+    status: 'later',
+    items: ['Import from Firefox and Chromium browsers', 'Ad and tracker blocking', 'Sleeping tabs', 'Keyboard shortcuts'],
+  },
+  {
+    n: 4,
+    name: 'Two engines',
+    outcome: 'Sites Servo can’t run yet open in WebView2, in the same window.',
+    done: [],
+    progress: 0,
+    summary: 'WebView2 for the sites Servo can’t run yet, with a badge on every tab.',
+    status: 'later',
+    items: ['WebView2 for the sites Servo can’t run yet', 'A routing list of sites', 'An engine badge on every tab'],
+  },
+  {
+    n: 5,
+    name: 'Extensions',
+    outcome: 'Your own styles and scripts, then the first extensions.',
+    done: [],
+    progress: 0,
+    summary: 'Mods first, then a subset of WebExtensions.',
+    status: 'later',
+    items: ['Mods: interface styles, site styles, user scripts', 'Then a subset of WebExtensions'],
+  },
+];
+
+// What is being worked on right now, shown at the top of the roadmap
+export const focus = 'The interface, designed end to end, while the Servo prototype gets ready to start.';
+
+export const statusLabel = { done: 'Done', now: 'Started', next: 'Up next', later: 'Planned' };
+
+// What exists today, said plainly
+export const today = [
+  ['Research', 'Notes on Servo, engines, privacy, memory, profile import and other browsers'],
+  ['Design', 'The design direction: colours, type, the logo, day and night'],
+  ['Site', 'This page and the roadmap'],
+  ['Plan', 'Five phases, each ending with something to show'],
+];
+
+// Newest first. Seeded from the repository history, in public wording.
+// Release notes, newest first, grouped by milestone. Written for people, not as a commit list:
+// what changed and why it matters, with one link to the change on GitHub.
+export const releases = [
+  {
+    milestone: 'Identity',
+    date: '2026-12-01',
+    title: 'The site goes up',
+    summary: 'Hune has a home. The dune by day and by night, the idea in a few lines, how the two engines will share the work, and where the project stands.',
+    points: ['Day and night, following your choice', 'A roadmap and these notes', 'A clearer README with a banner'],
+    sha: '9ce2222',
+  },
+  {
+    milestone: 'Groundwork',
+    date: '2026-11-30',
+    title: 'Hune starts',
+    summary: 'The project begins on paper: what Hune should be, how it should look and what the browser landscape looks like before writing the first line of Rust.',
+    points: ['The product brief', 'The design direction: colours, type, the logo', 'Research notes on Servo, privacy, memory and other browsers', 'Original desert images, by day and by night'],
+    sha: 'ec0bba8',
+  },
+];
+
+export const commitUrl = (sha) => `${repo}/commit/${sha}`;

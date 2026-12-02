@@ -63,8 +63,6 @@
 - [`.da/`](.da/README.md): design direction: tokens, logo, brand sheet.
 - [`docs/research/`](docs/research/README.md): research notes on Servo, compatibility, profile
   import, security and privacy, performance, features and extensions.
-- `.leashr/`, `.claude/settings.json`: agent governance with
-  [Leashr](https://github.com/Leashr/leashr-skills).
 
 ## License
 

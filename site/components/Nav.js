@@ -2,19 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
+import { follow, navLinks } from './links';
 
-const links = [
-  ['Why Hune', '#features'],
-  ['Early builds', '#early'],
-  ['GitHub', 'https://github.com/TomaTV/hune'],
-];
-
-export function Nav() {
+export function Nav({ home = true }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const update = () => setScrolled(scrollY > innerHeight * 0.55);
+    const update = () => setScrolled(scrollY > 80);
     update();
     addEventListener('scroll', update, { passive: true });
     return () => removeEventListener('scroll', update);
@@ -22,18 +17,20 @@ export function Nav() {
 
   const toggleTheme = () => {
     const root = document.documentElement;
-    root.dataset.theme = root.dataset.theme === 'night' ? 'day' : 'night';
+    const next = root.dataset.theme === 'night' ? 'day' : 'night';
+    root.dataset.theme = next;
+    try { localStorage.setItem('hune-theme', next); } catch {}
   };
 
   return (
     <nav className="nav" data-scrolled={scrolled} data-open={open} aria-label="Main">
       <div className="nav-bar">
-        <a className="brand" href="#top" aria-label="Hune, home">
+        <a className="brand" href={home ? '#top' : '/'} aria-label="Hune, home">
           <Logo />
           <span>Hune</span>
         </a>
         <div className="links">
-          {links.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
+          {navLinks(home).map(([label, href]) => <a key={label} href={href}>{label}</a>)}
         </div>
         <div className="actions">
           <button className="icon-btn" type="button" onClick={toggleTheme} aria-label="Switch between day and night">
@@ -42,15 +39,15 @@ export function Nav() {
               <path className="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
             </svg>
           </button>
-          <a className="btn btn-small" href="#early">Get early builds</a>
+          <a className="btn btn-small" href={follow.href}>{follow.label}</a>
           <button className="icon-btn burger" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="menu" aria-label="Menu">
             <span /><span />
           </button>
         </div>
       </div>
       <div className="menu" id="menu">
-        {links.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
-        <a className="btn" href="#early" onClick={() => setOpen(false)}>Get early builds</a>
+        {navLinks(home).map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
+        <a className="btn" href={follow.href} onClick={() => setOpen(false)}>{follow.label}</a>
       </div>
     </nav>
   );

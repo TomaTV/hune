@@ -36,6 +36,9 @@ export function Footer() {
           <div>
             <p>Browser</p>
             <a href="#features">Why Hune</a>
+            <a href="#engines">Two engines</a>
+            <a href="#mods">Mods</a>
+            <a href="#roadmap">Roadmap</a>
             <a href="#early">Early builds</a>
           </div>
           <div>

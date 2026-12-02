@@ -11,8 +11,8 @@ Code, comments, commits and documentation are in English.
 ## Status
 
 Pre-alpha. The repository holds the product brief (this file), the design
-direction (`.da/`), research notes (`docs/research/`) and the agent setup
-(Leashr). Phase 1 starts the Cargo workspace.
+direction (`.da/`), research notes (`docs/research/`) and plans (`docs/plans/`). Phase 1 starts
+the Cargo workspace.
 
 ## Principles
 
@@ -82,7 +82,7 @@ in use.
 - **Colour:** light sand by day, a truly dark desert night with stars. Colour
   is present (tinted cards in sand, dune rose and sage); actions are ink by
   day and sand by night; details tinted sunset orange by day, violet by night.
-- **Type:** Space Grotesk (main), JetBrains Mono (technical details),
+- **Type:** Red Hat Display (main), JetBrains Mono (technical details),
   Instrument Serif italic (a rare signature).
 - **Shape:** soft rounding (12 / 16 / 24 / 28 px), subtle blur and gradients.
 - **Logo:** two mirrored flowing strokes next to the "Hune" wordmark
@@ -104,14 +104,3 @@ in use.
   them from memory after use (`zeroize`), and delete temporary copies.
 - Dependencies: prefer well-maintained crates; record why each one is added.
 - Read [`docs/research/`](docs/research/README.md) before designing a subsystem.
-
-## Agent governance
-
-This repository uses [Leashr](https://github.com/Leashr/leashr-skills) to
-govern coding agents:
-
-- `.leashr/rules.json` decides whether each tool call is allowed, asked or
-  denied; `.claude/settings.json` runs the hooks from `.leashr/bin/`.
-- Do not edit or disable the hooks, the rules or the kill switch.
-- Keep `.leashr/` (except `state/`) and `.claude/settings.json` committed, or
-  every clone will block all tool calls.

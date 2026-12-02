@@ -1,29 +1,40 @@
-import { Space_Grotesk, JetBrains_Mono, Instrument_Serif } from 'next/font/google';
+import { Red_Hat_Display, JetBrains_Mono } from 'next/font/google';
+import { siteUrl, siteName, tagline, description } from '../content/site';
 import './tokens.css';
 import './globals.css';
 
-const sans = Space_Grotesk({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--nf-sans' });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--nf-mono' });
-const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--nf-serif' });
+// Self-hosted by next/font: latin subset, font-display swap, preloaded. Red Hat Display is variable (all weights in one file).
+const sans = Red_Hat_Display({ subsets: ['latin'], variable: '--nf-sans', display: 'swap' });
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--nf-mono', display: 'swap' });
 
 export const metadata = {
-  title: 'Hune — a browser as light as the wind',
-  description: 'Hune is an open-source desktop browser written in Rust, built on Servo. Fast, frugal, beautiful and private.',
+  metadataBase: new URL(siteUrl),
+  title: { default: `${siteName} — ${tagline.toLowerCase().replace(/\.$/, '')}`, template: `%s — ${siteName}` },
+  description,
+  applicationName: siteName,
+  alternates: { canonical: '/' },
+  openGraph: { type: 'website', siteName, title: `${siteName} — ${tagline}`, description, url: '/', locale: 'en' },
+  twitter: { card: 'summary_large_image', title: `${siteName} — ${tagline}`, description },
 };
 
 export const viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FBF6EE' },
-    { media: '(prefers-color-scheme: dark)', color: '#0E0C11' },
-  ],
+  themeColor: '#FBF6EE',
 };
 
-const theme = `document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
-document.documentElement.classList.add('js');`;
+// Day by default; a choice made with the toggle is kept across pages and visits (set before first paint, so no flash).
+// Every load starts at the top so the hero intro is always seen: no scroll restoration on reload.
+// The hero stays hidden while data-intro="wait" (globals.css) and Hero.js takes over; if its script has not run
+// within 5 s (failed or very slow), the hero simply shows, still, and Hero.js then skips the intro.
+const theme = `var r = document.documentElement, t; try { t = localStorage.getItem('hune-theme'); } catch (e) {}
+r.dataset.theme = t === 'night' ? 'night' : 'day';
+r.classList.add('js');
+r.dataset.intro = 'wait';
+setTimeout(function () { if (r.dataset.intro === 'wait') r.dataset.intro = 'off'; }, 5000);
+if (!location.hash) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }`;
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: theme }} />
       </head>
