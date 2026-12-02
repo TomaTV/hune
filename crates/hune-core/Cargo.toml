@@ -8,6 +8,9 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# W3C keyboard events (`key`, `code`, modifiers): the shortcut table matches
+# them. Servo's input events use the same crate, at the same version.
+keyboard-types = "0.8"
 
 [lints]
 workspace = true
