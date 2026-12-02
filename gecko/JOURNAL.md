@@ -707,5 +707,5 @@ Xvfb available, no Windows.
 - On Windows: package 1 min 24 s; `smoke.ts` OK (about:blank and
   example.org, profile in `%APPDATA%\Hune`); `session-smoke.ts` OK (start
   12.8 s on a cold runner, page and 10 settings sections, clean quit,
-  0 console errors, so OpenH264 also downloaded there); `hune/check.ts`
+  0 console errors, no OpenH264 error either); `hune/check.ts`
   all checks passed. 3 runs left.
