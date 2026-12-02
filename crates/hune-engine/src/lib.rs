@@ -1,0 +1,186 @@
+//! The only crate that depends on Servo. The rest of Hune talks to the engine
+//! through the types in this crate, so a Servo upgrade (and later the WebView2
+//! fallback) touches one place.
+
+use std::fmt;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use dpi::PhysicalSize;
+use euclid::Scale;
+use raw_window_handle::{DisplayHandle, WindowHandle};
+use servo::{
+    DevicePoint, EventLoopWaker, InputEvent, LoadStatus, MouseButton, MouseButtonAction,
+    MouseButtonEvent, MouseMoveEvent, RenderingContext, Servo, ServoBuilder, WebView,
+    WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
+};
+use url::Url;
+
+/// Called by the engine on the main thread.
+pub trait EngineHost {
+    /// A new frame is ready: the host should request a redraw.
+    fn new_frame_ready(&self);
+    /// The page and all its subresources have loaded.
+    fn load_complete(&self);
+}
+
+/// Wakes the host's event loop from any thread, so it calls [`Engine::spin`].
+pub type Waker = Arc<dyn Fn() + Send + Sync>;
+
+#[derive(Debug)]
+pub enum EngineError {
+    InvalidUrl(url::ParseError),
+    RenderingContext(String),
+}
+
+impl fmt::Display for EngineError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            EngineError::InvalidUrl(error) => write!(f, "invalid URL: {error}"),
+            EngineError::RenderingContext(error) => {
+                write!(f, "could not create the rendering context: {error}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for EngineError {}
+
+/// One Servo instance drawing one webview into a native window.
+pub struct Engine {
+    servo: Servo,
+    rendering_context: Rc<WindowRenderingContext>,
+    webview: WebView,
+}
+
+impl Engine {
+    pub fn new(
+        display: DisplayHandle<'_>,
+        window: WindowHandle<'_>,
+        (width, height): (u32, u32),
+        scale_factor: f32,
+        url: &str,
+        waker: Waker,
+        host: Rc<dyn EngineHost>,
+    ) -> Result<Self, EngineError> {
+        let url = Url::parse(url).map_err(EngineError::InvalidUrl)?;
+
+        // Fails only if a provider is already installed, which is fine.
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+
+        let rendering_context = Rc::new(
+            WindowRenderingContext::new(display, window, PhysicalSize::new(width, height))
+                .map_err(|error| EngineError::RenderingContext(format!("{error:?}")))?,
+        );
+        rendering_context
+            .make_current()
+            .map_err(|error| EngineError::RenderingContext(format!("{error:?}")))?;
+
+        let servo = ServoBuilder::default()
+            .event_loop_waker(Box::new(ServoWaker(waker)))
+            .build();
+        servo.setup_logging();
+
+        let webview = WebViewBuilder::new(&servo, rendering_context.clone())
+            .url(url)
+            .hidpi_scale_factor(Scale::new(scale_factor))
+            .delegate(Rc::new(Delegate { host }))
+            .build();
+        webview.set_focused(true);
+
+        Ok(Self {
+            servo,
+            rendering_context,
+            webview,
+        })
+    }
+
+    /// Lets Servo process its pending messages. Call on every event loop wake-up.
+    pub fn spin(&self) {
+        self.servo.spin_event_loop();
+    }
+
+    /// Paints the webview and presents the frame.
+    pub fn paint(&self) {
+        self.webview.paint();
+        self.rendering_context.present();
+    }
+
+    pub fn resize(&self, width: u32, height: u32) {
+        self.webview.resize(PhysicalSize::new(width, height));
+    }
+
+    pub fn set_scale_factor(&self, scale_factor: f32) {
+        self.webview
+            .set_hidpi_scale_factor(Scale::new(scale_factor));
+    }
+
+    /// Pointer position in physical pixels from the top left of the webview.
+    pub fn pointer_moved(&self, x: f32, y: f32) {
+        self.webview
+            .notify_input_event(InputEvent::MouseMove(MouseMoveEvent::new(
+                DevicePoint::new(x, y).into(),
+            )));
+    }
+
+    pub fn primary_button(&self, pressed: bool, x: f32, y: f32) {
+        let action = if pressed {
+            MouseButtonAction::Down
+        } else {
+            MouseButtonAction::Up
+        };
+        self.webview
+            .notify_input_event(InputEvent::MouseButton(MouseButtonEvent::new(
+                action,
+                MouseButton::Primary,
+                DevicePoint::new(x, y).into(),
+            )));
+    }
+
+    /// Wheel scroll. `in_lines` is true for line deltas, false for pixel deltas.
+    pub fn wheel(&self, dx: f64, dy: f64, in_lines: bool, x: f32, y: f32) {
+        let mode = if in_lines {
+            WheelMode::DeltaLine
+        } else {
+            WheelMode::DeltaPixel
+        };
+        self.webview
+            .notify_input_event(InputEvent::Wheel(WheelEvent::new(
+                WheelDelta {
+                    x: dx,
+                    y: dy,
+                    z: 0.0,
+                    mode,
+                },
+                DevicePoint::new(x, y).into(),
+            )));
+    }
+}
+
+struct ServoWaker(Waker);
+
+impl EventLoopWaker for ServoWaker {
+    fn clone_box(&self) -> Box<dyn EventLoopWaker> {
+        Box::new(ServoWaker(self.0.clone()))
+    }
+
+    fn wake(&self) {
+        (self.0)();
+    }
+}
+
+struct Delegate {
+    host: Rc<dyn EngineHost>,
+}
+
+impl WebViewDelegate for Delegate {
+    fn notify_new_frame_ready(&self, _webview: WebView) {
+        self.host.new_frame_ready();
+    }
+
+    fn notify_load_status_changed(&self, _webview: WebView, status: LoadStatus) {
+        if matches!(status, LoadStatus::Complete) {
+            self.host.load_complete();
+        }
+    }
+}

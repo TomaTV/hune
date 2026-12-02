@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MPL-2.0"
+repository = "https://github.com/TomaTV/hune"
+publish = false
+
+[workspace.dependencies]
+hune-chrome = { path = "crates/hune-chrome" }
+hune-compositor = { path = "crates/hune-compositor" }
+hune-core = { path = "crates/hune-core" }
+hune-engine = { path = "crates/hune-engine" }
+
+# Servo's embedding API changes every month: upgrade on purpose, one PR per bump.
+servo = { version = "=0.8.0", default-features = false, features = ["bundled", "clipboard", "js_jit", "no-wgl"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Copied from Servo: with the default 256 codegen units the debug
+# servo-script rlib exceeds 4 GB on Windows.
+[profile.dev.package.servo-script]
+codegen-units = 16
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

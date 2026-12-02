@@ -1,0 +1,17 @@
+[package]
+name = "hune"
+description = "The Hune browser binary: window, event loop and wiring."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+hune-core.workspace = true
+hune-engine.workspace = true
+# Same version as Servo 0.8.0 uses in its own examples and servoshell.
+winit = "=0.30.13"
+
+[lints]
+workspace = true
