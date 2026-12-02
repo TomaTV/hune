@@ -115,6 +115,9 @@ struct Running {
     /// Frames still to save after a resize of the bench.
     resize_captures: usize,
     captured: bool,
+    /// The window needs a frame even if no webview painted (first frame,
+    /// resize). Otherwise a redraw with nothing new is skipped.
+    needs_composite: bool,
 }
 
 struct Host {
@@ -177,6 +180,10 @@ impl Running {
     fn redraw(&mut self, capture: Option<&PathBuf>) {
         let start = Instant::now();
         let painted = self.engine.paint();
+        if !painted.content && !painted.chrome && !self.needs_composite {
+            return;
+        }
+        self.needs_composite = false;
         let size = self.engine.begin_window_frame();
         let layers: Vec<Layer> = [View::Content, View::Chrome]
             .into_iter()
@@ -322,6 +329,7 @@ impl ApplicationHandler<Wake> for App {
                     bench: None,
                     resize_captures: 0,
                     captured: false,
+                    needs_composite: true,
                 });
             }
             Err(error) => {
@@ -396,6 +404,7 @@ impl ApplicationHandler<Wake> for App {
             WindowEvent::RedrawRequested => running.redraw(self.switches.capture.as_ref()),
             WindowEvent::Resized(size) => {
                 engine.resize(size.width, size.height);
+                running.needs_composite = true;
                 running.host.window.request_redraw();
             }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {

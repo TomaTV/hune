@@ -140,7 +140,8 @@ impl Bench {
             self.last_scroll = now;
             let elapsed = now.duration_since(self.phase_start).as_secs_f64();
             let down = ((elapsed / SCROLL_FLIP.as_secs_f64()) as u64).is_multiple_of(2);
-            actions.scroll = Some(if down { SCROLL_STEP } else { -SCROLL_STEP });
+            // Negative deltas scroll down, as winit's.
+            actions.scroll = Some(if down { -SCROLL_STEP } else { SCROLL_STEP });
         }
         actions
     }
@@ -241,6 +242,6 @@ mod tests {
         bench.tick(start + SETTLE + Duration::from_secs(4));
         assert_eq!(bench.phase(), Phase::Content);
         let scroll = bench.tick(start + SETTLE + Duration::from_secs(4) + SCROLL_EVERY);
-        assert_eq!(scroll.scroll, Some(SCROLL_STEP));
+        assert_eq!(scroll.scroll, Some(-SCROLL_STEP));
     }
 }
