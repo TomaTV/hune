@@ -326,3 +326,43 @@ Xvfb available, no Windows.
 
 - Reason: give Thomas a Windows build with the G4 theme and G5 layout.
   Triggered by the commit that changes `gecko/ci/RUN`.
+
+## 2026-12-02 22:07 — CI run 2/8 result
+
+- https://github.com/TomaTV/hune/actions/runs/46981093628: success,
+  22:04:11 → 22:07:22 (3 min 11 s). Artifact
+  `Hune-0.1.0-gecko.1-windows-x86_64-portable.zip` 172.0 MB, expires
+  2026-12-05; `smoke-test` 38 kB.
+
+## 2026-12-02 22:07–22:12 — G6 Features that make Hune
+
+- **Spaces:** new feature `browser-features/chrome/common/hune-spaces/`
+  draws the prototype's switcher at the bottom of `#sidebar-container`
+  (current space name, one dot per space, "+") over Floorp's workspaces
+  service (`Workspaces.getCtx`, `workspacesDataStore`, `selectedWorkspaceID`).
+  Floorp's own workspace button lives in `TabsToolbar`, hidden with vertical
+  tabs, so it was unreachable before. First run renames Floorp's
+  "New Workspace (0)" to "Personal" (`hune.spaces.version`); checked on a
+  fresh profile: `["Personal", 1]`. "+" creates a space and opens Floorp's
+  edit dialog (`docs/shots/g6-spaces-new-night.png`).
+- **Command palette:** Floorp's (F2) also on Ctrl+K, by dispatching the
+  `floorp-command-palette-toggle` event from `hune-theme`. **Decision:** Ctrl+K
+  replaces Firefox's "focus web search" (the palette searches too). Real key
+  presses with xdotool: the palette lists open tabs, history, commands and a
+  DuckDuckGo search (`docs/shots/g6-palette-{day,night}.png`).
+- **Ctrl+Tab previews:** `browser.ctrlTab.sortByRecentlyUsed = true`
+  (Firefox's own switcher), restyled. Under Xvfb the thumbnails are black
+  and the panel's rounded corners show black (no compositor); one blue
+  focus ring from the native button theme is left
+  (`docs/shots/g6-ctrltab-day.png`). Windows check in TESTER.md.
+- **Split view:** Firefox 161's native split view
+  (`browser.tabs.splitView.enabled`, `gBrowser.addTabSplitView`) picks up
+  the theme; Floorp's own split view stays available. **Decision:** keep
+  Firefox's as the default (maintained upstream). `docs/shots/g6-split-day.png`.
+- **Tab folders:** Firefox tab groups (`browser.tabs.groups.enabled`), shown
+  in the vertical list; smart (ML) grouping off. `docs/shots/g6-tab-folder-day.png`.
+- **Peek / glance:** Floorp has no base for it; not done (later item).
+- Type checks: Floorp's code needs `deno check --unstable-sloppy-imports`
+  (extensionless imports resolved by Vite); with it, `hune-theme` and
+  `hune-spaces` type-check with 0 errors.
+- Shortcuts: `docs/shortcuts.md`.

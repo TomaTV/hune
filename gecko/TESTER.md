@@ -99,6 +99,22 @@ l'icône de `hune.exe` reste celle de Floorp (le reste est à jour).
 - [ ] La page est une carte aux coins arrondis, avec une marge autour ;
       en plein écran (F11) ou vidéo plein écran, plus de marge.
 
+## 3 quater. Fonctions (10 min)
+
+- [ ] Ctrl+K : la palette de commandes s'ouvre (onglets, historique,
+      commandes, recherche). Échap la ferme.
+- [ ] Ctrl+Tab (maintenir Ctrl) : panneau avec **aperçus** des onglets
+      (noirs dans le cloud, faute de compositeur). Dis-moi s'il reste un
+      contour bleu autour de l'aperçu sélectionné.
+- [ ] En bas à gauche : « Personal » et un point par espace. « + » crée un
+      espace (une boîte de dialogue s'ouvre), clic sur un point = changer
+      d'espace, molette = espace suivant/précédent, clic droit sur le nom =
+      renommer.
+- [ ] Clic droit sur un onglet → ajouter à un groupe : le groupe apparaît
+      dans la liste verticale.
+- [ ] Clic droit sur un onglet → vue partagée (split view) avec un autre
+      onglet.
+
 ## 4. Mémoire (20 min, plus tard)
 
 Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.

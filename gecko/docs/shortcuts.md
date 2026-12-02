@@ -1,0 +1,43 @@
+# Keyboard shortcuts (Hune on Gecko)
+
+Hune keeps Firefox's shortcuts and adds a few, chosen to match the Servo
+prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
+
+## Hune's own
+
+| Shortcut | Action | Where it is implemented |
+| --- | --- | --- |
+| Ctrl+K | Command palette: open tabs, history, bookmarks, commands, search | `browser-features/chrome/common/hune-theme/index.ts` (opens Floorp's palette) |
+| F2 | Command palette (Floorp's default, kept) | Floorp `keyboard-shortcut` |
+| Ctrl+Shift+S | Compact mode: hide the tab sidebar and the top bar, reveal them at the window edge | `hune-theme` (pref `hune.compact.enabled`) |
+| Ctrl+Alt+Z | Zen mode (Floorp) | Floorp `keyboard-shortcut` |
+
+## Firefox shortcuts Hune relies on
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+T / Ctrl+W | New tab / close tab |
+| Ctrl+Shift+T | Reopen the last closed tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Switch tabs in most recently used order, with previews (`browser.ctrlTab.sortByRecentlyUsed`) |
+| Ctrl+L | Focus the address bar |
+| Ctrl+F | Find in page |
+| Ctrl+H | History in the sidebar |
+| Ctrl+Shift+O | Bookmarks library |
+| Ctrl+Shift+Y | Downloads |
+| Ctrl+Shift+P | New private window |
+| Ctrl+ + / Ctrl+ - / Ctrl+0 | Zoom in / out / reset |
+| F11 | Full screen |
+| Alt+Left / Alt+Right | Back / forward |
+
+## Overridden
+
+- Ctrl+K in Firefox focuses the web search; in Hune it opens the command
+  palette, which also searches the web.
+
+## Mouse
+
+| Gesture | Action |
+| --- | --- |
+| Wheel over the spaces switcher (bottom left) | Previous / next space |
+| Click a dot in the switcher | Go to that space |
+| Click the space name / right click it | Next space / rename, icon, container |
