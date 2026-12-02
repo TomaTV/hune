@@ -1,5 +1,8 @@
 //! `cargo xtask build [cargo args]` builds Hune and puts ANGLE's DLLs next to
 //! `hune.exe`. `cargo xtask run [cargo args] [-- hune args]` also starts it.
+//! `cargo xtask security [cargo args]` builds it and runs the attack page
+//! against `hune://`; `cargo xtask serve` serves the local test pages
+//! (`security.rs`).
 //!
 //! `mozangle` (Servo's `no-wgl` feature) builds `libEGL.dll` and
 //! `libGLESv2.dll` into its `OUT_DIR`, and Hune cannot start without them next
@@ -23,6 +26,8 @@ use std::fs;
 use std::io::{BufRead, BufReader, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
+
+mod security;
 
 use object::LittleEndian as LE;
 use object::read::Object;
@@ -124,7 +129,11 @@ fn main() -> ExitCode {
     let result = match task.as_deref() {
         Some("build") => build(cargo_args).map(|_| ()),
         Some("run") => build(cargo_args).and_then(|exe| run(&exe, app_args)),
-        _ => Err("usage: cargo xtask <build|run> [cargo args] [-- hune args]".into()),
+        Some("security") => build(cargo_args).and_then(|exe| security::run(&exe)),
+        Some("serve") => security::serve(),
+        _ => {
+            Err("usage: cargo xtask <build|run|security|serve> [cargo args] [-- hune args]".into())
+        }
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

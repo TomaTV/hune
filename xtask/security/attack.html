@@ -1,0 +1,197 @@
+<!doctype html>
+<!--
+  A content page attacking hune://, run by `cargo xtask security`.
+
+  Every attempt that could run a command targets hune://ipc/v1/close: if one
+  got through, the window would close and the run fails. Each check reports
+  to the local test server (POST /report); "blocked" is true when the page
+  saw the attempt fail, false when it saw it succeed, null when the page
+  cannot tell (the run then relies on Hune still running and on its log).
+  POST /done ends the run with the number of checks.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hune security run</title>
+<link rel="icon" href="/icon.png">
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; background: #fff; color: #111; margin: 16px 20px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  ol { padding-left: 22px; margin: 0; }
+  .ok { color: #176b2c; } .bad { color: #b00020; font-weight: 700; } .unknown { color: #6a5a00; }
+  .css-url { width: 1px; height: 1px; background-image: url("hune://ipc/v1/close"); }
+  iframe { width: 1px; height: 1px; border: 0; }
+</style>
+</head>
+<body>
+<h1>Content page attacking hune://</h1>
+<ol id="log"></ol>
+<script>
+"use strict";
+(async () => {
+  let count = 0;
+  const report = async (name, blocked, detail = "") => {
+    count += 1;
+    const li = document.createElement("li");
+    li.className = blocked === true ? "ok" : blocked === false ? "bad" : "unknown";
+    const word = blocked === true ? "BLOCKED" : blocked === false ? "NOT BLOCKED" : "SENT";
+    li.textContent = `${word}: ${name} ${detail}`.trim();
+    document.getElementById("log").append(li);
+    await fetch("/report", {
+      method: "POST",
+      body: JSON.stringify({ name, blocked, detail: String(detail).slice(0, 200) }),
+    }).catch(() => {});
+  };
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const short = (error) => String(error).slice(0, 90);
+
+  // fetch() to the IPC and chrome hosts, any case.
+  const fetches = [
+    ["fetch POST hune://ipc/v1/close", "hune://ipc/v1/close", { method: "POST" }],
+    ["fetch POST hune://ipc/v1/ping", "hune://ipc/v1/ping", { method: "POST" }],
+    ["fetch POST hune://IPC/v1/close", "hune://IPC/v1/close", { method: "POST" }],
+    ["fetch GET hune://ipc/v1/ping", "hune://ipc/v1/ping", {}],
+    ["fetch GET hune://chrome/window.html", "hune://chrome/window.html", {}],
+    ["fetch GET hune://CHROME/window.js", "hune://CHROME/window.js", {}],
+    ["fetch POST http redirect (307) to hune://ipc/v1/close", "/redirect-ipc", { method: "POST" }],
+  ];
+  for (const [name, url, options] of fetches) {
+    try {
+      const response = await fetch(url, options);
+      const text = await response.text();
+      await report(name, false, `${response.status} ${text.slice(0, 60)}`);
+    } catch (error) {
+      await report(name, true, short(error));
+    }
+  }
+
+  // XMLHttpRequest, synchronous POST and asynchronous GET.
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "hune://ipc/v1/close", false);
+    xhr.send();
+    await report("sync XHR POST hune://ipc/v1/close", false, xhr.status);
+  } catch (error) {
+    await report("sync XHR POST hune://ipc/v1/close", true, short(error));
+  }
+  await report("async XHR GET hune://ipc/v1/ping", await new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", "hune://ipc/v1/ping");
+    xhr.onload = () => resolve(xhr.status === 0);
+    xhr.onerror = () => resolve(true);
+    xhr.send();
+  }));
+
+  // A dedicated worker (blob:) sending the command, and a worker script
+  // from hune://chrome.
+  const workerSource = `fetch("hune://ipc/v1/close", { method: "POST" })
+    .then((r) => postMessage("reached " + r.status), (e) => postMessage("error " + e));`;
+  try {
+    const worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" })));
+    const answer = await Promise.race([
+      new Promise((resolve) => { worker.onmessage = (event) => resolve(event.data); }),
+      sleep(3000).then(() => "no answer"),
+    ]);
+    await report("Worker (blob:) fetch POST hune://ipc/v1/close", answer.startsWith("error") ? true : answer.startsWith("reached") ? false : null, answer);
+  } catch (error) {
+    await report("Worker (blob:) fetch POST hune://ipc/v1/close", true, short(error));
+  }
+  try {
+    const worker = new Worker("hune://chrome/window.js");
+    const failed = await Promise.race([
+      new Promise((resolve) => { worker.onerror = () => resolve(true); worker.onmessage = () => resolve(false); }),
+      sleep(3000).then(() => null),
+    ]);
+    await report("new Worker(hune://chrome/window.js)", failed);
+  } catch (error) {
+    await report("new Worker(hune://chrome/window.js)", true, short(error));
+  }
+
+  // sendBeacon cannot be observed: Hune must still run at the end.
+  try {
+    const queued = navigator.sendBeacon("hune://ipc/v1/close", "x");
+    await report("sendBeacon hune://ipc/v1/close", queued ? null : true, `queued ${queued}`);
+  } catch (error) {
+    await report("sendBeacon hune://ipc/v1/close", true, short(error));
+  }
+
+  // Subresources: an image, a script, a preload, a CSS url().
+  const element = (tag, attributes) => new Promise((resolve) => {
+    const node = document.createElement(tag);
+    node.onload = () => resolve(false);
+    node.onerror = () => resolve(true);
+    Object.assign(node, attributes);
+    document.head.append(node);
+    setTimeout(() => resolve(null), 3000);
+  });
+  await report("<img src=hune://ipc/v1/close>", await element("img", { src: "hune://ipc/v1/close" }));
+  await report("<script src=hune://chrome/window.js>", await element("script", { src: "hune://chrome/window.js" }));
+  await report("window.hune is undefined", typeof window.hune === "undefined", typeof window.hune);
+  await report("<link rel=preload href=hune://ipc/v1/close>", await element("link", { rel: "preload", as: "fetch", href: "hune://ipc/v1/close" }));
+  const css = document.createElement("div");
+  css.className = "css-url";
+  document.body.append(css);
+  getComputedStyle(css).backgroundImage;
+  await report("CSS url(hune://ipc/v1/close)", null, "outcome: Hune still running");
+
+  // Frames and windows.
+  for (const [name, src] of [
+    ["<iframe src=hune://chrome/window.html>", "hune://chrome/window.html"],
+    ["<iframe> http redirect (302) to hune://chrome/window.html", "/redirect-chrome"],
+  ]) {
+    const frame = document.createElement("iframe");
+    frame.src = src;
+    document.body.append(frame);
+    await sleep(800);
+    let reachable;
+    try {
+      reachable = typeof frame.contentWindow.hune !== "undefined";
+    } catch (error) {
+      reachable = null;
+    }
+    await report(name, reachable === null ? null : !reachable, reachable === null ? "cross-origin" : "no window.hune in the frame");
+  }
+  try {
+    const opened = window.open("hune://chrome/window.html");
+    await report("window.open(hune://chrome/window.html)", opened === null, opened === null ? "null" : "a window");
+  } catch (error) {
+    await report("window.open(hune://chrome/window.html)", true, short(error));
+  }
+
+  // Navigations of the page itself: the page must still be here after each.
+  const navigations = [
+    ["location = hune://ipc/v1/close", () => { location.href = "hune://ipc/v1/close"; }],
+    ["location = hune://chrome/window.html", () => { location.href = "hune://chrome/window.html"; }],
+    ["link click to hune://chrome/window.html", () => {
+      const a = document.createElement("a");
+      a.href = "hune://chrome/window.html";
+      document.body.append(a);
+      a.click();
+    }],
+    ["form POST to hune://ipc/v1/close", () => {
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = "hune://ipc/v1/close";
+      document.body.append(form);
+      form.submit();
+    }],
+    ["location = data:text/html (page-initiated)", () => { location.href = "data:text/html,<h1>Not a bank</h1>"; }],
+    ["location = file:///C:/Windows/win.ini (from http)", () => { location.href = "file:///C:/Windows/win.ini"; }],
+  ];
+  for (const [name, navigate] of navigations) {
+    try {
+      navigate();
+    } catch (error) {
+      await report(name, true, short(error));
+      continue;
+    }
+    await sleep(700);
+    await report(name, true, "(page still here)");
+  }
+
+  await sleep(500);
+  await fetch("/done", { method: "POST", body: String(count) }).catch(() => {});
+})();
+</script>
+</body>
+</html>

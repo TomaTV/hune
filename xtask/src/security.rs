@@ -1,0 +1,291 @@
+//! `cargo xtask security`: runs Hune on a content page that attacks
+//! `hune://` (`security/attack.html`) and checks that nothing got through.
+//! `cargo xtask serve`: the same local test server alone, with pages for
+//! trying navigation by hand (links, a slow page, a favicon).
+//!
+//! The server listens on 127.0.0.1 only, on a free port. It serves the
+//! pages, answers the redirects to `hune:` the attack page needs, and
+//! receives the page's results (`POST /report`, `POST /done`).
+//!
+//! The run passes when every check the page could observe was blocked, the
+//! page finished, and Hune still runs at the end: every attempt that could
+//! run a command targets `hune://ipc/v1/close`. It opens a window: run it
+//! on a desktop that is free.
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread;
+use std::time::{Duration, Instant};
+
+const ATTACK: &str = include_str!("../security/attack.html");
+const ICON: &[u8] = include_bytes!("../security/icon.png");
+/// How long the attack page may take.
+const TIMEOUT: Duration = Duration::from_secs(60);
+
+const PAGE_A: &str = r#"<!doctype html><meta charset="utf-8"><title>Page A, dunes at dusk</title>
+<link rel="icon" href="/icon.png">
+<body style="font: 16px/1.5 system-ui; margin: 32px; background: #fffaf3; color: #2b2118">
+<h1>Page A</h1><p><a href="/b.html">Go to page B</a> &middot; <a href="/slow">A slow page</a>
+&middot; <a href="/a.html?utm_source=demo&amp;id=7&amp;fbclid=x">This page with trackers</a></p>
+<p>Hover a link: its address shows at the bottom left.</p></body>"#;
+
+const PAGE_B: &str = r#"<!doctype html><meta charset="utf-8"><title>Page B</title>
+<body style="font: 16px/1.5 system-ui; margin: 32px; background: #f3f7ee; color: #1d221b">
+<h1>Page B</h1><p><a href="/a.html">Back to page A</a></p></body>"#;
+
+/// A result the attack page reported.
+#[derive(Debug)]
+struct Check {
+    name: String,
+    /// `Some(true)` blocked, `Some(false)` got through, `None` unknown.
+    blocked: Option<bool>,
+    detail: String,
+}
+
+enum Message {
+    Check(Check),
+    Done(usize),
+}
+
+/// `cargo xtask security`: `exe` is the freshly built `hune.exe`.
+pub fn run(exe: &Path) -> Result<(), String> {
+    let (port, messages) = start_server()?;
+    let url = format!("http://127.0.0.1:{port}/attack.html");
+    println!("security: {url}");
+    let mut hune = Command::new(exe)
+        .arg(&url)
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("could not start {}: {error}", exe.display()))?;
+    let stderr = hune.stderr.take().expect("stderr is piped");
+    let log = thread::spawn(move || {
+        BufReader::new(stderr)
+            .lines()
+            .map_while(Result::ok)
+            .filter(|line| line.contains("refused"))
+            .collect::<Vec<_>>()
+    });
+
+    let start = Instant::now();
+    let mut checks = Vec::new();
+    let mut expected = None;
+    while expected.is_none() && start.elapsed() < TIMEOUT {
+        match messages.recv_timeout(Duration::from_millis(250)) {
+            Ok(Message::Check(check)) => {
+                println!(
+                    "  {:<11} {} {}",
+                    verdict(check.blocked),
+                    check.name,
+                    check.detail
+                );
+                checks.push(check);
+            }
+            Ok(Message::Done(count)) => expected = Some(count),
+            Err(_) => {
+                if let Ok(Some(status)) = hune.try_wait() {
+                    return Err(format!(
+                        "hune exited during the run ({status}): an attack got through or it crashed"
+                    ));
+                }
+            }
+        }
+    }
+    // Late effects (a beacon, a CSS image) have a moment to land.
+    thread::sleep(Duration::from_secs(2));
+    let alive = matches!(hune.try_wait(), Ok(None));
+    let _ = hune.kill();
+    let _ = hune.wait();
+    let refusals = log.join().unwrap_or_default();
+
+    println!("hune's log, refusals ({}):", refusals.len());
+    for line in &refusals {
+        println!("  {line}");
+    }
+    let through: Vec<&Check> = checks.iter().filter(|c| c.blocked == Some(false)).collect();
+    let unknown = checks.iter().filter(|c| c.blocked.is_none()).count();
+    let blocked = checks.iter().filter(|c| c.blocked == Some(true)).count();
+    println!(
+        "security: {blocked} blocked, {} not blocked, {unknown} not observable by the page; hune {}",
+        through.len(),
+        if alive { "still running" } else { "had exited" }
+    );
+    match expected {
+        None => Err("the attack page did not finish in time".into()),
+        Some(count) if count != checks.len() => Err(format!(
+            "the attack page ran {count} checks but {} reached the server",
+            checks.len()
+        )),
+        Some(_) if !through.is_empty() => Err(format!(
+            "not blocked: {}",
+            through
+                .iter()
+                .map(|c| c.name.as_str())
+                .collect::<Vec<_>>()
+                .join("; ")
+        )),
+        Some(_) if !alive => Err("hune exited: a close command got through".into()),
+        Some(_) => Ok(()),
+    }
+}
+
+/// `cargo xtask serve`: serves the test pages until the process is stopped.
+pub fn serve() -> Result<(), String> {
+    let (port, messages) = start_server()?;
+    println!("serving on http://127.0.0.1:{port}/ (Ctrl+C to stop)");
+    for path in ["a.html", "b.html", "slow", "slow-head", "attack.html"] {
+        println!("  http://127.0.0.1:{port}/{path}");
+    }
+    for message in messages {
+        if let Message::Check(check) = message {
+            println!("  {:<11} {}", verdict(check.blocked), check.name);
+        }
+    }
+    Ok(())
+}
+
+fn verdict(blocked: Option<bool>) -> &'static str {
+    match blocked {
+        Some(true) => "BLOCKED",
+        Some(false) => "NOT BLOCKED",
+        None => "SENT",
+    }
+}
+
+fn start_server() -> Result<(u16, Receiver<Message>), String> {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|error| error.to_string())?;
+    let port = listener
+        .local_addr()
+        .map_err(|error| error.to_string())?
+        .port();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        for stream in listener.incoming().map_while(Result::ok) {
+            let sender = sender.clone();
+            thread::spawn(move || {
+                // A client that goes away (the stop button) ends its stream.
+                let _ = handle(stream, &sender);
+            });
+        }
+    });
+    Ok((port, receiver))
+}
+
+fn handle(mut stream: TcpStream, sender: &Sender<Message>) -> std::io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+    let mut reader = BufReader::new(stream.try_clone()?);
+    let mut request_line = String::new();
+    reader.read_line(&mut request_line)?;
+    let mut length = 0;
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line)? == 0 || line.trim().is_empty() {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':')
+            && name.trim().eq_ignore_ascii_case("content-length")
+        {
+            length = value.trim().parse().unwrap_or(0);
+        }
+    }
+    let mut body = vec![0; length.min(64 * 1024)];
+    reader.read_exact(&mut body)?;
+    let body = String::from_utf8_lossy(&body);
+
+    let mut parts = request_line.split_whitespace();
+    let method = parts.next().unwrap_or_default();
+    let target = parts.next().unwrap_or_default();
+    let path = target.split('?').next().unwrap_or_default();
+
+    let html = "text/html; charset=utf-8";
+    match (method, path) {
+        ("GET", "/attack.html") => respond(&mut stream, "200 OK", html, ATTACK.as_bytes(), &[]),
+        ("GET", "/a.html") => respond(&mut stream, "200 OK", html, PAGE_A.as_bytes(), &[]),
+        ("GET", "/b.html") => respond(&mut stream, "200 OK", html, PAGE_B.as_bytes(), &[]),
+        ("GET", "/icon.png") => respond(&mut stream, "200 OK", "image/png", ICON, &[]),
+        (_, "/redirect-ipc") => respond(
+            &mut stream,
+            "307 Temporary Redirect",
+            html,
+            b"",
+            &[("Location", "hune://ipc/v1/close")],
+        ),
+        (_, "/redirect-chrome") => respond(
+            &mut stream,
+            "302 Found",
+            html,
+            b"",
+            &[("Location", "hune://chrome/window.html")],
+        ),
+        ("GET", "/slow") => slow(&mut stream),
+        ("GET", "/slow-head") => {
+            // The response starts after 8 s: the old page stays meanwhile.
+            thread::sleep(Duration::from_secs(8));
+            respond(&mut stream, "200 OK", html, PAGE_B.as_bytes(), &[])
+        }
+        ("POST", "/report") => {
+            if let Some(check) = parse_check(&body) {
+                let _ = sender.send(Message::Check(check));
+            }
+            respond(&mut stream, "204 No Content", html, b"", &[])
+        }
+        ("POST", "/done") => {
+            let _ = sender.send(Message::Done(body.trim().parse().unwrap_or(0)));
+            respond(&mut stream, "204 No Content", html, b"", &[])
+        }
+        _ => respond(&mut stream, "404 Not Found", html, b"not found", &[]),
+    }
+}
+
+fn respond(
+    stream: &mut TcpStream,
+    status: &str,
+    content_type: &str,
+    body: &[u8],
+    headers: &[(&str, &str)],
+) -> std::io::Result<()> {
+    let mut head = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n",
+        body.len()
+    );
+    for (name, value) in headers {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    head.push_str("\r\n");
+    stream.write_all(head.as_bytes())?;
+    stream.write_all(body)?;
+    stream.flush()
+}
+
+/// A page that arrives over 30 seconds, a line per second: the stop button
+/// has something to stop.
+fn slow(stream: &mut TcpStream) -> std::io::Result<()> {
+    stream.write_all(
+        b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+    )?;
+    stream.write_all(
+        b"<!doctype html><meta charset=\"utf-8\"><title>A slow page</title>\
+          <body style=\"font: 16px/1.5 system-ui; margin: 32px\"><h1>A slow page</h1>\
+          <p>One line a second for 30 seconds.</p>",
+    )?;
+    stream.write_all(&[b' '; 2048])?;
+    stream.flush()?;
+    for second in 1..=30 {
+        thread::sleep(Duration::from_secs(1));
+        stream.write_all(format!("<p>{second} s</p>\n").as_bytes())?;
+        stream.flush()?;
+    }
+    stream.write_all(b"<p>Done.</p></body>")?;
+    stream.flush()
+}
+
+fn parse_check(body: &str) -> Option<Check> {
+    let value: serde_json::Value = serde_json::from_str(body).ok()?;
+    Some(Check {
+        name: value["name"].as_str()?.to_owned(),
+        blocked: value["blocked"].as_bool(),
+        detail: value["detail"].as_str().unwrap_or_default().to_owned(),
+    })
+}

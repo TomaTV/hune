@@ -94,6 +94,24 @@ Read in debug builds; in release builds only where noted.
   `HUNE_CHROME=spike` draws the M1 transparency page instead of the window
   frame (the bench always does). Same rule for release builds.
 
+## Security run
+
+`cargo xtask security [--release]` builds Hune, serves
+`xtask/security/attack.html` from a local server (127.0.0.1, a free port)
+and opens it in Hune. The page tries to reach `hune://ipc` and
+`hune://chrome` every way it can (fetch, XHR, a worker, `sendBeacon`,
+images, scripts, preloads, CSS, frames, `window.open`, redirects from
+http, navigations) and to open `data:` and `file:` URLs, and reports
+each result to the server. Every attempt that could run a command sends
+`close`. The run fails if the page saw one succeed, did not finish, or
+Hune exited. It opens a window for about 20 seconds: run it when the
+desktop is free.
+
+`cargo xtask serve` starts the same server alone and prints its pages:
+two linked pages with a favicon, a page that arrives over 30 seconds
+(`/slow`, for the stop button), one whose response waits 8 seconds
+(`/slow-head`), and the attack page. Stop it with Ctrl+C.
+
 ## GPU test
 
 `cargo test -p hune-engine --test transparency -- --ignored --nocapture`
