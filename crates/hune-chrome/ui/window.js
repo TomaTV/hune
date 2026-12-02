@@ -143,12 +143,116 @@
   });
 
   const status = document.getElementById("status");
-  const tab = document.getElementById("tab");
-  const tabTitle = tab.querySelector(".title");
-  const fav = tab.querySelector(".fav");
-  const favImage = fav.querySelector("img");
-  const favLetter = fav.querySelector(".letter");
   const buttons = (command) => document.querySelector(`[data-command="${command}"]`);
+
+  // The tabs, by id: their row in the sidebar and their page's state.
+  // Rust owns the order and the active tab (event "tabs"); each tab's
+  // page, favicon and hover text come in "tab" events.
+  const list = document.getElementById("tab-list");
+  const template = document.getElementById("tab-row");
+  const tabs = new Map();
+  let active = null;
+  const tints = ["sand", "rose", "sage"];
+  // A new tab shows about:blank under its empty state: no address.
+  const blank = (url) => !url || url === "about:blank";
+
+  const tabFor = (id) => {
+    let tab = tabs.get(id);
+    if (!tab) {
+      const row = template.content.firstElementChild.cloneNode(true);
+      row.dataset.tab = String(id);
+      row.querySelector(".fav").classList.add(tints[id % tints.length]);
+      tab = { id, row, page: null, status: "" };
+      tabs.set(id, tab);
+      wireRow(tab);
+    }
+    return tab;
+  };
+
+  const renderRow = (tab) => {
+    const state = tab.page;
+    const empty = !state || blank(state.url);
+    const title = (!empty && state.title) || "New tab";
+    tab.row.querySelector(".title").textContent = title;
+    tab.row.title = title;
+    tab.row.querySelector(".letter").textContent = empty ? "" : title.trim().charAt(0).toUpperCase();
+    tab.row.classList.toggle("loading", Boolean(state) && (state.load === "started" || state.load === "head-parsed"));
+  };
+
+  // The title bar, the address field and the page's overlays follow the
+  // active tab.
+  const renderActive = () => {
+    const tab = tabs.get(active);
+    const state = (tab && tab.page) || { url: "", address: "", load: "idle", security: "other" };
+    const empty = blank(state.url);
+    page.url = empty ? "" : state.url;
+    page.address = empty ? "" : state.address;
+    if (!editing) {
+      showAddress();
+    }
+    root.dataset.load = state.load;
+    root.dataset.security = empty ? "other" : state.security;
+    root.classList.toggle("loading", state.load === "started" || state.load === "head-parsed");
+    root.classList.toggle("blank", Boolean(tab) && empty);
+    buttons("back").disabled = !state.canGoBack;
+    buttons("forward").disabled = !state.canGoForward;
+    status.textContent = (tab && tab.status) || "";
+  };
+
+  // Click to show, middle click or the cross to close, drag to reorder.
+  const DRAG_START = 5;
+  let drag = null;
+  const wireRow = (tab) => {
+    const { row } = tab;
+    row.addEventListener("mousedown", (event) => {
+      if (event.button === 0 && !event.target.closest(".x")) {
+        drag = { tab, y: event.clientY, moved: false };
+      }
+    });
+    row.addEventListener("mouseup", (event) => {
+      if (event.button === 1) {
+        event.preventDefault();
+        send("close-tab", { tab: tab.id }).catch(report);
+      }
+    });
+    row.querySelector(".x").addEventListener("click", (event) => {
+      event.stopPropagation();
+      send("close-tab", { tab: tab.id }).catch(report);
+    });
+  };
+
+  addEventListener("mousemove", (event) => {
+    if (!drag) {
+      return;
+    }
+    if (!drag.moved && Math.abs(event.clientY - drag.y) < DRAG_START) {
+      return;
+    }
+    drag.moved = true;
+    drag.tab.row.classList.add("dragging");
+    // The row goes before the first row whose middle is below the pointer.
+    const rows = Array.from(list.querySelectorAll(".tab[data-tab]"));
+    const before = rows.find((row) => {
+      const r = row.getBoundingClientRect();
+      return row !== drag.tab.row && event.clientY < r.y + r.height / 2;
+    });
+    list.insertBefore(drag.tab.row, before || list.querySelector(".new-tab"));
+  });
+
+  addEventListener("mouseup", (event) => {
+    if (!drag || event.button !== 0) {
+      return;
+    }
+    const { tab, moved } = drag;
+    drag = null;
+    tab.row.classList.remove("dragging");
+    if (moved) {
+      const to = Array.from(list.querySelectorAll(".tab[data-tab]")).indexOf(tab.row);
+      send("move-tab", { tab: tab.id, to }).catch(report);
+    } else if (tab.id !== active) {
+      send("activate-tab", { tab: tab.id }).catch(report);
+    }
+  });
 
   // Events from Hune (hune-core's ipc::Event), by type.
   const handlers = {
@@ -164,30 +268,49 @@
       address.focus();
       address.select();
     },
-    "page": (state) => {
-      page.url = state.url;
-      page.address = state.address;
-      if (!editing) {
-        showAddress();
+    "tabs": ({ order, active: shown }) => {
+      const keep = new Set(order);
+      for (const [id, tab] of tabs) {
+        if (!keep.has(id)) {
+          tab.row.remove();
+          tabs.delete(id);
+        }
       }
-      tabTitle.textContent = state.title || "New tab";
-      favLetter.textContent = (state.title || "").trim().charAt(0).toUpperCase();
-      root.dataset.load = state.load;
-      root.dataset.security = state.security;
-      root.classList.toggle("loading", state.load === "started" || state.load === "head-parsed");
-      buttons("back").disabled = !state.canGoBack;
-      buttons("forward").disabled = !state.canGoForward;
-    },
-    "favicon": ({ url }) => {
-      fav.classList.toggle("has-icon", Boolean(url));
-      if (url) {
-        favImage.src = url;
-      } else {
-        favImage.removeAttribute("src");
+      const end = list.querySelector(".new-tab");
+      for (const id of order) {
+        const tab = tabFor(id);
+        list.insertBefore(tab.row, end);
+        tab.row.classList.toggle("active", id === shown);
       }
+      if (active !== shown) {
+        // The text typed in another tab's address field does not follow.
+        editing = false;
+      }
+      active = shown;
+      renderActive();
     },
-    "status": ({ text }) => {
-      status.textContent = text || "";
+    "tab": ({ tab: id, events }) => {
+      const tab = tabFor(id);
+      for (const event of events) {
+        if (event.type === "page") {
+          tab.page = event;
+          renderRow(tab);
+        } else if (event.type === "favicon") {
+          const fav = tab.row.querySelector(".fav");
+          const image = fav.querySelector("img");
+          fav.classList.toggle("has-icon", Boolean(event.url));
+          if (event.url) {
+            image.src = event.url;
+          } else {
+            image.removeAttribute("src");
+          }
+        } else if (event.type === "status") {
+          tab.status = event.text || "";
+        }
+      }
+      if (id === active) {
+        renderActive();
+      }
     },
     "url-copied": () => flash("copied-now", 1400),
     // Development only (HUNE_IPC_BENCH): round trips of a command that does
