@@ -609,3 +609,44 @@ Xvfb available, no Windows.
   Windows. No separate CI job.
 - The first try of the settings step read the first tab: Marionette keeps
   its content context on the old tab; it now switches window handle.
+
+## 2026-12-02 23:18–23:24 — G14 Upstream tracking
+
+- `hune/upstream.ts` with `hune/upstream.json` (the pinned Floorp release,
+  `v12.21.4` at `e35f2466`) and `docs/upstream.md` (procedure).
+- **Decision:** git only (`ls-remote`, shallow clones), no GitHub API: the
+  API and Mozilla's product-details host are blocked here, and git needs no
+  token. Firefox's release tags come from `mozilla-firefox/firefox`.
+- **Decision:** Hune follows Floorp's runtime lock and never relocks the
+  runtime itself (Floorp's runtime patches are tested against its lock).
+- Dry run, logged:
+
+  ```
+  $ deno run -A hune/upstream.ts status          (exit 10)
+  Floorp   pinned v12.21.4, latest v12.21.4
+  Runtime  locked daily-1188 (Firefox 161.0), newest daily-1189 (Floorp has not locked it yet)
+  Firefox  latest release 161.0.1  -> SECURITY: the runtime is behind Firefox (docs/upstream.md)
+
+  $ deno run -A hune/upstream.ts update v12.21.4
+  unchanged 4118, take 0, delete 0, keep 0, merged 0, conflict 0
+
+  $ deno run -A hune/upstream.ts update main     (Floorp's main, fa8f2b9c)
+  4118 upstream path(s), 404 ignored by Hune's git, 168 edited by Hune
+  unchanged 3707, take 7, delete 0, keep 0, merged 0, conflict 0
+  runtime: daily-1188 (Firefox 161.0) -> daily-1188 (Firefox 161.0)
+  ```
+
+- `--write` checked in a throwaway git worktree (removed after): the 7
+  files taken, `upstream.json` moved to `main`. With a Hune edit added to
+  one of those files: `merged 1`, Hune's line kept and upstream's changes in.
+- **Finding:** Firefox 161.0.1 is out; Hune's runtime is 161.0 and so is
+  Floorp-Runtime's newest build `daily-1189` (its application.ini says
+  `Version=161.0`). Mozilla's advisory page is not reachable from here, so
+  whether 161.0.1 fixes security bugs is unknown: in HANDOFF.md for Thomas.
+  Hune cannot get it before Floorp builds it (no Gecko compile).
+- The 168 Floorp files edited by Hune are the "Floorp" → "Hune" string
+  renames of `hune/strings.ts` (pages, locales) plus the edits in
+  `hune/TOUCHED.md`. The 404 ignored paths are Floorp's QA logs and kits,
+  editor settings and an empty submodule; the build does not use them.
+- Unit tests `hune/upstream_test.ts` (3 passed), added to `hune/check.ts`.
+- No scheduled CI job for `status` (CI budget is for Windows builds).

@@ -24,10 +24,16 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 | Mods: CSS files in the profile's `chrome/CSS`, switches and gallery in settings | `docs/shots/g12-*.png`; JOURNAL.md G12 |
 | Hune's TypeScript: format, lint, types, unit tests | `deno run -A hune/check.ts` → all checks passed |
 | Session smoke: page, settings, console, clean quit | `deno run -A hune/session-smoke.ts` → OK, 0 errors from Hune |
+| Upstream check and three-way update to a new Floorp release | `deno run -A hune/upstream.ts status`; `docs/upstream.md` |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
 
 ## Broken or unverified
+
+- **Security:** Firefox 161.0.1 is out, Hune's runtime is 161.0 and
+  Floorp has no newer runtime yet. Check Mozilla's advisory for 161.0.1;
+  `deno run -A hune/upstream.ts status` tells when it lands
+  (`docs/upstream.md`).
 
 - First opening of the main menu after a start paints with light colours in
   Xvfb (the second is right): `hune/chrome/theme/hune.css` "popups, forced".
@@ -65,8 +71,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 
 ## Next step
 
-G14 (upstream tracking), G15 (docs). CI: 5 of 8 runs left; G10 to G13 are
-not in a CI build yet (`gecko/ci/RUN`).
+G15 (docs). CI: 5 of 8 runs left; G10 to G14 are not in a CI build yet
+(`gecko/ci/RUN`).
 
 ## Commands
 

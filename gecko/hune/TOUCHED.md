@@ -41,3 +41,4 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/chrome/mods/`, `hune/chrome/hune.manifest` | Three original mods and their gallery (`chrome://hune-mods/`) | G12 |
 | `hune/apply.ts` `RUNTIME_FIXES` | Exact-text fix in the runtime's `modules/ServiceRequest.sys.mjs` (Firefox 161 policies bug) | G13 |
 | `hune/check.ts`, `hune/features_test.ts`, `hune/session-smoke.ts` | Checks of Hune's TypeScript; session smoke test | G13 |
+| `hune/upstream.ts`, `hune/upstream.json`, `docs/upstream.md` | Upstream tracking: pinned Floorp release, security check, three-way update | G14 |

@@ -1,0 +1,8 @@
+{
+  "floorp": {
+    "repository": "https://github.com/Floorp-Projects/Floorp",
+    "ref": "v12.21.4",
+    "commit": "e35f2466d8b513cdce47c50d10a1672441ff4679",
+    "imported": "2026-12-02"
+  }
+}
