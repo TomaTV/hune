@@ -319,11 +319,42 @@ function applyChrome(binDir: string, options: ApplyOptions): void {
   log("[hune] chrome: theme and pages registered (hune/hune.manifest)");
 }
 
+/**
+ * Small fixes to the prebuilt runtime's JavaScript, exact text replacements
+ * only (G13). Each one is skipped with a note when its text is not found,
+ * which means upstream changed or fixed it.
+ */
+const RUNTIME_FIXES = [
+  {
+    // Firefox 161: getActivePolicies() returns an object, not an array, so
+    // every background request throws while any enterprise policy is active
+    // (Hune always has some). Same check, on the object.
+    file: path.join("modules", "ServiceRequest.sys.mjs"),
+    from: "Services.policies.getActivePolicies()?.filter(p => p.Proxy)",
+    to: "[Services.policies.getActivePolicies()?.Proxy].filter(Boolean)",
+  },
+];
+
+function applyRuntimeFixes(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  for (const fix of RUNTIME_FIXES) {
+    const file = path.join(binDir, fix.file);
+    const text = existsSync(file) ? Deno.readTextFileSync(file) : "";
+    if (text.includes(fix.from)) {
+      Deno.writeTextFileSync(file, text.replace(fix.from, fix.to));
+      log(`[hune] runtime fix: ${fix.file}`);
+    } else if (!text.includes(fix.to)) {
+      log(`[hune] runtime fix skipped, text not found: ${fix.file}`);
+    }
+  }
+}
+
 export function applyHune(binDir: string, options: ApplyOptions): void {
   applyBranding(binDir, options);
   applyPrefs(binDir, options);
   applyPolicies(binDir, options);
   applyChrome(binDir, options);
+  applyRuntimeFixes(binDir, options);
 }
 
 if (import.meta.main) {

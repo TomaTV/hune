@@ -535,7 +535,7 @@ Xvfb available, no Windows.
 - Windows code signing: not done; SignPath Foundation suggested, to decide
   with Thomas (no Microsoft signing service).
 
-## 2026-12-02 23:10–23:20 — G12 Mods
+## 2026-12-02 23:09–23:11 — G12 Mods
 
 - **Decision:** mods sit on Floorp's own user CSS loader (`chrome-css`,
   `ChromeCSSService`): it already loads every `.css` file of the profile's
@@ -559,3 +559,53 @@ Xvfb available, no Windows.
 - Not done: user scripts (Floorp has a script loader too, but running
   arbitrary scripts in the chrome deserves its own review), per-site style
   editor, sharing mods.
+
+## 2026-12-02 23:11–23:18 — G13 Quality
+
+- `hune/check.ts`: every check of Hune's own TypeScript in one command
+  (format, lint, type check with `--unstable-sloppy-imports` for Vite's
+  extensionless imports, feature tests, release tests). Output here:
+
+  ```
+  $ deno run -A hune/check.ts
+  ok   format (0.1 s)
+  ok   lint (0.0 s)
+  ok   types (2.0 s)
+  ok   feature tests (1.1 s)
+  ok   release tests (0.9 s)
+  all checks passed
+  ```
+
+- `hune/features_test.ts` runs the colocated feature tests
+  (`hune-pages`, `hune-theme`) under Deno; they need no browser global.
+  Floorp's own checks still pass: `deno task test:host` → 2311 passed,
+  0 failed, 12 ignored.
+- `hune/session-smoke.ts`: headless start with Marionette on a fresh
+  profile, open a local page, open `about:settings` in a new tab, wait 20 s,
+  read the console, quit through `eAttemptQuit`. Fails on a step failure, an
+  unclean exit, or any console error from Hune's code. Output here:
+
+  ```
+  $ deno run -A hune/session-smoke.ts
+  "startSeconds": 1.8, "windowReady": true,
+  "pageTitle": "Hune smoke page", "pageText": "ok",
+  "settingsSections": 10, "settingsTitle": "Settings",
+  "exitCode": 0, "quitCleanly": true
+  [session-smoke] OK: 1 console error(s), 0 from Hune
+  ```
+
+- **Found and fixed:** the first run showed 10 errors
+  `Services.policies.getActivePolicies().filter is not a function` in
+  Firefox's `ServiceRequest.sys.mjs`: in Firefox 161 that call returns an
+  object, so every background request threw whenever a policy was active
+  (Hune always has `policies.json`). `apply.ts` now applies small exact-text
+  runtime fixes (`RUNTIME_FIXES`), skipped with a note when upstream
+  changes the text. After the fix: 0 such errors.
+- The one error left: `GMPInstallManager ... gmp-gmpopenh264 failed`, the
+  OpenH264 download (Cisco's H.264 for calls), blocked by this sandbox's
+  network. To check on Windows (TESTER.md).
+- **Decision:** the checks and the session smoke run in the Windows build
+  workflow too (two steps, about 1 min), so each future run proves them on
+  Windows. No separate CI job.
+- The first try of the settings step read the first tab: Marionette keeps
+  its content context on the old tab; it now switches window handle.

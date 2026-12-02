@@ -39,3 +39,5 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/chrome/fonts/` | Red Hat Display, Instrument Serif italic (OFL) | G4 |
 | `browser-features/chrome/common/hune-mods/` | Mods: settings page events → Floorp's user CSS loader, synchronous toggle | G12 |
 | `hune/chrome/mods/`, `hune/chrome/hune.manifest` | Three original mods and their gallery (`chrome://hune-mods/`) | G12 |
+| `hune/apply.ts` `RUNTIME_FIXES` | Exact-text fix in the runtime's `modules/ServiceRequest.sys.mjs` (Firefox 161 policies bug) | G13 |
+| `hune/check.ts`, `hune/features_test.ts`, `hune/session-smoke.ts` | Checks of Hune's TypeScript; session smoke test | G13 |

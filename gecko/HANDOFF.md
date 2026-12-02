@@ -22,6 +22,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
 | Every `hune.js` default applied | `deno run -A hune/prefcheck.ts` (browser running with Marionette) → 0 differ |
 | Essentials restyled, no Floorp logo or fox left in pages seen, French for Hune's words | `docs/shots/g10-*.png`, `[hune] branding: 51 mascot drawing(s) replaced` in the package log |
 | Mods: CSS files in the profile's `chrome/CSS`, switches and gallery in settings | `docs/shots/g12-*.png`; JOURNAL.md G12 |
+| Hune's TypeScript: format, lint, types, unit tests | `deno run -A hune/check.ts` → all checks passed |
+| Session smoke: page, settings, console, clean quit | `deno run -A hune/session-smoke.ts` → OK, 0 errors from Hune |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
 
@@ -56,15 +58,15 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
   as a link inside a page (no protocol handler without C++).
 
 - Firefox's menus are English: French needs Mozilla's language pack.
+- OpenH264 (calls) download blocked in the sandbox; check on Windows.
 - PDF viewer shows a "PDFs just got easier" bar once.
 - G10 leftovers in PROGRESS.md (zoom indicator, reader/print, menus,
   profile switcher).
 
 ## Next step
 
-G11 (releases doc), G12 (mods), G13 (smoke tests), G14 (upstream), G15. Next CI run
-(`gecko/ci/RUN`) once onboarding (G8) and settings (G9) land; 6 of 8 runs
-left.
+G14 (upstream tracking), G15 (docs). CI: 5 of 8 runs left; G10 to G13 are
+not in a CI build yet (`gecko/ci/RUN`).
 
 ## Commands
 

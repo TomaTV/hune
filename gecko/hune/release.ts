@@ -51,7 +51,7 @@ export function canonical(body: ReleaseBody): Uint8Array<ArrayBuffer> {
         ) => [k, sortKeys((v as Record<string, unknown>)[k])]),
       )
       : v;
-  return new TextEncoder().encode(JSON.stringify(sortKeys(body)));
+  return bytes(new TextEncoder().encode(JSON.stringify(sortKeys(body))));
 }
 
 async function sha256Hex(data: Uint8Array): Promise<string> {

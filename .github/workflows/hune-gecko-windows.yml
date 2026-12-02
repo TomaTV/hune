@@ -76,6 +76,9 @@ jobs:
       - name: Install UI dependencies
         run: deno install
 
+      - name: Checks of Hune's TypeScript (format, lint, types, tests)
+        run: deno run -A hune/check.ts
+
       - name: Build UI and package
         run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")"
 
@@ -98,10 +101,16 @@ jobs:
           cp _dist/hune-smoke/shot.png _dist/hune-smoke/shot-blank.png
           deno run -A hune/smoke.ts --target windows --url https://example.org/
 
+      - name: Session smoke test (page, settings, console, clean quit)
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke }}
+        run: deno run -A hune/session-smoke.ts --target windows
+
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
           name: smoke-test
-          path: gecko/_dist/hune-smoke
+          path: |
+            gecko/_dist/hune-smoke
+            gecko/_dist/hune-session-smoke
           retention-days: 3
           if-no-files-found: ignore

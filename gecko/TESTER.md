@@ -186,6 +186,13 @@ c'est le test de l'import.
 - [ ] « Ouvrir le dossier des mods » ouvre l'Explorateur sur le dossier ;
       un fichier `.css` que tu y déposes apparaît dans la liste.
 
+## 3 nonies. Appels vidéo (5 min)
+
+- [ ] Ouvre une page de test d'appel (ex. un appel Jitsi de test) : caméra
+      et micro demandés, image visible. Dans `about:plugins` ou
+      Modules complémentaires > Plugins, « OpenH264 » est présent après
+      quelques minutes. Si non, dis-le moi.
+
 ## 4. Mémoire (20 min, plus tard)
 
 Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.
