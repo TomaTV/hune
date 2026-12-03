@@ -5,10 +5,12 @@
 # job, 45 min timeout, the same caches as the portable build.
 #
 # It builds the portable zip and the installer (Inno Setup, tested
-# silently), writes hune-release.json (version, sizes, SHA-256 of both),
-# signs it with Ed25519 (secret HUNE_RELEASE_KEY; the job fails without it,
-# nothing unsigned is published) and attaches the three files to a draft
-# GitHub release, which a person reviews and publishes.
+# silently) and the per-file update set (release.ts files), writes
+# hune-release.json (version, sizes, SHA-256 of the zip, the installer and
+# the per-file list), signs it with Ed25519 (secret HUNE_RELEASE_KEY; the
+# job fails without it, nothing unsigned is published), attaches them to a
+# draft GitHub release, which a person reviews and publishes, and keeps
+# the update server's tree as the artifact hune-updates.
 
 name: "Hune Gecko: release"
 
@@ -69,6 +71,13 @@ jobs:
       - name: Build UI and package
         run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")"
 
+      # Before any smoke test runs Hune from the folder: the list must
+      # describe exactly what the zip holds.
+      - name: Per-file update set
+        run: |
+          version="$(deno eval 'console.log(JSON.parse(Deno.readTextFileSync("hune/version.json")).version)')"
+          deno run -A hune/release.ts files "$version" _dist/hune-package/windows/Hune _dist/hune-updates > _dist/files-index.txt
+
       - name: Fetch Inno Setup (builds the installer)
         run: |
           curl -fsSL -o _tools/innosetup-6.7.4.exe https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe
@@ -104,11 +113,25 @@ jobs:
           if [ "$version" != "$built" ]; then
             echo "tag says $version, hune/version.json says $built"; exit 1
           fi
-          # Both files are listed (signed SHA-256 for people who check);
-          # the browser's updater downloads the zip only.
-          deno run -A hune/release.ts manifest "$version" "$zip" "$setup" > _dist/body.json
+          index="$(cat _dist/files-index.txt)"
+          # The installer is listed (signed SHA-256 for people who check);
+          # the browser downloads the zip, or with an update server
+          # (hune.update.baseUrl) the per-file list and changed files only.
+          deno run -A hune/release.ts manifest "$version" "$zip" "$setup" "$index" > _dist/body.json
           deno run -A hune/release.ts sign _dist/body.json > _dist/hune-release.json
           deno run -A hune/release.ts verify _dist/hune-release.json "$(cat hune/release-public-key.txt)"
+          # The update server's tree: manifest, zip, list, files/<sha256>.gz.
+          cp "$zip" _dist/hune-release.json _dist/hune-updates/
+
+      # Until the update server exists (docs/releases.md), the tree is kept
+      # as an artifact, to copy to it as is.
+      - name: Update server files
+        uses: actions/upload-artifact@v4
+        with:
+          name: hune-updates
+          path: gecko/_dist/hune-updates
+          retention-days: 30
+          compression-level: 0
 
       - name: Draft GitHub release
         env:
@@ -117,7 +140,8 @@ jobs:
         run: |
           zip="_dist/hune-package/$(cat _dist/hune-package/package-name.txt)"
           setup="_dist/hune-package/$(cat _dist/hune-package/installer-name.txt)"
+          index="$(cat _dist/files-index.txt)"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
             --title "Hune ${TAG#hune-gecko-v} (Gecko)" \
             --notes "Windows installer and portable build. Check: hune-release.json is signed with the key in gecko/hune/release-public-key.txt." \
-            "$setup" "$zip" _dist/hune-release.json
+            "$setup" "$zip" "$index" _dist/hune-release.json
