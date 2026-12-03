@@ -333,6 +333,38 @@ as they are in Hune (Settings, Import brings bookmarks, history and tabs).
 7. Once everything works for a few days, delete the
    `….backup-<date>` folder (it holds Hune's old cookies).
 
+## 3n. Install folder and updates (15 min)
+
+Title bar without the Windows App SDK files (`Microsoft.*.dll`):
+
+1. Type `hune://config` in the address field, Enter. Search
+   `widget.windows.windowsappsdk.enabled`, double-click it: it shows
+   `false`.
+2. Close Hune (`Ctrl+Shift+Q`), start it again.
+3. Check:
+   - [ ] Minimise, maximise and close at the right of the top bar work.
+   - [ ] Pointer on maximise: Windows 11's snap layouts appear.
+   - [ ] Drag the window by the top bar; double-click the top bar
+         maximises and restores.
+4. Back in `hune://config`, double-click the pref again (`true`).
+   Tell the agent "same" or what changed: same means the DLLs can go.
+
+Updates (once a first signed release and a newer one exist):
+
+1. Unzip the older release into a folder in your user folder (not
+   Program Files), start its `hune.exe`, wait one minute.
+   - [ ] A small orange (day) or violet (night) dot on the menu button at
+         the top right.
+2. Open the menu.
+   - [ ] First entry: "Mise à jour prête, redémarrer pour l'installer".
+3. Click it.
+   - [ ] Hune closes; no black window flashes.
+   - [ ] Hune opens again by itself within about 10 seconds, same tabs.
+   - [ ] `HUNE-BUILD.txt` in the install folder shows the newer version;
+         no `Hune.old` or `Hune.update` folder next to it.
+4. `Ctrl+Shift+J` (browser console), type `hune-update` in its filter:
+   - [ ] "update installed: Hune <newer version>".
+
 ## 4. Memory (20 min, later)
 
 Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.

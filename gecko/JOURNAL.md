@@ -1323,3 +1323,142 @@ Mozilla or Ablaze in the interface; Flukx Studio as the publisher.
   privacy lines (2), Firefox Suggest and partners (11). Test in
   `locales_test.ts`; `apply.ts` twice on the test build changes nothing the
   second time.
+
+## 2026-12-03 - New tab wallpaper, SignPath application text
+
+- **Wallpaper** (Settings > Wallpaper, `settings-wallpaper.js`, shared
+  tokens in `wallpaper.css`): Hune deserts (default, day or night with the
+  theme), plain colour (five token colours that follow the theme, or any
+  colour), gradient (five, built from the `.da` tokens), photo collection,
+  and the user's own image (moved from the new tab's panel, which now has a
+  "Change wallpaper" link). Prefs `hune.newtab.background` (+ `.colour`,
+  `.gradient`), `hune.wallpaper.*`. A change shows at once in open new tabs.
+- **Readability:** token colours and gradients are the themes' own, so the
+  text colours already fit. A free colour, a photo and the user's image take
+  the theme whose text reads on them (contrast rule in `inkFor`, average
+  colour of the zone behind the clock and the search field for pictures);
+  photos and the user's image also get a veil and glass behind the names.
+- **Photo pack, architecture only, no photo chosen or downloaded:**
+  `hune/chrome/modules/HuneWallpaper.sys.mjs` (`photos.json` v1: id, file,
+  photographer, source, license, creditUrl; pack folder
+  `<profile>/hune-wallpapers/`; one photo per launch, kept for the session
+  through the browser start time; credit link on the new tab; weekly check
+  of `hune.wallpaper.packUrl`, empty by default so no request is made).
+  Option greyed out with an explanation while the pack is empty; an unreadable
+  `photos.json` is an error shown in Settings, not an empty pack.
+  `docs/connections.md`: "off until a pack URL is set".
+- **Bug fixed on the way:** in `newtab.js` the `visibilitychange` listener
+  (refresh of recently closed tabs) sat inside the image picker's handler
+  and only existed after a picture was chosen; it is now registered at load.
+- **Tests:** `hune/wallpaper_test.ts` (13: photos.json, rotation, weekly
+  rule, fetch with fake network, empty address = zero requests, colours),
+  in `check.ts`; putting `if (false)` in place of the due check fails 2 of
+  them. Headless on the Windows test build (copy of ex4, one instance,
+  BelowNormal): every mode in day and night on the new tab with one tab
+  left open (prefs changed live), settings with and without a pack, same
+  photo in a second tab, another photo after a restart, no `packChecked`
+  with the empty pref, 0 Hune errors in the console. Shots: session
+  scratchpad `wallpaper-shots/`. The test pack used Hune's own dune pictures
+  as stand-ins, in a throwaway profile only.
+- **SignPath:** `docs/signpath-application.md` (criteria read on
+  signpath.org/terms, the form's fields could not be read; text, to-do and
+  risks, the main one: `hune.exe` is a re-branded prebuilt launcher, not
+  built from Hune's source).
+
+## 2026-12-03 - Install folder, automatic updates
+
+- **Install folder** (`hune/apply.ts`, `cleanInstallFolder`, at every
+  package and on any runtime it is run on, idempotent):
+  - `browser/defaults/preferences/firefox.js` → `hune.js` (Hune's prefs
+    are appended there now), `firefox-branding.js` → `hune-branding.js`.
+    Firefox 161 reads every `*.js` of that folder whatever its name
+    (`modules/libpref/Preferences.cpp`, `pref_LoadPrefsInDir`, tag
+    FIREFOX_161_0_RELEASE), sorted in reverse order, the last one winning:
+    hune.js, hune-branding.js, debugger.js is the order firefox.js,
+    firefox-branding.js, debugger.js had. `prefcheck`: 0 differ.
+  - `firefox.VisualElementsManifest.xml` → `hune.VisualElementsManifest.xml`:
+    Windows looks for `<exe name>.VisualElementsManifest.xml`, so the
+    Start tile file was never read for `hune.exe`.
+    `private_browsing.VisualElementsManifest.xml` already matches its exe.
+  - Removed, each with its reason in `UNUSED_FILES`: `updater.exe`,
+    `updater.ini`, `update-settings.ini`, `precomplete`, `removed-files`
+    (Mozilla's MAR updater, off by policy, replaced by Hune's updater);
+    `pingsender.exe` (telemetry, off by policy);
+    `default-browser-agent.exe` (Firefox 161
+    `toolkit/mozapps/defaultagent/proxy/main.cpp`: a proxy a scheduled
+    task runs to start `<app>.exe --backgroundtask defaultagent`; off by
+    `DisableDefaultBrowserAgent`, and it would start `floorp.exe`).
+    Setting Hune as default browser does not use it: `ShellService`
+    calls `nsIDefaultAgent`, built into `xul.dll` (`FINAL_LIBRARY =
+    "xul"` in `toolkit/mozapps/defaultagent/moz.build`).
+    `browser/confused_fox.pdf`: only passed to Windows' "Open with" picker
+    by `_setAsDefaultPDFHandlerWin` when
+    `browser.shell.setDefaultPDFHandler.useOpenWith` is true; `hune.js`
+    sets it false, so Windows' settings page is used. No crash reporter
+    in the runtime.
+  - Kept: `Microsoft.*.dll` and `CoreMessagingXP.dll` (Windows App SDK).
+    `xul.dll` loads `Microsoft.Internal.FrameworkUdk.dll` and
+    `Microsoft.UI.Windowing.dll` for the Windows 11 title bar
+    (`widget/windows/WindowsUIUtils.cpp`, `SetIsTitlebarCollapsed`,
+    behind `widget.windows.windowsappsdk.enabled`). Without them the
+    call is skipped, but what that changes in Hune's custom title bar
+    can only be seen in a real window: test in BACKLOG.md.
+  - `application.ini`: Vendor, Name, Profile Hune, RemotingName hune, no
+    `[AppUpdate]`. Firefox reads it only with `-app <file>`
+    (`toolkit/xre/nsAppRunner.cpp`); `hune.exe` carries its app data
+    compiled (patched by `rebrandLauncher`). Running build:
+    `Services.appinfo` vendor and name Hune, profile root
+    `%APPDATA%\Hune`.
+  - `hune/package.ts` fails if a file name says firefox or floorp outside
+    8 resource folders (`NAME_CHECK_SKIP`: their names are chrome://,
+    resource:// or moz-src:// addresses in compiled code). On the
+    unpatched build it named the 3 files above; after: none.
+    `--check-names <folder>` runs it alone.
+- **Automatic updates** (Thomas: a check at every launch, not once a
+  day). Before: `release.ts` signs manifests and the release workflow
+  publishes them, but nothing in the browser read them.
+  Now `hune/chrome/modules/HuneUpdate.sys.mjs`, started by two `category`
+  lines in `hune.manifest` (no Floorp file, no UI build): at
+  `browser-idle-startup` it fetches the manifest, checks shape, Ed25519
+  signature (key and version in `HuneBuild.mjs`, written by `apply.ts`)
+  and version order, downloads the Windows zip into
+  `<profile>/hune-update/`, checks size and SHA-256 (read back in 4 MB
+  chunks), then sets `hune-update` on `#PanelUI-menu-button` (a
+  `--hune-dusk` dot) and puts "Update ready, restart to update" first in
+  the main menu. The entry asks the pages, and on
+  `quit-application-granted` starts `hune-update.cmd` hidden
+  (`nsIProcess`, `startHidden`, `noShell`): it waits for the Hune process,
+  checks the SHA-256 again with `certutil`, unpacks with Windows' `tar`
+  next to the install folder, swaps the folders by renaming, starts the
+  new `hune.exe -profile <profile>`. Details: `docs/releases.md`.
+  No key (`NONE-YET`, today): one console warning, no request.
+  `hune.update.enabled`, `hune.update.manifest`; https only (http on
+  127.0.0.1 for tests).
+- **Found while testing:** run from Git Bash, the script's `find` was
+  GNU find (PATH order), which made it believe Hune had exited at once.
+  Windows commands are now called by their System32 path.
+- **Tests:** `hune/update_test.ts` (10, in `check.ts`): a manifest signed
+  by `release.ts` accepted; a changed version, file hash or extra field,
+  another key, broken signatures and keys refused; bad shapes and names
+  such as `../x.zip` refused; version order; a wrong SHA-256 or size
+  refused; the script ASCII, CRLF, no path in it; the build module.
+  Replacing the hash check with `if (false)` and the signature check with
+  `return true` fails 3 of them. On a Windows test build (copy of ex4,
+  headless, one instance at a time, BelowNormal, local Deno server, a
+  throwaway key generated in the session scratchpad and not kept):
+  - signed by another key: one console error, only the manifest
+    requested, no dot, no folder;
+  - right signature, zip with one byte changed: downloaded, refused, the
+    file deleted, no dot;
+  - good release: dot (orange by day `rgb(224,118,58)`, violet at night
+    `rgb(169,155,230)`), entry first in the menu, label in French;
+  - "restart to update" on a throwaway copy: the folder went from
+    0.1.0-gecko.1 to 0.1.0-gecko.2 in under 10 s, new process on the same
+    profile, which logged "update installed" then "up to date", made one
+    manifest request and no download; no `.old` or `.update` folder left;
+  - `hune.update.enabled` = false: no request;
+  - the script alone: waited 8 s for a running process, refused a zip
+    with a wrong SHA-256, kept the folder, started the old Hune again.
+  Also: `check.ts` passes; `deno task test:host` has the 5 known
+  failures; `session-smoke.ts --bin` OK (0 errors); `prefcheck` 0 differ;
+  `strings.ts --check` 0 left.

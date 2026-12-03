@@ -428,4 +428,48 @@ globalThis.HuneLocales.hi = {
     "कुछ मेनू रीस्टार्ट के बाद भाषा बदलते हैं।",
   "Restart Hune":
     "Hune रीस्टार्ट करें",
+
+  // wallpaper (settings, new tab)
+  "Wallpaper":
+    "वॉलपेपर",
+  "New tab background":
+    "नए टैब की पृष्ठभूमि",
+  "Shown on the new tab page only.":
+    "केवल नए टैब पेज पर दिखता है।",
+  "Hune deserts":
+    "Hune के रेगिस्तान",
+  "Plain colour":
+    "एक रंग",
+  "Gradient":
+    "ग्रेडिएंट",
+  "Photo collection":
+    "फ़ोटो संग्रह",
+  "Base":
+    "बेस",
+  "Sand":
+    "रेत",
+  "Honey":
+    "शहद",
+  "Rose":
+    "गुलाबी",
+  "Sage":
+    "सेज",
+  "Dusk":
+    "सांझ",
+  "Other colour":
+    "दूसरा रंग",
+  "Choose an image…":
+    "चित्र चुनें…",
+  "A new photo is picked each time Hune starts.":
+    "Hune शुरू होने पर हर बार एक नई फ़ोटो चुनी जाती है।",
+  "The photo pack could not be read.":
+    "फ़ोटो पैक पढ़ा नहीं जा सका।",
+  "No photos yet. The photo collection stays off until a photo pack is on this device.":
+    "अभी कोई फ़ोटो नहीं है। इस डिवाइस पर फ़ोटो पैक आने तक संग्रह बंद रहता है।",
+  "The last photo pack update failed.":
+    "फ़ोटो पैक का पिछला अपडेट विफल रहा।",
+  "Photo by %1$S, %2$S":
+    "फ़ोटो: %1$S, %2$S",
+  "Change wallpaper":
+    "वॉलपेपर बदलें",
 };

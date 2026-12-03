@@ -15,7 +15,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | No Firefox, Mozilla, Floorp or Ablaze shown outside the About dialog's credits line, the licences and a short whitelist (`NAMED` "keep" in `hune/locales.ts`) | `deno run -A hune/strings.ts --check --runtime <unpacked Windows build>` → `0 visible Firefox/Mozilla/Floorp/Ablaze string(s) left` (202 on the build before); `--list` prints what is kept and why |
 | One language for menus and Hune's pages (`intl.locale.requested`), chosen in the onboarding, system's by default | Headless Windows run, French system: welcome preselects Français; Deutsch → page, "Datei", "Neuer Tab" at once, last step offers "Hune neu starten", after it `appLocale` `de` and "HEUTE"; settings "Automatic" → French live with a restart button; Dutch requested → pages English (JOURNAL.md 2026-12-03 Names) |
 | No Mozilla default bookmarks in a new profile (`NoDefaultBookmarks`) | New profile: only the four Places roots; same build without the policy: "Mozilla Firefox" folder with "Personnaliser Firefox" |
-| Windows properties of the 8 `.exe`: company Flukx Studio, product Hune | `[Diagnostics.FileVersionInfo]::GetVersionInfo` on the patched build; the browser starts and restarts with them |
+| Windows properties of every `.exe` (5 at the top since the install folder clean-up): company Flukx Studio, product Hune | `[Diagnostics.FileVersionInfo]::GetVersionInfo` on the patched build; the browser starts and restarts with them |
 | 12 built-in languages (Mozilla's language packs of Firefox 161.0, no download at run time), Hune's names in each, system language on first start | `deno run -A hune/strings.ts --check --runtime <unpacked package>` → 0 left in 12 languages; headless Windows run: `appLocalesAsBCP47` = `fr` (French system), `de` and `ja` when requested; "À propos de Hune", "Paramètres de Hune"; no `language-tools` request (JOURNAL.md 2026-12-03 Languages) |
 | Privacy: 6 hosts at idle, all explained | `DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120` → see `docs/connections.md` |
 | Theme day/night/system (switch in the menu), new tab, pages colours | `docs/shots/g4-*.png`; live: `hune.theme.mode` pref |
@@ -33,12 +33,21 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Strict tracking protection kept on a new profile and after restart | `browser.contentblocking.category` = `strict`, `privacy.trackingprotection.enabled` = `true` read with `deno task dev-tool eval` after `launch fresh` and a restart |
 | Removal pass: 26 Floorp features out of the bundle, menus and Help trimmed | Linux package, JOURNAL.md 2026-12-03 11:30; `hune/session-smoke.ts` OK |
 | Windows build of the UI pass (bookmarks bar, history and bookmarks pages) | CI run 6/8 https://github.com/TomaTV/hune/actions/runs/47023402653 (green) |
+| New tab wallpaper: five modes, live change, readable on each, photo pack architecture (off until a pack URL is set) | `deno test -A hune/wallpaper_test.ts` (13); headless run on a Windows test build, shots in the session scratchpad `wallpaper-shots/`; JOURNAL.md 2026-12-03 Wallpaper |
+| Install folder under Hune's names: `hune.js`, `hune-branding.js`, `hune.VisualElementsManifest.xml`; updater, pingsender, default browser agent, `confused_fox.pdf` removed; `application.ini` says Hune | `deno run -A hune/package.ts --check-names <unpacked build>` → none; on a Windows test build: `session-smoke.ts --bin` OK, `prefcheck` 0 differ, `strings.ts --check` 0; JOURNAL.md 2026-12-03 Install folder |
+| Automatic updates in the browser (`HuneUpdate.sys.mjs`): signed manifest at each launch, background download, SHA-256, dot and "Update ready, restart to update", install script at restart | `deno test -A hune/update_test.ts` (10, in `check.ts`); headless on a Windows test build with a local server and a throwaway key: bad signature and wrong SHA-256 refused (console line, no dot), good release shows the dot and entry, restart replaced a throwaway install 0.1.0-gecko.1 → 0.1.0-gecko.2 (`docs/releases.md`) |
 | Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
 
 ## Broken or unverified
 
+- Wallpaper: no photo is chosen (the pack is empty until Thomas picks
+  photos and licences), and the weekly pack download has only been tested
+  with a fake network (unit tests), never against a real https address.
+  Rendering checked headless on a Windows build with Hune's dunes as
+  stand-in photos; not seen by hand. Other languages' strings are machine
+  drafts.
 - Built-in languages checked headless on Windows only (Marionette: locale
   state, strings, settings, add-ons, error page). Not seen on screen:
   menus opened by hand, Arabic right to left in Hune's window, the
@@ -64,8 +73,20 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   by compiled code Hune cannot list; not seen on any page checked.
 - Windows properties: only the `.exe` files are renamed; the DLLs
   (`xul.dll`, `mozglue.dll`…) still say Mozilla Foundation and Floorp in
-  Explorer > Properties > Details. `application.ini` (unused by the
-  launcher) still says Floorp.
+  Explorer > Properties > Details.
+- Linux package: the file name check (`package.ts`) has only run on
+  the Windows runtime; a Linux-only file named floorp would stop the
+  Linux package until it is renamed or removed in `cleanInstallFolder`.
+- Updates, not seen with a real window: the dot and the menu entry by eye
+  (the popup is not in headless screenshots; DOM and computed colours
+  checked), that no console window flashes when the install script starts,
+  a portable copy in a folder the user cannot write to (the script then
+  logs "could not unpack" and starts the old Hune), a real GitHub release
+  (none yet: no release key, so builds make no request). Windows only;
+  Linux builds only log that updates are Windows-only.
+- `Microsoft.*.dll` (Windows App SDK) kept: Firefox 161 loads them for the
+  Windows 11 title bar (`WindowsUIUtils::SetIsTitlebarCollapsed`, behind
+  `widget.windows.windowsappsdk.enabled`). Test in BACKLOG.md.
 - After a language switch, sleeping tabs keep their old title until they
   load, and Hune's tab headings switch at the next relabel or restart.
 - Menu entries were run with `doCommand` (Xvfb clicks do not reach
@@ -91,9 +112,6 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   sandbox).
 - `private_browsing.exe` in the runtime may still look for `floorp.exe`
   (not tested).
-- The runtime ships Microsoft Windows App SDK DLLs (`Microsoft.*.dll`) used
-  by Firefox for Windows notifications/integration; not removed (would need
-  testing on Windows). Listed in TESTER.md.
 - `deno check` on any feature fails on `#features-chrome/utils/base`
   (extensionless import that only Vite resolves); not Hune-specific.
 - Window controls (min/max/close): checked under Xvfb only by forcing
@@ -140,7 +158,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 G0 to G15 are done. Next: Thomas's Windows test (`TESTER.md`), then the
 "Broken or unverified" list, the first signed release
 (`docs/releases.md`: make the key, set `HUNE_RELEASE_KEY`, commit the public
-key) and the merge of `gecko`. CI: 1 of 8 runs left; run 7 is the build to test.
+key; from then on builds check for updates at each launch) and the merge
+of `gecko`. CI: 1 of 8 runs left; run 7 is the build to test.
 
 ## Commands
 
@@ -156,6 +175,9 @@ deno run -A hune/strings.ts --check                    # also the last package's
 deno run -A hune/strings.ts --check --list --runtime _dist/hune-package/linux/Hune
 deno run -A hune/langpacks.ts _dist/hune-package/linux/Hune   # languages only
 deno run -A hune/prefcheck.ts                          # needs a running build
+deno run -A hune/package.ts --check-names _dist/hune-package/windows/Hune  # no firefox/floorp file name
+deno run -A hune/session-smoke.ts --bin <unpacked Hune folder>
+deno test -A hune/update_test.ts                       # updater, also in check.ts
 deno run -A hune/migrate-profile.ts [--apply]          # Zen session into Hune
 ```
 

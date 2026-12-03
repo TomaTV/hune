@@ -429,4 +429,48 @@ globalThis.HuneLocales.zh = {
     "部分菜单将在重启后切换语言。",
   "Restart Hune":
     "重启 Hune",
+
+  // wallpaper (settings, new tab)
+  "Wallpaper":
+    "壁纸",
+  "New tab background":
+    "新标签页背景",
+  "Shown on the new tab page only.":
+    "仅在新标签页上显示。",
+  "Hune deserts":
+    "Hune 沙漠",
+  "Plain colour":
+    "纯色",
+  "Gradient":
+    "渐变",
+  "Photo collection":
+    "照片集",
+  "Base":
+    "基础",
+  "Sand":
+    "沙色",
+  "Honey":
+    "蜜色",
+  "Rose":
+    "玫瑰",
+  "Sage":
+    "鼠尾草",
+  "Dusk":
+    "黄昏",
+  "Other colour":
+    "其他颜色",
+  "Choose an image…":
+    "选择图片…",
+  "A new photo is picked each time Hune starts.":
+    "每次启动 Hune 时会选取一张新照片。",
+  "The photo pack could not be read.":
+    "无法读取照片包。",
+  "No photos yet. The photo collection stays off until a photo pack is on this device.":
+    "暂无照片。在此设备上有照片包之前，照片集保持关闭。",
+  "The last photo pack update failed.":
+    "上次更新照片包失败。",
+  "Photo by %1$S, %2$S":
+    "照片：%1$S，%2$S",
+  "Change wallpaper":
+    "更换壁纸",
 };

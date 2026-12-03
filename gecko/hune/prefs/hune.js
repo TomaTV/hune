@@ -1,7 +1,8 @@
 // Hune default preferences.
 //
-// Appended at the end of browser/defaults/preferences/firefox.js by
-// hune/apply.ts, so these values win over Firefox's and Floorp's defaults.
+// Appended at the end of browser/defaults/preferences/hune.js (the
+// runtime's firefox.js, renamed) by hune/apply.ts, so these values win over
+// Firefox's and Floorp's defaults.
 // They are defaults, not locks: the user can change any of them in settings
 // or hune://config.
 //
@@ -33,7 +34,10 @@ pref("browser.aboutwelcome.enabled", false);
 pref("trailhead.firstrun.didSeeAboutWelcome", true);
 
 // ---------------------------------------------------------------------------
-// Updates: Hune has no update server yet (G11). Floorp's would offer Floorp.
+// Updates: Firefox's updater is off (it would offer Floorp, and Hune removes
+// updater.exe). Hune's own updater (hune/chrome/modules/HuneUpdate.sys.mjs,
+// docs/releases.md) reads the signed manifest of the latest GitHub release
+// once per launch, only in a build that carries a release key.
 // ---------------------------------------------------------------------------
 pref("app.update.enabled", false);
 pref("app.update.auto", false);
@@ -41,6 +45,11 @@ pref("app.update.checkInstallTime", false);
 pref("app.update.service.enabled", false);
 pref("app.update.background.scheduling.enabled", false);
 pref("app.update.staging.enabled", false);
+pref("hune.update.enabled", true);
+pref("hune.update.manifest", "https://github.com/TomaTV/hune/releases/latest/download/hune-release.json");
+// confused_fox.pdf is removed from the package (hune/apply.ts): the "Open
+// with" fallback that opens it is off, Windows' settings page is used.
+pref("browser.shell.setDefaultPDFHandler.useOpenWith", false);
 
 // ---------------------------------------------------------------------------
 // Telemetry, studies, experiments, crash reports
@@ -323,8 +332,9 @@ pref("hune.newtab.tasks", true);
 pref("hune.newtab.tasks.items", "[]");
 pref("hune.newtab.closed", true);
 pref("hune.newtab.recent", false);
-// Background: "dunes" (Hune's pictures, day and night), "plain" or
-// "custom" (an image the user picked, copied into the profile as
+// New tab wallpaper (Settings > Wallpaper): "dunes" (Hune's pictures, day
+// and night), "colour", "gradient", "photos" (the photo pack, one photo per
+// launch) or "custom" (an image the user picked, copied into the profile as
 // hune-newtab-background; it never leaves the device).
 // Floorp's shortcuts without its zen mode (Ctrl+Alt+Z hid the top bar):
 // Hune's compact modes on Ctrl+B do that job. F2 keeps the command palette.
@@ -335,6 +345,14 @@ pref("floorp.keyboardshortcut.config", "{\"schemaVersion\":2,\"enabled\":true,\"
 pref("hune.tabs.foldEarlier", true);
 pref("hune.tabs.earlierFolded", true);
 pref("hune.newtab.background", "dunes");
+// Colour: a token name (base, sand, honey, rose, sage) or "#rrggbb".
+pref("hune.newtab.background.colour", "base");
+// Gradient: dusk, dunes, honey, rose or sage.
+pref("hune.newtab.background.gradient", "dusk");
+// Photo pack address (https, a photos.json with the pictures next to it).
+// Empty on purpose: no pack is fetched and no request is made until one is
+// set; Hune would then check it at most once a week (docs/connections.md).
+pref("hune.wallpaper.packUrl", "");
 // Whether the tasks drawer stays open from one new tab to the next.
 pref("hune.newtab.tasks.open", false);
 pref("hune.newtab.weather", false);

@@ -5,7 +5,7 @@
 // read the browser console, and quit cleanly.
 //
 //   deno run -A hune/session-smoke.ts [--target linux|windows] [--port 2829]
-//                                     [--settle 20]
+//                                     [--settle 20] [--bin <Hune folder>]
 //
 // Fails when a step fails, when the browser does not exit by itself after
 // the quit request, or when the console holds an error raised by Hune's own
@@ -37,7 +37,10 @@ const port = Number(arg("--port", "2829"));
 // Seconds to leave the browser idle before reading the console, so errors of
 // startup background jobs (remote settings, GMP, search) are caught too.
 const settle = Number(arg("--settle", "20"));
-const binDir = path.join(ROOT, "_dist", "hune-package", target, "Hune");
+// --bin: an unpacked build elsewhere (default: the last package).
+const binDir = path.resolve(
+  arg("--bin", path.join(ROOT, "_dist", "hune-package", target, "Hune")),
+);
 const exe = path.join(binDir, target === "windows" ? "hune.exe" : "hune-bin");
 
 /** Console sources that belong to Hune's layer. */

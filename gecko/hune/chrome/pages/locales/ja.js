@@ -429,4 +429,48 @@ globalThis.HuneLocales.ja = {
     "一部のメニューは再起動後に言語が切り替わります。",
   "Restart Hune":
     "Hune を再起動",
+
+  // wallpaper (settings, new tab)
+  "Wallpaper":
+    "壁紙",
+  "New tab background":
+    "新しいタブの背景",
+  "Shown on the new tab page only.":
+    "新しいタブのページにのみ表示されます。",
+  "Hune deserts":
+    "Hune の砂漠",
+  "Plain colour":
+    "単色",
+  "Gradient":
+    "グラデーション",
+  "Photo collection":
+    "写真コレクション",
+  "Base":
+    "ベース",
+  "Sand":
+    "サンド",
+  "Honey":
+    "ハニー",
+  "Rose":
+    "ローズ",
+  "Sage":
+    "セージ",
+  "Dusk":
+    "夕暮れ",
+  "Other colour":
+    "その他の色",
+  "Choose an image…":
+    "画像を選ぶ…",
+  "A new photo is picked each time Hune starts.":
+    "Hune を起動するたびに新しい写真が選ばれます。",
+  "The photo pack could not be read.":
+    "写真パックを読み込めませんでした。",
+  "No photos yet. The photo collection stays off until a photo pack is on this device.":
+    "写真はまだありません。このデバイスに写真パックが入るまで、コレクションはオフのままです。",
+  "The last photo pack update failed.":
+    "写真パックの前回の更新に失敗しました。",
+  "Photo by %1$S, %2$S":
+    "写真：%1$S、%2$S",
+  "Change wallpaper":
+    "壁紙を変更",
 };

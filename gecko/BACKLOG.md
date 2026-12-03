@@ -29,6 +29,15 @@ of CI run 8, and Thomas's requests. Tick items as they land.
    then commit the site.
 6. Fixes from tonight's findings, one commit per topic, then push.
 
+## Tonight: clean public GitHub (Thomas agreed to rewrite history)
+
+- [ ] Site alone to `main` first (copy `site/` from `gecko`, one commit).
+- [ ] Clean `gecko` before merging: squash the many small agent commits
+      (CI run requests, journal wording) into a few readable ones; decide
+      whether JOURNAL.md, HANDOFF.md, BACKLOG.md stay public.
+- [ ] Force push only on Thomas's go at that moment; check nothing
+      private (profile data, keys) was ever committed before pushing.
+
 ## Tonight: Thomas must test by hand
 
 Needs a real window, real eyes, real profiles or real accounts. An agent
@@ -75,20 +84,34 @@ cannot do these.
 
 ## Before a first public build
 
-- [ ] Code signing through SignPath Foundation (free OSS program): apply
-      once the repository is public; sign in CI.
+- [ ] Code signing through SignPath Foundation (free OSS program): they
+      sign only what CI builds from Hune's sources, and Hune does not
+      compile Gecko, so ask for the installer only. Installer first,
+      then the request (`docs/signpath-application.md` to adapt).
+      Application text written: `docs/signpath-application.md` (to-do list
+      and risks at the end).
 - [ ] Windows installer (Inno Setup or NSIS): Program Files, Start menu,
       default browser registration, uninstaller, Flukx Studio as publisher.
-- [ ] Clean install folder: rename `firefox.VisualElementsManifest.xml` to
-      `hune.VisualElementsManifest.xml`, rename `firefox.js` and
-      `firefox-branding.js`, drop `updater.exe` and its ini files,
-      `pingsender.exe`, `default-browser-agent.exe`, `confused_fox.pdf`;
-      test whether the `Microsoft.*.dll` can go; package check that fails
-      on "firefox" or "floorp" in a file name. DLL version info and
-      `application.ini` still say Mozilla or Floorp.
-- [ ] Automatic updates: check that the browser itself fetches and
-      installs signed releases (`docs/releases.md`), not only the tool.
-- [ ] First release key (`HUNE_RELEASE_KEY`), public key committed.
+- [x] Clean install folder: `hune.VisualElementsManifest.xml`, `hune.js`,
+      `hune-branding.js`; `updater.exe` and its files, `pingsender.exe`,
+      `default-browser-agent.exe`, `confused_fox.pdf` removed;
+      `application.ini` says Hune; package check fails on "firefox" or
+      "floorp" in a file name (JOURNAL.md 2026-12-03 Install folder).
+- [ ] Thomas (TESTER.md 3n): Windows 11 title bar with the
+      `Microsoft.*.dll` (Windows App SDK,
+      `widget/windows/WindowsUIUtils.cpp`): set
+      `widget.windows.windowsappsdk.enabled` = false in hune://config,
+      restart, check the window controls, snap layouts on the maximise
+      button, dragging and double-click on the top bar. Same as before:
+      the DLLs can go with that pref in `hune.js`. Different: they stay.
+      DLL version info still says Mozilla or Floorp.
+- [x] Automatic updates in the browser: signed manifest at each launch,
+      background download, dot and menu entry, install on restart
+      (`docs/releases.md`; tested headless with a throwaway key).
+- [ ] Thomas: see one update with a real window (TESTER.md 3n), once
+      a first signed release and a newer one exist.
+- [ ] First release key (`HUNE_RELEASE_KEY`), public key committed: until
+      then builds make no update request.
 - [ ] Security: Firefox 161.0.1 is out, runtime is 161.0; follow
       `hune/upstream.ts status` until Floorp ships it.
 - [ ] Merge `gecko` into `main`.
@@ -113,11 +136,17 @@ cannot do these.
 - [ ] Vendor messages for crash reporter and telemetry say Flukx Studio;
       they are off. Keep them off, or reword if ever turned on.
 
-## New tab wallpaper (spec agreed, to build)
+## New tab wallpaper (built 2026-12-03, photos to choose)
 
 - Shown on the new tab page only.
 - Settings > Wallpaper: Hune deserts (default, day and night with the
   theme), plain colour, gradient (from `.da` tokens), photo collection.
+- [x] Modes, settings, live change, readability, pack architecture,
+      tests (JOURNAL.md 2026-12-03).
+- [ ] Choose the photos and check each licence (Thomas), resize and
+      compress them, write `photos.json`, host the pack, then set
+      `hune.wallpaper.packUrl` (empty today: no request).
+- [ ] Ship a few photos in the package (first start offline).
 - Photo collection: a new photo at each Hune launch.
 - Source (fast, private, free): Hune's own photo pack, not a live API.
   A curated set of public domain or CC0 photos (Unsplash, Pexels and
@@ -138,3 +167,40 @@ cannot do these.
 
 - Custom background colour for the sidebar and the top bar, in settings,
   day and night. To spec with Thomas.
+
+## Competitors and feature ideas (browsers.to, 2026-12-03)
+
+Source: https://browsers.to/compare (directory by Hein de Wilde; no
+published method, no memory figures; listing on request by e-mail,
+info@heindewilde.com). Ask for a listing once v1 is public and signed.
+
+- [ ] Study the browsers we do not know yet, one short note each in
+      `docs/research/` (what they do that Hune could learn from):
+      Helium, Orion, Dia, Comet, Thorium, Mullvad Browser, Waterfox,
+      Pale Moon, Ungoogled Chromium. Also their own pages for Zen,
+      Floorp and LibreWolf.
+- [ ] Check Hune against their 25-feature grid. To verify or add:
+  - private search engine by default;
+  - cookie consent pop-ups blocked (Firefox's cookie banner setting,
+    uBlock Origin annoyance lists);
+  - anti-fingerprinting protection;
+  - one-tap history clearing (forget button);
+  - all of Firefox's AI features turned off;
+  - email spy pixels (not in Hune);
+  - "native ad blocker": uBlock Origin is an extension, they may count
+    it as no.
+- Later, after the base is solid (each one a public issue once the
+  repository is public): sync, an AI agent (off by default, local model
+  first), a proxy or WireGuard setting per space with the user's own VPN
+  provider. No VPN run by Hune (servers, cost, legal duty, trust).
+- [ ] Proxy setting per space (HTTP, SOCKS, or the user's own VPN
+      provider): first step towards a VPN, no server needed.
+- [ ] Later, a free VPN option: study Cloudflare WARP (free, WireGuard)
+      and partner offers before building anything; a VPN run by Hune
+      needs servers paid per user (bandwidth), and free VPNs usually pay
+      with data or ads, which Hune refuses.
+- [ ] Domain: choose it (Cloudflare for DNS), then site, update
+      manifest, wallpaper pack and photos can live there (Pages,
+      Workers, R2).
+- [ ] Turn this backlog into GitHub issues with labels (bug, feature,
+      good first issue); the repository is already public.

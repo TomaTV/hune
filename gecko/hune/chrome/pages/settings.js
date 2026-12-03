@@ -216,6 +216,21 @@
       ],
     },
     {
+      id: "wallpaper",
+      title: "Wallpaper",
+      rows: [
+        {
+          kind: "custom",
+          stack: true,
+          label: "New tab background",
+          hint: "Shown on the new tab page only.",
+          render: (box) => globalThis.HuneWallpaperSettings?.mount(box),
+          keywords:
+            "wallpaper background colour color gradient photo photos image desert dunes new tab",
+        },
+      ],
+    },
+    {
       id: "search",
       title: "Search",
       rows: [

@@ -1,0 +1,152 @@
+/* Wallpaper colours and gradients, from .da/tokens.css, for day and night.
+ * Read by the new tab page (the wallpaper itself) and by Settings >
+ * Wallpaper (the tiles). Day and night values are the tokens' own, so any of
+ * them sits under the page's text in both themes. */
+
+:root {
+  --wp-picture: url("backgrounds/dunes-day.webp");
+
+  --wp-base: #FBF6EE;
+  --wp-sand: #F3E7D6;
+  --wp-honey: #F6E3C8;
+  --wp-rose: #F5DAD3;
+  --wp-sage: #E3E6D4;
+
+  --wp-g-dusk:
+    radial-gradient(120% 60% at 50% 105%, #F2D3B4 0%, transparent 60%),
+    linear-gradient(180deg, #F4DCCB 0%, #F8E8D8 45%, #FCF3E7 100%);
+  --wp-g-dunes: linear-gradient(180deg, #F8E8D8 0%, #F6DBB2 55%, #E8B57E 100%);
+  --wp-g-honey: linear-gradient(160deg, #FBF6EE 0%, #F6E3C8 100%);
+  --wp-g-rose: linear-gradient(160deg, #FBF6EE 0%, #F5DAD3 100%);
+  --wp-g-sage: linear-gradient(160deg, #FBF6EE 0%, #E3E6D4 100%);
+}
+
+:root[hune-theme="night"] {
+  --wp-picture: url("backgrounds/dunes-night.webp");
+
+  --wp-base: #0E0C11;
+  --wp-sand: #1A1720;
+  --wp-honey: #251E17;
+  --wp-rose: #2A1D1F;
+  --wp-sage: #1D221B;
+
+  --wp-g-dusk:
+    radial-gradient(1px 1px at 12% 18%, rgba(243, 234, 223, .55), transparent),
+    radial-gradient(1px 1px at 27% 8%, rgba(243, 234, 223, .35), transparent),
+    radial-gradient(1.5px 1.5px at 71% 14%, rgba(243, 234, 223, .5), transparent),
+    radial-gradient(1px 1px at 86% 31%, rgba(243, 234, 223, .3), transparent),
+    radial-gradient(1px 1px at 44% 22%, rgba(243, 234, 223, .28), transparent),
+    radial-gradient(1px 1px at 93% 9%, rgba(243, 234, 223, .4), transparent),
+    radial-gradient(120% 60% at 50% 105%, rgba(169, 155, 230, .14) 0%, transparent 60%),
+    linear-gradient(180deg, #05050A 0%, #0D0C17 55%, #1A1624 100%);
+  --wp-g-dunes: linear-gradient(180deg, #0D0C17 0%, #262130 55%, #463D50 100%);
+  --wp-g-honey: linear-gradient(160deg, #0E0C11 0%, #251E17 100%);
+  --wp-g-rose: linear-gradient(160deg, #0E0C11 0%, #2A1D1F 100%);
+  --wp-g-sage: linear-gradient(160deg, #0E0C11 0%, #1D221B 100%);
+}
+
+/* ---------------------------------------------------------- settings tiles */
+
+.wp {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  text-align: start;
+}
+
+.wp-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+}
+
+.wp-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+}
+
+.wp-tile {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.wp-tile:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+.wp-swatch {
+  display: block;
+  height: 56px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-position: center 62%;
+  background-size: cover;
+  transition: box-shadow .15s var(--ease-soft);
+}
+
+.wp-tile:not(:disabled):hover .wp-swatch { box-shadow: 0 0 0 2px color-mix(in srgb, var(--dusk) 40%, transparent); }
+.wp-tile[aria-checked="true"] .wp-swatch { box-shadow: 0 0 0 2px var(--dusk); }
+.wp-tile[aria-checked="true"] { color: var(--text); }
+.wp-tile:focus-visible { outline: none; }
+.wp-tile:focus-visible .wp-swatch { box-shadow: 0 0 0 3px var(--dusk); }
+
+.wp-swatch.deserts { background-image: var(--wp-picture); }
+.wp-swatch.photos {
+  background:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--text) 6%, transparent) 0 6px, transparent 6px 12px);
+}
+.wp-swatch.image {
+  background-color: var(--wp-sand);
+  background-image: var(--wp-custom, none);
+  position: relative;
+}
+.wp-swatch.colour {
+  background: conic-gradient(from 200deg, var(--wp-honey), var(--wp-rose), var(--wp-sage), var(--wp-sand), var(--wp-honey));
+}
+.wp-swatch.gradient { background: var(--wp-g-dusk); }
+
+.wp-detail {
+  display: grid;
+  gap: 10px;
+}
+
+.wp-detail[hidden] { display: none; }
+
+.wp-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.wp-note.warn { color: var(--text); }
+
+.wp-colour-input {
+  width: 100%;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wp-colour-input::-moz-color-swatch { border: 0; border-radius: 11px; }
+.wp-colour-input[aria-checked="true"] { box-shadow: 0 0 0 2px var(--dusk); }
+
+.wp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}

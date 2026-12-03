@@ -65,3 +65,23 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/chrome/theme/reader.css` | Reader view in Hune's colours | Big pass |
 
 | `browser-features/chrome/common/mod.ts` | 26 Floorp features left out of the bundle (unused by Hune or done another way); their folders stay because kept features import modules from them | Removal pass |
+
+In the packaged runtime (not Floorp's source; done by `hune/apply.ts`
+at every package):
+
+| What | Why | Milestone |
+| --- | --- | --- |
+| `browser/defaults/preferences/firefox.js` → `hune.js`, `firefox-branding.js` → `hune-branding.js` (source `hune/branding/locale/hune-branding.js`), `firefox.VisualElementsManifest.xml` → `hune.VisualElementsManifest.xml` | No Firefox or Floorp file name in the install folder; Gecko reads every `*.js` there whatever its name, in the same order as before | Install folder |
+| `updater.exe`, `updater.ini`, `update-settings.ini`, `precomplete`, `removed-files`, `pingsender.exe`, `default-browser-agent.exe`, `browser/confused_fox.pdf` removed (`UNUSED_FILES`, each with its reason) | Unused: updates, telemetry and the default browser agent are off by policy; the PDF only served an "Open with" fallback now off | Install folder |
+| `application.ini` says Hune (not read at start) | What people see when they open it | Install folder |
+| `hune/modules/HuneBuild.mjs` written from `hune/version.json` and `hune/release-public-key.txt` | Version and release key for the updater | Updates |
+
+Added by Hune for updates and the install folder:
+
+| Path | What | Milestone |
+| --- | --- | --- |
+| `hune/chrome/modules/HuneUpdate.sys.mjs`, `HuneUpdateCore.mjs`, `hune/chrome/hune.manifest` (two `category` lines) | Updater: signed manifest at each launch, background download, dot and menu entry, install script at restart (`docs/releases.md`) | Updates |
+| `hune/update_test.ts` (in `check.ts`) | Signature, versions, shapes, download check, install script, build module | Updates |
+| `hune/package.ts` `checkFileNames`, `--check-names` | Package fails on a "firefox" or "floorp" file name outside the resource folders | Install folder |
+| `hune/session-smoke.ts` `--bin` | Smoke test of a build outside `_dist/` | Install folder |
+| `.github/workflows/hune-gecko-release.yml` | Fails when the tag's version differs from `hune/version.json` | Updates |

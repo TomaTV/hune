@@ -428,4 +428,48 @@ globalThis.HuneLocales.fr = {
     "Certains menus changent de langue après un redémarrage.",
   "Restart Hune":
     "Redémarrer Hune",
+
+  // wallpaper (settings, new tab)
+  "Wallpaper":
+    "Fond d'écran",
+  "New tab background":
+    "Arrière-plan du nouvel onglet",
+  "Shown on the new tab page only.":
+    "Affiché uniquement sur la page du nouvel onglet.",
+  "Hune deserts":
+    "Déserts de Hune",
+  "Plain colour":
+    "Couleur unie",
+  "Gradient":
+    "Dégradé",
+  "Photo collection":
+    "Collection de photos",
+  "Base":
+    "Base",
+  "Sand":
+    "Sable",
+  "Honey":
+    "Miel",
+  "Rose":
+    "Rose",
+  "Sage":
+    "Sauge",
+  "Dusk":
+    "Crépuscule",
+  "Other colour":
+    "Autre couleur",
+  "Choose an image…":
+    "Choisir une image…",
+  "A new photo is picked each time Hune starts.":
+    "Une nouvelle photo est choisie à chaque démarrage de Hune.",
+  "The photo pack could not be read.":
+    "Le pack de photos n'a pas pu être lu.",
+  "No photos yet. The photo collection stays off until a photo pack is on this device.":
+    "Pas encore de photos. La collection reste désactivée tant qu'aucun pack de photos n'est présent sur cet appareil.",
+  "The last photo pack update failed.":
+    "La dernière mise à jour du pack de photos a échoué.",
+  "Photo by %1$S, %2$S":
+    "Photo de %1$S, %2$S",
+  "Change wallpaper":
+    "Changer le fond d'écran",
 };

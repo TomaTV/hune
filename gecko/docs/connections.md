@@ -16,6 +16,7 @@ profile and left idle for 120 s, hosts taken from Gecko's own network log
 | `addons.mozilla.org` | First start: uBlock Origin install from `distribution/policies.json` | Ad and tracker blocking (G2). | Remove `ExtensionSettings` from `policies.json`. |
 | uBlock Origin's filter list hosts (`ublockorigin.github.io`, `cdn.jsdelivr.net`, `ublockorigin.pages.dev`, …) | uBlock Origin updates its lists (by itself, after install) | Filter lists. | uBlock Origin settings. Not seen in the sandbox run: AMO could not be reached there, so the add-on was not installed. |
 | `addons.mozilla.org`, `versioncheck.addons.mozilla.org` | Add-on update checks, once a day | Security fixes of installed add-ons. | `extensions.update.enabled` = `false`. |
+| `github.com` (`/TomaTV/hune/releases/latest/download/hune-release.json`), then GitHub's download host (`release-assets.githubusercontent.com` today) | Hune's update check: **one request at each launch**, once the first window is up and the browser idle (`hune/chrome/modules/HuneUpdate.sys.mjs`). Only in a build that carries a release key: builds made with `NONE-YET` (all of them so far) make none. When the signed manifest names a newer version, a second request downloads that release's Windows zip (about 175 MB) into the profile. | Security fixes reach users. Sent: the address and Firefox's user agent; no cookie, no identifier, nothing about the profile. The manifest's Ed25519 signature and the zip's SHA-256 are checked before anything is shown or installed (`docs/releases.md`). | `hune.update.enabled` = `false` in hune://config. Address: `hune.update.manifest`. |
 
 ## Only when the user asks
 
@@ -23,7 +24,7 @@ profile and left idle for 120 s, hosts taken from Gecko's own network log
 | --- | --- | --- |
 | `firefox-settings-attachments.cdn.mozilla.net` | The first translation of a page into a language pair (site panel, Translate) | The translation engine and the model for that pair are downloaded once and kept in the profile. The page text is translated on the device and never leaves it. |
 | `services.addons.mozilla.org`, `addons.mozilla.org` | Firefox's settings > Language > "Search for more languages" | The list of Mozilla's language packs, then the one picked. The 12 built-in languages need nothing: they ship in the package (`hune/langpacks.ts`). |
-| None | New tab backgrounds | The two dune pictures ship with Hune (`hune/chrome/pages/backgrounds/`, rendered by `hune/art/dunes.py`); a picture the user chooses is copied into the profile. No image service is contacted. |
+| None | New tab wallpaper (Settings > Wallpaper) | Hune's two dune pictures ship with Hune (`hune/chrome/pages/backgrounds/`, rendered by `hune/art/dunes.py`); colours and gradients are CSS; a picture the user chooses is copied into the profile. No image service is contacted. The photo collection is below. |
 
 ## Removed
 
@@ -43,6 +44,23 @@ no longer does (`JOURNAL.md`, 21:28–21:40):
 
 ## Off by default, on when the user asks
 
+- **Photo collection pack: off until a pack URL is set.** The new tab's
+  photo collection (Settings > Wallpaper) reads a pack of photos kept in
+  the profile (`hune-wallpapers/`: `photos.json` and the pictures it
+  lists). `hune.wallpaper.packUrl` is **empty by default**: Hune then makes
+  no request for it, ever, and the collection stays greyed out while the
+  pack is empty. Once an `https` address of a `photos.json` is set (the
+  pictures are fetched from the same folder), Hune checks it when the
+  first new tab page or Settings of a session opens, at most once a week
+  (`hune.wallpaper.packChecked`; a failed attempt counts, it is not
+  retried at each launch), in the background. The only host contacted is
+  that one: a plain GET with no cookie and no referrer, nothing about the
+  user or the browser beyond the request itself. A failure is logged and
+  shown in Settings > Wallpaper; the previous pack stays as it was. The
+  photo shown is picked locally, once per launch, so the new tab never
+  waits on the network. To turn it off again: empty the pref. Logic and
+  tests: `hune/chrome/modules/HuneWallpaper.sys.mjs`,
+  `hune/wallpaper_test.ts` (an empty address makes no request).
 - **Weather on the new tab page:** off. When the user turns it on and
   types a city, the page asks `geocoding-api.open-meteo.com` for the
   city's position once, then `api.open-meteo.com` for the weather at most

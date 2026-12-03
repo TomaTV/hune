@@ -429,4 +429,48 @@ globalThis.HuneLocales.ru = {
     "Некоторые меню сменят язык после перезапуска.",
   "Restart Hune":
     "Перезапустить Hune",
+
+  // wallpaper (settings, new tab)
+  "Wallpaper":
+    "Обои",
+  "New tab background":
+    "Фон новой вкладки",
+  "Shown on the new tab page only.":
+    "Показывается только на странице новой вкладки.",
+  "Hune deserts":
+    "Пустыни Hune",
+  "Plain colour":
+    "Однотонный цвет",
+  "Gradient":
+    "Градиент",
+  "Photo collection":
+    "Коллекция фотографий",
+  "Base":
+    "Основной",
+  "Sand":
+    "Песок",
+  "Honey":
+    "Мёд",
+  "Rose":
+    "Роза",
+  "Sage":
+    "Шалфей",
+  "Dusk":
+    "Сумерки",
+  "Other colour":
+    "Другой цвет",
+  "Choose an image…":
+    "Выбрать изображение…",
+  "A new photo is picked each time Hune starts.":
+    "Новая фотография выбирается при каждом запуске Hune.",
+  "The photo pack could not be read.":
+    "Не удалось прочитать набор фотографий.",
+  "No photos yet. The photo collection stays off until a photo pack is on this device.":
+    "Фотографий пока нет. Коллекция остаётся выключенной, пока на устройстве нет набора фотографий.",
+  "The last photo pack update failed.":
+    "Последнее обновление набора фотографий не удалось.",
+  "Photo by %1$S, %2$S":
+    "Фото: %1$S, %2$S",
+  "Change wallpaper":
+    "Сменить обои",
 };

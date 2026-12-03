@@ -9,9 +9,11 @@
 // every 30 minutes. What shows is chosen in the panel at the bottom right
 // (hune.newtab.* prefs).
 //
-// The background is Hune's dunes (hune/art/dunes.py), a plain sky, or an
-// image the user picks: that one is copied into the profile and read
-// back from there, never sent anywhere.
+// The background (Settings > Wallpaper, hune.newtab.background*) is Hune's
+// dunes (hune/art/dunes.py), a colour, a gradient, a photo of the photo pack
+// (hune/chrome/modules/HuneWallpaper.sys.mjs), or an image the user picked:
+// that one is copied into the profile and read back from there, never sent
+// anywhere. A change in Settings shows here at once.
 
 "use strict";
 
@@ -50,12 +52,14 @@
 
   // Theme: hune.theme.mode = system | day | night (same pref as the chrome).
   const dark = matchMedia("(prefers-color-scheme: dark)");
+  // A free colour picked as wallpaper takes the theme whose text reads on it.
+  let inkTheme = null;
   function applyTheme() {
     const mode = pref.str("hune.theme.mode", "system");
     const theme = mode === "day" || mode === "night"
       ? mode
       : (dark.matches ? "night" : "day");
-    root.setAttribute("hune-theme", theme);
+    root.setAttribute("hune-theme", inkTheme ?? theme);
   }
   applyTheme();
   dark.addEventListener("change", applyTheme);
@@ -590,99 +594,142 @@
   const BG_FILE = "hune-newtab-background";
   // Bumped when a new picture is chosen, so every open new tab reloads it.
   const BG_VERSION_PREF = "hune.newtab.background.version";
-  const BG_MAX_SIDE = 2560;
-  const MAX_BG = 20 * 1024 * 1024;
+  const KINDS = ["dunes", "colour", "gradient", "photos", "custom"];
+  const wp = hasServices
+    ? ChromeUtils.importESModule("resource://hune-modules/HuneWallpaper.sys.mjs")
+    : null;
   let customUrl = null;
-  function bgPath() {
-    return PathUtils.join(PathUtils.profileDir, BG_FILE);
+  let customInk = null;
+  let photoUrl = null;
+  // Which theme's text reads on a picture: the average colour of the zone
+  // behind the clock and the search field, through the same contrast rule
+  // as a free colour. Null when the picture cannot be sampled (the page
+  // then keeps the theme of the system).
+  async function inkOf(blob) {
+    try {
+      const bitmap = await createImageBitmap(blob);
+      const canvas = new OffscreenCanvas(32, 20);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(
+        bitmap,
+        bitmap.width * 0.2,
+        0,
+        bitmap.width * 0.6,
+        bitmap.height * 0.7,
+        0,
+        0,
+        32,
+        20,
+      );
+      bitmap.close();
+      const px = ctx.getImageData(0, 0, 32, 20).data;
+      const sum = [0, 0, 0];
+      for (let i = 0; i < px.length; i += 4) {
+        for (let c = 0; c < 3; c++) sum[c] += px[i + c];
+      }
+      const n = px.length / 4;
+      const hex = "#" + sum.map((v) =>
+        Math.round(v / n).toString(16).padStart(2, "0")
+      ).join("");
+      return wp.inkFor(hex);
+    } catch (e) {
+      console.error("[HuneNewTab] picture colour", e);
+      return null;
+    }
   }
   async function loadCustom() {
     if (customUrl || !hasServices) return customUrl;
     try {
-      const bytes = await IOUtils.read(bgPath());
-      customUrl = URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
+      const bytes = await IOUtils.read(
+        PathUtils.join(PathUtils.profileDir, BG_FILE),
+      );
+      const blob = new Blob([bytes], { type: "image/webp" });
+      customInk = await inkOf(blob);
+      customUrl = URL.createObjectURL(blob);
     } catch (_) {
       customUrl = null;
     }
     return customUrl;
   }
-  async function applyBackground() {
-    let kind = pref.str(BG_PREF, "dunes");
-    const url = await loadCustom();
-    const swatch = $("custom-swatch");
-    if (url) {
-      root.style.setProperty("--custom", `url("${url}")`);
-      swatch.style.setProperty("--custom", `url("${url}")`);
-    }
-    if (kind === "custom" && !url) kind = "dunes";
-    if (!["dunes", "plain", "custom"].includes(kind)) kind = "dunes";
-    root.setAttribute("hune-background", kind);
-    for (const b of document.querySelectorAll(".bg-choice")) {
-      b.setAttribute("aria-checked", String(b.dataset.bg === kind));
-    }
-    $("bg-hint").textContent = t(url
-      ? "Your image stays on this device. Choose it again to change it."
-      : "Your image stays on this device.");
-  }
-  const file = $("bg-file");
-  for (const b of document.querySelectorAll(".bg-choice")) {
-    b.addEventListener("click", async () => {
-      const kind = b.dataset.bg;
-      if (kind === "custom" && (!(await loadCustom()) ||
-        pref.str(BG_PREF, "dunes") === "custom")) {
-        file.click();
-        return;
-      }
-      if (hasServices) Services.prefs.setStringPref(BG_PREF, kind);
-    });
-  }
-  file.addEventListener("change", async () => {
-    const picked = file.files?.[0];
-    file.value = "";
-    if (!picked || !hasServices) return;
-    if (picked.size > MAX_BG || !/^image\//.test(picked.type)) {
-      $("bg-hint").textContent = t("Pick an image under 20 MB.");
-      return;
-    }
-    let bytes;
+  // The photo of this session; null when the pack has none.
+  async function loadPhoto() {
+    if (!wp) return null;
     try {
-      // Decoded once here and kept at screen size, so each new tab loads a
-      // small picture; a file that is not a picture stops here.
-      const bitmap = await createImageBitmap(picked);
-      const scale = Math.min(1, BG_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-      const canvas = new OffscreenCanvas(
-        Math.max(1, Math.round(bitmap.width * scale)),
-        Math.max(1, Math.round(bitmap.height * scale)),
-      );
-      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-      const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.88 });
-      bytes = new Uint8Array(await blob.arrayBuffer());
-    } catch (_) {
-      $("bg-hint").textContent = t("This file could not be read.");
-      return;
-    }
-    try {
-      await IOUtils.write(bgPath(), bytes);
-      if (customUrl) URL.revokeObjectURL(customUrl);
-      customUrl = null;
-      Services.prefs.setStringPref(BG_PREF, "custom");
-      Services.prefs.setIntPref(
-        BG_VERSION_PREF,
-        Services.prefs.getIntPref(BG_VERSION_PREF, 0) + 1,
-      );
-      // The pref may already say "custom": redraw in any case.
-      applyBackground();
-  // Back on a new tab left open: the closed tabs have changed.
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && hasServices) {
-      try {
-        drawClosed();
-      } catch (_) { /* drawn next time */ }
-    }
-  });
+      const current = await wp.currentPhoto();
+      if (!current) return null;
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      const blob = new Blob([current.bytes], { type: current.mime });
+      photoUrl = URL.createObjectURL(blob);
+      return { url: photoUrl, photo: current.photo, ink: await inkOf(blob) };
     } catch (e) {
-      console.error("[HuneNewTab] background", e);
+      console.error("[HuneNewTab] photo", e);
+      return null;
+    }
+  }
+  function drawCredit(photo) {
+    const credit = $("credit");
+    credit.hidden = !photo;
+    if (!photo) return;
+    credit.href = photo.creditUrl;
+    credit.textContent = t("Photo by %1$S, %2$S")
+      .replace("%1$S", photo.photographer)
+      .replace("%2$S", photo.source);
+    credit.title = photo.license;
+  }
+  let drawing = 0;
+  async function applyBackground() {
+    const turn = ++drawing;
+    let kind = pref.str(BG_PREF, "dunes");
+    if (kind === "plain") kind = "colour";
+    if (!KINDS.includes(kind)) kind = "dunes";
+    let photo = null;
+    let ink = null;
+    if (kind === "custom") {
+      const url = await loadCustom();
+      if (url) {
+        root.style.setProperty("--custom", `url("${url}")`);
+        ink = customInk;
+      } else kind = "dunes";
+    } else if (kind === "photos") {
+      photo = await loadPhoto();
+      if (photo) {
+        root.style.setProperty("--photo", `url("${photo.url}")`);
+        ink = photo.ink;
+      } else kind = "dunes";
+    }
+    if (turn !== drawing) return;
+
+    inkTheme = ink;
+    if (kind === "colour" && wp) {
+      const colour = wp.readColour(pref.str(`${BG_PREF}.colour`, "base"));
+      root.style.setProperty(
+        "--wallpaper-colour",
+        colour.hex ?? `var(--wp-${colour.token})`,
+      );
+      inkTheme = colour.ink ?? null;
+    }
+    if (kind === "gradient" && wp) {
+      root.setAttribute(
+        "hune-gradient",
+        wp.readGradient(pref.str(`${BG_PREF}.gradient`, "dusk")),
+      );
+    }
+    drawCredit(photo?.photo ?? null);
+    root.setAttribute("hune-background", kind);
+    applyTheme();
+  }
+  $("credit").addEventListener("click", (e) => {
+    const win = chromeWindow();
+    if (!win?.openTrustedLinkIn) return;
+    e.preventDefault();
+    win.openTrustedLinkIn($("credit").href, "tab");
+  });
+  $("wallpaper-settings").addEventListener("click", () => {
+    const win = chromeWindow();
+    if (win?.switchToTabHavingURI) {
+      win.switchToTabHavingURI("about:settings#wallpaper", true);
+    } else {
+      location.href = "about:settings#wallpaper";
     }
   });
   if (hasServices) {
@@ -695,14 +742,30 @@
         applyBackground();
       },
     };
-    Services.prefs.addObserver(BG_PREF, bgObserver);
-    Services.prefs.addObserver(BG_VERSION_PREF, bgObserver);
+    const watched = [
+      BG_PREF,
+      `${BG_PREF}.colour`,
+      `${BG_PREF}.gradient`,
+      BG_VERSION_PREF,
+      wp.PREFS.packUpdated,
+    ];
+    for (const n of watched) Services.prefs.addObserver(n, bgObserver);
     addEventListener("unload", () => {
-      Services.prefs.removeObserver(BG_PREF, bgObserver);
-      Services.prefs.removeObserver(BG_VERSION_PREF, bgObserver);
+      for (const n of watched) Services.prefs.removeObserver(n, bgObserver);
     });
+    // The pack is checked at most once a week, and only with an address set.
+    wp.maybeRefreshPack();
   }
   applyBackground();
+
+  // Back on a new tab left open: the closed tabs have changed.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && hasServices) {
+      try {
+        drawClosed();
+      } catch (_) { /* drawn next time */ }
+    }
+  });
 
   // ---------------------------------------------------------- what shows
 

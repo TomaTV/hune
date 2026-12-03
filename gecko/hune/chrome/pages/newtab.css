@@ -33,9 +33,6 @@
   --glow: rgba(224, 118, 58, .18);
   --shadow: rgba(80, 50, 20, .22);
   --picture: url("chrome://hune-pages/content/backgrounds/dunes-day.webp");
-  --plain:
-    radial-gradient(120% 60% at 50% 105%, #F2D3B4 0%, transparent 60%),
-    linear-gradient(180deg, #F4DCCB 0%, #F8E8D8 45%, #FCF3E7 100%);
   color-scheme: light;
 }
 
@@ -52,15 +49,6 @@
   --glow: rgba(169, 155, 230, .2);
   --shadow: rgba(0, 0, 0, .55);
   --picture: url("chrome://hune-pages/content/backgrounds/dunes-night.webp");
-  --plain:
-    radial-gradient(1px 1px at 12% 18%, rgba(243, 234, 223, .55), transparent),
-    radial-gradient(1px 1px at 27% 8%, rgba(243, 234, 223, .35), transparent),
-    radial-gradient(1.5px 1.5px at 71% 14%, rgba(243, 234, 223, .5), transparent),
-    radial-gradient(1px 1px at 86% 31%, rgba(243, 234, 223, .3), transparent),
-    radial-gradient(1px 1px at 44% 22%, rgba(243, 234, 223, .28), transparent),
-    radial-gradient(1px 1px at 93% 9%, rgba(243, 234, 223, .4), transparent),
-    radial-gradient(120% 60% at 50% 105%, rgba(169, 155, 230, .14) 0%, transparent 60%),
-    linear-gradient(180deg, #05050A 0%, #0D0C17 55%, #1A1624 100%);
   color-scheme: dark;
 }
 
@@ -91,12 +79,24 @@ body {
   animation: fade-in .8s var(--ease-soft) both;
 }
 
-:root[hune-background="plain"] .backdrop {
-  background: var(--plain);
+:root[hune-background="colour"] .backdrop {
+  background: var(--wallpaper-colour, var(--wp-base));
 }
 
+:root[hune-background="gradient"] .backdrop {
+  background: var(--wp-g-dusk);
+}
+:root[hune-gradient="dunes"][hune-background="gradient"] .backdrop { background: var(--wp-g-dunes); }
+:root[hune-gradient="honey"][hune-background="gradient"] .backdrop { background: var(--wp-g-honey); }
+:root[hune-gradient="rose"][hune-background="gradient"] .backdrop { background: var(--wp-g-rose); }
+:root[hune-gradient="sage"][hune-background="gradient"] .backdrop { background: var(--wp-g-sage); }
+
 :root[hune-background="custom"] .backdrop {
-  background: var(--custom, var(--plain)) center / cover no-repeat, var(--bg);
+  background: var(--custom, var(--bg)) center / cover no-repeat, var(--bg);
+}
+
+:root[hune-background="photos"] .backdrop {
+  background: var(--photo, var(--bg)) center / cover no-repeat, var(--bg);
 }
 
 /* A soft veil behind the text, so it reads on any picture. */
@@ -107,10 +107,14 @@ body {
   background: radial-gradient(60% 42% at 50% 36%, color-mix(in srgb, var(--bg) 38%, transparent), transparent 70%);
 }
 
-:root[hune-background="custom"] .backdrop::after {
+/* On a picture the veil is stronger, and the whole image is tinted a little
+   with the theme's colour. */
+:root[hune-background="custom"] .backdrop::after,
+:root[hune-background="photos"] .backdrop::after {
   background:
     radial-gradient(60% 42% at 50% 36%, color-mix(in srgb, var(--bg) 55%, transparent), transparent 75%),
-    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--bg) 35%, transparent));
+    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--bg) 35%, transparent)),
+    color-mix(in srgb, var(--bg) 14%, transparent);
 }
 
 @keyframes fade-in { from { opacity: 0; } }
@@ -693,58 +697,50 @@ main {
 
 .tune-title:not(:first-child) { margin-top: 14px; }
 
-.backgrounds {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.bg-choice {
-  display: grid;
-  gap: 6px;
+.wallpaper-link {
+  justify-self: start;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
-  text-align: center;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--dusk) 60%, transparent);
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.swatch {
-  display: block;
-  height: 52px;
-  border-radius: 12px;
+.wallpaper-link:hover { color: var(--text); }
+.wallpaper-link:focus-visible { outline: 2px solid var(--dusk); outline-offset: 3px; border-radius: 4px; }
+
+/* The photographer, small, at the bottom centre of a photo. */
+.credit {
+  position: fixed;
+  inset-block-end: 18px;
+  inset-inline: 0;
+  width: fit-content;
+  max-width: calc(100% - 220px);
+  margin-inline: auto;
+  padding: 3px 12px;
   border: 1px solid var(--border);
-  background: var(--picture) center 62% / cover;
-  transition: box-shadow .15s var(--ease-soft);
+  border-radius: 12px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: .85;
+  transition: opacity .15s var(--ease-soft);
 }
 
-.swatch.plain { background: var(--plain); }
-
-.swatch.custom {
-  background:
-    var(--custom, linear-gradient(transparent, transparent)) center / cover,
-    repeating-linear-gradient(45deg, color-mix(in srgb, var(--text) 6%, transparent) 0 6px, transparent 6px 12px);
-  position: relative;
-}
-
-.swatch.custom:not([style*="--custom"])::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-color: var(--muted);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M12 7v10M7 12h10'/%3E%3C/svg%3E") center / 22px no-repeat;
-}
-
-.bg-choice:hover .swatch { box-shadow: 0 0 0 2px color-mix(in srgb, var(--dusk) 40%, transparent); }
-.bg-choice[aria-checked="true"] .swatch { box-shadow: 0 0 0 2px var(--dusk); }
-.bg-choice[aria-checked="true"] { color: var(--text); }
-
-.bg-choice:focus-visible { outline: none; }
-.bg-choice:focus-visible .swatch { box-shadow: 0 0 0 3px var(--dusk); }
+.credit:hover,
+.credit:focus-visible { opacity: 1; color: var(--text); }
 
 .check {
   display: flex;
@@ -806,9 +802,10 @@ main {
   * { animation: none !important; transition: none !important; }
 }
 
-/* On the user's own picture, names sit on glass: the picture may be dark
+/* On a photo or the user's own picture, names sit on glass: the picture may be dark
    where the text is dark, or light where it is light. */
-:root[hune-background="custom"] .sites .name {
+:root[hune-background="custom"] .sites .name,
+:root[hune-background="photos"] .sites .name {
   padding: 1px 8px;
   border-radius: 10px;
   background: var(--glass);
@@ -816,7 +813,8 @@ main {
   text-shadow: none;
 }
 
-:root[hune-background="custom"] .today {
+:root[hune-background="custom"] .today,
+:root[hune-background="photos"] .today {
   padding: 4px 14px;
   border-radius: 16px;
   background: var(--glass);

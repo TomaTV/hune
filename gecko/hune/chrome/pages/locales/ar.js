@@ -429,4 +429,48 @@ globalThis.HuneLocales.ar = {
     "تتغير لغة بعض القوائم بعد إعادة التشغيل.",
   "Restart Hune":
     "إعادة تشغيل Hune",
+
+  // wallpaper (settings, new tab)
+  "Wallpaper":
+    "الخلفية",
+  "New tab background":
+    "خلفية علامة التبويب الجديدة",
+  "Shown on the new tab page only.":
+    "تظهر في صفحة علامة التبويب الجديدة فقط.",
+  "Hune deserts":
+    "صحارى Hune",
+  "Plain colour":
+    "لون واحد",
+  "Gradient":
+    "تدرج لوني",
+  "Photo collection":
+    "مجموعة صور",
+  "Base":
+    "أساسي",
+  "Sand":
+    "رمل",
+  "Honey":
+    "عسل",
+  "Rose":
+    "وردي",
+  "Sage":
+    "مريمية",
+  "Dusk":
+    "شفق",
+  "Other colour":
+    "لون آخر",
+  "Choose an image…":
+    "اختيار صورة…",
+  "A new photo is picked each time Hune starts.":
+    "تُختار صورة جديدة عند كل تشغيل لـ Hune.",
+  "The photo pack could not be read.":
+    "تعذّرت قراءة حزمة الصور.",
+  "No photos yet. The photo collection stays off until a photo pack is on this device.":
+    "لا توجد صور بعد. تبقى المجموعة متوقفة حتى تتوفر حزمة صور على هذا الجهاز.",
+  "The last photo pack update failed.":
+    "فشل آخر تحديث لحزمة الصور.",
+  "Photo by %1$S, %2$S":
+    "صورة: %1$S، %2$S",
+  "Change wallpaper":
+    "تغيير الخلفية",
 };

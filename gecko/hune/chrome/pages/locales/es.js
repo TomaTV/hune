@@ -430,4 +430,48 @@ globalThis.HuneLocales.es = {
     "Algunos menús cambian de idioma tras reiniciar.",
   "Restart Hune":
     "Reiniciar Hune",
+
+  // wallpaper (settings, new tab)
+  "Wallpaper":
+    "Fondo de pantalla",
+  "New tab background":
+    "Fondo de la pestaña nueva",
+  "Shown on the new tab page only.":
+    "Se muestra solo en la página de pestaña nueva.",
+  "Hune deserts":
+    "Desiertos de Hune",
+  "Plain colour":
+    "Color liso",
+  "Gradient":
+    "Degradado",
+  "Photo collection":
+    "Colección de fotos",
+  "Base":
+    "Base",
+  "Sand":
+    "Arena",
+  "Honey":
+    "Miel",
+  "Rose":
+    "Rosa",
+  "Sage":
+    "Salvia",
+  "Dusk":
+    "Crepúsculo",
+  "Other colour":
+    "Otro color",
+  "Choose an image…":
+    "Elegir una imagen…",
+  "A new photo is picked each time Hune starts.":
+    "Se elige una foto nueva cada vez que Hune se inicia.",
+  "The photo pack could not be read.":
+    "No se pudo leer el paquete de fotos.",
+  "No photos yet. The photo collection stays off until a photo pack is on this device.":
+    "Aún no hay fotos. La colección sigue desactivada hasta que haya un paquete de fotos en este dispositivo.",
+  "The last photo pack update failed.":
+    "Falló la última actualización del paquete de fotos.",
+  "Photo by %1$S, %2$S":
+    "Foto de %1$S, %2$S",
+  "Change wallpaper":
+    "Cambiar el fondo",
 };

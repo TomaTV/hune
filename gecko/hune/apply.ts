@@ -265,10 +265,16 @@ function applyBranding(binDir: string, options: ApplyOptions): void {
   // Every built-in language (hune/langpacks.ts) and the runtime's rewrite
   // of "Firefox" in Fluent text: hune/locales.ts.
   applyLocaleBranding(binDir, log);
+  // Branding defaults under Hune's name (the folder's *.js files are all
+  // read, whatever their names: cleanInstallFolder).
+  const prefDir = path.join(binDir, "browser/defaults/preferences");
   copyFile(
-    path.join(loc, "firefox-branding.js"),
-    path.join(binDir, "browser/defaults/preferences/firefox-branding.js"),
+    path.join(loc, "hune-branding.js"),
+    path.join(prefDir, "hune-branding.js"),
   );
+  if (existsSync(path.join(prefDir, "firefox-branding.js"))) {
+    Deno.removeSync(path.join(prefDir, "firefox-branding.js"));
+  }
 
   const brandingDir = path.join(
     binDir,
@@ -461,14 +467,31 @@ function rebrandPrivateBrowsing(
   log("[hune] private_browsing.exe starts hune.exe");
 }
 
+/**
+ * The runtime's browser defaults (Firefox's firefox.js with Floorp's
+ * overrides) under Hune's name. Gecko reads every *.js file of
+ * browser/defaults/preferences whatever its name, in reverse alphabetical
+ * order, the last one winning (modules/libpref/Preferences.cpp,
+ * pref_LoadPrefsInDir): hune.js, hune-branding.js, debugger.js keep the
+ * order firefox.js, firefox-branding.js, debugger.js had.
+ */
+function huneDefaults(binDir: string): string {
+  const dir = path.join(binDir, "browser/defaults/preferences");
+  const huneJs = path.join(dir, "hune.js");
+  const firefoxJs = path.join(dir, "firefox.js");
+  if (existsSync(firefoxJs)) {
+    // A firefox.js next to hune.js is a fresh copy from the runtime (the
+    // dev tools rewrite it): it replaces the older hune.js.
+    Deno.renameSync(firefoxJs, huneJs);
+  }
+  if (!existsSync(huneJs)) throw new Error(`not found: ${huneJs}`);
+  return huneJs;
+}
+
 function applyPrefs(binDir: string, options: ApplyOptions): void {
   const log = options.log ?? console.log;
-  const firefoxJs = path.join(
-    binDir,
-    "browser/defaults/preferences/firefox.js",
-  );
-  if (!existsSync(firefoxJs)) throw new Error(`not found: ${firefoxJs}`);
-  let text = Deno.readTextFileSync(firefoxJs);
+  const huneJs = huneDefaults(binDir);
+  let text = Deno.readTextFileSync(huneJs);
   const begin = text.indexOf(PREF_BEGIN);
   if (begin >= 0) {
     const end = text.indexOf(PREF_END, begin);
@@ -478,9 +501,9 @@ function applyPrefs(binDir: string, options: ApplyOptions): void {
   const prefs = Deno.readTextFileSync(path.join(HUNE_DIR, "prefs", "hune.js"));
   text =
     `${text.trimEnd()}\n\n${PREF_BEGIN}\n${prefs.trimEnd()}\n${PREF_END}\n`;
-  Deno.writeTextFileSync(firefoxJs, text);
+  Deno.writeTextFileSync(huneJs, text);
   const count = prefs.split("\n").filter((l) => l.startsWith("pref(")).length;
-  log(`[hune] prefs: ${count} defaults appended to firefox.js`);
+  log(`[hune] prefs: ${count} defaults appended to hune.js`);
 }
 
 function applyPolicies(binDir: string, options: ApplyOptions): void {
@@ -536,12 +559,136 @@ function applyRuntimeFixes(binDir: string, options: ApplyOptions): void {
   }
 }
 
+/**
+ * Files of the runtime that Hune does not use, each with what reads it in
+ * Firefox 161 and why Hune never gets there (JOURNAL.md 2026-12-03,
+ * "Install folder"). Removed when present, on every target.
+ */
+export const UNUSED_FILES: Record<string, string> = {
+  "updater.exe":
+    "Mozilla's MAR updater (UpdateService.sys.mjs): off by the DisableAppUpdate policy; Hune updates itself (HuneUpdate.sys.mjs)",
+  "updater": "Linux build of the same updater",
+  "updater.ini": "read by updater.exe only",
+  "update-settings.ini": "MAR channel ids, read by updater.exe only",
+  "precomplete": "file list of a complete MAR update, read by the updater",
+  "removed-files": "files the updater deletes, read by the updater",
+  "pingsender.exe":
+    "sends telemetry pings at shutdown (TelemetrySend.sys.mjs): off by the DisableTelemetry policy",
+  "pingsender": "Linux build of the same",
+  "default-browser-agent.exe":
+    "proxy run by a scheduled task to start <app>.exe --backgroundtask defaultagent (toolkit/mozapps/defaultagent/proxy); off by the DisableDefaultBrowserAgent policy, and it would look for floorp.exe. Setting Hune as default browser uses nsIDefaultAgent inside xul.dll, not this file",
+  "browser/confused_fox.pdf":
+    "only for the 'Open with' fallback of ShellService._setAsDefaultPDFHandlerWin, turned off by browser.shell.setDefaultPDFHandler.useOpenWith = false (hune.js)",
+};
+
+/** application.ini as hune.exe's compiled app data really is (rebrandLauncher). */
+function applicationIni(text: string): string {
+  const set: Record<string, string> = {
+    Vendor: "Hune",
+    Name: "Hune",
+    RemotingName: "hune",
+    Profile: "Hune",
+  };
+  return text
+    .replace(
+      /^(Vendor|Name|RemotingName|Profile)=.*$/gm,
+      (_, k) => `${k}=${set[k]}`,
+    )
+    // Floorp's update server placeholder; nothing reads it (see above).
+    .replace(/\n\[AppUpdate\]\nURL=.*\n?/, "\n");
+}
+
+/**
+ * The install folder under Hune's names, without what Hune does not use:
+ * a package check (hune/package.ts, checkFileNames) fails on any other
+ * "firefox" or "floorp" file name outside the resource trees.
+ */
+function cleanInstallFolder(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  // Windows looks for <exe name>.VisualElementsManifest.xml next to the
+  // executable (Start menu tile): firefox.* was never read for hune.exe.
+  const tiles = path.join(binDir, "firefox.VisualElementsManifest.xml");
+  if (existsSync(tiles)) {
+    Deno.renameSync(
+      tiles,
+      path.join(binDir, "hune.VisualElementsManifest.xml"),
+    );
+  }
+  let removed = 0;
+  for (const name of Object.keys(UNUSED_FILES)) {
+    const file = path.join(binDir, name);
+    if (existsSync(file)) {
+      Deno.removeSync(file);
+      removed++;
+    }
+  }
+  // Not read when Hune starts (only with -app <file>), but it is the file
+  // people open to see what the program is.
+  const ini = path.join(binDir, "application.ini");
+  if (existsSync(ini)) {
+    const text = Deno.readTextFileSync(ini);
+    const next = applicationIni(text);
+    if (next !== text) Deno.writeTextFileSync(ini, next);
+  }
+  log(`[hune] install folder: ${removed} unused file(s) removed, names Hune`);
+}
+
+/**
+ * Hune's version and release public key for the updater
+ * (hune/chrome/modules/HuneUpdate.sys.mjs), written at packaging. No key
+ * (`NONE-YET`): the updater stays off and makes no request.
+ */
+export function buildModule(version: string, publicKey: string): string {
+  const key = publicKey.trim() === "NONE-YET" ? "" : publicKey.trim();
+  if (key) {
+    const raw = Uint8Array.from(atob(key), (c) => c.charCodeAt(0));
+    if (raw.length !== 32) {
+      throw new Error("hune/release-public-key.txt is not an Ed25519 key");
+    }
+  }
+  if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) {
+    throw new Error(`hune/version.json: bad version ${version}`);
+  }
+  return [
+    "// SPDX-License-Identifier: MPL-2.0",
+    "// Written by hune/apply.ts from hune/version.json and",
+    "// hune/release-public-key.txt. Do not edit.",
+    `export const VERSION = ${JSON.stringify(version)};`,
+    `export const PUBLIC_KEY = ${JSON.stringify(key)};`,
+    "",
+  ].join("\n");
+}
+
+function applyBuildModule(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  const version = JSON.parse(
+    Deno.readTextFileSync(path.join(HUNE_DIR, "version.json")),
+  ).version;
+  const key = Deno.readTextFileSync(
+    path.join(HUNE_DIR, "release-public-key.txt"),
+  );
+  const text = buildModule(version, key);
+  Deno.writeTextFileSync(
+    path.join(binDir, "hune", "modules", "HuneBuild.mjs"),
+    text,
+  );
+  log(
+    `[hune] updater: version ${version}, ${
+      text.includes('PUBLIC_KEY = ""')
+        ? "no release key (updates off)"
+        : "release key set"
+    }`,
+  );
+}
+
 export function applyHune(binDir: string, options: ApplyOptions): void {
   applyBranding(binDir, options);
   applyPrefs(binDir, options);
   applyPolicies(binDir, options);
   applyChrome(binDir, options);
+  applyBuildModule(binDir, options);
   applyRuntimeFixes(binDir, options);
+  cleanInstallFolder(binDir, options);
 }
 
 if (import.meta.main) {

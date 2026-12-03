@@ -4,3 +4,5 @@ content hune-pages pages/ contentaccessible=yes
 content hune-mods mods/ contentaccessible=yes
 resource hune-actors actors/
 resource hune-modules modules/
+category browser-idle-startup resource://hune-modules/HuneUpdate.sys.mjs HuneUpdate.startup
+category browser-window-delayed-startup resource://hune-modules/HuneUpdate.sys.mjs HuneUpdate.initWindow

@@ -9,13 +9,15 @@
 //   4. copy the built UI into the runtime and register it (noraneko/)
 //   5. inject the UI loader into browser.xhtml (tools/scripts/xhtml.ts)
 //   6. unpack the built-in languages (hune/langpacks.ts, sha256 checked)
-//   7. apply Hune's layer (hune/apply.ts): branding, prefs, policies, theme
+//   7. apply Hune's layer (hune/apply.ts): branding, prefs, policies, theme,
+//      install folder cleaned; no file name says Firefox or Floorp
 //   8. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
 //
 // The target can differ from the host: the Windows zip can be assembled on
 // Linux (only the launcher icon needs rcedit, run when --rcedit is given).
 //
 //   deno run -A hune/package.ts --target windows [--skip-ui-build] [--rcedit path]
+//   deno run -A hune/package.ts --check-names <unpacked Hune folder>
 
 import * as path from "@std/path";
 import { copySync, existsSync } from "@std/fs";
@@ -246,7 +248,55 @@ function injectUi(binDir: string): void {
   log("UI copied into noraneko/ and injected into browser.xhtml");
 }
 
+/**
+ * Folders whose file names are addresses (chrome://, resource://,
+ * moz-src://) written in Firefox's and Floorp's compiled code and scripts:
+ * renaming a file there breaks whatever loads it. Nothing in them is seen
+ * in Explorer at the top of the install folder.
+ */
+export const NAME_CHECK_SKIP = [
+  "browser/chrome",
+  "browser/localization",
+  "browser/modules",
+  "chrome",
+  "localization",
+  "modules",
+  "moz-src",
+  "noraneko",
+];
+
+/** Files outside NAME_CHECK_SKIP whose name says Firefox or Floorp. */
+export function checkFileNames(binDir: string): string[] {
+  const found: string[] = [];
+  const walk = (rel: string) => {
+    for (const e of Deno.readDirSync(path.join(binDir, rel))) {
+      const child = rel ? `${rel}/${e.name}` : e.name;
+      if (/firefox|floorp/i.test(e.name)) found.push(child);
+      if (e.isDirectory && !NAME_CHECK_SKIP.includes(child)) walk(child);
+    }
+  };
+  walk("");
+  return found.sort();
+}
+
+function assertFileNames(binDir: string): void {
+  const found = checkFileNames(binDir);
+  if (found.length) {
+    throw new Error(
+      `file names with Firefox or Floorp in the package: ${found.join(", ")}`,
+    );
+  }
+  log(
+    `file names: none says Firefox or Floorp (outside ${NAME_CHECK_SKIP.length} resource folders)`,
+  );
+}
+
 async function main(): Promise<void> {
+  const checkOnly = arg("--check-names");
+  if (checkOnly) {
+    assertFileNames(path.resolve(checkOnly));
+    return;
+  }
   const target = (arg("--target") ??
     (Deno.build.os === "windows" ? "windows" : "linux")) as Target;
   if (target !== "windows" && target !== "linux") {
@@ -281,6 +331,7 @@ async function main(): Promise<void> {
   injectUi(binDir);
   await installLangpacks(binDir, (m) => log(m));
   applyHune(binDir, { target, rebrandLauncher: true, log: (m) => log(m) });
+  assertFileNames(binDir);
 
   const rcedit = arg("--rcedit");
   if (target === "windows" && rcedit) {

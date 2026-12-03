@@ -5,10 +5,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src chrome: page-icon: moz-icon:; img-src chrome: page-icon: moz-icon: moz-extension: resource: data: blob:; style-src chrome: 'unsafe-inline'; connect-src https://api.open-meteo.com https://geocoding-api.open-meteo.com">
 <title>New tab</title>
 <link rel="icon" href="chrome://hune-pages/content/favicon.svg">
+<link rel="stylesheet" href="chrome://hune-pages/content/wallpaper.css">
 <link rel="stylesheet" href="chrome://hune-pages/content/newtab.css">
 </head>
 <body class="newtab">
 <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+<a class="credit" id="credit" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
 
 <main class="home">
   <header class="hello" id="clock-block">
@@ -85,13 +87,7 @@
 </button>
 <div class="tune-panel" id="tune-panel" hidden>
   <p class="tune-title">Background</p>
-  <div class="backgrounds" role="radiogroup" aria-label="Background">
-    <button type="button" class="bg-choice" role="radio" data-bg="dunes"><span class="swatch dunes"></span><span>Dunes</span></button>
-    <button type="button" class="bg-choice" role="radio" data-bg="plain"><span class="swatch plain"></span><span>Plain</span></button>
-    <button type="button" class="bg-choice" role="radio" data-bg="custom"><span class="swatch custom" id="custom-swatch"></span><span>Your image</span></button>
-  </div>
-  <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" hidden>
-  <p class="hint" id="bg-hint">Your image stays on this device.</p>
+  <button type="button" class="wallpaper-link" id="wallpaper-settings">Change wallpaper</button>
   <p class="tune-title">Show</p>
   <label class="check"><input type="checkbox" data-pref="hune.newtab.clock"> <span>Clock and date</span></label>
   <label class="check"><input type="checkbox" data-pref="hune.newtab.frequent"> <span>Frequent sites</span></label>

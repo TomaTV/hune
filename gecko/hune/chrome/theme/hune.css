@@ -1924,7 +1924,34 @@
 
 /* ---- Main menu: Hune's settings menu (hune-theme/appmenu.ts puts the
    entries it keeps in order; everything else in the menu is hidden). ---- */
-#appMenu-mainView > .panel-subview-body[hune-ordered] > :not(#appMenu-settings-button, #hune-appmenu-theme, #appMenu-history-button, #appMenu-bookmarks-button, #appMenu-downloads-button, #appMenu-passwords-button, #appMenu-extensions-themes-button, #hune-appmenu-memory, #hune-appmenu-import, #appMenu-zoom-controls, #appMenu-find-button2, #hune-appmenu-reader, #appMenu-translate-button, #appMenu-print-button2, #appMenu-help-button2, #appMenu-quit-button2, [id^="hune-appmenu-sep-"]) {
+#appMenu-mainView > .panel-subview-body[hune-ordered] > :not(#hune-appmenu-update, #appMenu-settings-button, #hune-appmenu-theme, #appMenu-history-button, #appMenu-bookmarks-button, #appMenu-downloads-button, #appMenu-passwords-button, #appMenu-extensions-themes-button, #hune-appmenu-memory, #hune-appmenu-import, #appMenu-zoom-controls, #appMenu-find-button2, #hune-appmenu-reader, #appMenu-translate-button, #appMenu-print-button2, #appMenu-help-button2, #appMenu-quit-button2, [id^="hune-appmenu-sep-"]) {
+  display: none !important;
+}
+
+/* An update downloaded and checked (hune/chrome/modules/HuneUpdate.sys.mjs):
+   a dot on the menu button, the first entry of the menu in the detail tint. */
+#PanelUI-menu-button[hune-update] > .toolbarbutton-badge-stack {
+  position: relative;
+}
+
+#PanelUI-menu-button[hune-update] > .toolbarbutton-badge-stack::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hune-dusk);
+  pointer-events: none;
+}
+
+#hune-appmenu-update {
+  color: var(--hune-dusk) !important;
+  font-weight: 600;
+}
+
+#hune-appmenu-update[hidden] {
   display: none !important;
 }
 

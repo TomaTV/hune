@@ -426,4 +426,48 @@ globalThis.HuneLocales.ko = {
     "일부 메뉴는 다시 시작한 후 언어가 바뀝니다.",
   "Restart Hune":
     "Hune 다시 시작",
+
+  // wallpaper (settings, new tab)
+  "Wallpaper":
+    "배경화면",
+  "New tab background":
+    "새 탭 배경",
+  "Shown on the new tab page only.":
+    "새 탭 페이지에만 표시됩니다.",
+  "Hune deserts":
+    "Hune 사막",
+  "Plain colour":
+    "단색",
+  "Gradient":
+    "그라데이션",
+  "Photo collection":
+    "사진 컬렉션",
+  "Base":
+    "기본",
+  "Sand":
+    "모래",
+  "Honey":
+    "꿀",
+  "Rose":
+    "로즈",
+  "Sage":
+    "세이지",
+  "Dusk":
+    "황혼",
+  "Other colour":
+    "다른 색",
+  "Choose an image…":
+    "이미지 선택…",
+  "A new photo is picked each time Hune starts.":
+    "Hune을 시작할 때마다 새 사진이 선택됩니다.",
+  "The photo pack could not be read.":
+    "사진 팩을 읽을 수 없습니다.",
+  "No photos yet. The photo collection stays off until a photo pack is on this device.":
+    "아직 사진이 없습니다. 이 기기에 사진 팩이 생기기 전까지 컬렉션은 꺼져 있습니다.",
+  "The last photo pack update failed.":
+    "사진 팩의 마지막 업데이트에 실패했습니다.",
+  "Photo by %1$S, %2$S":
+    "사진: %1$S, %2$S",
+  "Change wallpaper":
+    "배경화면 변경",
 };
