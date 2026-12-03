@@ -106,10 +106,6 @@ jobs:
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke }}
         run: deno run -A hune/session-smoke.ts --target windows
 
-      - name: TEMP debug
-        run: |
-          f=$(find _dist/hune-package/windows/Hune -path '*en-US/browser/search.ftl' | head -1); echo "$f"; grep -n -B1 -A2 'Developer Network' "$f" | cat -A | head
-
       - name: No Firefox, Mozilla or Floorp text in the built package
         run: deno run -A hune/strings.ts --check
 

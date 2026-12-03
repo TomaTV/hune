@@ -361,7 +361,7 @@ export function treatNamedMessages(
       const span = entry.span!;
       const slice = src.slice(span.start, span.end);
       const out = slice.replace(
-        /(?:شبكة مطوري )?\{ "Mozilla" \}(?: Developer Network| 开发者网络)?/g,
+        /(?:شبكة مطوري )?(?:\{ "Mozilla" \}|Mozilla)(?: Developer Network| 开发者网络)?/g,
         "MDN Web Docs",
       );
       if (out !== slice) edits.push([span.start, span.end, out]);

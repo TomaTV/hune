@@ -163,6 +163,18 @@ other = Import from { "Firefox" }
   );
 });
 
+Deno.test("the MDN example is treated in plain text too (before words are escaped)", () => {
+  const ftl = `add-engine-name-placeholder =
+    .placeholder = e.g., Mozilla Developer Network
+`;
+  assertEquals(
+    treatNamedMessages(ftl).text,
+    `add-engine-name-placeholder =
+    .placeholder = e.g., MDN Web Docs
+`,
+  );
+});
+
 Deno.test("named properties lose Firefox, kept ones stay", () => {
   const src = [
     "# Firefox in a comment",
