@@ -695,6 +695,37 @@
   pointer-events: none;
 }
 
+/* "Earlier · n asleep": the heading opens and closes the fold of old
+   sleeping tabs. While closed, those tabs leave the list; when the tab
+   carrying the heading is one of them, only its heading stays. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group-fold]::before {
+  pointer-events: none;
+  cursor: default;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group-fold]:hover::before {
+  color: var(--hune-text);
+}
+
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper]:not([hune-group]) {
+  display: none !important;
+}
+
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper][hune-group] {
+  min-height: 0 !important;
+  height: 0 !important;
+  padding-block: 0 !important;
+}
+
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper][hune-group] > *,
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper][hune-group] .tab-stack * {
+  visibility: hidden !important;
+}
+
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper][hune-group]::after {
+  display: none !important;
+}
+
 /* Favicons only (sidebar collapsed): a short rule in place of the words. */
 :root[hune-theme] #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab[hune-group] {
   margin-top: 14px !important;

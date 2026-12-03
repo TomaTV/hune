@@ -6,9 +6,11 @@
 // (applied once per profile, so later customisation is kept) and
 // "Today" / "Earlier" headings in the tab list.
 
-import { dayGroups } from "./controller.ts";
+import { dayGroups, earlierSleepers } from "./controller.ts";
 import { huneLang, tr } from "./locale.ts";
 import {
+  EARLIER_FOLDED_PREF,
+  FOLD_EARLIER_PREF,
   LAYOUT_PREF,
   LAYOUT_VERSION,
   SPACES_BUTTON,
@@ -169,24 +171,98 @@ interface TabLike extends Element {
   pinned: boolean;
   hidden: boolean;
   selected: boolean;
+  group?: Element | null;
 }
 
-/** Marks the first tab of each day group with its heading. */
+/**
+ * Marks the first tab of each day group with its heading. Old sleeping tabs
+ * outside folders get hune-sleeper and fold under "Earlier" (the heading
+ * then reads "Earlier · 6 asleep" and opens or closes the fold); the window
+ * gets hune-earlier-folded while the fold is closed.
+ */
 export function labelTabGroups(tabs: TabLike[], now = Date.now()): void {
   const lang = huneLang();
   const visible = tabs.filter((t) => !t.pinned && !t.hidden);
-  const groups = dayGroups(
-    visible.map((t) => (t.selected ? now : t.lastAccessed || now)),
-    now,
-  );
+  const times = visible.map((t) => (t.selected ? now : t.lastAccessed || now));
+  const groups = dayGroups(times, now);
+  const foldOn = Services.prefs.getBoolPref(FOLD_EARLIER_PREF, true);
+  const sleepers = foldOn
+    ? earlierSleepers(
+      visible.map((t, i) => ({
+        time: times[i],
+        asleep: t.hasAttribute("pending"),
+        inFolder: !!t.group,
+        selected: t.selected,
+      })),
+      now,
+    )
+    : visible.map(() => false);
+  const count = sleepers.filter(Boolean).length;
+  const folded = Services.prefs.getBoolPref(EARLIER_FOLDED_PREF, true);
   visible.forEach((tab, i) => {
-    const label = groups[i] && tr(groups[i], lang);
+    const group = groups[i];
+    let label = group && tr(group, lang);
+    if (group === "Earlier" && count > 0) {
+      label = `${label} · ${
+        tr(count === 1 ? "1 asleep" : "{n} asleep", lang).replace(
+          "{n}",
+          String(count),
+        )
+      } ${folded ? "▸" : "▾"}`;
+      tab.setAttribute("hune-group-fold", "true");
+    } else {
+      tab.removeAttribute("hune-group-fold");
+    }
     if (label) tab.setAttribute("hune-group", label);
     else tab.removeAttribute("hune-group");
+    tab.toggleAttribute("hune-sleeper", sleepers[i]);
   });
   for (const tab of tabs) {
-    if (tab.pinned || tab.hidden) tab.removeAttribute("hune-group");
+    if (tab.pinned || tab.hidden) {
+      tab.removeAttribute("hune-group");
+      tab.removeAttribute("hune-group-fold");
+      tab.removeAttribute("hune-sleeper");
+    }
   }
+  tab0Root(tabs)?.toggleAttribute("hune-earlier-folded", folded && count > 0);
+}
+
+function tab0Root(tabs: TabLike[]): Element | null {
+  return tabs[0]?.ownerDocument?.documentElement ?? null;
+}
+
+/**
+ * A click on the "Earlier · n asleep" heading (drawn above its tab, in the
+ * tab's margin) opens or closes the fold. Returns the function that stops
+ * listening.
+ */
+export function earlierFoldToggle(
+  container: Element,
+  relabel: () => void,
+): () => void {
+  const onDown = (e: MouseEvent) => {
+    if (e.button !== 0) return;
+    const head = container.querySelector(
+      ".tabbrowser-tab[hune-group-fold]",
+    );
+    if (!head) return;
+    const r = head.getBoundingClientRect();
+    if (
+      e.clientY >= r.top - 24 && e.clientY < r.top &&
+      e.clientX >= r.left && e.clientX <= r.right
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      Services.prefs.setBoolPref(
+        EARLIER_FOLDED_PREF,
+        !Services.prefs.getBoolPref(EARLIER_FOLDED_PREF, true),
+      );
+      relabel();
+    }
+  };
+  container.addEventListener("mousedown", onDown as EventListener, true);
+  return () =>
+    container.removeEventListener("mousedown", onDown as EventListener, true);
 }
 
 /**

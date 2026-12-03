@@ -366,6 +366,14 @@
           keywords: "groups folders memory",
         },
         {
+          kind: "toggle",
+          label: "Fold old sleeping tabs",
+          hint: "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.",
+          pref: "hune.tabs.foldEarlier",
+          fallback: true,
+          keywords: "earlier sleep asleep fold hide old tabs",
+        },
+        {
           kind: "action",
           label: "Memory",
           hint: "How much memory Hune and each tab use.",

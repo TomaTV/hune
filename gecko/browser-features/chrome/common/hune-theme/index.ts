@@ -13,6 +13,7 @@ import { BrowserActionUtils } from "#features-chrome/utils/browser-action.tsx";
 import { onCleanup } from "solid-js";
 import {
   applyDefaultToolbar,
+  earlierFoldToggle,
   extensionsInUrlbar,
   hideSidebarTools,
   labelTabGroups,
@@ -36,6 +37,8 @@ import {
   COMPACT_MODE_PREF,
   COMPACT_PREF,
   CONTENT_SCHEME_PREF,
+  EARLIER_FOLDED_PREF,
+  FOLD_EARLIER_PREF,
   MODE_LABEL,
   ONBOARDING_DONE_PREF,
   ONBOARDING_SHOWN_PREF,
@@ -213,9 +216,18 @@ export default class HuneTheme extends NoraComponentBase {
       "TabUnpinned",
       "TabShow",
       "TabHide",
+      "TabGrouped",
+      "TabUngrouped",
+      "TabBrowserDiscarded",
+      "TabBrowserInserted",
     ];
     for (const ev of tabEvents) gb?.tabContainer.addEventListener(ev, relabel);
     relabel();
+    const foldBack = gb
+      ? earlierFoldToggle(gb.tabContainer as Element, relabel)
+      : () => {};
+    const foldPrefs = [FOLD_EARLIER_PREF, EARLIER_FOLDED_PREF];
+    for (const p of foldPrefs) Services.prefs.addObserver(p, relabel);
     // A day can end while the window stays open.
     const dayTimer = win.setInterval(relabel, 10 * 60 * 1000);
 
@@ -248,6 +260,8 @@ export default class HuneTheme extends NoraComponentBase {
       for (const ev of tabEvents) {
         gb?.tabContainer.removeEventListener(ev, relabel);
       }
+      foldBack();
+      for (const p of foldPrefs) Services.prefs.removeObserver(p, relabel);
       win.clearInterval(dayTimer);
       Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);
       Services.prefs.removeObserver(COMPACT_PREF, compactObserver);

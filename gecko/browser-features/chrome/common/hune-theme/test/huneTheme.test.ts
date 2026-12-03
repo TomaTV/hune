@@ -3,6 +3,7 @@
 
 import {
   dayGroups,
+  earlierSleepers,
   isCompactShortcut,
   isPaletteShortcut,
   nextMode,
@@ -106,11 +107,37 @@ function testPlaceUrlbar(): void {
   assertEquals(placeUrlbar({ left: 0, right: 10 }, 50, 40).width, 0, "none");
 }
 
+function testEarlierSleepers(): void {
+  const now = new Date(2026, 11, 3, 15).getTime();
+  const old = new Date(2026, 11, 1, 9).getTime();
+  const t = (
+    time: number,
+    asleep: boolean,
+    inFolder = false,
+    selected = false,
+  ) => ({ time, asleep, inFolder, selected });
+  assertEquals(
+    earlierSleepers(
+      [
+        t(now, true),
+        t(old, true),
+        t(old, false),
+        t(old, true, true),
+        t(old, true, false, true),
+      ],
+      now,
+    ).join(","),
+    "false,true,false,false,false",
+    "only old sleeping tabs outside folders fold",
+  );
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
     { name: "resolveTheme", fn: testResolveTheme },
     { name: "nextMode", fn: testNextMode },
+    { name: "earlierSleepers", fn: testEarlierSleepers },
     { name: "compact shortcut", fn: testCompactShortcut },
     { name: "day groups", fn: testDayGroups },
     { name: "locale", fn: testLocale },

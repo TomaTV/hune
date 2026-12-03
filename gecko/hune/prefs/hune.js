@@ -324,6 +324,10 @@ pref("hune.newtab.recent", false);
 // Background: "dunes" (Hune's pictures, day and night), "plain" or
 // "custom" (an image the user picked, copied into the profile as
 // hune-newtab-background; it never leaves the device).
+// Old sleeping tabs outside folders fold under the "Earlier" heading, closed
+// by default, so a long list stays short (the heading opens it).
+pref("hune.tabs.foldEarlier", true);
+pref("hune.tabs.earlierFolded", true);
 pref("hune.newtab.background", "dunes");
 // Whether the tasks drawer stays open from one new tab to the next.
 pref("hune.newtab.tasks.open", false);

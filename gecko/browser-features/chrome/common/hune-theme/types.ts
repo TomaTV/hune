@@ -44,3 +44,8 @@ export const MODE_LABEL: Record<string, string> = {
   day: "Theme: day",
   night: "Theme: night",
 };
+
+/** Old sleeping tabs (not in a folder) fold under the "Earlier" heading. */
+export const FOLD_EARLIER_PREF = "hune.tabs.foldEarlier";
+/** Whether that fold is closed (true) or open. */
+export const EARLIER_FOLDED_PREF = "hune.tabs.earlierFolded";

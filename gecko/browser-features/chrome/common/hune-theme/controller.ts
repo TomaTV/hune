@@ -58,6 +58,26 @@ export function dayGroups(times: number[], now: number): string[] {
   });
 }
 
+/**
+ * Which tabs fold under "Earlier": tabs last used before today that are
+ * asleep, not in a folder and not the tab in use. A folder keeps its own
+ * tabs; a tab that wakes up comes back to the list.
+ */
+export function earlierSleepers(
+  tabs: {
+    time: number;
+    asleep: boolean;
+    inFolder: boolean;
+    selected: boolean;
+  }[],
+  now: number,
+): boolean[] {
+  const today = dayStart(now);
+  return tabs.map((t) =>
+    t.time < today && t.asleep && !t.inFolder && !t.selected
+  );
+}
+
 /** Whether a key event is the command palette shortcut (Ctrl+K). */
 export function isPaletteShortcut(e: {
   key: string;
