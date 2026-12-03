@@ -15,7 +15,7 @@ export const description =
 //   'waitlist'  a sign-up button; `waitlist.href` is its target (until a real waitlist exists, it falls back to "Follow on GitHub")
 //   'disabled'  the button stays visible but greyed out, with `disabled.label`
 export const download = {
-  state: 'live',
+  state: 'disabled',
   live: { label: 'Download', href: `${repo}/releases` },
   waitlist: { label: 'Join the waitlist', href: null },
   disabled: { label: 'Coming soon' },

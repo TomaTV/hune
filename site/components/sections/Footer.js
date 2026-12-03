@@ -1,6 +1,6 @@
 import { Logo } from '../Logo';
 import { footerLinks } from '../links';
-import { maker, notAffiliated } from '../../content/site';
+import { maker } from '../../content/site';
 
 export function Footer({ home = true }) {
   return (
@@ -17,9 +17,6 @@ export function Footer({ home = true }) {
       <div className="m-wrap m-footer-row m-footer-meta">
         <p>Hune by <a href={maker.href}>{maker.name}</a>. Built in the open.</p>
         <p>Hune (/yn/), the top of the mast.</p>
-      </div>
-      <div className="m-wrap m-footer-legal">
-        <p>{notAffiliated}</p>
       </div>
     </footer>
   );

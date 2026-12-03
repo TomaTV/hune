@@ -32,7 +32,7 @@ export function Motion({ children }) {
         });
 
         // Scenes: the frame peeks in as a wide rectangle, opens once it pins,
-        // then the desert runs from day to dusk to night (entry = 0 to 1, pinned = 1 to 3)
+        // then the desert runs from day to dusk to night (entry = 0 to 1, pinned = 1 to 6.2)
         const shots = gsap.utils.toArray('.m-frame picture');
         const names = gsap.utils.toArray('.m-word');
         const scenes = gsap.timeline({
@@ -45,26 +45,23 @@ export function Motion({ children }) {
           .fromTo('.m-frame', { clipPath: peek }, { clipPath: 'inset(0% 0% round 28px)', duration: 1.45, ease: 'power1.inOut' }, 0)
           .fromTo('.m-shot', { scale: 1.12 }, { scale: 1, duration: 1.8 }, 0)
           .fromTo('.m-words', { scale: 0.7 }, { scale: 1, duration: 1.45, ease: 'power1.inOut' }, 0);
+        // One unit of the timeline is one screen of scroll (the section is SCENES units tall). A word is held for about
+        // a unit and a half between two changes, so a trackpad flick never skips one; the changes themselves take half a unit.
+        const changes = [2.6, 4.4];
         shots.slice(1).forEach((shot, i) => {
-          scenes.to(shot, { opacity: 1, duration: 0.3 }, 1.85 + i * 0.6);
+          scenes.to(shot, { opacity: 1, duration: 0.5 }, changes[i]);
         });
         names.forEach((name, i) => {
-          if (i > 0) scenes.fromTo(name, { opacity: 0, yPercent: 30 }, { opacity: 1, yPercent: 0, duration: 0.25 }, 2 + (i - 1) * 0.6);
-          if (i < names.length - 1) scenes.to(name, { opacity: 0, yPercent: -30, duration: 0.25 }, 1.75 + i * 0.6);
+          if (i > 0) scenes.fromTo(name, { opacity: 0, yPercent: 30 }, { opacity: 1, yPercent: 0, duration: 0.35 }, changes[i - 1] + 0.2);
+          if (i < names.length - 1) scenes.to(name, { opacity: 0, yPercent: -30, duration: 0.35 }, changes[i] - 0.1);
         });
+        // The last word stays up to the end of the pin
+        scenes.set({}, {}, 6.2);
 
-        // Two engines: the loop itself is CSS; it only runs while the line is on screen
-        const flow = root.current.querySelector('.m-flow');
-        ScrollTrigger.create({
-          trigger: flow, start: 'top bottom', end: 'bottom top',
-          onToggle: (self) => { flow.dataset.playing = self.isActive; },
-        });
-
-        // Where it stands: the phases settle in once, then each bar fills to where the phase is
+        // Where it stands: the phases settle in once along the rail
         gsap.timeline({ scrollTrigger: { trigger: '.m-tl', start: 'top 80%', once: true } })
           .from('.m-tl li', { autoAlpha: 0, y: 16, duration: 1.1, stagger: 0.1, ease: 'expo.out' }, 0)
-          .from('.m-tl-bar i', { scaleX: 0, duration: 1.4, ease: 'power2.inOut' }, 0.4)
-          .from('.m-tl-here', { autoAlpha: 0, duration: 0.6 }, 1.4);
+          .from('.m-tl-node', { scale: 0, duration: 0.8, stagger: 0.1, ease: 'back.out(2)' }, 0.2);
 
         // Dawn: the word rises behind the crest like a sun; the photo itself stays still
         gsap.fromTo('.m-dawn-word span', { yPercent: 110 }, {
@@ -74,6 +71,13 @@ export function Motion({ children }) {
         gsap.from('.m-dawn-copy > *', {
           y: 24, autoAlpha: 0, duration: 1.2, stagger: 0.1, ease: 'expo.out',
           scrollTrigger: { trigger: '.m-dawn', start: 'top 35%', once: true },
+        });
+
+        // The captures of what it does settle in as each one comes into view
+        gsap.set('.m-feat', { y: 28, autoAlpha: 0 });
+        ScrollTrigger.batch('.m-feat', {
+          start: 'top 90%', once: true,
+          onEnter: (els) => gsap.to(els, { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.1, ease: 'expo.out' }),
         });
 
         return () => { delete nav.dataset.hidden; };

@@ -1,6 +1,6 @@
 import { phases, statusLabel } from '../../content/roadmap';
 
-// Where it stands: the five phases side by side, each with how much of it is done; today is marked
+// Where it stands: the five phases along one rail, a node for each (filled when done, lit when started, hollow when planned)
 export function Status() {
   return (
     <section className="m-status m-wrap" aria-labelledby="status-title">
@@ -9,21 +9,18 @@ export function Status() {
       <p className="m-lede m-status-lede">
         Hune already runs on Gecko with its own interface. A Windows build is made and checked automatically; what comes before the first public build is testing it by hand.
       </p>
+      <p className="m-note m-status-note">Pre-alpha. Built in the open.</p>
 
       <ol className="m-tl">
         {phases.map((p) => (
           <li key={p.n} data-status={p.status}>
+            <span className="m-tl-node" aria-hidden="true" />
             <p className="m-tl-meta">
               <span>0{p.n}</span>
               <span>{statusLabel[p.status]}</span>
-              {p.progress > 0 && <span className="m-tl-pct">{p.progress} %</span>}
             </p>
-            <span className="m-tl-bar" role="img" aria-label={`${p.name}: ${p.progress} percent done`}>
-              <i style={{ width: `${p.progress}%` }} />
-              {p.status === 'now' && <b className="m-tl-here" style={{ left: `${p.progress}%` }}>Now</b>}
-            </span>
-            <h3>{p.name}</h3>
-            <p className="m-tl-sum">{p.summary}</p>
+            <h3>{p.homeName || p.name}</h3>
+            <p className="m-tl-sum">{p.homeSummary || p.summary}</p>
           </li>
         ))}
       </ol>

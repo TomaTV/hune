@@ -1,25 +1,45 @@
-// What exists today, from gecko/FEATURES.md: only what is built and checked. Import and the translations say where they stand.
-const features = [
-  ['Tabs', 'A vertical list grouped by day. Hidden tabs are throttled, idle ones sleep and give their memory back, and a page shows what each tab and extension costs.'],
-  ['Spaces', 'Each with its own colour, and optionally its own cookies and sign-ins. Essentials are shared by every space.'],
-  ['Glance and split view', 'Alt+click a link to open it in a card over the page. Drag a tab onto the page to split the view, up to four panes.'],
-  ['Private', 'Strict tracking protection by default, no telemetry, no Google or Microsoft services. uBlock Origin is set to install on first start.'],
-  ['Day and night', 'Sand by day, a desert night after dark, or follow the system.'],
-  ['Import', 'Bookmarks, history, cookies, passwords and open tabs from Firefox; bookmarks, history and passwords (through a CSV) from Chromium browsers. Checked on hand-made profiles so far, real ones next.'],
-  ['12 languages', 'Built in, picked at first start. Ten of them are machine-drafted and wait for a native read.'],
-  ['Mods and extensions', 'CSS files for the interface or for sites, managed in settings. WebExtensions run as they are.'],
-];
+import { features } from '../../content/features';
+import { FeatureMedia } from './FeatureMedia';
+
+const Item = ({ f, as: Tag = 'li' }) => (
+  <Tag className="m-feat" data-layout={f.layout}>
+    <FeatureMedia media={f.media} name={f.name} />
+    <div className="m-feat-text">
+      <h3>{f.name}</h3>
+      <p>{f.text}</p>
+    </div>
+  </Tag>
+);
+
+// Consecutive features with the same layout share a block: a pair sits in one row, the others stand alone
+function blocks() {
+  const out = [];
+  for (const f of features) {
+    const last = out[out.length - 1];
+    if (f.layout === 'pair' && last && last.layout === 'pair') last.items.push(f);
+    else out.push({ layout: f.layout, items: [f] });
+  }
+  return out;
+}
 
 export function Features() {
   return (
-    <section className="m-features m-wrap" id="features">
-      <p className="m-kicker">Made for every day</p>
-      <h2 className="m-title">Light on your machine. Quiet about you.</h2>
-      <dl className="m-facts-list m-features-list">
-        {features.map(([k, v]) => (
-          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+    <section className="m-features" id="features">
+      <div className="m-wrap">
+        <p className="m-kicker">Made for every day</p>
+        <h2 className="m-title">Light on your machine. Quiet about you.</h2>
+      </div>
+      <div className="m-feat-flow">
+        {blocks().map((b) => (
+          <div key={b.items[0].name} className="m-feat-block" data-layout={b.layout}>
+            <div className="m-wrap">
+              <ul className="m-feat-list">
+                {b.items.map((f) => <Item key={f.name} f={f} />)}
+              </ul>
+            </div>
+          </div>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }

@@ -6,7 +6,6 @@ export const follow = { label: 'Follow on GitHub', href: `${repo}/subscription` 
 const all = {
   why: ['Why Hune', '#why'],
   features: ['Features', '#features'],
-  engines: ['Why Gecko', '#engines'],
   roadmap: ['Roadmap', '/roadmap'],
   changelog: ['Changelog', '/changelog'],
   github: ['GitHub', repo],
@@ -15,6 +14,6 @@ const all = {
 // Section anchors point back to the home page from any other page
 const resolve = (keys, home) => keys.map((k) => all[k]).map(([label, href]) => [label, !home && href.startsWith('#') ? `/${href}` : href]);
 
-// The nav keeps the main sections and pages; GitHub is the button next to it, and everything is in the footer
-export const navLinks = (home = true) => resolve(['why', 'features', 'engines', 'roadmap', 'changelog'], home);
-export const footerLinks = (home = true) => resolve(['why', 'features', 'engines', 'roadmap', 'changelog', 'github'], home);
+// The nav keeps the main sections and pages; GitHub is the button next to it, everything is in the footer
+export const navLinks = (home = true) => resolve(['why', 'features', 'roadmap', 'changelog'], home);
+export const footerLinks = (home = true) => resolve(['why', 'features', 'roadmap', 'changelog', 'github'], home);

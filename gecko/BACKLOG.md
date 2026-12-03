@@ -4,6 +4,31 @@ What is left before Hune can be a daily browser and a first public build.
 Sources: `HANDOFF.md` "Broken or unverified", the headless Windows test
 of CI run 8, and Thomas's requests. Tick items as they land.
 
+## Tonight: order of work
+
+1. Build: dispatch the Windows CI workflow on `gecko`
+   (`gh workflow run hune-gecko-windows.yml --ref gecko`), download the
+   portable zip (about 4 minutes), unzip it.
+2. Agent, headless, while Thomas browses: the "agent can test" list below.
+3. Thomas by hand: the "must test by hand" list below, then the Zen
+   migration (TESTER.md 3m).
+4. Agent: site media. Record one capture or short clip per feature of the
+   site's "Made for every day" section, video muted and looping (mp4 or
+   webm, a few seconds), into `site/public/media/`, then set `media` in
+   `site/content/features.js`:
+   - sleeping tabs (wide, 2100 x 900): the tab list grouped by day, one
+     tab asleep;
+   - spaces (1600 x 1000): the space switcher, switching spaces;
+   - Glance and split view (1600 x 1000): a link opened in Glance, then
+     split view;
+   - mods (1600 x 1200): the mods page in settings, one mod turned on.
+   Headless screenshots work (Marionette `TakeScreenshot`); a clip needs
+   frames captured in sequence and assembled with ffmpeg, or a screen
+   recording made by Thomas. Real UI only, never a mock-up.
+5. Site: Thomas reviews http://localhost:4317 (`cd site; npm run dev`),
+   then commit the site.
+6. Fixes from tonight's findings, one commit per topic, then push.
+
 ## Tonight: Thomas must test by hand
 
 Needs a real window, real eyes, real profiles or real accounts. An agent

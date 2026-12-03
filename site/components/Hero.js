@@ -56,7 +56,6 @@ export function Hero() {
           .from(chars, { yPercent: 120, duration: 1.9, stagger: 0.09 }, t + 0.35)
           .from(words, { yPercent: 110, duration: 1.2, stagger: 0.05 }, t + 1)
           .call(() => head.revert(), null, t + 2.6)
-          .from('.lede', { y: 18, autoAlpha: 0, duration: 1.2 }, t + 1.25)
           .from('.status', { y: 18, autoAlpha: 0, duration: 1.2 }, t + 1.4)
 
           .from('.nav .brand span, .nav .links, .nav .actions', { y: -12, autoAlpha: 0, duration: 1.2, stagger: 0.06 }, t + 0.9)
@@ -139,18 +138,19 @@ export function Hero() {
             <path d="M-40 175 C 420 150, 700 220, 1040 180 S 1500 140, 1720 170" />
           </svg>
 
-          <div className="layer stage">
+          <div className="copy-stage">
             <div className="copy">
               <div className="copy-in">
                 <p className="headline" data-reveal>A browser as light as the wind.</p>
-                <p className="lede" data-reveal>Open source, built on Gecko, the engine behind Firefox. Designed to be light on memory and private from the first page.</p>
-                <p className="status" data-reveal>
-                  <DownloadButton small />
-                  <span>Pre-alpha. Built in the open.</span>
-                  <a href={repo}>Read the code
-                    <svg className="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75" /></svg>
-                  </a>
-                </p>
+                <p className="lede" data-reveal>Open source and built on Gecko, the engine behind Firefox. Designed to stay light on memory and private from the first page.</p>
+                <div className="status" data-reveal>
+                  <div className="ctas">
+                    <DownloadButton small />
+                    <a className="btn btn-small btn-text" href={repo}>Read the code
+                      <svg className="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75" /></svg>
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

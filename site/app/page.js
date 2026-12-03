@@ -4,7 +4,6 @@ import { Motion } from '../components/sections/Motion';
 import { Manifesto } from '../components/sections/Manifesto';
 import { Scenes } from '../components/sections/Scenes';
 import { Features } from '../components/sections/Features';
-import { WhyGecko } from '../components/sections/WhyGecko';
 import { Status } from '../components/sections/Status';
 import { Dawn } from '../components/sections/Dawn';
 import { Footer } from '../components/sections/Footer';
@@ -36,7 +35,6 @@ export default function Page() {
         <Manifesto />
         <Scenes />
         <Features />
-        <WhyGecko />
         <Status />
         <Dawn />
         <Footer />
