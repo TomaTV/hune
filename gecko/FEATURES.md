@@ -27,7 +27,8 @@ Linux package; Windows checks are pending (TESTER.md).
 - The page is an inset card; vertical tabs on the left; a quiet top bar
   with one menu at the top right (Hune's settings menu: settings, theme,
   history, bookmarks, downloads, passwords, extensions, memory, import,
-  zoom, find, reader view, translate, print, help, quit).
+  zoom, find, reader view, translate, print, help, quit). Help keeps
+  only help, troubleshooting and About Hune.
 - Address field aligned with the page, address on the left, few icons:
   the shield (safety only: connection, tracking protection, the site's
   permissions with Remove buttons), the extensions button, and copy and
@@ -82,7 +83,9 @@ Linux package; Windows checks are pending (TESTER.md).
   in onboarding and settings. Copies are temporary and deleted.
 - `hune://memory`: what each tab and extension costs in memory.
 - Hune's history and bookmarks pages.
-- Customisable context menus; access keys without duplicates.
+- Customisable context menus, short by default (no external browser,
+  containers, select all or bookmark tab); access keys without
+  duplicates.
 - Mods: CSS files for the interface or for sites, managed in settings.
 
 ## Onboarding and settings
@@ -100,6 +103,13 @@ Linux package; Windows checks are pending (TESTER.md).
 - Tabs slide in; the tab list slides in on a space switch; buttons give a
   little when pressed; Hune's "Saved" note. Nothing moves with reduced
   motion.
+
+## Left out
+
+Floorp features Hune does not use are not in the bundle (list in
+`hune/TOUCHED.md`, `mod.ts`): web panel sidebar, web apps, status bar,
+mouse gestures, QR code, share mode, zen mode, tab stacks, Floorp's tab
+bar styles and others. Nothing of them runs at startup.
 
 ## Not done yet
 

@@ -14,7 +14,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Branding: `hune.exe`, profile in `%APPDATA%\Hune` / `~/.hune`, icons, names | `deno run -A hune/smoke.ts --target linux --url about:blank` → `"huneProfile": true, "noFloorpProfile": true` |
 | No "Floorp" left in visible strings (credits kept) | `deno run -A hune/strings.ts --check` → `0 visible "Floorp" string(s) left` |
 | Privacy: 6 hosts at idle, all explained | `DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120` → see `docs/connections.md` |
-| Theme day/night/system, switch button, new tab, pages colours | `docs/shots/g4-*.png`; live: `hune.theme.mode` pref |
+| Theme day/night/system (switch in the menu), new tab, pages colours | `docs/shots/g4-*.png`; live: `hune.theme.mode` pref |
 | Layout: vertical tabs, day headings, quiet top bar, compact mode | `docs/shots/g5-*.png`; `hune.compact.enabled`, Ctrl+Shift+S |
 | Spaces switcher, Ctrl+K palette, Ctrl+Tab, split view, tab folders | `docs/shots/g6-*.png`, `docs/shortcuts.md` |
 | Onboarding (`about:welcome`, first run only) with import, search, layout, spaces, default browser | `docs/shots/g8-*.png`; flow in JOURNAL.md G8 |
@@ -27,6 +27,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Upstream check and three-way update to a new Floorp release | `deno run -A hune/upstream.ts status`; `docs/upstream.md` |
 | Daily features (launcher, new tab, memory page, Glance, split buttons, spaces cookies and snapshots, menus, privacy tools) | Linux package, live checks in JOURNAL.md 2026-12-03 04:10; `hune/check.ts`; Windows: TESTER.md 3j |
 | Strict tracking protection kept on a new profile and after restart | `browser.contentblocking.category` = `strict`, `privacy.trackingprotection.enabled` = `true` read with `deno task dev-tool eval` after `launch fresh` and a restart |
+| Removal pass: 26 Floorp features out of the bundle, menus and Help trimmed | Linux package, JOURNAL.md 2026-12-03 11:30; `hune/session-smoke.ts` OK |
 | Windows build of the UI pass (bookmarks bar, history and bookmarks pages) | CI run 6/8 https://github.com/TomaTV/hune/actions/runs/47023402653 (green) |
 | Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |

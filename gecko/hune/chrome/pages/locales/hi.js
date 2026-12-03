@@ -327,7 +327,6 @@ globalThis.HuneLocales.hi = {
   "Add a task": "काम जोड़ें",
   "Nothing to do. Enjoy the wind.": "कुछ करने को नहीं। हवा का आनंद लें।",
   "Remove": "हटाएँ",
-  "Magnifier": "आवर्धक",
 
   // added: new tab background, import, compact modes, earlier fold
   "Background":

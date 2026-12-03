@@ -328,7 +328,6 @@ globalThis.HuneLocales.ru = {
   "Add a task": "Добавить задачу",
   "Nothing to do. Enjoy the wind.": "Дел нет. Наслаждайтесь ветром.",
   "Remove": "Убрать",
-  "Magnifier": "Лупа",
 
   // added: new tab background, import, compact modes, earlier fold
   "Background":

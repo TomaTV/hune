@@ -328,7 +328,6 @@ globalThis.HuneLocales.zh = {
   "Add a task": "添加任务",
   "Nothing to do. Enjoy the wind.": "无事可做，享受清风吧。",
   "Remove": "移除",
-  "Magnifier": "放大镜",
 
   // added: new tab background, import, compact modes, earlier fold
   "Background":

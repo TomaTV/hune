@@ -329,7 +329,6 @@ globalThis.HuneLocales.es = {
   "Add a task": "Añadir una tarea",
   "Nothing to do. Enjoy the wind.": "Nada que hacer. Disfruta del viento.",
   "Remove": "Quitar",
-  "Magnifier": "Lupa",
 
   // added: new tab background, import, compact modes, earlier fold
   "Background":

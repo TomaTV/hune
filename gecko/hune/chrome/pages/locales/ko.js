@@ -325,7 +325,6 @@ globalThis.HuneLocales.ko = {
   "Add a task": "할 일 추가",
   "Nothing to do. Enjoy the wind.": "할 일이 없어요. 바람을 즐기세요.",
   "Remove": "삭제",
-  "Magnifier": "돋보기",
 
   // added: new tab background, import, compact modes, earlier fold
   "Background":

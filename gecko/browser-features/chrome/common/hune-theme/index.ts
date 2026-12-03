@@ -9,7 +9,6 @@
 // (hune.compact.mode), and come back at the window edge.
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
-import { BrowserActionUtils } from "#features-chrome/utils/browser-action.tsx";
 import { onCleanup } from "solid-js";
 import {
   applyDefaultToolbar,
@@ -27,7 +26,6 @@ import { huneAppMenu } from "./appmenu.ts";
 import {
   isCompactShortcut,
   isPaletteShortcut,
-  nextMode,
   parseCompactMode,
   parseMode,
   resolveTheme,
@@ -40,12 +38,10 @@ import {
   CONTENT_SCHEME_PREF,
   EARLIER_FOLDED_PREF,
   FOLD_EARLIER_PREF,
-  MODE_LABEL,
   ONBOARDING_DONE_PREF,
   ONBOARDING_SHOWN_PREF,
   PAGES_SHEET,
   PALETTE_TOGGLE_EVENT,
-  SWITCH_WIDGET,
   THEME_ATTR,
   THEME_MODE_PREF,
   THEME_SHEET,
@@ -178,35 +174,6 @@ export default class HuneTheme extends NoraComponentBase {
     win.addEventListener("keydown", onKey, true);
     win.addEventListener("keydown", onKey);
 
-    // The manual switch: system → day → night. It lives in the main menu;
-    // the toolbar button stays available in Customize toolbar.
-    const labelSwitch = (node: Element | null) => {
-      const mode = parseMode(
-        Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
-      );
-      node?.setAttribute("label", tr(MODE_LABEL[mode]));
-      node?.setAttribute("tooltiptext", tr(MODE_LABEL[mode]));
-      node?.setAttribute("hune-mode", mode);
-    };
-    BrowserActionUtils.createToolbarClickActionButton(
-      SWITCH_WIDGET,
-      null,
-      () => {
-        const mode = parseMode(
-          Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
-        );
-        Services.prefs.setStringPref(THEME_MODE_PREF, nextMode(mode));
-      },
-      null,
-      null,
-      null,
-      (node) => labelSwitch(node),
-    );
-    const switchObserver = {
-      observe: () => labelSwitch(document.getElementById(SWITCH_WIDGET)),
-    };
-    Services.prefs.addObserver(THEME_MODE_PREF, switchObserver);
-
     // Layout (G5): quiet top bar once per profile, day headings in the
     // tab list.
     const wait = (ms: number) =>
@@ -320,7 +287,6 @@ export default class HuneTheme extends NoraComponentBase {
       Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);
       Services.prefs.removeObserver(COMPACT_PREF, compactObserver);
       Services.prefs.removeObserver(COMPACT_MODE_PREF, compactObserver);
-      Services.prefs.removeObserver(THEME_MODE_PREF, switchObserver);
       dark?.removeEventListener("change", applyTheme);
       win.removeEventListener("keydown", onKey, true);
       win.removeEventListener("keydown", onKey);

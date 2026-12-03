@@ -262,6 +262,11 @@ import test.
       glides. A new tab slides in. Windows "Show animations" off: none of
       this moves.
 - [ ] Ctrl+Alt+Z does nothing (zen mode removed).
+- [ ] Removal pass: right click a tab: no "Open in external browser",
+      no private container, no empty line. Right click a link: no "Zoom
+      here", no container items. Menu > Help: Get Help, Troubleshoot
+      Mode, More Troubleshooting Information, About Hune only. Spaces,
+      split view, Ctrl+K and F2, tab sleep and mods still work.
 
 ## 4. Memory (20 min, later)
 

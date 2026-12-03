@@ -1103,3 +1103,43 @@ hune.css "motion", quick and soft, off with reduced motion:
   the arrow, the ring at 10 to 100 % and the check; the arc and the gust
   line while loading; the cross-fade mid-way; the Saved note.
 - `hune/check.ts`: all passed; `deno task test:host`: 2311 passed.
+
+## 2026-12-03 11:30 — Removal pass
+
+User: "do more to remove things, not things to look nice for nothing, not
+features for the sake of features". An audit of Floorp's 39 feature
+folders (what each does, whether it runs at startup, whether Hune uses it)
+led to:
+
+- 26 Floorp features left out of the bundle by negative patterns in
+  `browser-features/chrome/common/mod.ts` (listed in `hune/TOUCHED.md`):
+  add-ons store hooks, share mode, site colour on the toolbar, open in an
+  external browser, Firefox sidebar overlay, panel sidebar (it started its
+  observers even when off) and its ordering, hub and restart menus, mouse
+  gestures, private container items, profile button, web apps (PWA, its
+  page action and its first-run pref), QR code, status bar, Floorp's tab
+  options (and its "upgraded to 11" page), tab inline edit, tab refresh,
+  tab stacks, wheel guard, Floorp's tab bar styles, navbar layout options,
+  reopen-closed-tab button, Ctrl+Alt+drag, zen mode. Their folders stay:
+  kept features (palette, shortcuts, workspaces, split view) import
+  modules from some of them.
+- Kept: chrome-css (mods), command palette, context-menu, designs,
+  idle-memory-reclaim, keyboard-shortcut (F2), modal-parent (space
+  editing), split-view, tab-auto-unload, workspaces.
+- Menus: the tab menu loses an unlabeled item (tab inline edit) and the
+  external browser and private container items; "Reopen in container",
+  "Open link in new container tab", "Select all tabs" and "Bookmark tab"
+  are hidden by default (Settings > Menus can bring them back). "Zoom
+  here" only shows on the plain page menu, not on links, images, fields
+  or selections.
+- Help: Mozilla's feedback page, "Switching to a new device", "Share
+  Hune" (Mozilla's referral page) and the deceptive-site reports (Safe
+  Browsing is off) are hidden.
+- Dead code: the old theme switch widget (the theme is in the menu) and
+  its CSS, rules for the panel sidebar and the QR code, the magnifier's
+  strings in 11 languages.
+- Checked on a fresh profile: no new console error, the window as
+  before, the tab, link and page menus and the Help view listed live.
+  `hune/check.ts` all passed; `deno task test:host` 2311 passed;
+  `strings.ts --check` 0; `smoke.ts` and `session-smoke.ts` OK (0 errors
+  from Hune).

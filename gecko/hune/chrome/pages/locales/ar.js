@@ -328,7 +328,6 @@ globalThis.HuneLocales.ar = {
   "Add a task": "أضف مهمة",
   "Nothing to do. Enjoy the wind.": "لا شيء لفعله. استمتع بالريح.",
   "Remove": "إزالة",
-  "Magnifier": "العدسة المكبّرة",
 
   // added: new tab background, import, compact modes, earlier fold
   "Background":

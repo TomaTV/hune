@@ -25,7 +25,7 @@ Added by Hune (new files, no merge conflict possible):
 
 | Path | What | Milestone |
 | --- | --- | --- |
-| `browser-features/chrome/common/hune-theme/` | Loads the theme, day/night/system, theme switch button, compact mode (Ctrl+Shift+S) | G4, G5 |
+| `browser-features/chrome/common/hune-theme/` | Loads the theme, day/night/system (switch in the main menu), compact mode (Ctrl+Shift+S) | G4, G5 |
 | `hune/chrome/theme/hune.css` | Browser chrome theme (tokens → Firefox variables, layout) | G4, G5 |
 | `hune/chrome/theme/pages.css` | Hune colours for Floorp's pages (settings hub, welcome) and Firefox's (config, preferences, add-ons, passwords, downloads, errors) | G4, G9 |
 | `hune/chrome/pages/newtab.*` | Hune new tab page | G4 |
@@ -48,10 +48,10 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/chrome/actors/`, `hune/chrome/hune.manifest` (`resource hune-actors`) | Glance actor pair | Daily features |
 | `hune/chrome/theme/cookies.css` | Cookie banners hidden on web pages | Daily features |
 | `hune/chrome/pages/{newtab,usage}.*` | New tab page rewritten; memory page | Daily features |
-| `browser-features/chrome/common/hune-magnifier/`, `hune/chrome/actors/HuneMagnifier{Child,Parent}.sys.mjs` | Magnifier: lens over any page, scroll position from the page | Review fixes |
-| `browser-features/chrome/common/hune-theme/appmenu.ts`, `layout.ts` (`LAYOUT_VERSION` 3, `plainPlaceholder`) | One menu: theme, memory, magnifier in the main menu; top bar emptied; plain address placeholder | Review fixes |
+| `browser-features/chrome/common/hune-theme/appmenu.ts`, `layout.ts` (`LAYOUT_VERSION` 3, `plainPlaceholder`) | One menu: theme, memory, zoom in the main menu; top bar emptied; plain address placeholder | Review fixes |
 | `hune/branding/locale/brand.ftl` | Firefox feature names said plainly ("Suggestions"…), first-loaded so they win | Review fixes |
 | `browser-features/chrome/common/hune-{zoom,copy,site}/`, `hune-spaces/{looks,dialog}.ts`, `hune-theme/layout.ts` (Earlier fold) | Zoom at the pointer, copy button, site panel section, space looks and card, Earlier fold | Big pass |
 | `hune/chrome/pages/{import.js,import.css,base.css}`, `newtab.*` rewritten, `backgrounds/dunes-{day,night}.webp`, `hune/art/dunes.py` | Importer, shared page styles, new tab with Hune's own dune pictures (rendered by a dev script) | Big pass |
 | `hune/chrome/theme/reader.css` | Reader view in Hune's colours | Big pass |
 
+| `browser-features/chrome/common/mod.ts` | 26 Floorp features left out of the bundle (unused by Hune or done another way); their folders stay because kept features import modules from them | Removal pass |

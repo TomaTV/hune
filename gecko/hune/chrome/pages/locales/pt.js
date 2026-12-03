@@ -328,7 +328,6 @@ globalThis.HuneLocales.pt = {
   "Add a task": "Adicionar uma tarefa",
   "Nothing to do. Enjoy the wind.": "Nada a fazer. Aproveite o vento.",
   "Remove": "Remover",
-  "Magnifier": "Lupa",
 
   // added: new tab background, import, compact modes, earlier fold
   "Background":

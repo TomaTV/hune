@@ -328,7 +328,6 @@ globalThis.HuneLocales.ja = {
   "Add a task": "タスクを追加",
   "Nothing to do. Enjoy the wind.": "やることはありません。風を楽しんで。",
   "Remove": "削除",
-  "Magnifier": "ルーペ",
 
   // added: new tab background, import, compact modes, earlier fold
   "Background":

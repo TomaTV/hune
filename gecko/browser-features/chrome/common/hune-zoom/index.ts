@@ -125,11 +125,29 @@ export default class HuneZoom extends NoraComponentBase {
       doc.getElementById("inspect-separator");
     if (anchor) anchor.before(item);
     else menu?.append(item);
+    // Only on the page itself: not on a link, an image, a field or a
+    // selection, whose menus are long enough.
+    const onShowing = (e: Event) => {
+      if (e.target !== menu) return;
+      const ctx = (win as unknown as {
+        gContextMenu?: {
+          onLink?: boolean;
+          onImage?: boolean;
+          onVideo?: boolean;
+          onTextInput?: boolean;
+          isContentSelected?: boolean;
+        };
+      }).gContextMenu;
+      item.hidden = !!(ctx?.onLink || ctx?.onImage || ctx?.onVideo ||
+        ctx?.onTextInput || ctx?.isContentSelected);
+    };
+    menu?.addEventListener("popupshowing", onShowing);
 
     onCleanup(() => {
       win.removeEventListener(SCALE_EVENT, onScale);
       win.gBrowser?.tabContainer.removeEventListener("TabSelect", show);
       win.removeEventListener("resize", show);
+      menu?.removeEventListener("popupshowing", onShowing);
       item.remove();
       pill.remove();
     });

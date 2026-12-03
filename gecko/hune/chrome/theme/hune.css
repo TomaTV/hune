@@ -481,13 +481,6 @@
 
 /* ------------------------------------------------------------ Floorp parts */
 
-/* Floorp's status bar and its right-hand web panel strip are off in Hune's
-   default layout; the panel sidebar stays reachable from the menu. */
-:root[hune-theme] #panel-sidebar-select-box:not([hune-keep]) {
-  background: transparent !important;
-  border: none !important;
-}
-
 :root[hune-theme] .titlebar-buttonbox-container {
   margin-inline-start: 10px;
 }
@@ -525,12 +518,8 @@
   background-color: var(--hune-hover) !important;
 }
 
-/* Address field: fewer things. Floorp's QR code action goes; copy and the
-   star stay, quiet until hovered. */
-:root[hune-theme] #QRCodeGeneratePageAction {
-  display: none !important;
-}
-
+/* Address field: fewer things. Copy and the star stay, quiet until
+   hovered. */
 :root[hune-theme] #hune-copy-button[hidden] {
   display: none !important;
 }
@@ -637,19 +626,6 @@
   :root[hune-theme] * {
     transition: none !important;
   }
-}
-
-/* ------------------------------------------------------------ theme switch */
-
-/* A half-filled disc: the sun's side by day, the moon's by night. */
-:root[hune-theme] #hune-theme-button {
-  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.5' fill='none' stroke='context-fill' stroke-width='1.5'/%3E%3Cpath d='M8 2.5a5.5 5.5 0 0 1 0 11z' fill='context-fill'/%3E%3C/svg%3E");
-  -moz-context-properties: fill;
-  fill: var(--hune-text-2);
-}
-
-:root[hune-theme] #hune-theme-button[hune-mode="night"] .toolbarbutton-icon {
-  transform: scaleX(-1);
 }
 
 /* ------------------------------------------------------------ popups, forced */
@@ -1931,6 +1907,18 @@
 /* Firefox's spacer that lines the top bar up with the vertical tabs: the
    field is placed by Hune (topbar.ts), the spacer would move it again. */
 :root[hune-theme][hune-urlbar-placed] #vertical-spacer {
+  display: none !important;
+}
+
+/* Help: Mozilla's feedback page (no address in Hune), "switching to a new
+   device" (Mozilla account), "Share" (Mozilla's referral page) and the
+   deceptive-site reports (Safe Browsing is off) go, in the menu bar and in
+   the main menu's Help view. */
+:root[hune-theme] :is(#feedbackPage, #helpSwitchDevice, #menu_referralsPage, [id^="menu_HelpPopup_reportPhishing"], #appMenu_feedbackPage, #appMenu_helpSwitchDevice, #appMenu_menu_referralsPage, [id^="appMenu_menu_HelpPopup_reportPhishing"]) {
+  display: none !important;
+}
+
+:root[hune-theme] #appMenu_troubleShooting + toolbarseparator {
   display: none !important;
 }
 
