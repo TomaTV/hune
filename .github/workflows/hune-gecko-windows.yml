@@ -8,7 +8,9 @@
 # The job does not compile Gecko: it downloads Floorp's prebuilt Firefox
 # runtime (gecko/floorp-runtime.lock.json, sha256 checked), builds Hune's
 # TypeScript UI with Deno, and assembles a portable zip with
-# gecko/hune/package.ts (the same script runs on Linux in the dev session).
+# gecko/hune/package.ts (the same script runs on Linux in the dev session),
+# then the installer from the same folder with gecko/hune/installer.ts
+# (Inno Setup), installed, upgraded and uninstalled silently in the job.
 
 name: "Hune Gecko: Windows portable"
 
@@ -95,6 +97,29 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+      # Inno Setup 6.7.4, pinned by SHA-256, installed for the runner's user
+      # only (no admin), into _tools/inno.
+      - name: Fetch Inno Setup (builds the installer)
+        run: |
+          curl -fsSL -o _tools/innosetup-6.7.4.exe https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe
+          echo "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c  _tools/innosetup-6.7.4.exe" | sha256sum -c -
+          pwsh -NoProfile -Command "Start-Process -Wait -FilePath _tools/innosetup-6.7.4.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/NOICONS','/DIR=\"$(cygpath -w "$PWD/_tools/inno")\"'"
+          test -f _tools/inno/ISCC.exe
+
+      - name: Build installer
+        id: setup
+        run: |
+          deno run -A hune/installer.ts --iscc "$(cygpath -w "$PWD/_tools/inno/ISCC.exe")"
+          echo "exe=$(cat _dist/hune-package/installer-name.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.setup.outputs.exe }}
+          path: gecko/_dist/hune-package/${{ steps.setup.outputs.exe }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Smoke test (headless start, profile in %APPDATA%\Hune)
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke }}
         run: |
@@ -108,6 +133,10 @@ jobs:
 
       - name: No Firefox, Mozilla or Floorp text in the built package
         run: deno run -A hune/strings.ts --check
+
+      - name: Installer smoke test (silent per-user install, registration, upgrade, uninstall)
+        shell: pwsh
+        run: ./hune/installer/smoke.ps1 -Setup "_dist/hune-package/${{ steps.setup.outputs.exe }}"
 
       - name: Checks of Hune's TypeScript (format, lint, types, tests)
         if: ${{ always() }}

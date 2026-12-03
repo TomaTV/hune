@@ -4,9 +4,10 @@
 # ordinary pushes, so it costs nothing until someone releases. One Windows
 # job, 45 min timeout, the same caches as the portable build.
 #
-# It builds the portable zip, writes hune-release.json (version, sizes,
-# SHA-256), signs it with Ed25519 (secret HUNE_RELEASE_KEY; the job fails
-# without it, nothing unsigned is published) and attaches both to a draft
+# It builds the portable zip and the installer (Inno Setup, tested
+# silently), writes hune-release.json (version, sizes, SHA-256 of both),
+# signs it with Ed25519 (secret HUNE_RELEASE_KEY; the job fails without it,
+# nothing unsigned is published) and attaches the three files to a draft
 # GitHub release, which a person reviews and publishes.
 
 name: "Hune Gecko: release"
@@ -68,11 +69,25 @@ jobs:
       - name: Build UI and package
         run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")"
 
-      - name: Unit tests of the release tool
-        run: deno test -A hune/release_test.ts
+      - name: Fetch Inno Setup (builds the installer)
+        run: |
+          curl -fsSL -o _tools/innosetup-6.7.4.exe https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe
+          echo "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c  _tools/innosetup-6.7.4.exe" | sha256sum -c -
+          pwsh -NoProfile -Command "Start-Process -Wait -FilePath _tools/innosetup-6.7.4.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/NOICONS','/DIR=\"$(cygpath -w "$PWD/_tools/inno")\"'"
+          test -f _tools/inno/ISCC.exe
+
+      - name: Build installer
+        run: deno run -A hune/installer.ts --iscc "$(cygpath -w "$PWD/_tools/inno/ISCC.exe")"
+
+      - name: Unit tests of the release and installer tools
+        run: deno test -A hune/release_test.ts hune/installer_test.ts
 
       - name: Smoke test
         run: deno run -A hune/smoke.ts --target windows --url about:blank
+
+      - name: Installer smoke test
+        shell: pwsh
+        run: ./hune/installer/smoke.ps1 -Setup "_dist/hune-package/$(Get-Content _dist/hune-package/installer-name.txt)"
 
       - name: Manifest and signature
         env:
@@ -80,6 +95,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           zip="_dist/hune-package/$(cat _dist/hune-package/package-name.txt)"
+          setup="_dist/hune-package/$(cat _dist/hune-package/installer-name.txt)"
           version="${TAG#hune-gecko-v}"
           # The browser compares the manifest with the version it was built
           # with (hune/version.json): both must say the same, or every copy
@@ -88,7 +104,9 @@ jobs:
           if [ "$version" != "$built" ]; then
             echo "tag says $version, hune/version.json says $built"; exit 1
           fi
-          deno run -A hune/release.ts manifest "$version" "$zip" > _dist/body.json
+          # Both files are listed (signed SHA-256 for people who check);
+          # the browser's updater downloads the zip only.
+          deno run -A hune/release.ts manifest "$version" "$zip" "$setup" > _dist/body.json
           deno run -A hune/release.ts sign _dist/body.json > _dist/hune-release.json
           deno run -A hune/release.ts verify _dist/hune-release.json "$(cat hune/release-public-key.txt)"
 
@@ -98,7 +116,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           zip="_dist/hune-package/$(cat _dist/hune-package/package-name.txt)"
+          setup="_dist/hune-package/$(cat _dist/hune-package/installer-name.txt)"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
             --title "Hune ${TAG#hune-gecko-v} (Gecko)" \
-            --notes "Portable Windows build. Check: hune-release.json is signed with the key in gecko/hune/release-public-key.txt." \
-            "$zip" _dist/hune-release.json
+            --notes "Windows installer and portable build. Check: hune-release.json is signed with the key in gecko/hune/release-public-key.txt." \
+            "$setup" "$zip" _dist/hune-release.json

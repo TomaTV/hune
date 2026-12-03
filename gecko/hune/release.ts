@@ -2,7 +2,7 @@
 //
 // Release manifests for Hune on Gecko (G11, docs/releases.md).
 //
-// A release is a portable zip (and later an installer) attached to a GitHub
+// A release is a portable zip and an installer attached to a GitHub
 // release, plus `hune-release.json`: version, file names, sizes, SHA-256
 // and an Ed25519 signature over the manifest body. Hune (later) fetches the
 // manifest, checks the signature with the public key it ships, and only

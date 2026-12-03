@@ -1,0 +1,240 @@
+﻿; SPDX-License-Identifier: MPL-2.0
+;
+; Hune's Windows installer (Inno Setup 6). Do not compile it by hand:
+; hune/installer.ts passes the version (hune/version.json), the package
+; folder and the output name:
+;
+;   deno run -A hune/installer.ts [--iscc <ISCC.exe>] [--source <Hune folder>]
+;
+; Per-user by default (no admin, %LOCALAPPDATA%\Programs\Hune); "for all
+; users" (Program Files) when the user picks it and is an administrator.
+; Hune is registered as a browser the user can choose in Settings > Default
+; apps; it never makes itself the default. The profile lives in
+; %APPDATA%\Hune, outside the install folder: upgrades never touch it, and
+; the uninstaller keeps it unless the user asks. Details: docs/releases.md
+; ("Installer").
+
+#ifndef HuneVersion
+  #error "Compile with hune/installer.ts"
+#endif
+
+; Same id in hune/chrome/modules/HuneUpdateCore.mjs (uninstall key) and
+; hune/installer_test.ts. Never change it: Windows would see a new program.
+#define HuneAppId "B4E19A20-D627-4B9B-AA4E-DCB279E2A1D9"
+; Read by hune.exe (WinTaskbar::GenerateAppUserModelID, Software\Mozilla\
+; <app name>\TaskBarIDs) and set on the Start menu shortcut, so the
+; shortcut, the window and its notifications are one app for Windows.
+#define HuneAumid "FlukxStudio.Hune"
+
+[Setup]
+AppId={{{#HuneAppId}}
+AppName=Hune
+AppVersion={#HuneVersion}
+AppVerName=Hune {#HuneVersion}
+AppPublisher=Flukx Studio
+AppPublisherURL=https://flukxstudio.fr
+AppSupportURL=https://github.com/TomaTV/hune/issues
+AppUpdatesURL=https://github.com/TomaTV/hune/releases
+AppCopyright=Flukx Studio. MPL 2.0.
+VersionInfoVersion={#HuneFileVersion}
+VersionInfoCompany=Flukx Studio
+VersionInfoProductName=Hune
+VersionInfoProductVersion={#HuneFileVersion}
+VersionInfoProductTextVersion={#HuneVersion}
+VersionInfoTextVersion={#HuneVersion}
+VersionInfoDescription=Hune Setup
+VersionInfoCopyright=Flukx Studio. MPL 2.0.
+DefaultDirName={autopf}\Hune
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog commandline
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+OutputDir={#HuneOutputDir}
+OutputBaseFilename={#HuneOutputBase}
+SetupIconFile={#HuneIcon}
+WizardStyle=modern
+WizardImageFile={#HuneWizardImage}
+WizardSmallImageFile={#HuneWizardSmallImage}
+UninstallDisplayIcon={app}\hune.exe
+UninstallDisplayName=Hune
+Compression=lzma2/max
+SolidCompression=yes
+ChangesAssociations=yes
+CloseApplications=yes
+RestartApplications=no
+SetupLogging=yes
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+
+[CustomMessages]
+en.AppDescription=A fast, light and private web browser.
+fr.AppDescription=Un navigateur web rapide, léger et privé.
+en.HtmlDocument=Hune HTML Document
+fr.HtmlDocument=Document HTML Hune
+en.PdfDocument=Hune PDF Document
+fr.PdfDocument=Document PDF Hune
+en.DeleteData=Also delete your Hune data on this computer (bookmarks, history, passwords, settings)?%n%nChoose No to keep it for a later install.
+fr.DeleteData=Supprimer aussi vos données Hune sur cet ordinateur (favoris, historique, mots de passe, réglages) ?%n%nChoisissez Non pour les garder pour une prochaine installation.
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "{#HuneSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{autoprograms}\Hune"; Filename: "{app}\hune.exe"; AppUserModelID: "{#HuneAumid}"
+Name: "{autodesktop}\Hune"; Filename: "{app}\hune.exe"; AppUserModelID: "{#HuneAumid}"; Tasks: desktopicon
+
+[Registry]
+; HKA is HKCU for a per-user install, HKLM for all users. Mirrors what
+; Firefox's installer writes (browser/installer/windows/nsis/shared.nsh,
+; SetStartMenuInternet and SetHandlers) under Hune's names, without what
+; would choose a default for the user: no ".html" or "http" default value,
+; no UserChoice. Every key or value is removed by the uninstaller.
+
+; File and link types Hune can open.
+Root: HKA; Subkey: "Software\Classes\HuneHTML"; ValueType: string; ValueName: ""; ValueData: "{cm:HtmlDocument}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\HuneHTML"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "{cm:HtmlDocument}"
+Root: HKA; Subkey: "Software\Classes\HuneHTML\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\hune.exe,0"
+Root: HKA; Subkey: "Software\Classes\HuneHTML\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\hune.exe"" -osint -url ""%1"""
+Root: HKA; Subkey: "Software\Classes\HunePDF"; ValueType: string; ValueName: ""; ValueData: "{cm:PdfDocument}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\HunePDF"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "{cm:PdfDocument}"
+Root: HKA; Subkey: "Software\Classes\HunePDF\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\hune.exe,0"
+Root: HKA; Subkey: "Software\Classes\HunePDF\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\hune.exe"" -osint -url ""%1"""
+Root: HKA; Subkey: "Software\Classes\HuneURL"; ValueType: string; ValueName: ""; ValueData: "Hune URL"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\HuneURL"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "Hune URL"
+Root: HKA; Subkey: "Software\Classes\HuneURL"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\HuneURL\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\hune.exe,0"
+Root: HKA; Subkey: "Software\Classes\HuneURL\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\hune.exe"" -osint -url ""%1"""
+
+; "Open with" lists Hune for these files, without making it their default.
+Root: HKA; Subkey: "Software\Classes\.htm\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.html\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.shtml\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.xht\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.xhtml\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "HunePDF"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.htm"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.html"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.shtml"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.xht"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.xhtml"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.pdf"; Flags: uninsdeletekeyifempty
+
+; The command Windows uses when the user picks Hune in "Open with".
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Hune"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\hune.exe,0"
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\hune.exe"" -osint -url ""%1"""
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\SupportedTypes"; ValueType: string; ValueName: ".htm"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\SupportedTypes"; ValueType: string; ValueName: ".html"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\SupportedTypes"; ValueType: string; ValueName: ".shtml"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\SupportedTypes"; ValueType: string; ValueName: ".xht"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\SupportedTypes"; ValueType: string; ValueName: ".xhtml"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\SupportedTypes"; ValueType: string; ValueName: ".pdf"; ValueData: ""
+
+; Hune as a browser in Settings > Default apps (RegisteredApplications
+; points at Capabilities). The name "Hune" is what the welcome and
+; settings pages open (HuneDefaultBrowser.sys.mjs).
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune"; ValueType: string; ValueName: ""; ValueData: "Hune"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\hune.exe,0"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\hune.exe"""
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Hune"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "{cm:AppDescription}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\hune.exe,0"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\FileAssociations"; ValueType: string; ValueName: ".htm"; ValueData: "HuneHTML"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\FileAssociations"; ValueType: string; ValueName: ".html"; ValueData: "HuneHTML"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\FileAssociations"; ValueType: string; ValueName: ".shtml"; ValueData: "HuneHTML"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xht"; ValueData: "HuneHTML"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xhtml"; ValueData: "HuneHTML"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\FileAssociations"; ValueType: string; ValueName: ".pdf"; ValueData: "HunePDF"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "HuneURL"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "HuneURL"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\StartMenu"; ValueType: string; ValueName: "StartMenuInternet"; ValueData: "Hune"
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Hune"; ValueData: "Software\Clients\StartMenuInternet\Hune\Capabilities"; Flags: uninsdeletevalue
+
+; Taskbar id of this install (see HuneAumid above).
+Root: HKA; Subkey: "Software\Mozilla\Hune\TaskBarIDs"; ValueType: string; ValueName: "{app}"; ValueData: "{#HuneAumid}"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Mozilla\Hune"; Flags: uninsdeletekeyifempty
+
+[Run]
+Filename: "{app}\hune.exe"; Description: "{cm:LaunchProgram,Hune}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+
+[Code]
+var
+  DeleteUserData: Boolean;
+
+{ True when the folder is Hune's: it holds hune.exe and is named Hune
+  (Inno adds "\Hune" to any folder the user browses to). Nothing else is
+  ever emptied, whatever folder was picked. }
+function IsHuneFolder(Dir: String): Boolean;
+begin
+  Result := (CompareText(ExtractFileName(RemoveBackslashUnlessRoot(Dir)), 'Hune') = 0)
+    and FileExists(AddBackslash(Dir) + 'hune.exe');
+end;
+
+{ unins000.exe, unins000.dat, unins000.msg: the uninstaller's own files. }
+function IsUninstallerFile(Name: String): Boolean;
+begin
+  Result := (Length(Name) = 12) and (CompareText(Copy(Name, 1, 5), 'unins') = 0);
+end;
+
+{ Empties Hune's folder except the uninstaller (unins000.*), so an upgrade
+  leaves no file of the previous version behind. }
+procedure ClearFolder(Dir: String);
+var
+  Find: TFindRec;
+  Path: String;
+begin
+  if not IsHuneFolder(Dir) then
+    Exit;
+  if FindFirst(AddBackslash(Dir) + '*', Find) then
+  try
+    repeat
+      if (Find.Name <> '.') and (Find.Name <> '..')
+        and not IsUninstallerFile(Find.Name) then
+      begin
+        Path := AddBackslash(Dir) + Find.Name;
+        if Find.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then
+          DelTree(Path, True, True, True)
+        else
+          DeleteFile(Path);
+      end;
+    until not FindNext(Find);
+  finally
+    FindClose(Find);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+    ClearFolder(ExpandConstant('{app}'));
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  App: String;
+begin
+  if CurUninstallStep = usUninstall then
+    DeleteUserData := (not UninstallSilent) and
+      (MsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES);
+  if CurUninstallStep = usPostUninstall then
+  begin
+    { Files an automatic update added are not in the uninstall log. }
+    App := ExpandConstant('{app}');
+    if IsHuneFolder(App) then
+      DelTree(App, True, True, True);
+    DelTree(App + '.old', True, True, True);
+    DelTree(App + '.update', True, True, True);
+    if DeleteUserData then
+    begin
+      DelTree(ExpandConstant('{userappdata}\Hune'), True, True, True);
+      DelTree(ExpandConstant('{localappdata}\Hune'), True, True, True);
+    end;
+  end;
+end;
