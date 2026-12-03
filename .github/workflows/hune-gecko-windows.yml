@@ -1,8 +1,9 @@
 # Hune on Gecko: portable Windows x64 build.
 #
-# Budget rules (docs/plans/gecko.md): manual trigger only, Windows only,
-# one job, 45 min timeout, artifacts kept 3 days, downloads cached.
-# Every run is logged in gecko/JOURNAL.md.
+# Runs on manual dispatch, when gecko/ci/RUN changes, and on pushes that
+# touch packaging (package.ts, apply.ts, the installer, workflows). Runs
+# superseded by a newer push are cancelled. Every run is logged in
+# gecko/JOURNAL.md.
 #
 # The job does not compile Gecko: it downloads Floorp's prebuilt Firefox
 # runtime (gecko/floorp-runtime.lock.json, sha256 checked), builds Hune's
@@ -18,18 +19,21 @@ on:
         description: "Start hune.exe headless after packaging (screenshot + profile check)"
         type: boolean
         default: true
-  # A workflow that only exists on a non-default branch cannot be dispatched
-  # until it has run once. Until this file is on main, a run is requested on
-  # purpose by changing gecko/ci/RUN on the gecko branch, and nothing else.
   push:
     branches: [gecko]
-    paths: [gecko/ci/RUN]
+    paths:
+      - gecko/ci/RUN
+      - gecko/hune/package.ts
+      - gecko/hune/apply.ts
+      - gecko/hune/installer*
+      - gecko/floorp-runtime.lock.json
+      - .github/workflows/hune-gecko-windows.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: hune-gecko-windows
+  group: hune-gecko-windows-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -101,6 +105,9 @@ jobs:
       - name: Session smoke test (page, settings, console, clean quit)
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke }}
         run: deno run -A hune/session-smoke.ts --target windows
+
+      - name: No Firefox, Mozilla or Floorp text in the built package
+        run: deno run -A hune/strings.ts --check
 
       - name: Checks of Hune's TypeScript (format, lint, types, tests)
         if: ${{ always() }}

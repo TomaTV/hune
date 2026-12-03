@@ -1,0 +1,61 @@
+# Hune on Gecko: checks on every push and pull request that touch gecko/ or
+# .github/. No package is built here (see hune-gecko-windows.yml): Hune's
+# TypeScript checks and the host tests, on Windows (the primary platform)
+# and on Linux in parallel.
+
+name: "Hune Gecko: checks"
+
+on:
+  push:
+    branches: [gecko, main]
+    paths: ["gecko/**", ".github/**"]
+  pull_request:
+    branches: [gecko, main]
+    paths: ["gecko/**", ".github/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hune-gecko-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest }
+          - { name: linux, os: ubuntu-latest }
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    steps:
+      - name: Keep line endings as committed
+        working-directory: .
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x
+          cache: true
+          cache-hash: ${{ hashFiles('gecko/deno.lock') }}
+
+      - name: Install dependencies
+        run: deno install
+
+      - name: Hune checks (format, lint, types, tests)
+        run: deno run -A hune/check.ts
+
+      - name: Host tests
+        run: deno task test:host
