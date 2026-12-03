@@ -2,8 +2,8 @@
 //
 // Hune onboarding (G8). Registered as about:welcome by NoranekoStartup.sys.mts
 // and opened once on first run by the hune-theme feature. Runs with the
-// system principal: it reads and writes prefs, lists the browsers Firefox's
-// migrators can read, and opens Firefox's own import wizard. Every step can
+// system principal: it reads and writes prefs and runs Hune's importer
+// (import.js) for the browsers on this computer. Every step can
 // be skipped; "Skip" ends the flow and marks it done.
 
 "use strict";
@@ -55,79 +55,15 @@
   }
 
   // --- import -----------------------------------------------------------
-  const BROWSER_NAMES = {
-    firefox: "Firefox",
-    chrome: "Google Chrome",
-    "chrome-beta": "Chrome Beta",
-    "chrome-dev": "Chrome Dev",
-    canary: "Chrome Canary",
-    chromium: "Chromium",
-    "chromium-edge": "Microsoft Edge",
-    "chromium-edge-beta": "Microsoft Edge Beta",
-    "chromium-360se": "360 Secure Browser",
-    brave: "Brave",
-    vivaldi: "Vivaldi",
-    opera: "Opera",
-    "opera-gx": "Opera GX",
-    safari: "Safari",
-    ie: "Internet Explorer",
-  };
+  // Hune's importer (import.js): the browsers on this computer, a profile,
+  // what to bring, progress.
   let importListed = false;
-  async function listBrowsers() {
+  function listBrowsers() {
     if (importListed) return;
     importListed = true;
-    const list = document.getElementById("browsers");
-    let found = [];
-    try {
-      const { MigrationUtils } = ChromeUtils.importESModule(
-        "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
-      );
-      for (const key of MigrationUtils.availableMigratorKeys) {
-        const migrator = await MigrationUtils.getMigrator(key);
-        if (migrator) found.push(key);
-      }
-      found = found.filter((k) => k in BROWSER_NAMES || k === "firefox");
-      list.replaceChildren();
-      if (!found.length) {
-        const li = document.createElement("li");
-        li.className = "muted";
-        li.textContent = t("No other browser found on this computer.");
-        list.append(li);
-        return;
-      }
-      for (const key of found) {
-        const li = document.createElement("li");
-        li.className = "card";
-        const name = document.createElement("span");
-        name.className = "name";
-        name.textContent = BROWSER_NAMES[key] ?? key;
-        const state = document.createElement("span");
-        state.className = "state";
-        state.textContent = t("Found on this computer");
-        const button = document.createElement("button");
-        button.className = "primary";
-        button.textContent = t("Import…");
-        button.addEventListener("click", () => {
-          // Firefox's own wizard: choose the profile and what to import,
-          // with progress. Opens in a settings tab.
-          MigrationUtils.showMigrationWizard(chromeWindow(), {
-            entrypoint: MigrationUtils.MIGRATION_ENTRYPOINTS.NEWTAB,
-            migratorKey: key,
-          });
-          state.textContent = t("Import opened in a new tab");
-        });
-        li.append(name, state, button);
-        list.append(li);
-      }
-    } catch (e) {
-      console.error("[HuneWelcome] import", e);
-      list.replaceChildren();
-      const li = document.createElement("li");
-      li.className = "muted";
-      li.textContent = t("Import is not available here.");
-      list.append(li);
-    }
+    globalThis.HuneImport?.mount(document.getElementById("browsers"));
   }
+
 
   // --- search engine ----------------------------------------------------
   let enginesListed = false;

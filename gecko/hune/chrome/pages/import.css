@@ -1,0 +1,270 @@
+/* The importer (import.js), in settings and in the welcome tour. Uses the
+   colours of base.css. */
+
+.hune-import {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  text-align: start;
+}
+
+.imp-wait,
+.imp-none {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.imp-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.imp-source {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color .15s var(--ease-soft), box-shadow .15s var(--ease-soft);
+}
+
+.imp-source:hover { border-color: color-mix(in srgb, var(--dusk) 40%, var(--border)); }
+
+.imp-source[aria-checked="true"] {
+  border-color: var(--dusk);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+
+.imp-source:focus-visible {
+  outline: 2px solid var(--dusk);
+  outline-offset: 2px;
+}
+
+.imp-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--tile);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.imp-avatar[data-tone="1"] { background: var(--tile-2); }
+.imp-avatar[data-tone="2"] { background: var(--tile-3); }
+
+.imp-text {
+  display: grid;
+  min-width: 0;
+}
+
+.imp-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.imp-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.imp-detail {
+  display: grid;
+  gap: 12px;
+}
+
+.imp-detail:empty { display: none; }
+
+.imp-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.imp-profile select {
+  min-width: 0;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.imp-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.imp-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--field);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.imp-kind:has(input:checked) {
+  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  background: color-mix(in srgb, var(--dusk) 8%, var(--field));
+}
+
+.imp-kind input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--dusk);
+}
+
+.imp-note,
+.imp-warn {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--dusk) 8%, transparent);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.imp-note[hidden] { display: none; }
+
+.imp-go,
+.imp-delete {
+  justify-self: start;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.imp-go:disabled { opacity: .45; cursor: default; }
+
+.imp-delete {
+  height: 34px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.imp-progress {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.imp-progress:empty { display: none; }
+
+.imp-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.imp-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.6px solid var(--muted);
+}
+
+.imp-step[data-state="running"] .imp-dot {
+  border-color: var(--dusk);
+  border-right-color: transparent;
+  animation: imp-spin .8s linear infinite;
+}
+
+.imp-step[data-state="done"] .imp-dot {
+  border-color: var(--dusk);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.4 8.3l2.3 2.2 4.9-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat,
+    var(--dusk);
+}
+
+.imp-step[data-state="failed"] .imp-dot {
+  border-color: #C0563A;
+  background: #C0563A;
+}
+
+@keyframes imp-spin { to { transform: rotate(360deg); } }
+
+.imp-count {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.imp-csv {
+  display: grid;
+  gap: 8px;
+}
+
+.imp-ok,
+.imp-error {
+  margin: 0;
+  font-size: 14px;
+}
+
+.imp-error { color: #C0563A; }
+
+.imp-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.imp-link {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--dusk) 60%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.imp-link:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+
+.imp-file-result:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .imp-step[data-state="running"] .imp-dot { animation: none; }
+}

@@ -5,8 +5,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data:; style-src chrome: 'unsafe-inline'">
 <title>Welcome to Hune</title>
 <link rel="icon" href="chrome://hune-pages/content/favicon.svg">
-<link rel="stylesheet" href="chrome://hune-pages/content/newtab.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/base.css">
 <link rel="stylesheet" href="chrome://hune-pages/content/welcome.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/import.css">
 </head>
 <body>
 <main class="onboarding">
@@ -26,8 +27,7 @@
   <section class="step" data-step="import" aria-labelledby="t-import" hidden>
     <h1 id="t-import">Bring your things</h1>
     <p class="lead">Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.</p>
-    <ul id="browsers" class="cards" aria-live="polite"><li class="muted">Looking for browsers…</li></ul>
-    <p class="note">Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.</p>
+    <div id="browsers" aria-live="polite"></div>
   </section>
 
   <section class="step" data-step="privacy" aria-labelledby="t-privacy" hidden>
@@ -91,6 +91,7 @@
   </nav>
 </main>
 <script src="chrome://hune-pages/content/i18n.js"></script>
+<script src="chrome://hune-pages/content/import.js"></script>
 <script src="chrome://hune-pages/content/welcome.js"></script>
 </body>
 </html>

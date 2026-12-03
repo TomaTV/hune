@@ -1,0 +1,889 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Import from the other browsers on this computer, for Hune's settings
+// (about:settings#import) and welcome pages. Everything is read on this
+// device and written into this profile; nothing is sent anywhere.
+//
+// Two families:
+//  - Chromium browsers (Chrome, Edge, Brave, Opera, Vivaldi...) and Safari
+//    go through Firefox's own migrators (MigrationUtils): bookmarks,
+//    history, passwords where the system lets them be read, form data,
+//    extensions that exist for Hune.
+//  - Gecko browsers (Firefox, LibreWolf, Zen, Waterfox): Firefox only
+//    imports these at the start of a new profile, by copying the files, so
+//    Hune reads them itself, from copies in a temporary folder that is
+//    deleted afterwards: bookmarks, history (six months), cookies (sites
+//    stay signed in) and the open tabs (as sleeping tabs).
+//
+// Passwords that cannot be read directly (all Gecko browsers, Chrome on
+// Windows) come through the browser's own CSV export, read by Firefox's
+// LoginCSVImport. That file holds every password in clear text, so once
+// it is read Hune offers to delete it. Passwords and cookies are never
+// logged.
+
+"use strict";
+
+(() => {
+  const t = globalThis.HuneI18n?.t ?? ((s) => s);
+  const fmt = (s, values) => t(s).replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? ""));
+  const load = (uri) => ChromeUtils.importESModule(uri);
+  const MIGRATION = "moz-src:///browser/components/migration/MigrationUtils.sys.mjs";
+
+  const OS = Services.appinfo.OS; // WINNT, Darwin, Linux
+  const HISTORY_DAYS = 180;
+  const MAX_TABS = 300;
+
+  // What can be imported, in the order shown.
+  const KINDS = [
+    ["bookmarks", "Bookmarks"],
+    ["history", "History"],
+    ["tabs", "Open tabs"],
+    ["cookies", "Cookies (stay signed in)"],
+    ["passwords", "Passwords"],
+    ["formdata", "Form data"],
+    ["extensions", "Extensions"],
+  ];
+
+  // ---------------------------------------------------------- Chromium
+
+  const CHROMIUM_NAMES = {
+    chrome: "Chrome",
+    "chrome-beta": "Chrome Beta",
+    "chrome-dev": "Chrome Dev",
+    canary: "Chrome Canary",
+    chromium: "Chromium",
+    "chromium-edge": "Edge",
+    "chromium-edge-beta": "Edge Beta",
+    "chromium-360se": "360 Secure Browser",
+    brave: "Brave",
+    vivaldi: "Vivaldi",
+    opera: "Opera",
+    "opera-gx": "Opera GX",
+    safari: "Safari",
+  };
+
+  // Where each Chromium browser keeps its password manager, to explain the
+  // CSV export.
+  const EXPORT_STEPS = {
+    gecko: "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.",
+    chromium: "In {name}: Settings, Passwords, Export passwords (a .csv file).",
+    safari: "In Safari: File, Export, Passwords (a .csv file).",
+  };
+
+  function chromiumTypes(MigrationUtils, bits) {
+    const R = MigrationUtils.resourceTypes;
+    const kinds = [];
+    if (bits & R.BOOKMARKS) kinds.push("bookmarks");
+    if (bits & R.HISTORY) kinds.push("history");
+    if (bits & R.PASSWORDS) kinds.push("passwords");
+    if (bits & R.FORMDATA) kinds.push("formdata");
+    if (bits & R.EXTENSIONS) kinds.push("extensions");
+    return kinds;
+  }
+
+  async function chromiumSources() {
+    const out = [];
+    let MigrationUtils;
+    try {
+      ({ MigrationUtils } = load(MIGRATION));
+    } catch (e) {
+      console.error("[HuneImport] migration", e);
+      return out;
+    }
+    for (const key of MigrationUtils.availableMigratorKeys) {
+      if (!(key in CHROMIUM_NAMES)) continue;
+      try {
+        const migrator = await MigrationUtils.getMigrator(key);
+        if (!migrator) continue;
+        const raw = (await migrator.getSourceProfiles()) ?? [null];
+        const profiles = [];
+        for (const p of raw) {
+          const bits = await migrator.getMigrateData(p ?? "");
+          let kinds = chromiumTypes(MigrationUtils, bits);
+          const csv = migrator.showsManualPasswordImport;
+          if (csv && !kinds.includes("passwords")) kinds.push("passwords");
+          kinds = KINDS.map(([k]) => k).filter((k) => kinds.includes(k));
+          if (!kinds.length) continue;
+          profiles.push({
+            id: p?.id ?? "",
+            name: p?.name ?? "",
+            raw: p ?? "",
+            kinds,
+            csvPasswords: csv || !(bits & MigrationUtils.resourceTypes.PASSWORDS),
+          });
+        }
+        if (!profiles.length) continue;
+        out.push({
+          family: key === "safari" ? "safari" : "chromium",
+          key,
+          name: CHROMIUM_NAMES[key],
+          migrator,
+          profiles,
+        });
+      } catch (e) {
+        console.error("[HuneImport] source", key, e);
+      }
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------- Gecko
+
+  const GECKO = [
+    {
+      key: "firefox",
+      name: "Firefox",
+      win: ["Mozilla/Firefox"],
+      mac: ["Firefox"],
+      linux: [
+        ".mozilla/firefox",
+        ".config/mozilla/firefox",
+        "snap/firefox/common/.mozilla/firefox",
+        ".var/app/org.mozilla.firefox/.mozilla/firefox",
+      ],
+    },
+    {
+      key: "librewolf",
+      name: "LibreWolf",
+      win: ["librewolf"],
+      mac: ["librewolf"],
+      linux: [".librewolf", ".var/app/io.gitlab.librewolf-community/.librewolf"],
+    },
+    {
+      key: "zen",
+      name: "Zen",
+      win: ["zen"],
+      mac: ["zen"],
+      linux: [".zen", ".var/app/app.zen_browser.zen/.zen"],
+    },
+    {
+      key: "waterfox",
+      name: "Waterfox",
+      win: ["Waterfox"],
+      mac: ["Waterfox"],
+      linux: [".waterfox"],
+    },
+  ];
+
+  function baseDir() {
+    if (OS === "WINNT") return Services.dirsvc.get("AppData", Ci.nsIFile).path;
+    const home = Services.dirsvc.get("Home", Ci.nsIFile).path;
+    if (OS === "Darwin") return PathUtils.join(home, "Library", "Application Support");
+    return home;
+  }
+
+  function join(base, rel) {
+    return PathUtils.join(base, ...rel.split("/"));
+  }
+
+  /** profiles.ini as a list of sections: [{name, values}]. */
+  function parseIni(text) {
+    const sections = [];
+    let current = null;
+    for (const line of text.split(/\r?\n/)) {
+      const s = line.trim();
+      if (!s || s.startsWith(";") || s.startsWith("#")) continue;
+      const head = /^\[(.+)\]$/.exec(s);
+      if (head) {
+        current = { name: head[1], values: {} };
+        sections.push(current);
+      } else if (current) {
+        const eq = s.indexOf("=");
+        if (eq > 0) current.values[s.slice(0, eq).trim()] = s.slice(eq + 1).trim();
+      }
+    }
+    return sections;
+  }
+
+  async function exists(path) {
+    try {
+      return await IOUtils.exists(path);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function mtime(path) {
+    try {
+      return (await IOUtils.stat(path)).lastModified ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  async function sessionFile(dir) {
+    // recovery.jsonlz4 while the browser runs, sessionstore.jsonlz4 once it
+    // has closed cleanly: the newer one wins.
+    const candidates = [
+      PathUtils.join(dir, "sessionstore-backups", "recovery.jsonlz4"),
+      PathUtils.join(dir, "sessionstore.jsonlz4"),
+    ];
+    let best = null;
+    let bestTime = 0;
+    for (const c of candidates) {
+      const m = await mtime(c);
+      if (m > bestTime) {
+        best = c;
+        bestTime = m;
+      }
+    }
+    return best;
+  }
+
+  async function geckoSources() {
+    const out = [];
+    const own = PathUtils.profileDir;
+    const platform = OS === "WINNT" ? "win" : OS === "Darwin" ? "mac" : "linux";
+    const base = baseDir();
+    for (const browser of GECKO) {
+      const profiles = [];
+      const seen = new Set();
+      for (const rel of browser[platform]) {
+        const root = join(base, rel);
+        const ini = PathUtils.join(root, "profiles.ini");
+        if (!(await exists(ini))) continue;
+        let sections;
+        try {
+          sections = parseIni(await IOUtils.readUTF8(ini));
+        } catch (_) {
+          continue;
+        }
+        for (const s of sections) {
+          if (!/^Profile\d+$/.test(s.name) || !s.values.Path) continue;
+          const relative = s.values.IsRelative !== "0";
+          const dir = relative ? join(root, s.values.Path) : s.values.Path;
+          if (dir === own || seen.has(dir)) continue;
+          seen.add(dir);
+          const places = PathUtils.join(dir, "places.sqlite");
+          if (!(await exists(places))) continue;
+          const kinds = ["bookmarks", "history"];
+          const session = await sessionFile(dir);
+          if (session) kinds.push("tabs");
+          if (await exists(PathUtils.join(dir, "cookies.sqlite"))) kinds.push("cookies");
+          if (
+            await exists(PathUtils.join(dir, "logins.json")) ||
+            await exists(PathUtils.join(dir, "logins.db"))
+          ) kinds.push("passwords");
+          profiles.push({
+            id: dir,
+            name: s.values.Name ?? PathUtils.filename(dir),
+            dir,
+            session,
+            used: await mtime(places),
+            kinds,
+            csvPasswords: true,
+          });
+        }
+      }
+      if (!profiles.length) continue;
+      // The profile used last first.
+      profiles.sort((a, b) => b.used - a.used);
+      out.push({ family: "gecko", key: browser.key, name: browser.name, profiles });
+    }
+    return out;
+  }
+
+  // Copies of the files to read, in a folder of their own, removed after.
+  async function withCopies(dir, names, fn) {
+    const tmp = PathUtils.join(
+      PathUtils.tempDir,
+      `hune-import-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+    );
+    await IOUtils.makeDirectory(tmp, { permissions: 0o700 });
+    try {
+      for (const name of names) {
+        for (const suffix of ["", "-wal"]) {
+          const src = PathUtils.join(dir, name + suffix);
+          if (await exists(src)) {
+            await IOUtils.copy(src, PathUtils.join(tmp, name + suffix));
+          }
+        }
+      }
+      return await fn(tmp);
+    } finally {
+      await IOUtils.remove(tmp, { recursive: true, ignoreAbsent: true }).catch(() => {});
+    }
+  }
+
+  async function openCopy(path) {
+    const { Sqlite } = load("resource://gre/modules/Sqlite.sys.mjs");
+    return Sqlite.openConnection({ path, readOnly: true });
+  }
+
+  async function bookmarkedUrls() {
+    const { PlacesUtils } = load("resource://gre/modules/PlacesUtils.sys.mjs");
+    const db = await PlacesUtils.promiseDBConnection();
+    const rows = await db.execute(
+      `SELECT h.url FROM moz_bookmarks b JOIN moz_places h ON h.id = b.fk`,
+    );
+    return new Set(rows.map((r) => r.getResultByName("url")));
+  }
+
+  // Bookmarks: the toolbar goes to Hune's bookmarks bar, the menu and
+  // "other bookmarks" to the same places, each in a folder named after the
+  // browser when Hune already has bookmarks there. Addresses Hune already
+  // has are skipped, so importing twice does not double anything.
+  async function geckoBookmarks(db, browserName) {
+    const { PlacesUtils } = load("resource://gre/modules/PlacesUtils.sys.mjs");
+    const B = PlacesUtils.bookmarks;
+    const rows = await db.execute(
+      `SELECT b.id, b.type, b.parent, b.position, b.title, b.guid,
+              b.dateAdded, h.url
+         FROM moz_bookmarks b LEFT JOIN moz_places h ON h.id = b.fk
+        ORDER BY b.parent, b.position`,
+    );
+    const byId = new Map();
+    const children = new Map();
+    for (const r of rows) {
+      const node = {
+        id: r.getResultByName("id"),
+        type: r.getResultByName("type"),
+        parent: r.getResultByName("parent"),
+        title: r.getResultByName("title") ?? "",
+        guid: r.getResultByName("guid"),
+        added: r.getResultByName("dateAdded"),
+        url: r.getResultByName("url"),
+      };
+      byId.set(node.id, node);
+      if (!children.has(node.parent)) children.set(node.parent, []);
+      children.get(node.parent).push(node);
+    }
+    const known = await bookmarkedUrls();
+    let count = 0;
+    const tree = (node) => {
+      const date = node.added ? new Date(Math.floor(node.added / 1000)) : new Date();
+      if (node.type === 1) {
+        if (!node.url || !/^(https?|ftp|file):/i.test(node.url) || known.has(node.url)) {
+          return null;
+        }
+        known.add(node.url);
+        count++;
+        return { type: B.TYPE_BOOKMARK, url: node.url, title: node.title, dateAdded: date };
+      }
+      if (node.type === 2) {
+        const kids = (children.get(node.id) ?? []).map(tree).filter(Boolean);
+        if (!kids.length) return null;
+        return { type: B.TYPE_FOLDER, title: node.title, dateAdded: date, children: kids };
+      }
+      return null; // separators are left behind
+    };
+    const ROOTS = [
+      ["toolbar_____", B.toolbarGuid],
+      ["menu________", B.menuGuid],
+      ["unfiled_____", B.unfiledGuid],
+    ];
+    const fromName = fmt("From {name}", { name: browserName });
+    for (const [sourceGuid, targetGuid] of ROOTS) {
+      const root = [...byId.values()].find((n) => n.guid === sourceGuid);
+      if (!root) continue;
+      const kids = (children.get(root.id) ?? []).map(tree).filter(Boolean);
+      if (!kids.length) continue;
+      const existing = await PlacesUtils.promiseBookmarksTree(targetGuid);
+      const empty = !(existing?.children?.length);
+      await B.insertTree({
+        guid: targetGuid,
+        children: empty
+          ? kids
+          : [{ type: B.TYPE_FOLDER, title: fromName, children: kids }],
+      });
+    }
+    return count;
+  }
+
+  async function geckoHistory(db) {
+    const { PlacesUtils } = load("resource://gre/modules/PlacesUtils.sys.mjs");
+    const since = (Date.now() - HISTORY_DAYS * 864e5) * 1000;
+    const rows = await db.execute(
+      `SELECT h.url, h.title, v.visit_date, v.visit_type
+         FROM moz_historyvisits v JOIN moz_places h ON h.id = v.place_id
+        WHERE v.visit_date > :since
+        ORDER BY v.visit_date DESC LIMIT 200000`,
+      { since },
+    );
+    const T = PlacesUtils.history.TRANSITIONS;
+    const valid = new Set(Object.values(T));
+    const pages = new Map();
+    for (const r of rows) {
+      const url = r.getResultByName("url");
+      if (!/^(https?|ftp):/i.test(url)) continue;
+      let page = pages.get(url);
+      if (!page) {
+        page = { url, title: r.getResultByName("title") ?? undefined, visits: [] };
+        pages.set(url, page);
+      }
+      if (page.visits.length >= 20) continue;
+      const type = r.getResultByName("visit_type");
+      page.visits.push({
+        date: new Date(Math.floor(r.getResultByName("visit_date") / 1000)),
+        transition: valid.has(type) ? type : T.LINK,
+      });
+    }
+    const list = [...pages.values()];
+    for (let i = 0; i < list.length; i += 500) {
+      try {
+        await PlacesUtils.history.insertMany(list.slice(i, i + 500));
+      } catch (e) {
+        console.error("[HuneImport] history batch", e?.name ?? "error");
+      }
+    }
+    return list.length;
+  }
+
+  // Cookies of the default container that have not expired. Expiry is in
+  // seconds in older profiles, milliseconds in newer ones; Hune's cookie
+  // service takes milliseconds from Firefox 141 on.
+  async function geckoCookies(db) {
+    const rows = await db.execute(
+      `SELECT name, value, host, path, expiry, isSecure, isHttpOnly, sameSite,
+              schemeMap, originAttributes
+         FROM moz_cookies`,
+    );
+    const now = Date.now();
+    const msService = Services.vc.compare(Services.appinfo.platformVersion, "141") >= 0;
+    let count = 0;
+    for (const r of rows) {
+      if (r.getResultByName("originAttributes")) continue;
+      let expiry = Number(r.getResultByName("expiry"));
+      const ms = expiry > 1e11 ? expiry : expiry * 1000;
+      if (ms <= now) continue;
+      expiry = msService ? ms : Math.floor(ms / 1000);
+      try {
+        const cv = Services.cookies.add(
+          r.getResultByName("host"),
+          r.getResultByName("path"),
+          r.getResultByName("name"),
+          r.getResultByName("value"),
+          !!r.getResultByName("isSecure"),
+          !!r.getResultByName("isHttpOnly"),
+          false,
+          expiry,
+          {},
+          r.getResultByName("sameSite") ?? Ci.nsICookie.SAMESITE_NONE,
+          r.getResultByName("schemeMap") ?? Ci.nsICookie.SCHEME_HTTPS,
+          false,
+        );
+        if (!cv || cv.result === undefined || cv.result === Ci.nsICookieValidation.eOK) {
+          count++;
+        }
+      } catch (_) {
+        // A cookie the service refuses (bad host, too big) is skipped;
+        // its value is never logged.
+      }
+    }
+    return count;
+  }
+
+  // The tabs that were open, as sleeping tabs in this window (they load
+  // when selected). Pinned tabs stay pinned.
+  async function geckoTabs(sessionPath, win) {
+    if (!sessionPath || !win?.gBrowser) return 0;
+    const state = await IOUtils.readJSON(sessionPath, { decompress: true });
+    const tabs = [];
+    for (const w of state?.windows ?? []) {
+      for (const tab of w.tabs ?? []) {
+        const entry = tab.entries?.[(tab.index ?? tab.entries.length) - 1];
+        if (!entry?.url || !/^(https?|ftp|file):/i.test(entry.url)) continue;
+        tabs.push({ url: entry.url, title: entry.title || entry.url, pinned: !!tab.pinned });
+      }
+    }
+    const principal = Services.scriptSecurityManager.getSystemPrincipal();
+    let count = 0;
+    for (const tab of tabs.slice(0, MAX_TABS)) {
+      try {
+        const added = win.gBrowser.addTab(tab.url, {
+          createLazyBrowser: true,
+          lazyTabTitle: tab.title,
+          triggeringPrincipal: principal,
+          skipAnimation: true,
+          inBackground: true,
+        });
+        if (tab.pinned) win.gBrowser.pinTab(added);
+        count++;
+      } catch (_) { /* one bad entry does not stop the others */ }
+    }
+    return count;
+  }
+
+  async function runGecko(source, profile, kinds, win, report) {
+    const files = ["places.sqlite"];
+    if (kinds.includes("cookies")) files.push("cookies.sqlite");
+    await withCopies(profile.dir, files, async (tmp) => {
+      if (kinds.includes("bookmarks") || kinds.includes("history")) {
+        let db;
+        try {
+          db = await openCopy(PathUtils.join(tmp, "places.sqlite"));
+        } catch (e) {
+          for (const k of ["bookmarks", "history"]) {
+            if (kinds.includes(k)) report(k, false, t("Could not be read. Close the browser and try again."));
+          }
+          db = null;
+        }
+        if (db) {
+          try {
+            if (kinds.includes("bookmarks")) {
+              await step("bookmarks", report, () => geckoBookmarks(db, source.name));
+            }
+            if (kinds.includes("history")) {
+              await step("history", report, () => geckoHistory(db));
+            }
+          } finally {
+            await db.close();
+          }
+        }
+      }
+      if (kinds.includes("cookies")) {
+        let db;
+        try {
+          db = await openCopy(PathUtils.join(tmp, "cookies.sqlite"));
+          await step("cookies", report, () => geckoCookies(db));
+        } catch (_) {
+          report("cookies", false, t("Could not be read. Close the browser and try again."));
+        } finally {
+          await db?.close();
+        }
+      }
+    });
+    if (kinds.includes("tabs")) {
+      await step("tabs", report, async () =>
+        geckoTabs(await sessionFile(profile.dir) ?? profile.session, win));
+    }
+  }
+
+  async function step(kind, report, fn) {
+    report(kind, null);
+    try {
+      const n = await fn();
+      report(kind, true, n);
+    } catch (e) {
+      console.error("[HuneImport]", kind, e?.name ?? "error");
+      report(kind, false, t("Something went wrong."));
+    }
+  }
+
+  async function runChromium(source, profile, kinds, report) {
+    const { MigrationUtils } = load(MIGRATION);
+    const R = MigrationUtils.resourceTypes;
+    const map = {
+      bookmarks: R.BOOKMARKS,
+      history: R.HISTORY,
+      passwords: R.PASSWORDS,
+      formdata: R.FORMDATA,
+      extensions: R.EXTENSIONS,
+    };
+    let bits = 0;
+    const direct = kinds.filter((k) => !(k === "passwords" && profile.csvPasswords));
+    for (const k of direct) bits |= map[k] ?? 0;
+    if (!bits) return;
+    const byBit = new Map(direct.map((k) => [map[k], k]));
+    for (const k of direct) report(k, null);
+    const done = new Set();
+    await source.migrator.migrate(bits, false, profile.raw, (type, success, _details, count) => {
+      const kind = byBit.get(type);
+      if (!kind) return;
+      done.add(kind);
+      report(kind, !!success, success ? (typeof count === "number" ? count : "") : t("Something went wrong."));
+    });
+    for (const k of direct) if (!done.has(k)) report(k, true, "");
+  }
+
+  // ---------------------------------------------------------- files
+
+  function pickFile(win, title, filters) {
+    return new Promise((resolve) => {
+      const fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+      fp.init(win.browsingContext, title, Ci.nsIFilePicker.modeOpen);
+      for (const [name, pattern] of filters) fp.appendFilter(name, pattern);
+      fp.open((result) => {
+        resolve(result === Ci.nsIFilePicker.returnOK ? fp.file.path : null);
+      });
+    });
+  }
+
+  async function importPasswordFile(win) {
+    const path = await pickFile(win, t("Choose the exported passwords"), [
+      ["CSV", "*.csv"],
+      ["TSV", "*.tsv"],
+    ]);
+    if (!path) return null;
+    const { LoginCSVImport } = load("resource://gre/modules/LoginCSVImport.sys.mjs");
+    const summary = await LoginCSVImport.importFromCSV(path);
+    let added = 0;
+    let updated = 0;
+    for (const entry of summary) {
+      if (entry.result === "added") added++;
+      else if (entry.result === "modified") updated++;
+    }
+    return { path, added, updated };
+  }
+
+  async function importBookmarksFile(win) {
+    const path = await pickFile(win, t("Choose a bookmarks file"), [
+      ["HTML", "*.html;*.htm"],
+      ["JSON", "*.json"],
+    ]);
+    if (!path) return null;
+    const before = (await bookmarkedUrls()).size;
+    if (/\.json$/i.test(path)) {
+      const { BookmarkJSONUtils } = load("resource://gre/modules/BookmarkJSONUtils.sys.mjs");
+      await BookmarkJSONUtils.importFromFile(path, { replace: false });
+    } else {
+      const { BookmarkHTMLUtils } = load("resource://gre/modules/BookmarkHTMLUtils.sys.mjs");
+      await BookmarkHTMLUtils.importFromURL(PathUtils.toFileURI(path), { replace: false });
+    }
+    return { path, added: (await bookmarkedUrls()).size - before };
+  }
+
+  // ---------------------------------------------------------- interface
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function chromeWindow() {
+    try {
+      return window.browsingContext?.topChromeWindow ??
+        Services.wm.getMostRecentWindow("navigator:browser");
+    } catch (_) {
+      return Services.wm.getMostRecentWindow("navigator:browser");
+    }
+  }
+
+  function ago(ms) {
+    if (!ms) return "";
+    const days = Math.floor((Date.now() - ms) / 864e5);
+    if (days < 1) return t("used today");
+    if (days < 2) return t("used yesterday");
+    return fmt("used {n} days ago", { n: days });
+  }
+
+  // Draws the importer in `box`: the browsers found, a profile, what to
+  // bring, then progress and what came in.
+  async function mount(box) {
+    box.classList.add("hune-import");
+    box.replaceChildren(el("p", "imp-wait", t("Looking for browsers…")));
+    let sources = [];
+    try {
+      const [gecko, chromium] = await Promise.all([geckoSources(), chromiumSources()]);
+      sources = [...gecko, ...chromium];
+    } catch (e) {
+      console.error("[HuneImport] list", e);
+    }
+    box.replaceChildren();
+
+    const list = el("div", "imp-sources");
+    list.setAttribute("role", "radiogroup");
+    list.setAttribute("aria-label", t("Import from"));
+    const detail = el("div", "imp-detail");
+    box.append(list, detail);
+
+    if (!sources.length) {
+      list.append(el("p", "imp-none", t("No other browser found on this computer.")));
+    }
+
+    let chosen = null;
+    const pick = (source, button) => {
+      chosen = source;
+      for (const b of list.querySelectorAll(".imp-source")) {
+        b.setAttribute("aria-checked", String(b === button));
+      }
+      drawDetail(source);
+    };
+    sources.forEach((source, i) => {
+      const b = el("button", "imp-source");
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.dataset.family = source.family;
+      const avatar = el("span", "imp-avatar", source.name.slice(0, 1));
+      avatar.dataset.tone = String(i % 3);
+      const text = el("span", "imp-text");
+      text.append(el("span", "imp-name", source.name));
+      const p = source.profiles[0];
+      text.append(el(
+        "span",
+        "imp-sub",
+        source.profiles.length > 1
+          ? fmt("{n} profiles", { n: source.profiles.length })
+          : ago(p.used) || t("Found on this computer"),
+      ));
+      b.append(avatar, text);
+      b.addEventListener("click", () => pick(source, b));
+      list.append(b);
+    });
+
+    // From files, for browsers elsewhere or exports.
+    const files = el("div", "imp-files");
+    files.append(el("span", "imp-files-label", t("Or from a file:")));
+    const pw = el("button", "imp-link", t("Passwords (.csv)"));
+    pw.type = "button";
+    const bm = el("button", "imp-link", t("Bookmarks (.html)"));
+    bm.type = "button";
+    files.append(pw, bm);
+    const fileResult = el("div", "imp-file-result");
+    box.append(files, fileResult);
+    pw.addEventListener("click", async () => {
+      try {
+        const r = await importPasswordFile(chromeWindow());
+        if (r) showCsvResult(fileResult, r);
+      } catch (e) {
+        console.error("[HuneImport] csv", e?.name ?? "error");
+        fileResult.replaceChildren(el("p", "imp-error", t("This file could not be read.")));
+      }
+    });
+    bm.addEventListener("click", async () => {
+      try {
+        const r = await importBookmarksFile(chromeWindow());
+        if (r) {
+          fileResult.replaceChildren(el("p", "imp-ok", fmt("{n} bookmarks added.", { n: r.added })));
+        }
+      } catch (e) {
+        console.error("[HuneImport] bookmarks file", e?.name ?? "error");
+        fileResult.replaceChildren(el("p", "imp-error", t("This file could not be read.")));
+      }
+    });
+
+    function drawDetail(source) {
+      detail.replaceChildren();
+      let profile = source.profiles[0];
+      if (source.profiles.length > 1) {
+        const row = el("label", "imp-profile");
+        row.append(el("span", "", t("Profile")));
+        const select = el("select");
+        source.profiles.forEach((p, i) => {
+          const o = el("option", "", [p.name, ago(p.used)].filter(Boolean).join(" · "));
+          o.value = String(i);
+          select.append(o);
+        });
+        select.addEventListener("change", () => {
+          profile = source.profiles[Number(select.value)];
+          drawKinds();
+        });
+        row.append(select);
+        detail.append(row);
+      }
+      const kindsBox = el("div", "imp-kinds");
+      const note = el("p", "imp-note");
+      const go = el("button", "imp-go", fmt("Import from {name}", { name: source.name }));
+      go.type = "button";
+      const progress = el("ul", "imp-progress");
+      detail.append(kindsBox, note, go, progress);
+
+      function selected() {
+        return [...kindsBox.querySelectorAll("input:checked")].map((i) => i.value);
+      }
+      function updateNote() {
+        const wantsCsv = selected().includes("passwords") && profile.csvPasswords;
+        note.hidden = !wantsCsv;
+        note.textContent = wantsCsv
+          ? fmt("Passwords come from a file you export first. {steps} You pick the file after the rest is in.", {
+            steps: fmt(EXPORT_STEPS[source.family], { name: source.name }),
+          })
+          : "";
+        go.disabled = selected().length === 0;
+      }
+      function drawKinds() {
+        kindsBox.replaceChildren();
+        for (const [kind, label] of KINDS) {
+          if (!profile.kinds.includes(kind)) continue;
+          const l = el("label", "imp-kind");
+          const input = el("input");
+          input.type = "checkbox";
+          input.value = kind;
+          // Everything but form data and extensions is on by default.
+          input.checked = !["formdata", "extensions"].includes(kind);
+          input.addEventListener("change", updateNote);
+          l.append(input, el("span", "", t(label)));
+          kindsBox.append(l);
+        }
+        updateNote();
+      }
+      drawKinds();
+
+      const rows = new Map();
+      const report = (kind, ok, detailText) => {
+        let li = rows.get(kind);
+        if (!li) {
+          li = el("li", "imp-step");
+          li.append(el("span", "imp-dot"), el("span", "imp-label", t(KINDS.find(([k]) => k === kind)?.[1] ?? kind)), el("span", "imp-count"));
+          rows.set(kind, li);
+          progress.append(li);
+        }
+        li.dataset.state = ok === null ? "running" : ok ? "done" : "failed";
+        const count = li.querySelector(".imp-count");
+        if (ok === null) count.textContent = "";
+        else if (typeof detailText === "number") count.textContent = detailText.toLocaleString();
+        else count.textContent = detailText ?? "";
+      };
+
+      go.addEventListener("click", async () => {
+        const kinds = selected();
+        if (!kinds.length) return;
+        go.disabled = true;
+        kindsBox.inert = true;
+        progress.replaceChildren();
+        rows.clear();
+        const win = chromeWindow();
+        try {
+          if (source.family === "gecko") {
+            await runGecko(source, profile, kinds, win, report);
+          } else {
+            await runChromium(source, profile, kinds, report);
+          }
+          if (kinds.includes("passwords") && profile.csvPasswords) {
+            report("passwords", null);
+            const r = await importPasswordFile(win);
+            if (r) {
+              report("passwords", true, r.added + r.updated);
+              showCsvResult(detail, r);
+            } else {
+              report("passwords", false, t("No file chosen"));
+            }
+          }
+          Services.prefs.setBoolPref("hune.import.done", true);
+        } catch (e) {
+          console.error("[HuneImport] run", e?.name ?? "error");
+        } finally {
+          go.disabled = false;
+          kindsBox.inert = false;
+          go.textContent = t("Import again");
+        }
+      });
+    }
+
+    if (sources.length === 1) list.querySelector(".imp-source").click();
+    else if (sources.length) {
+      // The browser used last is the likely one.
+      list.querySelector(".imp-source").click();
+    }
+    return { sources: sources.length, get chosen() { return chosen; } };
+  }
+
+  // The exported file holds every password in clear text: offer to delete it.
+  function showCsvResult(box, r) {
+    box.querySelector(".imp-csv")?.remove();
+    const p = el("div", "imp-csv");
+    p.append(el(
+      "p",
+      "imp-ok",
+      fmt("{added} passwords added, {updated} updated.", { added: r.added, updated: r.updated }),
+    ));
+    const warn = el("p", "imp-warn", t("The exported file still holds your passwords in clear text."));
+    const del = el("button", "imp-delete", t("Delete the file"));
+    del.type = "button";
+    del.addEventListener("click", async () => {
+      try {
+        await IOUtils.remove(r.path, { ignoreAbsent: true });
+        warn.textContent = t("File deleted.");
+        del.remove();
+      } catch (_) {
+        warn.textContent = t("It could not be deleted; remove it yourself.");
+      }
+    });
+    p.append(warn, del);
+    box.append(p);
+  }
+
+  globalThis.HuneImport = { mount, geckoSources, chromiumSources, parseIni };
+})();

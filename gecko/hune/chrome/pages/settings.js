@@ -162,6 +162,25 @@
       ],
     },
     {
+      id: "import",
+      title: "Import",
+      rows: [
+        {
+          kind: "custom",
+          stack: true,
+          label: "Bring your things from another browser",
+          hint: "Read on this computer, written into Hune. Nothing leaves your device.",
+          render: (box) => {
+            const host = document.createElement("div");
+            box.append(host);
+            globalThis.HuneImport?.mount(host);
+          },
+          keywords:
+            "import migrate firefox chrome edge brave opera vivaldi safari librewolf zen bookmarks history passwords cookies tabs csv",
+        },
+      ],
+    },
+    {
       id: "appearance",
       title: "Appearance",
       rows: [
