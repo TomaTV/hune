@@ -57,6 +57,7 @@
       ["about:bookmarks", "Bookmarks"],
       ["about:downloads", "Downloads"],
       ["about:logins", "Passwords"],
+      ["about:usage", "Memory"],
     ];
     for (const [href, label] of items) {
       const li = document.createElement("li");

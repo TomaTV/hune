@@ -65,6 +65,41 @@ function nameFirstSpace(): void {
   });
 }
 
+/** Off: new spaces share the default cookies, as in Floorp. */
+const OWN_CONTAINER_PREF = "hune.spaces.ownContainer";
+const CONTAINER_COLORS = ["orange", "pink", "green", "purple", "turquoise"];
+
+/** Creates a container for a new space and makes it the space's default. */
+function ownContainer(id: string): void {
+  if (!Services.prefs.getBoolPref(OWN_CONTAINER_PREF, true)) return;
+  try {
+    Services.prefs.setBoolPref("privacy.userContext.enabled", true);
+    const { ContextualIdentityService } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
+    );
+    const count = workspacesDataStore.order.length;
+    const data = workspacesDataStore.data as unknown as Map<
+      string,
+      { name: string; userContextId: number }
+    >;
+    const name = data.get(id)?.name ?? tr("New space");
+    const identity = ContextualIdentityService.create(
+      name,
+      "fingerprint",
+      CONTAINER_COLORS[count % CONTAINER_COLORS.length],
+    ) as { userContextId: number };
+    setWorkspacesDataStore("data", (prev) => {
+      const map = new Map(prev as unknown as typeof data);
+      const ws = map.get(id);
+      if (!ws) return prev;
+      map.set(id, { ...ws, userContextId: identity.userContextId });
+      return map as unknown as typeof prev;
+    });
+  } catch (e) {
+    console.error("[HuneSpaces] container", e);
+  }
+}
+
 const SPACES_SETUP_EVENT = "hune-spaces-setup";
 
 type SpacesService = NonNullable<ReturnType<typeof Workspaces.getCtx>>;
@@ -114,6 +149,10 @@ export default class HuneSpaces extends NoraComponentBase {
       const service = ctx();
       if (!service) return;
       const id = service.createNoNameWorkspace();
+      // Each new space gets its own container: its own cookies, sign-ins
+      // and site data. The space's dialog can still pick another one, or
+      // none. Saved passwords stay shared (Firefox keeps one store).
+      ownContainer(id);
       service.changeWorkspace(id);
       void service.manageWorkspaceFromDialog(id);
     });

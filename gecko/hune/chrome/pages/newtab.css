@@ -223,3 +223,351 @@ main {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------------------ the new tab */
+
+/* A column: greeting, clock and date (with the weather when chosen), the
+   search field, frequent sites, then what was closed and visited last. */
+body.newtab {
+  display: block;
+  min-height: 100%;
+  overflow-y: auto;
+}
+
+.newtab main.home {
+  width: min(760px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: clamp(40px, 12vh, 120px) 0 72px;
+  align-items: stretch;
+}
+
+.newtab .hello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.newtab .mark {
+  width: 30px;
+}
+
+.newtab .greeting {
+  margin: 0;
+  font-size: 26px;
+  animation-delay: .25s;
+}
+
+.newtab .clock {
+  margin: 10px 0 28px;
+  animation: rise .9s .35s var(--ease-soft) both;
+}
+
+.newtab .time {
+  display: block;
+  font-size: clamp(56px, 9vw, 84px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.newtab .today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.newtab .today #date::first-letter {
+  text-transform: uppercase;
+}
+
+.newtab .weather {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 8px;
+  border-radius: 999px;
+  background: var(--tile);
+  color: var(--text-2);
+}
+
+.newtab .weather[hidden] {
+  display: none;
+}
+
+.newtab .weather .sky {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.newtab .weather .place {
+  color: var(--muted);
+}
+
+.newtab .search {
+  animation-delay: .45s;
+}
+
+.newtab .block {
+  margin-top: 36px;
+  animation: rise .9s .55s var(--ease-soft) both;
+}
+
+.newtab .block[hidden] {
+  display: none;
+}
+
+.newtab .block h2 {
+  margin: 0 0 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Frequent sites: square tiles, the icon on a tinted badge. */
+.newtab .sites {
+  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+  animation: none;
+}
+
+.newtab .sites a {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  height: 92px;
+  padding: 10px 8px;
+  background: var(--field);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  text-align: center;
+  font-size: 12.5px;
+}
+
+.newtab .sites li:nth-child(n) a {
+  background: var(--field);
+}
+
+.newtab .sites .badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--tile);
+}
+
+.newtab .sites li:nth-child(3n + 2) .badge { background: var(--tile-2); }
+.newtab .sites li:nth-child(3n + 3) .badge { background: var(--tile-3); }
+
+.newtab .sites img {
+  width: 20px;
+  height: 20px;
+}
+
+.newtab .sites .name {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+}
+
+.newtab .empty {
+  margin: 0;
+}
+
+/* Recently closed and recent pages: two cards side by side. */
+.newtab .pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 36px;
+}
+
+.newtab .pair .block {
+  margin-top: 0;
+}
+
+.newtab .card {
+  padding: 16px 10px 10px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--field) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.newtab .card h2 {
+  padding-inline: 8px;
+}
+
+.newtab .rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.newtab .rows a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color .15s var(--ease-soft);
+}
+
+.newtab .rows a:hover,
+.newtab .rows a:focus-visible {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  outline: none;
+}
+
+.newtab .rows img {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.newtab .rows .text {
+  display: grid;
+  min-width: 0;
+}
+
+.newtab .rows .name,
+.newtab .rows .where {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.newtab .rows .name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.newtab .rows .where {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The page's settings: a quiet button at the bottom right. */
+.newtab .tune {
+  position: fixed;
+  inset-block-end: 18px;
+  inset-inline-end: 18px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color .15s var(--ease-soft), color .15s var(--ease-soft);
+}
+
+.newtab .tune svg {
+  width: 20px;
+  height: 20px;
+}
+
+.newtab .tune:hover,
+.newtab .tune[aria-expanded="true"] {
+  background: var(--field);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.newtab .tune-panel {
+  position: fixed;
+  inset-block-end: 66px;
+  inset-inline-end: 18px;
+  width: 260px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 48px -12px var(--shadow);
+  backdrop-filter: blur(16px);
+}
+
+:root[hune-theme="night"] .newtab .tune-panel {
+  background: color-mix(in srgb, var(--bg) 88%, var(--text) 4%);
+}
+
+.newtab .tune-panel[hidden] {
+  display: none;
+}
+
+.newtab .tune-title {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.newtab .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.newtab .check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--dusk);
+}
+
+.newtab .city {
+  padding: 4px 4px 2px 30px;
+}
+
+.newtab .city[hidden] {
+  display: none;
+}
+
+.newtab .city input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.newtab .city input:focus {
+  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  box-shadow: 0 0 0 3px var(--glow);
+}
+
+.newtab .hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}

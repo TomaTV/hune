@@ -1,0 +1,85 @@
+/* Hune: cookie banners hidden (pref hune.cookies.hideBanners).
+
+   Hides the consent banners of the common consent tools on web pages.
+   Nothing is clicked and nothing is accepted: the banner is simply not
+   shown, so the site gets no answer. Some sites keep a page locked until
+   they get one; turn this off in Settings > Privacy & security for them.
+
+   Loaded as a user style sheet for web pages only. The selectors are the
+   consent tools' own element names, written for Hune. */
+
+@-moz-document regexp("https?://.*") {
+  /* OneTrust */
+  #onetrust-consent-sdk,
+  #onetrust-banner-sdk,
+  /* Cookiebot */
+  #CybotCookiebotDialog,
+  #CybotCookiebotDialogBodyUnderlay,
+  /* Didomi */
+  #didomi-host,
+  #didomi-popup,
+  /* Usercentrics */
+  #usercentrics-root,
+  #usercentrics-cmp-ui,
+  /* Quantcast */
+  .qc-cmp2-container,
+  /* Sourcepoint */
+  [id^="sp_message_container_"],
+  /* Funding Choices (Google) */
+  .fc-consent-root,
+  /* TrustArc */
+  #truste-consent-track,
+  #consent_blackbar,
+  .truste_box_overlay,
+  .truste_overlay,
+  /* Osano */
+  .osano-cm-window,
+  .osano-cm-dialog,
+  /* Axeptio */
+  #axeptio_overlay,
+  /* tarteaucitron */
+  #tarteaucitronRoot,
+  /* consentmanager */
+  #cmpbox,
+  #cmpbox2,
+  /* Complianz */
+  #cmplz-cookiebanner-container,
+  .cmplz-cookiebanner,
+  /* CookieYes */
+  .cky-consent-container,
+  .cky-overlay,
+  /* Cookie Notice and Cookie Law Info (WordPress) */
+  #cookie-notice,
+  #cookie-law-info-bar,
+  #cliSettingsPopup,
+  /* Iubenda */
+  #iubenda-cs-banner,
+  /* Termly */
+  #termly-code-snippet-support,
+  /* Klaro */
+  .klaro .cookie-notice,
+  .klaro .cookie-modal,
+  /* cookieconsent (Osano's open-source script) */
+  .cc-window.cc-banner,
+  .cc-window.cc-floating,
+  /* Borlabs */
+  #BorlabsCookieBox,
+  /* Admiral, LiveRamp, Ketch */
+  #lanyard_root,
+  #ketch-banner {
+    display: none !important;
+  }
+
+  /* Tools that lock the page's scrolling while their banner is up. */
+  html:has(#onetrust-consent-sdk, #CybotCookiebotDialog, #didomi-host, #usercentrics-root, .qc-cmp2-container, [id^="sp_message_container_"], .fc-consent-root, #cmpbox, #axeptio_overlay, #tarteaucitronRoot),
+  html:has(#onetrust-consent-sdk, #CybotCookiebotDialog, #didomi-host, #usercentrics-root, .qc-cmp2-container, [id^="sp_message_container_"], .fc-consent-root, #cmpbox, #axeptio_overlay, #tarteaucitronRoot) body {
+    overflow: auto !important;
+    position: static !important;
+  }
+
+  body.didomi-popup-open,
+  body.sp-message-open,
+  body.qc-cmp-ui-showing {
+    overflow: auto !important;
+  }
+}

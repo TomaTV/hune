@@ -2,22 +2,51 @@
 //
 // Hune new tab page. Runs with the system principal (it is registered as
 // about:newtab and about:home by NoranekoStartup.sys.mts), so it reads the
-// default search engine and the most visited sites directly, with no
-// network request of its own.
+// default search engine, the most visited sites, the recently closed tabs
+// and recent history directly, with no network request of its own. The
+// one exception is the weather, off by default: once turned on, the city
+// typed by the user is sent to Open-Meteo (no key, no account), at most
+// every 30 minutes. What shows is chosen in the panel at the bottom right
+// (hune.newtab.* prefs).
 
 "use strict";
 
 (() => {
   const root = document.documentElement;
   const hasServices = typeof Services !== "undefined";
+  const t = globalThis.HuneI18n?.t ?? ((s) => s);
+  const lang = globalThis.HuneI18n?.lang ?? "en";
+  const $ = (id) => document.getElementById(id);
+
+  const pref = {
+    bool(name, fallback) {
+      try {
+        return hasServices ? Services.prefs.getBoolPref(name, fallback) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    },
+    str(name, fallback = "") {
+      try {
+        return hasServices ? Services.prefs.getStringPref(name, fallback) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    },
+  };
+  const SHOW = {
+    "hune.newtab.clock": true,
+    "hune.newtab.frequent": true,
+    "hune.newtab.closed": true,
+    "hune.newtab.recent": true,
+    "hune.newtab.weather": false,
+  };
+  const shows = (name) => pref.bool(name, SHOW[name]);
 
   // Theme: hune.theme.mode = system | day | night (same pref as the chrome).
   const dark = matchMedia("(prefers-color-scheme: dark)");
   function applyTheme() {
-    let mode = "system";
-    try {
-      if (hasServices) mode = Services.prefs.getStringPref("hune.theme.mode", "system");
-    } catch (_) { /* default */ }
+    const mode = pref.str("hune.theme.mode", "system");
     const theme = mode === "day" || mode === "night"
       ? mode
       : (dark.matches ? "night" : "day");
@@ -32,10 +61,19 @@
       Services.prefs.removeObserver("hune.theme.mode", observer));
   }
 
-  // Greeting by time of day.
+  // The browser window this page is shown in (null outside a tab).
+  function chromeWindow() {
+    try {
+      return window.browsingContext?.topChromeWindow ?? null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------- greeting, clock
+
   const hour = new Date().getHours();
-  const t = globalThis.HuneI18n?.t ?? ((s) => s);
-  document.getElementById("greeting").textContent = t(hour < 5
+  $("greeting").textContent = t(hour < 5
     ? "Good night"
     : hour < 12
     ? "Good morning"
@@ -43,10 +81,29 @@
     ? "Good afternoon"
     : "Good evening");
 
-  // Search: an address opens directly, anything else goes to the default
-  // engine (DuckDuckGo unless the user changed it).
-  const form = document.getElementById("search");
-  const input = document.getElementById("q");
+  function tick() {
+    const now = new Date();
+    $("time").textContent = now.toLocaleTimeString(lang, {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    $("time").dateTime = now.toISOString();
+    $("date").textContent = now.toLocaleDateString(lang, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+    // Next minute, on the minute.
+    setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+  }
+  tick();
+
+  // ---------------------------------------------------------- search
+
+  // An address opens directly, anything else goes to the default engine
+  // (DuckDuckGo unless the user changed it).
+  const form = $("search");
+  const input = $("q");
   function looksLikeAddress(text) {
     if (/\s/.test(text)) return false;
     if (/^[a-z][a-z0-9+.-]*:\/?\//i.test(text) || /^about:/i.test(text)) return true;
@@ -65,6 +122,7 @@
     downloads: "downloads",
     passwords: "logins",
     extensions: "addons",
+    memory: "usage",
   };
   async function target(text) {
     const hune = /^hune:\/{0,2}([a-z-]+)\/?([?#].*)?$/i.exec(text);
@@ -93,6 +151,31 @@
     const text = input.value.trim();
     if (text) location.href = await target(text);
   });
+  // Ctrl+T's launcher keeps the focus in the address bar; otherwise the
+  // page's own field takes it.
+  const win = chromeWindow();
+  if (!win?.document.documentElement.hasAttribute("hune-launcher")) {
+    input.focus();
+  }
+
+  // ---------------------------------------------------------- lists
+
+  function host(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch (_) {
+      return url;
+    }
+  }
+  function icon(url) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = `page-icon:${url}`;
+    img.onerror = () => {
+      img.src = "chrome://hune-pages/content/favicon.svg";
+    };
+    return img;
+  }
 
   // Most visited sites, from local history (frecency). Nothing sponsored,
   // nothing pinned by default.
@@ -108,36 +191,254 @@
     });
     return (links || []).filter((l) => /^https?:/.test(l.url)).slice(0, 8);
   }
-  function label(link) {
-    try {
-      return link.title || new URL(link.url).hostname.replace(/^www\./, "");
-    } catch (_) {
-      return link.url;
-    }
-  }
-  topSites().then((links) => {
-    const list = document.getElementById("sites");
-    if (!links.length) {
-      document.getElementById("empty").hidden = false;
-      return;
-    }
+  async function drawFrequent() {
+    const block = $("frequent-block");
+    block.hidden = !shows("hune.newtab.frequent");
+    if (block.hidden) return;
+    const list = $("sites");
+    list.textContent = "";
+    const links = await topSites();
+    $("empty").hidden = links.length > 0;
     for (const link of links) {
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.href = link.url;
       a.title = link.url;
-      const img = document.createElement("img");
-      img.alt = "";
-      img.src = `page-icon:${link.url}`;
-      img.onerror = () => { img.src = "chrome://hune-pages/content/favicon.svg"; };
-      const span = document.createElement("span");
-      span.textContent = label(link);
-      a.append(img, span);
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.append(icon(link.url));
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = link.title || host(link.url);
+      a.append(badge, name);
       li.append(a);
       list.append(li);
     }
-  }).catch((e) => {
-    console.error("[HuneNewTab]", e);
-    document.getElementById("empty").hidden = false;
+  }
+
+  function row(url, title, onOpen) {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = url;
+    a.title = url;
+    const text = document.createElement("span");
+    text.className = "text";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = title || host(url);
+    const where = document.createElement("span");
+    where.className = "where";
+    where.textContent = host(url);
+    text.append(name, where);
+    a.append(icon(url), text);
+    if (onOpen) {
+      a.addEventListener("click", (e) => {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        onOpen();
+      });
+    }
+    li.append(a);
+    return li;
+  }
+
+  // Tabs closed in this window: a click brings the tab back with its
+  // history (SessionStore), in place of this new tab.
+  function drawClosed() {
+    const block = $("closed-block");
+    block.hidden = true;
+    if (!shows("hune.newtab.closed") || !win || !hasServices) return;
+    const { SessionStore } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
+    );
+    let closed = [];
+    try {
+      closed = SessionStore.getClosedTabDataForWindow(win) ?? [];
+    } catch (e) {
+      console.error("[HuneNewTab] closed tabs", e);
+    }
+    const list = $("closed");
+    list.textContent = "";
+    closed.slice(0, 5).forEach((tab, index) => {
+      const entry = tab.state?.entries?.[(tab.state.index ?? 1) - 1];
+      if (!entry?.url || !/^https?:/.test(entry.url)) return;
+      list.append(row(entry.url, tab.title || entry.title, () => {
+        const self = win.gBrowser?.getTabForBrowser(
+          window.browsingContext.top.embedderElement,
+        );
+        SessionStore.undoCloseTab(win, index);
+        if (self) win.gBrowser.removeTab(self);
+      }));
+    });
+    block.hidden = list.children.length === 0;
+  }
+
+  // The last pages visited, one per address, newest first.
+  async function drawRecent() {
+    const block = $("recent-block");
+    block.hidden = true;
+    if (!shows("hune.newtab.recent") || !hasServices) return;
+    const { PlacesUtils } = ChromeUtils.importESModule(
+      "resource://gre/modules/PlacesUtils.sys.mjs",
+    );
+    const db = await PlacesUtils.promiseDBConnection();
+    const rows = await db.executeCached(
+      `SELECT url, title FROM moz_places
+        WHERE hidden = 0 AND last_visit_date NOT NULL
+          AND (url LIKE :https OR url LIKE :http)
+        ORDER BY last_visit_date DESC LIMIT 5`,
+      { https: "https://%", http: "http://%" },
+    );
+    const list = $("recent");
+    list.textContent = "";
+    for (const r of rows) {
+      list.append(row(r.getResultByName("url"), r.getResultByName("title")));
+    }
+    block.hidden = list.children.length === 0;
+  }
+
+  // ---------------------------------------------------------- weather
+
+  const WEATHER_TTL = 30 * 60 * 1000;
+  // Minimal sky drawings (24 px grid, original), by kind.
+  const SKY = {
+    sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+    moon: '<path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"/>',
+    cloud: '<path d="M7 18.5h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 18.5Z"/>',
+    rain: '<path d="M7 15.5h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 15.5Z"/><path d="M9 18.5l-1 2.5M13 18.5l-1 2.5M17 18.5l-1 2.5"/>',
+    snow: '<path d="M7 15.5h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 15.5Z"/><path d="M9 19.5h.01M12.5 21h.01M16 19.5h.01"/>',
+    storm: '<path d="M7 15.5h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 15.5Z"/><path d="M12.5 16l-2 3.5h3l-2 3"/>',
+    fog: '<path d="M4 9h16M6 13h12M4 17h16"/>',
+  };
+  // WMO weather codes (Open-Meteo) to a drawing and a word.
+  function sky(code, day) {
+    if (code === 0) return day ? ["sun", "Clear"] : ["moon", "Clear"];
+    if (code <= 2) return day ? ["sun", "Partly cloudy"] : ["moon", "Partly cloudy"];
+    if (code === 3) return ["cloud", "Cloudy"];
+    if (code === 45 || code === 48) return ["fog", "Fog"];
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+      return ["snow", "Snow"];
+    }
+    if (code >= 95) return ["storm", "Thunderstorm"];
+    return ["rain", "Rain"];
+  }
+  function fahrenheit() {
+    const locales = hasServices ? Services.locale.regionalPrefsLocales ?? [] : [];
+    return /-(US|LR|MM)$/i.test(locales[0] ?? "");
+  }
+  async function fetchWeather(city) {
+    const geo = await fetch(
+      "https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=" +
+        encodeURIComponent(city),
+      { credentials: "omit", referrerPolicy: "no-referrer" },
+    ).then((r) => r.json());
+    const place = geo?.results?.[0];
+    if (!place) return null;
+    const unit = fahrenheit() ? "fahrenheit" : "celsius";
+    const now = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}` +
+        `&longitude=${place.longitude}&current=temperature_2m,weather_code,is_day` +
+        `&temperature_unit=${unit}`,
+      { credentials: "omit", referrerPolicy: "no-referrer" },
+    ).then((r) => r.json());
+    const current = now?.current;
+    if (!current) return null;
+    return {
+      city,
+      at: Date.now(),
+      name: place.name,
+      temp: Math.round(current.temperature_2m),
+      unit: unit === "fahrenheit" ? "°F" : "°C",
+      code: current.weather_code,
+      day: current.is_day === 1,
+    };
+  }
+  async function drawWeather() {
+    const box = $("weather");
+    box.hidden = true;
+    const city = pref.str("hune.newtab.weather.city").trim();
+    if (!shows("hune.newtab.weather") || !city || !hasServices) return;
+    let data = null;
+    try {
+      data = JSON.parse(pref.str("hune.newtab.weather.cache", "null"));
+    } catch (_) { /* refetch */ }
+    if (!data || data.city !== city || Date.now() - data.at > WEATHER_TTL) {
+      try {
+        data = await fetchWeather(city);
+      } catch (e) {
+        console.error("[HuneNewTab] weather", e);
+        data = null;
+      }
+      if (data) {
+        Services.prefs.setStringPref("hune.newtab.weather.cache", JSON.stringify(data));
+      }
+    }
+    if (!data) return;
+    const [kind, word] = sky(data.code, data.day);
+    $("sky").innerHTML = SKY[kind];
+    box.title = t(word);
+    $("temp").textContent = `${data.temp}${data.unit}`;
+    $("place").textContent = data.name;
+    box.hidden = false;
+  }
+
+  // ---------------------------------------------------------- what shows
+
+  function drawAll() {
+    $("clock-block").hidden = !shows("hune.newtab.clock");
+    drawFrequent().catch((e) => {
+      console.error("[HuneNewTab] frequent", e);
+      $("empty").hidden = false;
+    });
+    try {
+      drawClosed();
+    } catch (e) {
+      console.error("[HuneNewTab] closed tabs", e);
+    }
+    drawRecent().catch((e) => console.error("[HuneNewTab] recent", e));
+    drawWeather();
+  }
+
+  const tune = $("tune");
+  const panel = $("tune-panel");
+  const cityRow = $("city-row");
+  const city = $("city");
+  function setOpen(open) {
+    panel.hidden = !open;
+    tune.setAttribute("aria-expanded", String(open));
+  }
+  tune.addEventListener("click", () => setOpen(panel.hidden));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) {
+      setOpen(false);
+      tune.focus();
+    }
   });
+  document.addEventListener("mousedown", (e) => {
+    if (!panel.hidden && !panel.contains(e.target) && !tune.contains(e.target)) {
+      setOpen(false);
+    }
+  });
+  for (const box of panel.querySelectorAll("input[data-pref]")) {
+    const name = box.dataset.pref;
+    box.checked = shows(name);
+    box.addEventListener("change", () => {
+      if (hasServices) Services.prefs.setBoolPref(name, box.checked);
+      if (name === "hune.newtab.weather") {
+        cityRow.hidden = !box.checked;
+        if (box.checked) city.focus();
+      }
+      drawAll();
+    });
+  }
+  cityRow.hidden = !shows("hune.newtab.weather");
+  city.value = pref.str("hune.newtab.weather.city");
+  city.addEventListener("change", () => {
+    if (hasServices) {
+      Services.prefs.setStringPref("hune.newtab.weather.city", city.value.trim());
+    }
+    drawWeather();
+  });
+
+  drawAll();
 })();

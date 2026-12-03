@@ -18,6 +18,7 @@ export const HUNE_PAGES: Record<string, string> = {
   downloads: "about:downloads",
   passwords: "about:logins",
   extensions: "about:addons",
+  memory: "about:usage",
 };
 
 /** about: address for a typed hune:// address, or null if it is not one. */

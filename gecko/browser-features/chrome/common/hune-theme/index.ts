@@ -17,6 +17,7 @@ import {
   removeSpacesTopBarButton,
 } from "./layout.ts";
 import { tr } from "./locale.ts";
+import { alignTopBar } from "./topbar.ts";
 import {
   isCompactShortcut,
   isPaletteShortcut,
@@ -171,6 +172,7 @@ export default class HuneTheme extends NoraComponentBase {
       console.error("[HuneTheme] sidebar tools", e)
     );
     const extensionsBack = extensionsInUrlbar(document);
+    const topBarBack = alignTopBar(document);
     const gb = (globalThis as unknown as {
       gBrowser?: { tabs: Element[]; tabContainer: EventTarget };
     }).gBrowser;
@@ -217,6 +219,7 @@ export default class HuneTheme extends NoraComponentBase {
 
     onCleanup(() => {
       extensionsBack();
+      topBarBack();
       for (const ev of tabEvents) {
         gb?.tabContainer.removeEventListener(ev, relabel);
       }

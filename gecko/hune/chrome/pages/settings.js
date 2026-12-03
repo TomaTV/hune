@@ -186,6 +186,21 @@
           keywords: "trackers ads cookies fingerprinting",
         },
         {
+          kind: "custom",
+          label: "Block ads (uBlock Origin)",
+          hint: "Built in and on by default. Off lets ads through on every site.",
+          render: renderUblock,
+          keywords: "ublock ads adblock blocker",
+        },
+        {
+          kind: "toggle",
+          label: "Hide cookie banners",
+          hint: "Consent banners of the common tools are not shown. Nothing is accepted for you. Turn it off if a site stays locked.",
+          pref: "hune.cookies.hideBanners",
+          fallback: true,
+          keywords: "cookie banner consent gdpr popup",
+        },
+        {
           kind: "toggle",
           label: "Clear cookies, site data and history when Hune closes",
           hint: "You stay signed out of sites after a restart.",
@@ -385,6 +400,47 @@
   }
 
   // --- custom rows ------------------------------------------------------------
+  /** uBlock Origin on or off: the add-on itself, enabled or disabled. */
+  function renderUblock(box) {
+    const UBLOCK = "uBlock0@raymondhill.net";
+    const sw = document.createElement("button");
+    sw.className = "switch";
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-label", t("Block ads (uBlock Origin)"));
+    const state = document.createElement("span");
+    state.className = "state";
+    box.append(state, sw);
+    const { AddonManager } = ChromeUtils.importESModule(
+      "resource://gre/modules/AddonManager.sys.mjs",
+    );
+    let addon = null;
+    const refresh = async () => {
+      addon = await AddonManager.getAddonByID(UBLOCK);
+      sw.disabled = !addon;
+      sw.setAttribute("aria-checked", String(Boolean(addon?.isActive)));
+      state.textContent = addon ? "" : t("Not installed yet");
+    };
+    sw.addEventListener("click", async () => {
+      if (!addon) return;
+      try {
+        if (addon.userDisabled) await addon.enable();
+        else await addon.disable();
+      } catch (e) {
+        console.error("[HuneSettings] uBlock", e);
+      }
+      refresh();
+    });
+    const listener = {
+      onEnabled: refresh,
+      onDisabled: refresh,
+      onInstalled: refresh,
+      onUninstalled: refresh,
+    };
+    AddonManager.addAddonListener(listener);
+    addEventListener("unload", () => AddonManager.removeAddonListener(listener));
+    refresh().catch((e) => console.error("[HuneSettings] uBlock", e));
+  }
+
   /** A menu of the languages Hune's pages speak; the page reloads in it. */
   function renderLanguage(box) {
     const select = document.createElement("select");

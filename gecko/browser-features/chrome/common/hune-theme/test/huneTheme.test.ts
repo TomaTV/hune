@@ -10,6 +10,7 @@ import {
   resolveTheme,
 } from "../controller.ts";
 import { pickLang, tr } from "../locale.ts";
+import { placeUrlbar } from "../topbar.ts";
 import {
   assertEquals,
   runTests,
@@ -84,6 +85,22 @@ function testLocale(): void {
   assertEquals(tr("Unknown words", "fr"), "Unknown words", "falls back");
 }
 
+function testPlaceUrlbar(): void {
+  // Wide window: centred on the card, 720 wide.
+  const wide = placeUrlbar({ left: 260, right: 1600 }, 100, 1500);
+  assertEquals(wide.width, 720, "full width");
+  assertEquals(wide.left, 570, "centred on the card");
+  // Narrow window: never left of the card, never into the right buttons.
+  const narrow = placeUrlbar({ left: 260, right: 1000 }, 100, 900);
+  assertEquals(narrow.left, 260, "starts at the card");
+  assertEquals(narrow.width, 632, "stops before the buttons");
+  // Left buttons over the card (sidebar hidden): after them.
+  const hidden = placeUrlbar({ left: 8, right: 900 }, 90, 800);
+  assertEquals(hidden.left, 98, "after the left buttons");
+  // No room at all.
+  assertEquals(placeUrlbar({ left: 0, right: 10 }, 50, 40).width, 0, "none");
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
@@ -92,6 +109,7 @@ export async function runAllTests(): Promise<void> {
     { name: "compact shortcut", fn: testCompactShortcut },
     { name: "day groups", fn: testDayGroups },
     { name: "locale", fn: testLocale },
+    { name: "placeUrlbar", fn: testPlaceUrlbar },
   ];
   await runTests("huneTheme.test.ts", tests);
 }

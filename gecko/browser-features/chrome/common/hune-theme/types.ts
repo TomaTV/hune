@@ -28,3 +28,9 @@ export const ONBOARDING_SHOWN_PREF = "hune.onboarding.shown";
 export const SPACES_BUTTON = "workspaces-toolbar-button";
 /** Set once that button has been taken out of the top bar. */
 export const SPACES_BUTTON_PREF = "hune.layout.spacesButtonRemoved";
+
+/** A horizontal span, in CSS pixels from the window's left edge. */
+export type Span = { left: number; right: number };
+
+/** Where the address field sits: its left edge and width. */
+export type UrlbarPlace = { left: number; width: number };

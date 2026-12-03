@@ -301,8 +301,32 @@ pref("browser.migrate.content-modal.about-welcome-behavior", "default");
 // remember them); passwords stay on, local only.
 pref("extensions.formautofill.addresses.enabled", false);
 pref("extensions.formautofill.creditCards.enabled", false);
-// Language of Hune's own words (pages and window): en | fr | auto. English
-// by default (Thomas, 2026-12-03); French stays a choice in the settings.
+// Language of Hune's own words (pages and window): en, fr, es, de, it, pt,
+// ru, zh, ja, ko, hi, ar or auto. English by default (Thomas, 2026-12-03).
 pref("hune.locale", "en");
 // PDF viewer: no "PDFs just got easier" promo bar.
 pref("pdfjs.featuresNotificationDismissed", true);
+
+// Ctrl+T opens the launcher (blurred window, floating address field); the
+// "+" button keeps opening the plain new tab page (Thomas, 2026-12-03).
+pref("hune.launcher.enabled", true);
+// New tab page sections, chosen in its own panel. Weather is off: when on,
+// the typed city goes to Open-Meteo (docs/connections.md).
+pref("hune.newtab.clock", true);
+pref("hune.newtab.frequent", true);
+pref("hune.newtab.closed", true);
+pref("hune.newtab.recent", true);
+pref("hune.newtab.weather", false);
+pref("hune.newtab.weather.city", "");
+// New spaces get their own container (own cookies and sign-ins); the space
+// dialog can pick another one or none (Thomas, 2026-12-03).
+pref("hune.spaces.ownContainer", true);
+// Folding a tab folder puts its tabs to sleep (Thomas, 2026-12-03).
+pref("hune.tabs.folderSleep", true);
+// Cookie banners hidden on web pages (hune/chrome/theme/cookies.css): Firefox
+// 161 has no cookie banner service left (Thomas, 2026-12-03).
+pref("hune.cookies.hideBanners", true);
+// Set by Hune once it has chosen strict tracking protection for the profile
+// (Firefox recomputes the category from its own prefs at startup, so a
+// default value alone ends up as "standard").
+pref("hune.privacy.strictApplied", false);

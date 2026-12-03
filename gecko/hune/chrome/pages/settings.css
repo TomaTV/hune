@@ -224,6 +224,11 @@ mark {
   transition: transform .3s var(--ease-wind);
 }
 
+.switch:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
 .switch[aria-checked="true"] {
   background: var(--accent);
 }

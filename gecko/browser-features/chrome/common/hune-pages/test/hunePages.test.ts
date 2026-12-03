@@ -12,6 +12,7 @@ function testHuneToAbout(): void {
   assertEquals(huneToAbout("hune://settings"), "about:settings", "settings");
   assertEquals(huneToAbout("hune://config"), "about:config", "config");
   assertEquals(huneToAbout(" HUNE://Config/ "), "about:config", "case, slash");
+  assertEquals(huneToAbout("hune://memory"), "about:usage", "memory");
   assertEquals(huneToAbout("hune:settings"), "about:settings", "no slashes");
   assertEquals(
     huneToAbout("hune://settings#privacy"),

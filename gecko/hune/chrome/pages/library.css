@@ -202,3 +202,58 @@
   align-items: stretch;
   margin-top: 0;
 }
+
+/* History and bookmarks use the width they are given: lists read better
+   long than in the settings' narrow column. */
+.settings.library {
+  grid-template-columns: 220px minmax(0, 1fr);
+  max-width: 1240px;
+  margin-inline: auto;
+}
+
+@media (max-width: 860px) {
+  .settings.library {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Memory page (about:usage): three figures, then the tabs. */
+.meters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.meter {
+  display: grid;
+  gap: 2px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--tile);
+}
+
+.meter:nth-child(2) { background: var(--tile-3); }
+.meter:nth-child(3) { background: var(--tile-2); }
+
+.meter .value {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter .what {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.toolbar .note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.entry.asleep .title,
+.entry.asleep .icon {
+  opacity: .6;
+}

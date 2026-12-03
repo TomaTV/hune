@@ -41,6 +41,9 @@
   --hune-muted: #7A6A58;
   --hune-border: #E8D9C4;
   --hune-frame: #F1E4D1;
+  --hune-tile: #F6E3C8;
+  --hune-tile-2: #F5DAD3;
+  --hune-tile-3: #E3E6D4;
   --hune-bg: #FBF6EE;
   --hune-surface: #F3E7D6;
   --hune-glow: rgba(224, 118, 58, .16);
@@ -69,6 +72,9 @@
   --hune-muted: #B3A69A;
   --hune-border: #2A2530;
   --hune-frame: #121016;
+  --hune-tile: #251E17;
+  --hune-tile-2: #2A1D1F;
+  --hune-tile-3: #1D221B;
   --hune-bg: #0E0C11;
   --hune-surface: #1A1720;
   --hune-glow: rgba(169, 155, 230, .14);
@@ -196,22 +202,42 @@
 
 /* A wide, centred field (the prototype's), not a full-width bar. */
 :root[hune-theme] #urlbar-container {
-  flex: 1 1 auto !important;
-  max-width: none !important;
-  margin-inline: auto !important;
   justify-content: center !important;
 }
 
-:root[hune-theme] #urlbar-container > #urlbar,
-:root[hune-theme] #urlbar:not([breakout-extend]) {
+:root[hune-theme]:not([hune-urlbar-placed]) #urlbar-container {
+  flex: 1 1 auto !important;
+  max-width: none !important;
+  margin-inline: auto !important;
+}
+
+/* Before the field is placed over the page (hune-theme/topbar.ts), a
+   plain centred width. Once placed, the container has its measured width
+   and margin, and the field fills it. */
+:root[hune-theme]:not([hune-urlbar-placed]) #urlbar-container > #urlbar,
+:root[hune-theme]:not([hune-urlbar-placed]) #urlbar:not([breakout-extend]) {
   max-width: min(720px, 60vw) !important;
 }
 
-:root[hune-theme] #urlbar-container {
+:root[hune-theme]:not([hune-urlbar-placed]) #urlbar-container {
   min-width: min(720px, 60vw) !important;
 }
 
-:root[hune-theme] #urlbar-background {
+:root[hune-theme][hune-urlbar-placed] #urlbar-container {
+  padding-inline: 0 !important;
+  flex: none !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+/* Firefox's "remote control" stripes (Marionette, automated tests only)
+   are dropped; the robot icon in the field stays as the cue. */
+:root[hune-theme][remotecontrol] #urlbar > .urlbar-background {
+  background-image: none !important;
+}
+
+:root[hune-theme] #urlbar-background,
+:root[hune-theme] #urlbar > .urlbar-background {
   border-radius: var(--hune-r-control) !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
@@ -219,15 +245,15 @@
   background-image: none !important;
 }
 
-:root[hune-theme] #urlbar[focused] > #urlbar-background,
-:root[hune-theme] #urlbar[open] > #urlbar-background {
+/* Focused: a lifted card with a hairline, no coloured ring. */
+:root[hune-theme] #urlbar:is([focused], [open]) > :is(#urlbar-background, .urlbar-background) {
   background-color: var(--hune-field-focus) !important;
   border-color: var(--hune-border) !important;
-  box-shadow: 0 8px 28px var(--hune-card-shadow), 0 0 0 3px var(--hune-glow) !important;
+  box-shadow: 0 10px 32px var(--hune-card-shadow) !important;
   outline: none !important;
 }
 
-:root[hune-theme] #urlbar[open] > #urlbar-background {
+:root[hune-theme] #urlbar[open] > :is(#urlbar-background, .urlbar-background) {
   border-radius: var(--hune-r-tile) !important;
 }
 
@@ -420,6 +446,17 @@
 
 :root[hune-theme] .urlbarView {
   border-radius: 0 0 var(--hune-r-tile) var(--hune-r-tile) !important;
+}
+
+:root[hune-theme] .urlbarView-row[selected] {
+  /* Firefox paints the selected row with the system selection colour
+     (blue on Linux); Hune keeps its own. */
+  background-color: transparent !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .urlbarView-row[selected] :is(.urlbarView-url, .urlbarView-title-separator, .urlbarView-action) {
+  color: var(--hune-muted) !important;
 }
 
 :root[hune-theme] .urlbarView-row[selected] > .urlbarView-row-inner {
@@ -855,11 +892,23 @@
 /* ------------------------------------------------------------ bookmarks bar */
 
 /* A quiet row under the address bar: Red Hat Display, small pills. */
+/* Right under the address field and exactly as wide (hune-theme/topbar.ts
+   sets the two variables). */
 :root[hune-theme] #PersonalToolbar {
   --hune-bookmarks-height: 30px;
   min-height: var(--hune-bookmarks-height) !important;
   max-height: var(--hune-bookmarks-height) !important;
   padding: 0 12px 4px !important;
+}
+
+:root[hune-theme][hune-urlbar-placed] #PersonalToolbar {
+  padding-inline-start: var(--hune-url-left) !important;
+  padding-inline-end: 0 !important;
+}
+
+:root[hune-theme][hune-urlbar-placed] #PersonalToolbar > #personal-toolbar-empty,
+:root[hune-theme][hune-urlbar-placed] #PersonalToolbar > #personal-bookmarks {
+  max-width: var(--hune-url-width) !important;
 }
 
 :root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item {
@@ -900,4 +949,178 @@
    it repeats what the window already says. */
 :root[hune-theme] #identity-box.chromeUI #identity-icon-label {
   display: none !important;
+}
+
+/* ------------------------------------------------------------ launcher */
+
+/* Ctrl+T (hune-launcher): the window blurs and the address field floats in
+   the middle; the rest of the top bar blurs with it. */
+#hune-launcher-backdrop {
+  display: none;
+}
+
+:root[hune-theme][hune-launcher] #hune-launcher-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: color-mix(in srgb, var(--hune-frame) 40%, transparent);
+  animation: hune-launcher-in .18s var(--hune-ease-soft);
+}
+
+:root[hune-theme][hune-launcher] #browser {
+  /* backdrop-filter cannot see into a tab's page (another layer, often
+     another process), so the window under the field is blurred itself. */
+  filter: blur(16px) saturate(1.05);
+  transition: filter .18s var(--hune-ease-soft);
+}
+
+:root[hune-theme][hune-launcher] #navigator-toolbox {
+  position: relative;
+  z-index: 2147483001 !important;
+}
+
+:root[hune-theme][hune-launcher] :is(#nav-bar-customization-target > :not(#urlbar-container), #nav-bar > :not(#nav-bar-customization-target), #PersonalToolbar) {
+  filter: blur(6px);
+  opacity: .45;
+  pointer-events: none;
+}
+
+:root[hune-theme][hune-launcher] #urlbar {
+  position: fixed !important;
+  top: 22vh !important;
+  left: calc(50vw - min(340px, 45vw)) !important;
+  width: min(680px, 90vw) !important;
+  --urlbar-height: 52px !important;
+  --urlbar-min-height: 52px !important;
+  font-size: 16px !important;
+  animation: hune-launcher-in .18s var(--hune-ease-soft);
+}
+
+:root[hune-theme][hune-launcher] #urlbar > :is(#urlbar-background, .urlbar-background) {
+  border-radius: var(--hune-r-tile) !important;
+  box-shadow: 0 24px 64px var(--hune-card-shadow), 0 2px 8px var(--hune-card-shadow) !important;
+}
+
+:root[hune-theme][hune-launcher] #urlbar-input {
+  text-align: start !important;
+}
+
+@keyframes hune-launcher-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[hune-theme][hune-launcher] :is(#hune-launcher-backdrop, #urlbar) {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------ essentials */
+
+/* Pinned tabs are Hune's Essentials: shown in every space (Firefox never
+   hides a pinned tab), small tinted tiles at the top of the list. */
+:root[hune-theme] #vertical-tabs #pinned-tabs-container {
+  --tab-pinned-min-width-expanded: 48px !important;
+  padding-inline: 4px !important;
+  gap: 6px !important;
+  position: relative;
+}
+
+:root[hune-theme] #vertical-tabs #pinned-tabs-container:has(.tabbrowser-tab) {
+  margin-top: 22px !important;
+  margin-bottom: 8px !important;
+}
+
+:root[hune-theme] #vertical-tabs #pinned-tabs-container:has(.tabbrowser-tab)::before {
+  content: attr(hune-label);
+  position: absolute;
+  inset-inline-start: 18px;
+  top: -18px;
+  font: 600 10.5px/1 var(--hune-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hune-muted);
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned] {
+  padding: 0 !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned] .tab-background {
+  min-height: 44px !important;
+  border-radius: var(--hune-r-control) !important;
+  background-color: var(--hune-tile) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned]:nth-child(3n + 2) .tab-background {
+  background-color: var(--hune-tile-2) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned]:nth-child(3n + 3) .tab-background {
+  background-color: var(--hune-tile-3) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned][selected] .tab-background {
+  box-shadow: 0 0 0 1.5px var(--hune-text-2) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned] .tab-content {
+  padding: 0 !important;
+  justify-content: center !important;
+}
+
+/* ------------------------------------------------------------ sleeping tabs */
+
+/* A tab that is not loaded (asleep, or not opened since the start) gives
+   its memory back: a small timer says so, and the tab is quieter. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned]) .tab-content::after {
+  content: "";
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-inline-start: 6px;
+  background-color: var(--hune-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='9' r='5.6'/%3E%3Cpath d='M8 6v3.2l2 1.4M6.4 1.6h3.2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned]) :is(.tab-label, .tab-icon-image) {
+  opacity: .62;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned]):hover .tab-content::after {
+  display: none;
+}
+
+/* Sound: the speaker stays visible on the tab that plays. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:is([soundplaying], [muted]) .tab-audio-button {
+  display: flex !important;
+  opacity: 1 !important;
+}
+
+/* Selected text in the window's fields: the dusk tint (sunset by day,
+   violet by night) in place of the system blue. */
+:root[hune-theme] :is(#urlbar-input, .searchbar-textbox, input, textarea)::selection {
+  background-color: color-mix(in srgb, var(--hune-dusk) 30%, transparent);
+  color: var(--hune-text);
+}
+
+/* ------------------------------------------------------------ site panel */
+
+/* Firefox 161's site panel (the shield) shows Firefox's own illustration on
+   a violet card: Hune drops the illustration and tints the card with its
+   own colours. */
+:root[hune-theme] :is(#trustpanel-graphic-image, #trustpanel-graphic-image-legacy) {
+  display: none !important;
+}
+
+:root[hune-theme] #trustpanel-graphic-section {
+  background: var(--hune-tile) !important;
+  color: var(--hune-text) !important;
+  border-radius: var(--hune-r-card, 16px) !important;
+}
+
+:root[hune-theme] #trustpanel-graphic-section :is(.trustpanel-header, #trustpanel-description) {
+  color: inherit !important;
 }
