@@ -1014,3 +1014,26 @@ reader view and translation, old sleeping tabs out of the way.
 - `hune/check.ts`: all passed; `deno task test:host`: 2311 passed; feature
   tests 12 passed.
 
+
+## 2026-12-03 08:20 — Access keys, plurals, Earlier menu item, Glance without reload
+
+- Menus: duplicated access keys are reassigned when a menu opens
+  (`hune-menus/rules.ts` `fixAccessKey`), hidden items included.
+- Plurals: `trCount` uses `Intl.PluralRules` (Russian and Arabic forms) for
+  the space snapshot label and the Earlier heading.
+- Earlier fold: tab context menu item "Show / Fold sleeping tabs from
+  earlier", so it no longer needs the mouse on the heading.
+- Importer: Firefox from the Microsoft Store (profiles under
+  `%LOCALAPPDATA%\Packages\Mozilla.Firefox*`) is found.
+- Collapsed split icons aligned; the spaces footer shows the icon only
+  when the tab list is collapsed.
+- Glance "Open in a tab" no longer reloads the page: the page goes into a
+  short-lived tab with `swapDocShells`, then Firefox's own
+  `swapBrowsersAndCloseOther` gives it to the new tab, so the address
+  field, title and history follow it. Checked live: text typed in
+  `edit.html` inside the Glance was still there in the tab, and a later
+  navigation updated the address field and title. Falls back to a new
+  load on error.
+- CI: artifacts kept 14 days; TESTER.md section 1 explains taking the
+  build at school. Run 8/8 not started (waiting for the go-ahead).
+- `hune/check.ts`: all passed; `deno task test:host`: 2311 passed.

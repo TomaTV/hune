@@ -23,7 +23,19 @@ import { tr } from "../hune-theme/locale.ts";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
+type SwapContent = XULElement & {
+  swapDocShells(other: XULElement): void;
+  webProgress: { removeProgressListener(l: unknown): void };
+};
+
+interface SwapBrowser {
+  addTab(url: string, options: object): XULElement;
+  removeTab(tab: XULElement): void;
+  swapBrowsersAndCloseOther(ours: XULElement, other: XULElement): boolean;
+}
+
 type ContentBrowser = XULElement & {
+  remoteType: string;
   currentURI: nsIURI;
   contentTitle: string;
   fixupAndLoadURIString(
@@ -90,13 +102,84 @@ export default class HuneGlance extends NoraComponentBase {
     const keep = () => {
       const url = browser?.currentURI?.spec;
       const by = principal;
+      const glance = browser;
+      if (!url || !by || !win.gBrowser) {
+        close();
+        return;
+      }
+      // The page moves into a tab as it is (scroll, forms, sign-in), with
+      // no new load. On failure it is loaded again in a new tab.
+      const moved = glance ? moveIntoTab(glance) : null;
       close();
-      if (!url || !by || !win.gBrowser) return;
+      if (moved) {
+        win.gBrowser.selectedTab = moved;
+        return;
+      }
       const tab = win.gBrowser.addTab(url, {
         triggeringPrincipal: by,
         relatedToCurrent: true,
       });
       win.gBrowser.selectedTab = tab;
+    };
+
+    /**
+     * Gives the Glance's page to a new tab without loading it again.
+     * Firefox swaps pages only between tabs, with its progress listeners
+     * attached, so the page goes through a short-lived tab first: its
+     * listener no longer matches its page, so that one removal is made
+     * quiet, then Firefox's own swap hands the page to the new tab and
+     * closes the short-lived one.
+     */
+    const moveIntoTab = (glance: ContentBrowser): XULElement | null => {
+      const gb = win.gBrowser as unknown as SwapBrowser;
+      const system = Services.scriptSecurityManager.getSystemPrincipal();
+      const opts = {
+        triggeringPrincipal: system,
+        remoteType: glance.remoteType,
+        skipAnimation: true,
+      };
+      let carrier: XULElement | null = null;
+      try {
+        carrier = gb.addTab("about:blank", opts);
+        const cb = (carrier as XULElement & { linkedBrowser: SwapContent })
+          .linkedBrowser;
+        cb.swapDocShells(glance);
+        const real = cb.webProgress;
+        const quiet = new Proxy({}, {
+          get(_t, key) {
+            if (key === "removeProgressListener") {
+              return (l: unknown) => {
+                try {
+                  real.removeProgressListener(l);
+                } catch {
+                  // Not attached to this page any more.
+                }
+              };
+            }
+            const v = (real as unknown as Record<string | symbol, unknown>)[
+              key
+            ];
+            return typeof v === "function" ? v.bind(real) : v;
+          },
+        });
+        Object.defineProperty(cb, "webProgress", {
+          configurable: true,
+          get: () => quiet,
+        });
+        const tab = gb.addTab("about:blank", {
+          ...opts,
+          relatedToCurrent: true,
+        });
+        if (!gb.swapBrowsersAndCloseOther(tab, carrier)) {
+          gb.removeTab(tab);
+          throw new Error("swap refused");
+        }
+        return tab;
+      } catch (e) {
+        console.error("[HuneGlance] move into a tab", e);
+        if (carrier?.isConnected) gb.removeTab(carrier);
+        return null;
+      }
     };
 
     const iconButton = (kind: string, text: string, onClick: () => void) => {

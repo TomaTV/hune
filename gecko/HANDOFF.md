@@ -44,9 +44,6 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   the source browser open and closed (TESTER.md 3l).
 - Translate (site panel) not shown here: Marionette turns translations
   off. Check it on Windows on a page in another language.
-- The Earlier fold opens with the mouse only; give it a keyboard control.
-- Firefox from the Microsoft Store keeps its profiles under
-  `%LOCALAPPDATA%\Packages\Mozilla.Firefox_*`: not scanned by the importer.
 
 - **Security:** Firefox 161.0.1 is out, Hune's runtime is 161.0 and
   Floorp has no newer runtime yet. Check Mozilla's advisory for 161.0.1;
@@ -88,10 +85,10 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 - Firefox's menus are English: other languages need Mozilla's language
   packs.
-- Glance "Open in a tab" reloads the page (Firefox 161 cannot move a live
-  page between browsers from chrome code).
-- Space snapshot menu: "3 tabs" uses one plural form; Russian and Arabic
-  need plural rules.
+- Glance "Open in a tab" moves the live page through a short-lived tab
+  and quiets one progress-listener removal (`hune-glance/index.ts`,
+  `moveIntoTab`). If a Firefox update breaks it, the page is loaded again
+  in a new tab (the old behaviour) and the error is logged.
 - Two tab-menu entries show their access key in brackets ("Open Link in
   Split View (M)", "Copy Clean Link (U)"): labels and access keys differ
   in Floorp's strings.

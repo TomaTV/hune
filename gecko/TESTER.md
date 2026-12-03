@@ -263,8 +263,9 @@ See `gecko/HANDOFF.md`, section "Broken or unverified".
       (with an extension that changes the new tab page, that page).
 - [ ] New tab page: clock, frequent sites, recently closed, recent pages.
       The settings button bottom right: turn on Weather, type your city.
-- [ ] Alt+click a link: it opens in a card over the page. "Open in a
-      tab" keeps it; Escape closes it. Shift+click still opens a new
+- [ ] Alt+click a link: it opens in a card over the page. Type in a
+      field of that page, then "Open in a tab": the text is still there
+      (no reload). Escape closes it. Shift+click still opens a new
       window. Settings > Tabs & spaces > Glance changes the key.
 - [ ] Drag a tab onto the page: the drop preview shows where it goes; make
       a split of 3 or 4. On the selected pane, top right: the arrows fill
