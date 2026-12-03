@@ -54,6 +54,33 @@ export function patchCString(
   return count;
 }
 
+/** Same for whole UTF-16LE strings (NUL padded), anywhere in the file. */
+export function patchWideString(
+  bytes: Uint8Array,
+  old: string,
+  replacement: string,
+): number {
+  if (replacement.length > old.length) {
+    throw new Error(`"${replacement}" is longer than "${old}"`);
+  }
+  const needle = new Uint8Array((old.length + 2) * 2);
+  for (let i = 0; i < old.length; i++) needle[(i + 1) * 2] = old.charCodeAt(i);
+  let count = 0;
+  outer: for (let i = 0; i <= bytes.length - needle.length; i += 2) {
+    for (let j = 0; j < needle.length; j++) {
+      if (bytes[i + j] !== needle[j]) continue outer;
+    }
+    for (let j = 0; j < old.length; j++) {
+      bytes[i + 2 + j * 2] = j < replacement.length
+        ? replacement.charCodeAt(j)
+        : 0;
+      bytes[i + 3 + j * 2] = 0;
+    }
+    count++;
+  }
+  return count;
+}
+
 /** Same for UTF-16LE strings inside the Windows VERSIONINFO resource. */
 export function patchVersionInfo(
   bytes: Uint8Array,
@@ -234,7 +261,10 @@ function applyBranding(binDir: string, options: ApplyOptions): void {
   log(`[hune] branding: ${mascots} mascot drawing(s) replaced`);
   log("[hune] branding: names and icons written");
 
-  if (options.rebrandLauncher) rebrandLauncher(binDir, options);
+  if (options.rebrandLauncher) {
+    rebrandLauncher(binDir, options);
+    if (options.target === "windows") rebrandPrivateBrowsing(binDir, log);
+  }
 }
 
 /**
@@ -282,6 +312,32 @@ function rebrandLauncher(binDir: string, options: ApplyOptions): void {
     Deno.chmodSync(path.join(binDir, "hune"), 0o755);
   }
   log(`[hune] launcher: ${from} → ${to}, app data Hune/Hune/hune`);
+}
+
+/**
+ * Windows' "New private window" shortcut runs private_browsing.exe, which
+ * starts floorp.exe from its own folder: point it at hune.exe.
+ */
+function rebrandPrivateBrowsing(
+  binDir: string,
+  log: (message: string) => void,
+): void {
+  const file = path.join(binDir, "private_browsing.exe");
+  if (!existsSync(file)) return;
+  const bytes = Deno.readFileSync(file);
+  const n = patchWideString(bytes, "floorp.exe", "hune.exe");
+  if (n === 0 && patchWideString(bytes.slice(), "hune.exe", "hune.exe") === 1) {
+    log("[hune] private_browsing.exe already starts hune.exe");
+    return;
+  }
+  if (n !== 1) {
+    throw new Error(
+      `private_browsing.exe: expected 1 "floorp.exe", found ${n}`,
+    );
+  }
+  const v = patchVersionInfo(bytes, "Floorp", "Hune");
+  Deno.writeFileSync(file, bytes);
+  log(`[hune] private_browsing.exe starts hune.exe, ${v} version value(s)`);
 }
 
 function applyPrefs(binDir: string, options: ApplyOptions): void {
