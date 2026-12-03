@@ -11,14 +11,15 @@
 //   6. unpack the built-in languages (hune/langpacks.ts, sha256 checked)
 //   7. apply Hune's layer (hune/apply.ts): branding, prefs, policies, theme,
 //      install folder cleaned; no file name says Firefox or Floorp
-//   8. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
+//   8. with --omni, pack chrome and resources into omni.ja (hune/omni.ts)
+//   9. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
 //      (the Windows installer is built from the same folder by
 //      hune/installer.ts)
 //
 // The target can differ from the host: the Windows zip can be assembled on
 // Linux (only the launcher icon needs rcedit, run when --rcedit is given).
 //
-//   deno run -A hune/package.ts --target windows [--skip-ui-build] [--rcedit path]
+//   deno run -A hune/package.ts --target windows [--skip-ui-build] [--rcedit path] [--omni]
 //   deno run -A hune/package.ts --check-names <unpacked Hune folder>
 
 import * as path from "@std/path";
@@ -26,6 +27,7 @@ import { copySync, existsSync } from "@std/fs";
 import { encodeHex } from "@std/encoding/hex";
 import { applyHune, type Target } from "./apply.ts";
 import { installLangpacks } from "./langpacks.ts";
+import { packOmni } from "./omni.ts";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -376,6 +378,9 @@ async function main(): Promise<void> {
       "",
     ].join("\n"),
   );
+  if (Deno.args.includes("--omni")) {
+    for (const f of packOmni(finalDir)) log(`omni: ${f}`);
+  }
   const zipName = `Hune-${version}-${target}-x86_64-portable.zip`;
   const zip = path.join(OUT, zipName);
   if (existsSync(zip)) Deno.removeSync(zip);
