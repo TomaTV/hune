@@ -809,6 +809,326 @@
   margin-bottom: 10px;
 }
 
+/* The space's icon before its name, dots in each space's colour. */
+:root[hune-theme] #hune-spaces .hune-spaces-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-name svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--hune-space, currentColor);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dot[style*="--dot"] {
+  background: color-mix(in srgb, var(--dot) 45%, transparent);
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dot[aria-current="true"] {
+  background: var(--dot, var(--hune-dusk));
+}
+
+/* The window in the colour of its space: a light tint of the frame, the
+   sidebar's glow and a mark on the selected tab. Spaces without a chosen
+   look keep the sand (day) or the night. */
+:root[hune-theme="day"][hune-space-tinted] {
+  --hune-frame: color-mix(in srgb, var(--hune-space) 12%, #F1E4D1);
+  --hune-glow: color-mix(in srgb, var(--hune-space) 26%, transparent);
+}
+
+:root[hune-theme="night"][hune-space-tinted] {
+  --hune-space-night: color-mix(in srgb, var(--hune-space) 72%, #FFFFFF);
+  --hune-frame: color-mix(in srgb, var(--hune-space) 9%, #121016);
+  --hune-glow: color-mix(in srgb, var(--hune-space) 18%, transparent);
+}
+
+:root[hune-theme="night"][hune-space-tinted] #hune-spaces {
+  --hune-space: var(--hune-space-night);
+}
+
+:root[hune-theme][hune-space-tinted] #vertical-tabs .tabbrowser-tab[selected]:not([pinned]) .tab-background {
+  box-shadow:
+    inset 3px 0 0 color-mix(in srgb, var(--hune-space) 80%, transparent),
+    0 0 0 1px var(--hune-tab-active-ring),
+    0 2px 6px var(--hune-tab-active-ring) !important;
+}
+
+/* A space's container shows in the space's colour; the tab's container
+   line is left out, the window already says which space this is. */
+:root[hune-theme][hune-space-tinted] #userContext-label,
+:root[hune-theme][hune-space-tinted] #userContext-indicator {
+  color: var(--hune-space) !important;
+  fill: var(--hune-space) !important;
+}
+
+:root[hune-theme="night"][hune-space-tinted] :is(#userContext-label, #userContext-indicator) {
+  color: var(--hune-space-night) !important;
+  fill: var(--hune-space-night) !important;
+}
+
+:root[hune-theme][hune-space-tinted] #vertical-tabs .tab-context-line {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ space card */
+
+#hune-space-card {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--hune-frame) 35%, transparent);
+  backdrop-filter: blur(10px);
+  animation: hsc-in .22s var(--hune-ease-soft) both;
+  font: 400 14px/1.4 var(--hune-font);
+  color: var(--hune-text);
+}
+
+#hune-space-card.closing {
+  animation: hsc-out .16s var(--hune-ease-soft) both;
+}
+
+@keyframes hsc-in { from { opacity: 0; } }
+@keyframes hsc-out { to { opacity: 0; } }
+
+#hune-space-card .hsc-card {
+  --hsc-color: var(--hune-dusk);
+  width: min(460px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 28px;
+  background: var(--hune-panel);
+  box-shadow: 0 0 0 1px var(--hune-card-ring), 0 30px 80px -20px var(--hune-card-shadow);
+  animation: hsc-rise .32s var(--hune-ease-wind) both;
+}
+
+@keyframes hsc-rise { from { transform: translateY(14px) scale(.98); } }
+
+#hune-space-card .hsc-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+#hune-space-card .hsc-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hsc-color) 18%, transparent);
+  color: var(--hsc-color);
+  transition: background-color .2s var(--hune-ease-soft), color .2s var(--hune-ease-soft);
+}
+
+:root[hune-theme="night"] #hune-space-card .hsc-badge {
+  color: color-mix(in srgb, var(--hsc-color) 72%, #FFFFFF);
+}
+
+#hune-space-card svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#hune-space-card .hsc-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#hune-space-card .hsc-name {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--hune-border);
+  border-radius: 14px;
+  background: var(--hune-field-focus);
+  color: var(--hune-text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+#hune-space-card .hsc-name:focus {
+  border-color: color-mix(in srgb, var(--hsc-color) 60%, var(--hune-border));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--hsc-color) 16%, transparent);
+}
+
+#hune-space-card .hsc-label {
+  margin: 16px 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--hune-muted);
+}
+
+#hune-space-card button {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+#hune-space-card .hsc-purposes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#hune-space-card .hsc-chip {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--hune-border);
+  border-radius: 16px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#hune-space-card .hsc-chip:hover { background: var(--hune-hover); }
+
+#hune-space-card .hsc-chip[aria-checked="true"] {
+  border-color: var(--hsc-color);
+  background: color-mix(in srgb, var(--hsc-color) 14%, transparent);
+}
+
+#hune-space-card .hsc-icons {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+#hune-space-card .hsc-icon {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hune-hover);
+  color: var(--hune-text-2);
+}
+
+#hune-space-card .hsc-icon svg { width: 20px; height: 20px; }
+#hune-space-card .hsc-icon:hover { background: var(--hune-press); }
+
+#hune-space-card .hsc-icon[aria-checked="true"] {
+  background: color-mix(in srgb, var(--hsc-color) 18%, transparent);
+  color: var(--hune-text);
+  box-shadow: inset 0 0 0 1.5px var(--hsc-color);
+}
+
+#hune-space-card .hsc-colors {
+  display: flex;
+  gap: 10px;
+}
+
+#hune-space-card .hsc-color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  transition: transform .15s var(--hune-ease-soft), box-shadow .15s var(--hune-ease-soft);
+}
+
+#hune-space-card .hsc-color:hover { transform: scale(1.1); }
+
+#hune-space-card .hsc-color[aria-checked="true"] {
+  box-shadow: 0 0 0 3px var(--hune-panel), 0 0 0 5px var(--swatch);
+}
+
+#hune-space-card :is(.hsc-chip, .hsc-icon, .hsc-color, .hsc-ok, .hsc-cancel, .hsc-more):focus-visible {
+  outline: 2px solid var(--hsc-color);
+  outline-offset: 2px;
+}
+
+#hune-space-card .hsc-own {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--hune-hover);
+}
+
+#hune-space-card .hsc-own input {
+  margin: 2px 0 0;
+  accent-color: var(--hsc-color);
+}
+
+#hune-space-card .hsc-own > span {
+  display: grid;
+  gap: 2px;
+}
+
+#hune-space-card .hsc-own strong { font-weight: 600; }
+
+#hune-space-card .hsc-hint {
+  font-size: 12px;
+  color: var(--hune-muted);
+}
+
+#hune-space-card .hsc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+#hune-space-card .hsc-more {
+  margin-inline-end: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--hune-muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#hune-space-card .hsc-cancel,
+#hune-space-card .hsc-ok {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+#hune-space-card .hsc-cancel { background: transparent; }
+#hune-space-card .hsc-cancel:hover { background: var(--hune-hover); }
+
+#hune-space-card .hsc-ok {
+  background: var(--hune-accent);
+  color: var(--hune-on-accent);
+}
+
 /* ------------------------------------------------------------ command palette */
 
 :root[hune-theme] #command-palette-overlay {

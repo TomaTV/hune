@@ -9,11 +9,14 @@
 //   click the name: next space
 //   right click the name: edit the space (name, icon, container), save a
 //   snapshot of its tabs, open a saved snapshot again (tabs come back asleep)
-//   "+": new space
+//   "+": new space, from the space card (dialog.ts): what it is for, a
+//   name, an icon, a colour, its own cookies or not
 //   mouse wheel over the switcher: previous / next space
+// The window takes the colour of the current space (looks.ts): a tint of
+// the frame, the glow of the sidebar, the mark of the selected tab.
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
-import { createEffect, createRoot, onCleanup } from "solid-js";
+import { createEffect, createRoot, createSignal, onCleanup } from "solid-js";
 import Workspaces from "../workspaces/index.ts";
 import {
   selectedWorkspaceID,
@@ -29,6 +32,36 @@ import {
   type Snapshot,
   SNAPSHOTS_PREF,
 } from "./snapshots.ts";
+import {
+  COLORS,
+  lookForPurpose,
+  lookOf,
+  LOOKS_PREF,
+  parseLooks,
+  PURPOSES,
+  type SpaceLook,
+} from "./looks.ts";
+import { iconSvg, openSpaceCard } from "./dialog.ts";
+
+function readLooks(): Record<string, SpaceLook> {
+  return parseLooks(Services.prefs.getStringPref(LOOKS_PREF, "{}"));
+}
+
+function saveLook(id: string, look: SpaceLook): void {
+  const looks = readLooks();
+  looks[id] = look;
+  Services.prefs.setStringPref(LOOKS_PREF, JSON.stringify(looks));
+}
+
+function renameSpace(id: string, name: string): void {
+  setWorkspacesDataStore("data", (prev) => {
+    const map = new Map(prev as unknown as Map<string, { name: string }>);
+    const ws = map.get(id);
+    if (!ws) return prev;
+    map.set(id, { ...ws, name });
+    return map as unknown as typeof prev;
+  });
+}
 
 const SWITCHER_ID = "hune-spaces";
 
@@ -77,10 +110,21 @@ function nameFirstSpace(): void {
 /** Off: new spaces share the default cookies, as in Floorp. */
 const OWN_CONTAINER_PREF = "hune.spaces.ownContainer";
 const CONTAINER_COLORS = ["orange", "pink", "green", "purple", "turquoise"];
+/** The container colour closest to each space colour (looks.ts). */
+const CONTAINER_COLOR_OF: Record<string, string> = {
+  dusk: "orange",
+  rose: "pink",
+  ochre: "yellow",
+  sage: "green",
+  teal: "turquoise",
+  sky: "blue",
+  violet: "purple",
+  ink: "toolbar",
+};
 
 /** Creates a container for a new space and makes it the space's default. */
-function ownContainer(id: string): void {
-  if (!Services.prefs.getBoolPref(OWN_CONTAINER_PREF, true)) return;
+function ownContainer(id: string, wanted?: boolean, color?: string): void {
+  if (!(wanted ?? Services.prefs.getBoolPref(OWN_CONTAINER_PREF, true))) return;
   try {
     Services.prefs.setBoolPref("privacy.userContext.enabled", true);
     const { ContextualIdentityService } = ChromeUtils.importESModule(
@@ -95,7 +139,8 @@ function ownContainer(id: string): void {
     const identity = ContextualIdentityService.create(
       name,
       "fingerprint",
-      CONTAINER_COLORS[count % CONTAINER_COLORS.length],
+      (color && CONTAINER_COLOR_OF[color]) ||
+        CONTAINER_COLORS[count % CONTAINER_COLORS.length],
     ) as { userContextId: number };
     setWorkspacesDataStore("data", (prev) => {
       const map = new Map(prev as unknown as typeof data);
@@ -127,9 +172,24 @@ function setupSpaces(names: string[], service: SpacesService | null): void {
       return map as unknown as typeof prev;
     });
   }
+  // Names that match a purpose (Work, Studies...) get its look.
+  const lookByName = (name: string) => {
+    const n = name.trim().toLowerCase();
+    const p = PURPOSES.find(([, label]) =>
+      label.toLowerCase() === n || tr(label).toLowerCase() === n
+    );
+    return p ? lookForPurpose(p[0]) : null;
+  };
+  if (firstId) {
+    const look = lookByName(first);
+    if (look) saveLook(firstId, look);
+  }
   const existing = new Set(spaces().map((s) => s.name));
   for (const name of rest) {
-    if (!existing.has(name)) service.createWorkspace(name);
+    if (existing.has(name)) continue;
+    const id = service.createWorkspace(name);
+    const look = lookByName(name);
+    if (look) saveLook(id, look);
   }
   // Floorp switches to each new space; start in the first one.
   if (firstId && rest.length) service.changeWorkspace(firstId);
@@ -157,7 +217,7 @@ interface TabBrowser {
  * The menu of the space's name: edit, save a snapshot, open one again.
  * Snapshots keep addresses and titles only, in the profile.
  */
-function spaceMenu(ctx: () => ReturnType<typeof Workspaces.getCtx>) {
+function spaceMenu(edit: () => void) {
   const popup = document.createXULElement("menupopup") as XULElement & {
     openPopupAtScreen(x: number, y: number, isContext: boolean): void;
   };
@@ -210,7 +270,7 @@ function spaceMenu(ctx: () => ReturnType<typeof Workspaces.getCtx>) {
       !t.pinned && isRestorable(t.linkedBrowser.currentURI.spec)
     );
     popup.replaceChildren(
-      item(tr("Edit space…"), () => void ctx()?.manageWorkspaceFromDialog()),
+      item(tr("Edit space…"), edit),
       document.createXULElement("menuseparator"),
       item(tr("Save a snapshot of this space"), save, !savable),
     );
@@ -248,23 +308,51 @@ export default class HuneSpaces extends NoraComponentBase {
     add.title = tr("New space");
     add.setAttribute("aria-label", tr("New space"));
     add.textContent = "+";
-    add.addEventListener("click", () => {
+    add.addEventListener("click", async () => {
+      if (!ctx()) return;
+      const result = await openSpaceCard(document, {
+        mode: "create",
+        name: "",
+        look: { icon: "gust", color: "dusk", purpose: "other" },
+      });
       const service = ctx();
-      if (!service) return;
-      const id = service.createNoNameWorkspace();
-      // Each new space gets its own container: its own cookies, sign-ins
-      // and site data. The space's dialog can still pick another one, or
-      // none. Saved passwords stay shared (Firefox keeps one store).
-      ownContainer(id);
+      if (!result || !service) return;
+      const id = service.createWorkspace(result.name);
+      // A new space can have its own container: its own cookies, sign-ins
+      // and site data. Saved passwords stay shared (one store).
+      ownContainer(id, result.ownCookies, result.look.color);
+      saveLook(id, result.look);
       service.changeWorkspace(id);
-      void service.manageWorkspaceFromDialog(id);
     });
     root.append(name, dots, add);
     container.append(root);
 
     const ctx = () => Workspaces.getCtx(window);
     name.addEventListener("click", () => ctx()?.changeWorkspaceToNext());
-    const menu = spaceMenu(() => ctx());
+    const editCurrent = async () => {
+      const id = selectedWorkspaceID();
+      const current = spaces().find((s) => s.id === id);
+      if (!id || !current) return;
+      const result = await openSpaceCard(document, {
+        mode: "edit",
+        name: current.name,
+        look: lookOf(readLooks(), id),
+        onMore: () => void ctx()?.manageWorkspaceFromDialog(id),
+      });
+      if (!result) return;
+      renameSpace(id, result.name);
+      saveLook(id, result.look);
+    };
+    name.addEventListener("dblclick", (e) => {
+      e.preventDefault();
+      void editCurrent();
+    });
+    const menu = spaceMenu(() => void editCurrent());
+
+    // Looks live in a pref; a signal redraws the switcher and the tint.
+    const [looks, setLooks] = createSignal(readLooks());
+    const looksObserver = { observe: () => setLooks(readLooks()) };
+    Services.prefs.addObserver(LOOKS_PREF, looksObserver);
     name.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       menu.fill();
@@ -288,9 +376,25 @@ export default class HuneSpaces extends NoraComponentBase {
       });
       createEffect(() => {
         const list = enabled() ? spaces() : [];
+        const all = looks();
         root.hidden = list.length === 0;
         const current = list.find((s) => s.selected);
-        name.textContent = current?.name ?? "";
+        // The window's colour: only spaces that were given a look.
+        const html = document.documentElement;
+        const chosen = current ? all[current.id] : undefined;
+        if (chosen) {
+          html.style.setProperty("--hune-space", COLORS[chosen.color]);
+          html.setAttribute("hune-space-tinted", chosen.color);
+        } else {
+          html.style.removeProperty("--hune-space");
+          html.removeAttribute("hune-space-tinted");
+        }
+        const label = document.createElement("span");
+        label.textContent = current?.name ?? "";
+        name.replaceChildren(
+          ...(chosen ? [iconSvg(document, chosen.icon)] : []),
+          label,
+        );
         name.title = list.length > 1
           ? `${current?.name ?? ""}: ${tr("click for the next space")}`
           : current?.name ?? "";
@@ -299,6 +403,8 @@ export default class HuneSpaces extends NoraComponentBase {
             const dot = document.createElement("button");
             dot.className = "hune-spaces-dot";
             dot.title = s.name;
+            const look = all[s.id];
+            if (look) dot.style.setProperty("--dot", COLORS[look.color]);
             dot.setAttribute("aria-label", s.name);
             if (s.selected) dot.setAttribute("aria-current", "true");
             dot.addEventListener("click", () => {
@@ -327,6 +433,8 @@ export default class HuneSpaces extends NoraComponentBase {
 
     onCleanup(() => {
       globalThis.removeEventListener(SPACES_SETUP_EVENT, onSetup);
+      Services.prefs.removeObserver(LOOKS_PREF, looksObserver);
+      document.documentElement.removeAttribute("hune-space-tinted");
       dispose();
       root.remove();
       menu.popup.remove();
