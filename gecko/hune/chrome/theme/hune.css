@@ -881,6 +881,18 @@
   background: var(--dot, var(--hune-dusk));
 }
 
+/* Favicons only (sidebar collapsed): the space's icon alone, centred
+   under the favicons; a click still goes to the next space. */
+:root[hune-theme]:has(#tabbrowser-tabs[orient="vertical"]:not([expanded])) #hune-spaces {
+  justify-content: flex-start;
+  margin-inline: 6px;
+  padding-inline: 12px 0;
+}
+
+:root[hune-theme]:has(#tabbrowser-tabs[orient="vertical"]:not([expanded])) #hune-spaces :is(.hune-spaces-name > span, .hune-spaces-dots, .hune-spaces-add) {
+  display: none !important;
+}
+
 /* The window in the colour of its space: a light tint of the frame, the
    sidebar's glow and a mark on the selected tab. Spaces without a chosen
    look keep the sand (day) or the night. */
@@ -1957,6 +1969,12 @@
   background: color-mix(in srgb, var(--hune-muted) 55%, transparent);
   z-index: 2;
   pointer-events: none;
+}
+
+/* Favicons only: Firefox centres the split's favicons in a narrow card;
+   move them onto the column of the other favicons. */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"]:not([expanded]) tab-split-view-wrapper .tab-icon-stack {
+  margin-inline-start: 6px !important;
 }
 
 /* ------------------------------------------------------------ zoom on a spot */

@@ -172,6 +172,24 @@
     return home;
   }
 
+  // Firefox from the Microsoft Store keeps its profiles in its package
+  // folder: %LOCALAPPDATA%\Packages\Mozilla.Firefox_<id>\LocalCache\
+  // Roaming\Mozilla\Firefox.
+  async function storeFirefoxRoots() {
+    try {
+      const local = Services.dirsvc.get("LocalAppData", Ci.nsIFile).path;
+      const packages = PathUtils.join(local, "Packages");
+      const out = [];
+      for (const dir of await IOUtils.getChildren(packages)) {
+        if (!/^Mozilla\.Firefox/i.test(PathUtils.filename(dir))) continue;
+        out.push(PathUtils.join(dir, "LocalCache", "Roaming", "Mozilla", "Firefox"));
+      }
+      return out;
+    } catch (_) {
+      return [];
+    }
+  }
+
   function join(base, rel) {
     return PathUtils.join(base, ...rel.split("/"));
   }
@@ -235,11 +253,13 @@
     const own = PathUtils.profileDir;
     const platform = OS === "WINNT" ? "win" : OS === "Darwin" ? "mac" : "linux";
     const base = baseDir();
+    const storeRoots = OS === "WINNT" ? await storeFirefoxRoots() : [];
     for (const browser of GECKO) {
       const profiles = [];
       const seen = new Set();
-      for (const rel of browser[platform]) {
-        const root = join(base, rel);
+      const roots = browser[platform].map((rel) => join(base, rel));
+      if (browser.key === "firefox") roots.push(...storeRoots);
+      for (const root of roots) {
         const ini = PathUtils.join(root, "profiles.ini");
         if (!(await exists(ini))) continue;
         let sections;

@@ -11,7 +11,7 @@ import {
   parseMode,
   resolveTheme,
 } from "../controller.ts";
-import { pickLang, tr } from "../locale.ts";
+import { pickLang, tr, trCount } from "../locale.ts";
 import { placeUrlbar } from "../topbar.ts";
 import {
   assertEquals,
@@ -132,12 +132,26 @@ function testEarlierSleepers(): void {
   );
 }
 
+function testTrCount(): void {
+  assertEquals(trCount(1, "{n} tab", "{n} tabs", "en"), "1 tab", "en one");
+  assertEquals(trCount(3, "{n} tab", "{n} tabs", "en"), "3 tabs", "en other");
+  assertEquals(trCount(3, "{n} tab", "{n} tabs", "ru"), "3 вкладки", "ru few");
+  assertEquals(trCount(5, "{n} tab", "{n} tabs", "ru"), "5 вкладок", "ru many");
+  assertEquals(
+    trCount(21, "{n} tab", "{n} tabs", "ru"),
+    "21 вкладка",
+    "ru one",
+  );
+  assertEquals(trCount(2, "{n} tab", "{n} tabs", "ar"), "لسانان", "ar two");
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
     { name: "resolveTheme", fn: testResolveTheme },
     { name: "nextMode", fn: testNextMode },
     { name: "earlierSleepers", fn: testEarlierSleepers },
+    { name: "trCount", fn: testTrCount },
     { name: "compact shortcut", fn: testCompactShortcut },
     { name: "day groups", fn: testDayGroups },
     { name: "locale", fn: testLocale },

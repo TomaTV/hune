@@ -17,3 +17,25 @@ export function hidingRules(ids: string[]): string {
     ids.map((id) => `#${id}`).join(",\n")
   } {\n  display: none !important;\n}\n`;
 }
+
+/**
+ * A key for a menu item whose access key is not in its label (Firefox
+ * then shows it as "Label (M)"): the first letter of the label that no
+ * other item of the menu uses, or "" for none.
+ */
+export function fixAccessKey(
+  label: string,
+  key: string,
+  taken: Set<string>,
+): string {
+  if (!key || !label || label.toLowerCase().includes(key.toLowerCase())) {
+    return key;
+  }
+  const words = label.split(/\s+/).map((w) => w.charAt(0));
+  const candidates = [...words, ...label];
+  for (const c of candidates) {
+    const low = c.toLowerCase();
+    if (/\p{L}|\d/u.test(c) && !taken.has(low)) return c;
+  }
+  return "";
+}

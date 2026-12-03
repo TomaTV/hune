@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
-import { hiddenIds, hidingRules } from "../rules.ts";
+import { fixAccessKey, hiddenIds, hidingRules } from "../rules.ts";
 import {
   assertEquals,
   runTests,
@@ -32,5 +32,17 @@ export async function runAllTests(): Promise<void> {
     { name: "hidden ids", fn: testHiddenIds },
     { name: "hiding rules", fn: testHidingRules },
   ];
+  tests.push({
+    name: "fixAccessKey",
+    fn: () => {
+      assertEquals(fixAccessKey("Inspect", "I", new Set()), "I", "kept");
+      assertEquals(
+        fixAccessKey("Open Link in Split View", "M", new Set(["o", "l"])),
+        "i",
+        "first free initial",
+      );
+      assertEquals(fixAccessKey("Ab", "z", new Set(["a", "b"])), "", "none");
+    },
+  });
   await runTests("huneMenus.test.ts", tests);
 }

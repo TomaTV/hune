@@ -237,6 +237,30 @@ export default class HuneTheme extends NoraComponentBase {
       : () => {};
     const foldPrefs = [FOLD_EARLIER_PREF, EARLIER_FOLDED_PREF];
     for (const p of foldPrefs) Services.prefs.addObserver(p, relabel);
+    // The same fold from the tab menu, for the keyboard (menu key).
+    const tabMenu = document.getElementById("tabContextMenu");
+    const foldItem = document.createXULElement("menuitem");
+    foldItem.id = "hune-earlier-fold-item";
+    foldItem.addEventListener("command", () => {
+      Services.prefs.setBoolPref(
+        EARLIER_FOLDED_PREF,
+        !Services.prefs.getBoolPref(EARLIER_FOLDED_PREF, true),
+      );
+    });
+    tabMenu?.append(foldItem);
+    const onTabMenu = (e: Event) => {
+      if (e.target !== tabMenu) return;
+      const has = !!document.querySelector(".tabbrowser-tab[hune-group-fold]");
+      foldItem.toggleAttribute("hidden", !has);
+      const folded = Services.prefs.getBoolPref(EARLIER_FOLDED_PREF, true);
+      foldItem.setAttribute(
+        "label",
+        folded
+          ? tr("Show sleeping tabs from earlier")
+          : tr("Fold sleeping tabs from earlier"),
+      );
+    };
+    tabMenu?.addEventListener("popupshowing", onTabMenu);
     // A day can end while the window stays open.
     const dayTimer = win.setInterval(relabel, 10 * 60 * 1000);
 
@@ -270,6 +294,8 @@ export default class HuneTheme extends NoraComponentBase {
         gb?.tabContainer.removeEventListener(ev, relabel);
       }
       foldBack();
+      foldItem.remove();
+      tabMenu?.removeEventListener("popupshowing", onTabMenu);
       for (const p of foldPrefs) Services.prefs.removeObserver(p, relabel);
       win.clearInterval(dayTimer);
       Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);

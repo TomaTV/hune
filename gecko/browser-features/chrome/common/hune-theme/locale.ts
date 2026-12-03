@@ -38,8 +38,6 @@ const DICTS: Record<string, Dict> = {
     "Take out of the split": "Retirer de la vue partagée",
     "tabs": "onglets",
     "Memory": "Mémoire",
-    "1 asleep": "1 en veille",
-    "{n} asleep": "{n} en veille",
     "Address copied": "Adresse copiée",
     "Back to 100 %": "Revenir à 100 %",
     "Back to 100 % (Escape)": "Revenir à 100 % (Échap)",
@@ -75,6 +73,12 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "Zoomer ici",
     "Zoom in": "Agrandir",
     "Zoom out": "Réduire",
+    "{n} tab": "{n} onglet",
+    "{n} tabs": "{n} onglets",
+    "1 asleep": "1 en veille",
+    "{n} asleep": "{n} en veille",
+    "Show sleeping tabs from earlier": "Afficher les onglets en veille d'avant",
+    "Fold sleeping tabs from earlier": "Replier les onglets en veille d'avant",
   },
   es: {
     "Forget this site…": "Olvidar este sitio…",
@@ -138,6 +142,12 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "Ampliar aquí",
     "Zoom in": "Ampliar",
     "Zoom out": "Reducir",
+    "{n} tab": "{n} pestaña",
+    "{n} tabs": "{n} pestañas",
+    "Show sleeping tabs from earlier":
+      "Mostrar las pestañas en reposo anteriores",
+    "Fold sleeping tabs from earlier":
+      "Plegar las pestañas en reposo anteriores",
   },
   de: {
     "Forget this site…": "Diese Website vergessen…",
@@ -201,6 +211,10 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "Hier zoomen",
     "Zoom in": "Vergrößern",
     "Zoom out": "Verkleinern",
+    "{n} tab": "{n} Tab",
+    "{n} tabs": "{n} Tabs",
+    "Show sleeping tabs from earlier": "Schlafende Tabs von früher zeigen",
+    "Fold sleeping tabs from earlier": "Schlafende Tabs von früher einklappen",
   },
   it: {
     "Forget this site…": "Dimentica questo sito…",
@@ -264,6 +278,11 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "Ingrandisci qui",
     "Zoom in": "Ingrandisci",
     "Zoom out": "Riduci",
+    "{n} tab": "{n} scheda",
+    "{n} tabs": "{n} schede",
+    "Show sleeping tabs from earlier": "Mostra le schede in pausa precedenti",
+    "Fold sleeping tabs from earlier":
+      "Raggruppa le schede in pausa precedenti",
   },
   pt: {
     "Forget this site…": "Esquecer este site…",
@@ -327,6 +346,10 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "Ampliar aqui",
     "Zoom in": "Ampliar",
     "Zoom out": "Reduzir",
+    "{n} tab": "{n} aba",
+    "{n} tabs": "{n} abas",
+    "Show sleeping tabs from earlier": "Mostrar abas em repouso anteriores",
+    "Fold sleeping tabs from earlier": "Recolher abas em repouso anteriores",
   },
   ru: {
     "Forget this site…": "Забыть этот сайт…",
@@ -354,7 +377,6 @@ const DICTS: Record<string, Dict> = {
     "tabs": "вкладки",
     "Memory": "Память",
     "1 asleep": "спящих: 1",
-    "{n} asleep": "спящих: {n}",
     "Address copied": "Адрес скопирован",
     "Back to 100 %": "Вернуть 100 %",
     "Back to 100 % (Escape)": "Вернуть 100 % (Esc)",
@@ -390,6 +412,17 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "Увеличить здесь",
     "Zoom in": "Увеличить",
     "Zoom out": "Уменьшить",
+    "{n} tab": "{n} вкладка",
+    "{n} tabs": "{n} вкладок",
+    "{n} tabs|few": "{n} вкладки",
+    "{n} tabs|many": "{n} вкладок",
+    "{n} tabs|one": "{n} вкладка",
+    "{n} asleep": "{n} спящих",
+    "{n} asleep|one": "{n} спящая",
+    "{n} asleep|few": "{n} спящие",
+    "{n} asleep|many": "{n} спящих",
+    "Show sleeping tabs from earlier": "Показать спящие вкладки за прошлые дни",
+    "Fold sleeping tabs from earlier": "Свернуть спящие вкладки за прошлые дни",
   },
   zh: {
     "Forget this site…": "忘记此网站…",
@@ -453,6 +486,10 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "在此缩放",
     "Zoom in": "放大",
     "Zoom out": "缩小",
+    "{n} tab": "{n} 个标签页",
+    "{n} tabs": "{n} 个标签页",
+    "Show sleeping tabs from earlier": "显示更早的休眠标签页",
+    "Fold sleeping tabs from earlier": "折叠更早的休眠标签页",
   },
   ja: {
     "Forget this site…": "このサイトを忘れる…",
@@ -516,6 +553,10 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "ここをズーム",
     "Zoom in": "拡大",
     "Zoom out": "縮小",
+    "{n} tab": "{n} 個のタブ",
+    "{n} tabs": "{n} 個のタブ",
+    "Show sleeping tabs from earlier": "以前のスリープ中のタブを表示",
+    "Fold sleeping tabs from earlier": "以前のスリープ中のタブをまとめる",
   },
   ko: {
     "Forget this site…": "이 사이트 잊기…",
@@ -579,6 +620,10 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "여기 확대",
     "Zoom in": "확대",
     "Zoom out": "축소",
+    "{n} tab": "탭 {n}개",
+    "{n} tabs": "탭 {n}개",
+    "Show sleeping tabs from earlier": "이전에 잠든 탭 보기",
+    "Fold sleeping tabs from earlier": "이전에 잠든 탭 접기",
   },
   hi: {
     "Forget this site…": "यह साइट भूलें…",
@@ -642,6 +687,10 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "यहाँ ज़ूम करें",
     "Zoom in": "ज़ूम इन",
     "Zoom out": "ज़ूम आउट",
+    "{n} tab": "{n} टैब",
+    "{n} tabs": "{n} टैब",
+    "Show sleeping tabs from earlier": "पहले के निष्क्रिय टैब दिखाएँ",
+    "Fold sleeping tabs from earlier": "पहले के निष्क्रिय टैब समेटें",
   },
   ar: {
     "Forget this site…": "انسَ هذا الموقع…",
@@ -668,8 +717,6 @@ const DICTS: Record<string, Dict> = {
     "Take out of the split": "إخراج من العرض المقسّم",
     "tabs": "علامات تبويب",
     "Memory": "الذاكرة",
-    "1 asleep": "نائمة: 1",
-    "{n} asleep": "نائمة: {n}",
     "Address copied": "نُسخ العنوان",
     "Back to 100 %": "العودة إلى 100٪",
     "Back to 100 % (Escape)": "العودة إلى 100٪ (Esc)",
@@ -705,6 +752,20 @@ const DICTS: Record<string, Dict> = {
     "Zoom here": "تكبير هنا",
     "Zoom in": "تكبير",
     "Zoom out": "تصغير",
+    "{n} tab": "لسان واحد",
+    "{n} tabs": "{n} لسان",
+    "{n} tabs|zero": "لا ألسنة",
+    "{n} tabs|two": "لسانان",
+    "{n} tabs|few": "{n} ألسنة",
+    "{n} tabs|many": "{n} لسانًا",
+    "{n} asleep|zero": "لا ألسنة نائمة",
+    "{n} asleep|two": "لسانان نائمان",
+    "{n} asleep|few": "{n} ألسنة نائمة",
+    "{n} asleep|many": "{n} لسانًا نائمًا",
+    "{n} asleep": "{n} لسان نائم",
+    "1 asleep": "لسان نائم",
+    "Show sleeping tabs from earlier": "إظهار الألسنة النائمة السابقة",
+    "Fold sleeping tabs from earlier": "طيّ الألسنة النائمة السابقة",
   },
 };
 
@@ -736,4 +797,28 @@ export function huneLang(): string {
 export function tr(en: string, lang: string = huneLang()): string {
   const dict = DICTS[lang];
   return dict && Object.hasOwn(dict, en) ? dict[en] : en;
+}
+
+/**
+ * A count in Hune's language: `{n} tabs` with the right plural form.
+ * `one` and `other` are the English texts; a language with more forms
+ * (Russian: few, many; Arabic: zero, two, few, many) adds keys such as
+ * "{n} tabs|few".
+ */
+export function trCount(
+  n: number,
+  one: string,
+  other: string,
+  lang: string = huneLang(),
+): string {
+  let category = "other";
+  try {
+    category = new Intl.PluralRules(lang).select(n);
+  } catch (_) { /* "other" */ }
+  const dict = DICTS[lang] ?? {};
+  const key = `${other}|${category}`;
+  const text = Object.hasOwn(dict, key)
+    ? dict[key]
+    : tr(category === "one" ? one : other, lang);
+  return text.replace("{n}", n.toLocaleString(lang));
 }

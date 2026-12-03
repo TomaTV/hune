@@ -7,7 +7,7 @@
 // "Today" / "Earlier" headings in the tab list.
 
 import { dayGroups, earlierSleepers } from "./controller.ts";
-import { huneLang, tr } from "./locale.ts";
+import { huneLang, tr, trCount } from "./locale.ts";
 import {
   EARLIER_FOLDED_PREF,
   FOLD_EARLIER_PREF,
@@ -206,12 +206,9 @@ export function labelTabGroups(tabs: TabLike[], now = Date.now()): void {
     const group = groups[i];
     let label = group && tr(group, lang);
     if (i === foldAt && count > 0) {
-      label = `${label} · ${
-        tr(count === 1 ? "1 asleep" : "{n} asleep", lang).replace(
-          "{n}",
-          String(count),
-        )
-      } ${folded ? "▸" : "▾"}`;
+      label = `${label} · ${trCount(count, "1 asleep", "{n} asleep", lang)} ${
+        folded ? "▸" : "▾"
+      }`;
       tab.setAttribute("hune-group-fold", "true");
     } else {
       tab.removeAttribute("hune-group-fold");

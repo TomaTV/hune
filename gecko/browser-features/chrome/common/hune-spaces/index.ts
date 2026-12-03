@@ -24,7 +24,7 @@ import {
   workspacesDataStore,
 } from "../workspaces/data/data.ts";
 import { enabled } from "../workspaces/data/config.ts";
-import { tr } from "../hune-theme/locale.ts";
+import { tr, trCount } from "../hune-theme/locale.ts";
 import {
   addSnapshot,
   isRestorable,
@@ -312,7 +312,9 @@ function spaceMenu(edit: () => void) {
       popup.append(header);
       for (const snap of snaps) {
         popup.append(item(
-          `${when.format(snap.at)} · ${snap.tabs.length} ${tr("tabs")}`,
+          `${when.format(snap.at)} · ${
+            trCount(snap.tabs.length, "{n} tab", "{n} tabs")
+          }`,
           () => restore(snap),
         ));
       }
