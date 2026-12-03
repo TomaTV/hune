@@ -50,7 +50,9 @@ green. Report numbers before/after each step.
       chrome/resources into `omni.ja` (only if it loads and
       `session-smoke.ts` passes, else write why not), remove only what is
       proven unused; before/after for each step.
-- [ ] **B. Updates that use no storage.** Per-file updates instead of the
+- [x] **B. Updates that use no storage.** Done 2026-12-03 on
+      `work/per-file-updates` (issue #45, JOURNAL.md "Updates that download
+      only changed files"); waits for the update server. Per-file updates instead of the
       full zip: the signed manifest lists every file (path, SHA-256, size,
       compressed size); Hune compares with the installed files and
       downloads only changed files, compressed one by one; staging folder

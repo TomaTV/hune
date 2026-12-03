@@ -1681,3 +1681,101 @@ per-user installs built in, compiled in a minute on a Windows runner.
   and the switch-on steps: `docs/light.md`, "Package size".
 - Decision made without Thomas (asleep): keep omni.ja opt-in rather than
   rework the checks and the CI workflow overnight.
+
+## 2026-12-03 - Updates that download only changed files
+
+Issue #45, BACKLOG.md B. Agent session alone (Thomas asleep); decisions
+below are mine, to review.
+
+- **Design.** `hune.update.baseUrl` (empty by default) switches the
+  updater to an update server: manifest, zip, per-file list and
+  `files/<sha256>.gz` under it. Empty: exactly as before (GitHub release,
+  full zip; a GitHub release cannot hold 12,958 files). The signed
+  manifest lists the per-file list (`…-files.json.gz`) like the zip, so
+  its SHA-256, and through it every file's, is signed while the manifest
+  read at each launch stays small. Hune hashes its install folder (only
+  files whose size matches), downloads each changed file gzip'd on its own
+  (`DecompressionStream`, available in the system module global: checked
+  on the Firefox 161 build before choosing gzip), stages it under its
+  SHA-256 and writes `changes.txt`; the install script, in a new "files"
+  mode, moves each listed file aside into `<folder>.old` and copies the new
+  one in, and rolls everything back on any failure. Full zip when more
+  than 2,000 files change or they weigh more than half the zip, or when a
+  path on disk cannot be handled file by file. Details and limits:
+  `docs/releases.md`.
+- **Decisions.** Content-addressed objects (same bytes, one object, valid
+  across releases) rather than per-version paths. Per-file swap in place
+  rather than copying the 420 MB folder. The script checks the list's
+  SHA-256 and each staged file's size, and Hune re-hashes every staged
+  file just before quitting, rather than `certutil` per file (30 ms each,
+  fails on empty files: 74 in the package). Paths restricted to
+  `A-Z a-z 0-9 . _ + @ -` (every file of the package fits; checked on
+  12,958 paths: no space, no case clash, no device name, longest 146):
+  `release.ts files` stops a release with any other, so the list never
+  ships a path the browser would refuse. A failure of a per-file download
+  fails the check for this launch (retried next launch), it does not fall
+  back to the zip.
+- **Files.** `HuneUpdateCore.mjs` (`pickIndex`, `safeRelativePath`,
+  `parseIndex`, `planUpdate`, `changesText`, `updateUrls`, script "files"
+  mode), `HuneUpdate.sys.mjs` (`stageFiles`, streaming gunzip with size
+  caps, re-check before quitting), `release.ts files` (`writeFileSet`),
+  `hune.js` (`hune.update.baseUrl`), release workflow (per-file set right
+  after packaging, list in the manifest and the release, artifact
+  `hune-updates`).
+- **Found while testing.** Started from Hune, the install script was ended
+  as soon as it started the new Hune: the `PING` wait and `rd` of
+  `<folder>.old` after `start` never ran (debug lines in a scratch copy:
+  "started", never "pinged"), in the zip mode too, so `<folder>.old` was
+  left after every update (the next update removed it first; the earlier
+  E2E of the zip mode did not catch it). The same script started from a
+  plain console ran to its end. The cause is not proven (likely the
+  launcher process and job objects, as the test run inherits
+  `MOZ_HEADLESS`); the script now cleans up before `start`, its last
+  command. Also seen: a stray headless Hune from a probe held the scratch
+  folder, and the zip swap correctly refused ("could not replace the
+  install folder, nothing changed") and started the old Hune again.
+- **Tests.** `hune/update_test.ts` 23 (13 before): paths (`..`, absolute,
+  drive, `\`, spaces, `%^&!"`, device names, trailing dot), list checks
+  (other version, product, target, duplicates by case, file vs folder, no
+  `hune.exe`, sizes, 33 MB), plan (only differing files, extra files
+  removed, `unins000.*` kept, case, the zip thresholds and paths in the
+  way), addresses (https or 127.0.0.1 only), `release.ts files` round
+  trip (gzip, dedup, list parsed back; empty folder and space refused),
+  and the real script in "files" mode with `cmd.exe` in a folder with a
+  space and an accent: listed files only, `unins000.*` kept, empty folder
+  pruned, staging and `.old` gone; a wrong list SHA-256 or a staged file
+  changed: nothing changed; a file held open (no sharing) after two
+  removals and two additions: all rolled back. Mutations: removing the
+  staged-size check, the move back in the rollback, or the `unins000.*`
+  exclusion each fails a test.
+- **End to end** on this PC, Windows build 0.1.0-gecko.1 (CI package of
+  the installer session) unpacked in the session scratchpad, the new
+  modules copied in, throwaway Ed25519 keys made in memory (private key
+  never written), releases 0.1.0-gecko.2 to .6 made with `writeFileSet`,
+  Windows' `tar` and `release.ts sign`, served by a local Deno server
+  logging requests; Hune headless (`MOZ_HEADLESS`, Marionette), fake
+  `unins000.exe`/`.dat` in the install folder:
+  - tampered (one byte changed in every served file): "update
+    0.1.0-gecko.2 refused: hune/modules/HuneBuild.mjs: sha256 differs from
+    the manifest", 3 requests (manifest, list, one `.gz`), `hune-update/`
+    empty, no dot;
+  - one changed file (0.1.0-gecko.2, then .5 after the fix): state ready,
+    mode files, 1 changed, 224 bytes; 3 requests; restart: new Hune up in
+    4 s, "update installed", "up to date"; folder equals the release's list
+    (0 mismatch, 0 missing, only `unins000.*` extra), no `.old`/`.update`,
+    `hune-update/` gone;
+  - rollback (0.1.0-gecko.3, three changed files, `HuneBuild.mjs` held
+    open without sharing during the swap): log "failed: could not replace
+    the install files, nothing changed", old Hune started again and said
+    so, folder identical to before, no `.old`;
+  - full zip (0.1.0-gecko.4 and .6: every `.ftl` changed, 2,930 files):
+    "full zip (too many changed files)", requests manifest, list, zip, no
+    `.gz`; restart installed it, folder equals the list, `unins000.*`
+    kept, nothing left; a zip already checked at an earlier launch is
+    reused (manifest only).
+  Measured: `release.ts files` on the package: 12,958 files, 174.8 MB
+  compressed one by one, 12,430 objects (168.7 MB), list 688 KB, 33 s.
+  Scratch folders, test profiles and processes removed afterwards.
+- **Not done.** No update server (domain not bought): nothing hosted;
+  the release workflow change has not run (no tag). Not seen with a real
+  window. Linux: unchanged (updates are Windows only).

@@ -37,6 +37,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Install folder under Hune's names: `hune.js`, `hune-branding.js`, `hune.VisualElementsManifest.xml`; updater, pingsender, default browser agent, `confused_fox.pdf` removed; `application.ini` says Hune | `deno run -A hune/package.ts --check-names <unpacked build>` → none; on a Windows test build: `session-smoke.ts --bin` OK, `prefcheck` 0 differ, `strings.ts --check` 0; JOURNAL.md 2026-12-03 Install folder |
 | Automatic updates in the browser (`HuneUpdate.sys.mjs`): signed manifest at each launch, background download, SHA-256, dot and "Update ready, restart to update", install script at restart | `deno test -A hune/update_test.ts` (10, in `check.ts`); headless on a Windows test build with a local server and a throwaway key: bad signature and wrong SHA-256 refused (console line, no dot), good release shows the dot and entry, restart replaced a throwaway install 0.1.0-gecko.1 → 0.1.0-gecko.2 (`docs/releases.md`) |
 | Windows installer (Inno Setup 6.7.4, `hune/installer/hune.iss`, `hune/installer.ts`): per user in `%LOCALAPPDATA%\Programs\Hune` without admin, registered in Settings > Default apps (HKCU, never the default), Start menu shortcut, publisher Flukx Studio, English and French; upgrade empties the old folder except the uninstaller; uninstall leaves no key, shortcut or folder and keeps the profile | `deno test -A hune/installer_test.ts` (8, in `check.ts`); silent install, registry diff, upgrade and uninstall on this PC in the session scratchpad (`hune/installer/smoke.ps1`: all checks passed; HKCU snapshot identical before and after); CI run https://github.com/TomaTV/hune/actions/runs/47131986237 (a187e9a, green; its installer installed, smoke-tested and uninstalled silently here, HKCU identical before and after) |
+| Updates that download only changed files (issue #45): with `hune.update.baseUrl` set, the signed manifest's per-file list (path, size, SHA-256, compressed size) is compared with the install folder, changed files are downloaded gzip'd one by one, checked and swapped in place at restart, rolled back on failure; full zip above 2,000 files or half the zip's size; `release.ts files` and the release workflow make the set; GitHub default unchanged | `deno test -A hune/update_test.ts` (23, in `check.ts`); headless end to end on a scratch copy of a Windows build with a local server and throwaway keys: one changed file → 3 requests and only that file replaced, tampered file refused, held-open file rolled back, 2,930 changed files → full zip, `unins000.*` kept, nothing left (JOURNAL.md 2026-12-03 Updates that download only changed files) |
 | Automatic update inside an installed folder: the zip swap keeps `unins000.*` and sets the version in Installed apps | Install script run on a silently installed copy with a hand-made 0.1.0-gecko.2 zip: folder replaced, uninstaller kept, `DisplayVersion` 0.1.0-gecko.2, new Hune started (headless), no `.old`/`.update` left |
 | "Make default" opens Settings > Default apps on Hune's entry, only for the registered `hune.exe`; the runtime's NSIS `uninstall\helper.exe` (which would register `floorp.exe`) is no longer packaged | Headless run of the installed copy: `HuneDefaultBrowser.registration()` = `user`, `isDefaultBrowser` false, taskbar id `FlukxStudio.Hune` (with the folder written in long form; JOURNAL.md 2026-12-03 Installer) |
 | Default browser reminder (`HuneDefaultReminder.sys.mjs`): 3rd launch, once, Make default / Not now, pref off | `deno test -A hune/default_reminder_test.ts` (7, in `check.ts`); headless Windows build, 4 launches of one profile, session scratchpad `shots/reminder-day.png`, `reminder-night.png`; JOURNAL.md 2026-12-03 Default reminder |
@@ -87,7 +88,12 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   a portable copy in a folder the user cannot write to (the script then
   logs "could not unpack" and starts the old Hune), a real GitHub release
   (none yet: no release key, so builds make no request). Windows only;
-  Linux builds only log that updates are Windows-only.
+  Linux builds only log that updates are Windows-only. Per-file updates:
+  no update server yet (`hune.update.baseUrl` empty, so builds still use
+  the GitHub zip); the release workflow's new steps have not run; the
+  script is ended as soon as it starts the new Hune when Hune started it
+  in the headless test setup (cause not proven, `docs/releases.md` "Found
+  on 2026-12-03"), so `start` is now its last command.
 - Installer, not seen with a real window (TESTER.md 3o, issue #1): the
   wizard's look (Hune's PNG icons on Inno Setup's modern wizard), Hune in
   Settings > Default apps, "Make default" opening Hune's page there
@@ -172,14 +178,14 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Next step
 
-Default browser reminder (issue #46, task C) is done on `work/default-reminder`.
 Installer session stopped here (2026-12-03, PC shut down): issue #1
 work and the review fixes are pushed and green (cde10a8: checks
 https://github.com/TomaTV/hune/actions/runs/47139667357, Windows
-https://github.com/TomaTV/hune/actions/runs/47139667650). Tasks A (size),
-B (per-file updates) is not started (C is done, see above):
-BACKLOG.md "Tonight: optimised, light, fast" holds the brief and the size
-measurements already taken. Nothing half done is left uncommitted.
+https://github.com/TomaTV/hune/actions/runs/47139667650). Tasks A (size,
+issue #44), B (per-file updates, issue #45) and C (default browser
+reminder, issue #46) are done and merged into `gecko` (JOURNAL.md); next for
+B: buy the domain and set `hune.update.baseUrl`.
+Nothing half done is left uncommitted.
 
 G0 to G15 are done. Next: Thomas's Windows test (`TESTER.md`), then the
 "Broken or unverified" list, the first signed release
@@ -206,6 +212,7 @@ deno run -A hune/prefcheck.ts                          # needs a running build
 deno run -A hune/package.ts --check-names _dist/hune-package/windows/Hune  # no firefox/floorp file name
 deno run -A hune/session-smoke.ts --bin <unpacked Hune folder>
 deno test -A hune/update_test.ts                       # updater, also in check.ts
+deno run -A hune/release.ts files <version> _dist/hune-package/windows/Hune _dist/hune-updates  # per-file set
 deno run -A hune/migrate-profile.ts [--apply]          # Zen session into Hune
 deno run -A hune/installer.ts [--iscc <ISCC.exe>]      # Windows installer (after package.ts)
 pwsh -File hune/installer/smoke.ps1 -Setup <setup.exe> -Dir <short scratch folder>\Hune

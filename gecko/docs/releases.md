@@ -1,8 +1,9 @@
 # Releases and updates (Hune on Gecko)
 
 Status: decided (G11), CI part written, browser side built (2026-12-03),
-installer built and tested silently in CI (2026-12-03), no release made
-yet (no release key).
+installer built and tested silently in CI (2026-12-03), updates that
+download only changed files built (2026-12-03, no update server yet), no
+release made yet (no release key).
 
 ## What Hune ships
 
@@ -13,9 +14,15 @@ yet (no release key).
   built from the same folder by `hune/installer.ts` with Inno Setup
   (see "Installer" below).
 - With each release, `hune-release.json`: version, date, file names,
-  sizes, SHA-256 of both files, and an Ed25519 signature over all of it.
-  The installer is listed so its SHA-256 is signed too; the browser's
-  updater only ever downloads the zip (`pickFile`).
+  sizes, SHA-256 of the zip, the installer and the per-file list, and an
+  Ed25519 signature over all of it. The installer is listed so its
+  SHA-256 is signed too; the browser's updater downloads the zip
+  (`pickFile`), or with an update server only the changed files (see
+  "Updates that download only changed files").
+- The **per-file set** (`release.ts files`): every file of the package
+  compressed on its own (`files/<sha256>.gz`) and the list
+  `Hune-<version>-windows-x86_64-files.json.gz` (path, size, SHA-256,
+  compressed size of each file).
 
 ## Installer
 
@@ -118,9 +125,12 @@ without the browser in `HuneUpdateCore.mjs`, tested by
    The script (`INSTALL_SCRIPT`) waits for that Hune process to exit (at
    most 2 minutes), checks the zip's SHA-256 again (`certutil`), unpacks it
    next to the install folder (`<folder>.update`, same drive), renames the
-   install folder to `<folder>.old`, moves the new one in its place, starts
-   `hune.exe -profile <same profile>`, then deletes the old folder and the
-   zip. Any failure puts the old folder back and starts it again. Paths
+   install folder to `<folder>.old`, moves the new one in its place,
+   deletes the old folder and the zip, then starts
+   `hune.exe -profile <same profile>` (its last command: see "Found on
+   2026-12-03" below). Any failure puts the old folder back and starts it
+   again. With an update server, only changed files are swapped (next
+   section). Paths
    reach the script only as arguments (a path with `%` or `"` is refused);
    Windows commands are called by their full System32 path.
 7. **Report.** The script writes one line per step to `install.log`
@@ -172,6 +182,116 @@ The release workflow fails if the tag's version differs from
 `hune/version.json`: a build that reported an older version than its
 release would offer that release again at every launch.
 
+## Updates that download only changed files
+
+Issue #45. Most releases change a few files of Hune's layer, not the
+runtime; the zip is 175 MB. With an **update server**, Hune downloads only
+the files that differ from its install folder.
+
+**Where.** `hune.update.baseUrl` (empty by default). Set (https, or http on
+127.0.0.1 for tests), everything is read under it: `hune-release.json`
+(instead of `hune.update.manifest`), the zip, the per-file list and
+`files/<sha256>.gz`. It will be `https://hunebrowser.app/updates/` on
+Cloudflare R2 once the domain is bought. Empty, Hune behaves as before:
+the manifest of the latest GitHub release and the full zip (a GitHub
+release holds at most 1,000 files, the package has 12,958). A build
+without a release key still makes no request at all.
+
+**What the release makes.** `release.ts files <version> <Hune folder>
+<out>`, run by the release workflow right after packaging (before any
+smoke test starts Hune from the folder): each file compressed on its own
+with gzip into `<out>/files/<sha256>.gz` (one object per content: files
+with the same bytes share it, and an object stays valid for every later
+release that has the same file), and the list
+`Hune-<version>-windows-x86_64-files.json.gz`:
+`{ product, version, target, files: [{ path, size, sha256, compressed }] }`.
+The list is not signed on its own: it is a file of the signed manifest,
+so its size and SHA-256 are signed, and with them every file's SHA-256.
+The manifest fetched at each launch stays a few hundred bytes. The
+workflow adds the list to the manifest, attaches it to the draft release,
+copies the zip and the manifest next to it and keeps `_dist/hune-updates/`
+as the artifact `hune-updates` (30 days): that folder is the server's
+tree, to copy to the bucket as is (older `files/` objects can stay).
+`release.ts files` stops the release when the folder has an empty folder
+or a path the updater would refuse, so a list never ships that the
+browser cannot use. Measured on 0.1.0-gecko.1: 12,958 files, 174.8 MB if
+all were downloaded one by one (the zip: 175.4 MB), 12,430 objects
+(168.7 MB stored), list 688 KB, 33 s on this PC.
+
+**In the browser** (`HuneUpdate.stageFiles`, logic in `HuneUpdateCore.mjs`):
+
+1. Manifest, signature and version as before; a version that is not
+   newer is never installed (downgrade refused).
+2. A zip already downloaded and checked for this release is used as is.
+   Otherwise, when the manifest lists a per-file list: it is downloaded
+   in memory (never past its signed size), its SHA-256 checked, then
+   unpacked (at most 32 MB) and read (`parseIndex`): product, target and
+   **version equal to the manifest's** (an older list cannot be replayed),
+   every path checked (`safeRelativePath`: relative, `/` between folders,
+   no `.` or `..` part, no drive or leading `/`, letters, digits and
+   `._+@-` only, no Windows device name, at most 200 characters), no path
+   twice ignoring case, no file where another entry needs a folder,
+   `hune.exe` present.
+3. Compare with the install folder: every file on disk is listed; a file
+   whose size matches the list is hashed (SHA-256, 4 MB chunks), others
+   are changed without reading them. Files of the list missing or
+   different are to download; files on disk the list does not have are to
+   remove, except the installer's `unins000.*`.
+4. **Full zip instead** when more than 2,000 files change or the changed
+   files weigh more than half the zip (a runtime update), or when a path
+   on disk cannot be handled file by file (a name with a space, a folder
+   where the release has a file): the zip swap replaces everything.
+5. Each changed file is downloaded from `files/<sha256>.gz`, 4 at a time,
+   unpacked while it streams (`DecompressionStream`), never past its
+   signed compressed size nor its signed size, hashed while written, and
+   compared with the list: any difference deletes everything downloaded
+   and the update is refused for this launch (one console line, no dot).
+   Staged as `<profile>/hune-update/files/<sha256>`, with `changes.txt`
+   (`del - - <path>` lines first, then `put <sha256> <size> <path>`).
+6. Dot and "Update ready, restart to update" as before. At the next
+   launch, files staged for the same manifest are hashed again and reused.
+7. **Restart**: every staged file is hashed again just before Hune quits;
+   the install script gets the staging folder, the SHA-256 of
+   `changes.txt` and the mode `files` (8th argument). The script checks
+   `changes.txt` with `certutil`, then that every staged file is there with
+   its size; then, line by line, moves the installed file aside to
+   `<folder>.old\<path>` (10 tries a second apart: a file in use) and
+   copies the staged one in. Any failure moves every file back and removes
+   the files it added ("could not replace the install files, nothing
+   changed"); if even that fails, `<folder>.old` is kept and the log says
+   "reinstall Hune". `unins000.*` is never listed, so it stays, and the
+   version in Installed apps is set as for the zip. At the end, whatever
+   happened, the staging folder is deleted; on success also `<folder>.old`
+   and folders left empty; then Hune starts. The next start reports the
+   result and, up to date, removes `hune-update/` entirely: nothing
+   downloaded is left.
+
+Why the script does not hash each file itself: `certutil` takes about
+30 ms per file and cannot hash an empty file (74 in the package), so 500
+changed files would add 15 s to the restart. Hune hashes them a moment
+before, in the same profile folder the script reads; anything able to
+change them there could change the install folder directly.
+
+**Checked 2026-12-03** (Windows test build 0.1.0-gecko.1 from CI,
+headless, a local Deno server, throwaway keys made in memory and never
+written; JOURNAL.md "Updates that download only changed files"):
+`hune/update_test.ts` (23, of which 6 for per-file updates: paths, list,
+plan, addresses, `release.ts files`, and the real script with `cmd.exe`:
+changes only the listed files, a tampered list or file changes nothing, a
+file held open rolls back); end to end on a scratch install: one changed
+file downloaded alone (3 requests: manifest, list, one `.gz`), a tampered
+file refused, a failed swap rolled back, the full zip used for 2,930
+changed files, `unins000.*` kept, nothing left after install.
+
+**Found on 2026-12-03.** Started from Hune (headless test run, environment
+inherited), the install script was ended as soon as it had started the new
+Hune: the 3 s wait and the deletion of `<folder>.old` after it never ran,
+in both modes, so `<folder>.old` stayed (the next update deleted it
+first). Started from a plain console the same script runs to its end; the
+cause (likely Firefox's launcher process and Windows job objects) is not
+proven. The script now deletes everything before starting Hune, its last
+command; checked end to end in both modes.
+
 ## Signing
 
 - **Manifests:** Ed25519 key pair made with
@@ -205,13 +325,16 @@ release would offer that release again at every launch.
 1. Update the version in `hune/version.json` (`0.1.0-gecko.N`) and the
    journal.
 2. `git tag hune-gecko-v0.1.0-gecko.N && git push origin hune-gecko-v0.1.0-gecko.N`
-3. `.github/workflows/hune-gecko-release.yml` builds the zip and the
-   installer, smoke tests both (the installer silently: install, upgrade,
-   uninstall), writes and signs the manifest, verifies it with the public
-   key, and creates a **draft** release with the installer, the zip and
-   the manifest.
+3. `.github/workflows/hune-gecko-release.yml` builds the zip, the
+   per-file set and the installer, smoke tests both (the installer
+   silently: install, upgrade, uninstall), writes and signs the manifest,
+   verifies it with the public key, and creates a **draft** release with
+   the installer, the zip, the per-file list and the manifest; the update
+   server's tree is the artifact `hune-updates`.
 4. A person downloads the draft, runs `TESTER.md`'s short list, and
-   publishes it.
+   publishes it. Once an update server exists: copy the `hune-updates`
+   artifact to it at the same time, `hune-release.json` last (a manifest
+   must never name files not uploaded yet).
 
 The workflow runs only on such a tag: it uses no CI time otherwise.
 
