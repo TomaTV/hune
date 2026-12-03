@@ -149,7 +149,9 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   TESTER.md 3 quinquies.
 
 - `hune://` works only typed in the address bar or the new tab search, not
-  as a link inside a page (no protocol handler without C++).
+  as a link inside a page (no protocol handler without C++). A known
+  limit, documented in `docs/shortcuts.md` ("hune:// addresses"); Hune's
+  own pages link to the `about:` address, so none has a broken link.
 
 - Glance "Open in a tab" moves the live page through a short-lived tab
   and quiets one progress-listener removal (`hune-glance/index.ts`,
