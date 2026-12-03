@@ -723,3 +723,43 @@ Xvfb available, no Windows.
   process unresponsive to Marionette. Likely cause, not yet confirmed: the
   scheme exists only in the parent process, while the navigation also runs
   in content processes. Not kept; the address-bar alias stays.
+
+## 2026-12-03 — Interface changes asked by Thomas
+
+- **Sidebar:** Firefox's tool buttons at the bottom left (bookmarks,
+  history, passwords, customise) are hidden. They live in the shadow root
+  of `<sidebar-main>`, out of reach of the window's style sheets, so
+  `hune-theme/layout.ts` adds a style element there.
+- **Top bar (layout version 2):** one settings button (Firefox's
+  `preferences-button`, which opens `about:settings`) at the right. Firefox
+  161's AI buttons (`ai-window-toggle`, `smartwindow-group-tabs-button`)
+  removed. The steps are versioned, so a profile on version 1 gets only
+  the new step and keeps its own changes.
+- **Extensions:** the extensions button sits at the right end of the
+  address field. It is moved in the DOM only, and goes back to the top bar
+  while the toolbar is customised. The panel opens from there (checked).
+  The fox of its empty state is replaced too (`apply.ts`).
+- **Bookmarks bar:** always shown under the address bar
+  (`browser.toolbars.bookmarks.visibility` = `always`), Hune-styled, hidden
+  with the top bar in compact mode. Marionette forces it to `never` while
+  it runs, so it is listed in `prefcheck.ts`'s expected differences.
+- **History and bookmarks pages:** `about:history` (visits by day, one
+  row per page and day, search, remove, "Clear recent history…" through
+  Firefox's dialog, "Show more") and `about:bookmarks` (folders with a
+  breadcrumb, search, open, edit name and address in place, delete, new
+  folder, import through Firefox's wizard; redraws on any bookmark change).
+  A shared left list leads to History, Bookmarks, Downloads and Passwords.
+  Ctrl+H, Ctrl+Shift+H, Ctrl+B, Ctrl+Shift+O and the Library menus open
+  them; `hune://history`, `bookmarks`, `downloads`, `passwords`,
+  `extensions` added. Downloads and Passwords stay Firefox's pages in
+  Hune's colours (`pages.css`).
+- **Fixed on the way:** a `hune://constructor` typed in the address bar
+  would have matched an object prototype key; lookups now use
+  `Object.hasOwn` (test added).
+- **Language:** `hune.locale` defaults to `en`; French stays a choice in the
+  settings, and the new strings have French entries.
+- Checked on one fresh build (no full test pass, as asked): layout and
+  placement through Marionette, Ctrl+H / Ctrl+B typed with xdotool, the
+  settings button, both pages by day and night. The pages first rendered
+  narrow (newtab.css centres `<main>`); fixed in `library.css`. Shots
+  `docs/shots/g16-*`. `hune/check.ts`: all checks passed.

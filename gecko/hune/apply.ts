@@ -215,12 +215,22 @@ function applyBranding(binDir: string, options: ApplyOptions): void {
     );
     if (existsSync(file)) copyFile(illustration, file);
   }
-  // The sidebar's Firefox logo (used by its promos).
-  const sidebarLogo = path.join(
-    binDir,
-    "browser/chrome/browser/skin/classic/browser/sidebar/firefox.svg",
-  );
-  if (existsSync(sidebarLogo)) copyFile(illustration, sidebarLogo);
+  // The sidebar's Firefox logo (used by its promos) and the fox of the
+  // empty extensions panel.
+  for (
+    const rel of [
+      "sidebar/firefox.svg",
+      "addons/extensions-panel-empty-onboarding.svg",
+      "addons/extensions-panel-empty.svg",
+    ]
+  ) {
+    const file = path.join(
+      binDir,
+      "browser/chrome/browser/skin/classic/browser",
+      rel,
+    );
+    if (existsSync(file)) copyFile(illustration, file);
+  }
   log(`[hune] branding: ${mascots} mascot drawing(s) replaced`);
   log("[hune] branding: names and icons written");
 

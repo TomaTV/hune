@@ -42,3 +42,5 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/apply.ts` `RUNTIME_FIXES` | Exact-text fix in the runtime's `modules/ServiceRequest.sys.mjs` (Firefox 161 policies bug) | G13 |
 | `hune/check.ts`, `hune/features_test.ts`, `hune/session-smoke.ts` | Checks of Hune's TypeScript; session smoke test | G13 |
 | `hune/upstream.ts`, `hune/upstream.json`, `docs/upstream.md` | Upstream tracking: pinned Floorp release, security check, three-way update | G14 |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | Also registers `about:history` and `about:bookmarks` | UI pass |
+| `hune/chrome/pages/{library,history,bookmarks}.*` | Hune's history and bookmarks pages | UI pass |

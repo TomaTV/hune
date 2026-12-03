@@ -249,7 +249,8 @@ pref("floorp.memory.idleReclaim", '{"enabled":true,"idleThresholdSec":300,"pollI
 // ---------------------------------------------------------------------------
 // Interface defaults
 // ---------------------------------------------------------------------------
-pref("browser.toolbars.bookmarks.visibility", "never");
+// The bookmarks bar under the address bar, always (Thomas, 2026-12-03).
+pref("browser.toolbars.bookmarks.visibility", "always");
 pref("browser.startup.page", 3);
 pref("browser.tabs.warnOnClose", false);
 pref("browser.shell.checkDefaultBrowser", false);
@@ -300,7 +301,8 @@ pref("browser.migrate.content-modal.about-welcome-behavior", "default");
 // remember them); passwords stay on, local only.
 pref("extensions.formautofill.addresses.enabled", false);
 pref("extensions.formautofill.creditCards.enabled", false);
-// Language of Hune's own pages (new tab, welcome, settings): auto | en | fr.
-pref("hune.locale", "auto");
+// Language of Hune's own words (pages and window): en | fr | auto. English
+// by default (Thomas, 2026-12-03); French stays a choice in the settings.
+pref("hune.locale", "en");
 // PDF viewer: no "PDFs just got easier" promo bar.
 pref("pdfjs.featuresNotificationDismissed", true);

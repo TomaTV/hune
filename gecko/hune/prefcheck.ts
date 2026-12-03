@@ -26,6 +26,8 @@ const EXPECTED_DIFFERENCES: Record<string, string> = {
   "dom.push.connection.enabled": "Marionette sets false while it runs",
   "privacy.trackingprotection.enabled": "Marionette sets false while it runs",
   "toolkit.telemetry.server": "Marionette points it at a dummy server",
+  "browser.toolbars.bookmarks.visibility":
+    "Marionette sets never while it runs",
   "toolkit.telemetry.enabled":
     "computed by the build from the release channel; telemetry is off " +
     "through the DisableTelemetry policy and the upload prefs",

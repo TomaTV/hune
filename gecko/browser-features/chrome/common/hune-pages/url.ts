@@ -13,12 +13,41 @@ export const HUNE_PAGES: Record<string, string> = {
   newtab: "about:newtab",
   welcome: "about:welcome",
   hub: "about:hub",
+  history: "about:history",
+  bookmarks: "about:bookmarks",
+  downloads: "about:downloads",
+  passwords: "about:logins",
+  extensions: "about:addons",
 };
 
 /** about: address for a typed hune:// address, or null if it is not one. */
 export function huneToAbout(typed: string): string | null {
   const m = /^\s*hune:\/{0,2}([a-z-]+)\/?([?#].*)?\s*$/i.exec(typed);
   if (!m) return null;
-  const page = HUNE_PAGES[m[1].toLowerCase()];
-  return page ? page + (m[2] ?? "") : null;
+  const name = m[1].toLowerCase();
+  if (!Object.hasOwn(HUNE_PAGES, name)) return null;
+  return HUNE_PAGES[name] + (m[2] ?? "");
+}
+
+/** The keys of a keydown, as far as library shortcuts care. */
+export interface KeyLike {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}
+
+/**
+ * Firefox's history and bookmarks shortcuts, sent to Hune's pages instead:
+ * Ctrl+H and Ctrl+Shift+H (history), Ctrl+B and Ctrl+Shift+O (bookmarks).
+ * Cmd on macOS.
+ */
+export function libraryShortcut(e: KeyLike): string | null {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
+  const key = e.key.toLowerCase();
+  if (key === "h") return "about:history";
+  if (key === "b" && !e.shiftKey) return "about:bookmarks";
+  if (key === "o" && e.shiftKey) return "about:bookmarks";
+  return null;
 }

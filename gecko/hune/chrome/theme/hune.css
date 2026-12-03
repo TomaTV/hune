@@ -335,12 +335,6 @@
   display: none !important;
 }
 
-/* Sidebar tools at the bottom: quieter. */
-:root[hune-theme] sidebar-main .tools-and-extensions,
-:root[hune-theme] sidebar-main .buttons-wrapper {
-  opacity: .72;
-}
-
 /* ------------------------------------------------------------ the page card */
 
 /* The page is an inset card with rounded corners over the frame. */
@@ -763,4 +757,73 @@
 
 :root[privatebrowsingmode="temporary"] #tabbrowser-tabbox {
   box-shadow: 0 0 0 1px #4A3D73, 0 8px 28px rgba(0, 0, 0, .55) !important;
+}
+
+/* ------------------------------------------------------------ extensions in the address field */
+
+/* The extensions button sits at the right end of the field (moved there by
+   hune-theme/layout.ts), the size of the field's own icons. */
+:root[hune-theme] #urlbar #unified-extensions-button {
+  margin: 0 2px 0 0 !important;
+  padding: 0 !important;
+  align-self: center;
+  -moz-context-properties: fill, fill-opacity;
+  fill: var(--hune-muted);
+}
+
+:root[hune-theme] #urlbar #unified-extensions-button > .toolbarbutton-badge-stack {
+  padding: 5px !important;
+  border-radius: 9px !important;
+}
+
+:root[hune-theme] #urlbar #unified-extensions-button:hover > .toolbarbutton-badge-stack {
+  background-color: color-mix(in srgb, var(--hune-text) 8%, transparent) !important;
+}
+
+:root[hune-theme] #urlbar #unified-extensions-button[open] > .toolbarbutton-badge-stack {
+  background-color: color-mix(in srgb, var(--hune-text) 12%, transparent) !important;
+}
+
+/* ------------------------------------------------------------ bookmarks bar */
+
+/* A quiet row under the address bar: Red Hat Display, small pills. */
+:root[hune-theme] #PersonalToolbar {
+  --hune-bookmarks-height: 30px;
+  min-height: var(--hune-bookmarks-height) !important;
+  max-height: var(--hune-bookmarks-height) !important;
+  padding: 0 12px 4px !important;
+}
+
+:root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item {
+  margin: 0 1px !important;
+  padding: 3px 9px !important;
+  border-radius: 9px !important;
+  color: var(--hune-text-2) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+  transition: background-color .15s var(--hune-ease-soft);
+}
+
+:root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item:hover,
+:root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item[open] {
+  background: color-mix(in srgb, var(--hune-text) 7%, transparent) !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item > .toolbarbutton-icon {
+  width: 14px !important;
+  height: 14px !important;
+  margin-inline-end: 6px !important;
+}
+
+/* The empty bar's hint ("Place your bookmarks here…") in the muted tone. */
+:root[hune-theme] #personal-toolbar-empty-description {
+  color: var(--hune-muted) !important;
+  font-size: 12.5px !important;
+}
+
+/* Compact mode hides the bookmarks bar with the top bar. */
+:root[hune-theme][hune-compact="true"] #navigator-toolbox:has(#PersonalToolbar:not([collapsed="true"])):not(:hover, :focus-within) {
+  margin-top: calc(-1 * (var(--hune-bar) + 30px) + 4px) !important;
 }

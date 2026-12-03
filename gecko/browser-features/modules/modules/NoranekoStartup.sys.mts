@@ -435,6 +435,13 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
     customAboutPages.settings = huneSettings;
   }
 
+  // Hune: its own history and bookmarks pages, in place of Firefox's
+  // sidebar panels and Library window.
+  for (const name of ["history", "bookmarks"]) {
+    const page = `chrome://hune-pages/content/${name}.html`;
+    if (await isResourceAvailable(page)) customAboutPages[name] = page;
+  }
+
   // Check and fallback for Dev Mode
   if (!(await isResourceAvailable(customAboutPages.hub))) {
     customAboutPages.hub = launchDevPort.httpOrigin("settings", "/");

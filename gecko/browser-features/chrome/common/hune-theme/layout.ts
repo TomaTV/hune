@@ -27,19 +27,15 @@ const REMOVED_FROM_TOP_BAR = [
   "undo-closed-tab", // Ctrl+Shift+T and the tab context menu
 ];
 
-/**
- * Applies the default top bar once per profile (versioned). Floorp adds its
- * own buttons asynchronously after CustomizableUI is ready, so this waits
- * for that, then a little more, before moving anything.
- */
-export async function applyDefaultToolbar(
-  wait: (ms: number) => Promise<void>,
-): Promise<void> {
-  if (Services.prefs.getIntPref(LAYOUT_PREF, 0) >= LAYOUT_VERSION) return;
-  await (CustomizableUI.readyPromise ?? Promise.resolve());
-  await wait(3000);
-  if (Services.prefs.getIntPref(LAYOUT_PREF, 0) >= LAYOUT_VERSION) return;
-  for (const id of REMOVED_FROM_TOP_BAR) {
+/** Version 2: one settings button at the top right, no AI buttons. */
+const ADDED_TO_TOP_BAR = "preferences-button";
+const REMOVED_IN_V2 = [
+  "ai-window-toggle", // Firefox's AI window: not in Hune
+  "smartwindow-group-tabs-button", // its "group tabs with AI" button
+];
+
+function removeFromTopBar(ids: string[]): void {
+  for (const id of ids) {
     try {
       if (CustomizableUI.getPlacementOfWidget(id)) {
         CustomizableUI.removeWidgetFromArea(id);
@@ -48,7 +44,98 @@ export async function applyDefaultToolbar(
       console.error("[HuneTheme] could not move", id, e);
     }
   }
+}
+
+/**
+ * Applies the default top bar once per profile, one versioned step at a
+ * time, so later customisation is kept. Floorp adds its own buttons
+ * asynchronously after CustomizableUI is ready, so this waits for that,
+ * then a little more, before moving anything.
+ */
+export async function applyDefaultToolbar(
+  wait: (ms: number) => Promise<void>,
+): Promise<void> {
+  if (Services.prefs.getIntPref(LAYOUT_PREF, 0) >= LAYOUT_VERSION) return;
+  await (CustomizableUI.readyPromise ?? Promise.resolve());
+  await wait(3000);
+  const version = Services.prefs.getIntPref(LAYOUT_PREF, 0);
+  if (version >= LAYOUT_VERSION) return;
+  if (version < 1) removeFromTopBar(REMOVED_FROM_TOP_BAR);
+  if (version < 2) {
+    removeFromTopBar(REMOVED_IN_V2);
+    try {
+      if (!CustomizableUI.getPlacementOfWidget(ADDED_TO_TOP_BAR)) {
+        // Last in the top bar, just before the main menu.
+        CustomizableUI.addWidgetToArea(ADDED_TO_TOP_BAR, "nav-bar");
+      }
+    } catch (e) {
+      console.error("[HuneTheme] could not add", ADDED_TO_TOP_BAR, e);
+    }
+  }
   Services.prefs.setIntPref(LAYOUT_PREF, LAYOUT_VERSION);
+}
+
+/**
+ * The sidebar's tool buttons (bookmarks, history, passwords, customise) sit
+ * in the shadow root of <sidebar-main>, out of reach of the window's style
+ * sheets: hide them with a style element of their own. Settings live in the
+ * top bar; history and bookmarks are Hune pages (about:history,
+ * about:bookmarks).
+ */
+export async function hideSidebarTools(
+  doc: Document,
+  wait: (ms: number) => Promise<void>,
+): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    const shadow = doc.querySelector("sidebar-main")?.shadowRoot;
+    if (shadow?.querySelector(".tools-and-extensions")) {
+      if (!shadow.getElementById("hune-sidebar-tools")) {
+        const style = doc.createElementNS(
+          "http://www.w3.org/1999/xhtml",
+          "style",
+        );
+        style.id = "hune-sidebar-tools";
+        style.textContent =
+          ".tools-and-extensions { display: none !important; }";
+        shadow.append(style);
+      }
+      return;
+    }
+    await wait(250);
+  }
+}
+
+const EXTENSIONS_BUTTON = "unified-extensions-button";
+
+/**
+ * The extensions button sits at the right end of the address field. It is
+ * moved in the DOM only: CustomizableUI still places it in the top bar, so
+ * it goes back there while the toolbar is being customised.
+ */
+export function extensionsInUrlbar(doc: Document): () => void {
+  let home: { parent: Node; next: Node | null } | null = null;
+  const into = () => {
+    const button = doc.getElementById(EXTENSIONS_BUTTON);
+    const field = doc.querySelector("#urlbar .urlbar-input-container");
+    if (!button || !field || button.parentNode === field) return;
+    home = { parent: button.parentNode!, next: button.nextSibling };
+    field.append(button);
+  };
+  const back = () => {
+    const button = doc.getElementById(EXTENSIONS_BUTTON);
+    if (!button || !home) return;
+    home.parent.insertBefore(button, home.next);
+    home = null;
+  };
+  const win = doc.defaultView!;
+  into();
+  win.addEventListener("beforecustomization", back);
+  win.addEventListener("aftercustomization", into);
+  return () => {
+    win.removeEventListener("beforecustomization", back);
+    win.removeEventListener("aftercustomization", into);
+    back();
+  };
 }
 
 /**

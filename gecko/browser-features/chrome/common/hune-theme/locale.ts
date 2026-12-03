@@ -31,7 +31,7 @@ export function pickLang(
 
 /** Hune's language for the browser window, read now. */
 export function huneLang(): "fr" | "en" {
-  return pickLang(Services.prefs.getStringPref(LOCALE_PREF, "auto"), [
+  return pickLang(Services.prefs.getStringPref(LOCALE_PREF, "en"), [
     Services.locale.appLocaleAsBCP47,
     ...(Services.locale.regionalPrefsLocales ?? []),
   ]);

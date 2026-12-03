@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: page-icon:; style-src chrome: 'unsafe-inline'">
+<title>History</title>
+<link rel="icon" href="chrome://hune-pages/content/favicon.svg">
+<link rel="stylesheet" href="chrome://hune-pages/content/newtab.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/settings.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/library.css">
+</head>
+<body>
+<div class="settings library">
+  <nav class="toc" aria-label="Library">
+    <h1>History</h1>
+    <ul id="toc"></ul>
+  </nav>
+  <main class="panes">
+    <label class="search">
+      <span class="visually-hidden">Search history</span>
+      <input id="filter" type="search" placeholder="Search history" autocomplete="off" autofocus>
+    </label>
+    <div class="toolbar">
+      <button type="button" class="action" id="clear">Clear recent history…</button>
+    </div>
+    <div id="list"></div>
+    <p id="nothing" class="empty" hidden>Nothing here yet.</p>
+    <button type="button" class="action more" id="more" hidden>Show more</button>
+  </main>
+</div>
+<script src="chrome://hune-pages/content/i18n.js"></script>
+<script src="chrome://hune-pages/content/library.js"></script>
+<script src="chrome://hune-pages/content/history.js"></script>
+</body>
+</html>

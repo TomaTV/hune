@@ -181,6 +181,21 @@ import test.
 - [ ] "Open the mods folder" opens Explorer on the folder; a `.css` file
       you drop there appears in the list.
 
+## 3h. Top bar, bookmarks, history (10 min)
+
+- [ ] No buttons at the bottom left of the sidebar except the spaces.
+- [ ] Top right: theme, a settings gear (opens Hune's settings), the menu.
+- [ ] The extensions button is inside the address field, on the right;
+      it opens the extensions panel.
+- [ ] The bookmarks bar is under the address bar; Ctrl+D on a page adds it
+      there (choose the bookmarks bar folder). In compact mode it hides
+      with the top bar.
+- [ ] Ctrl+H opens Hune's History page: days, search, the × on a row
+      removes it, "Clear recent history…" opens the dialog.
+- [ ] Ctrl+B (or Ctrl+Shift+O) opens Hune's Bookmarks page: open a folder,
+      rename a bookmark (✎, Enter), delete one, "New folder", "Import…".
+- [ ] Menu ☰ > History > Manage history opens the same History page.
+
 ## 4. Memory (20 min, later)
 
 Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.

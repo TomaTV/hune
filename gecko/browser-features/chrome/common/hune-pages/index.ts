@@ -5,15 +5,20 @@
 // Hune's own pages (G9): `hune://settings`, `hune://config` and the others
 // typed in the address bar open their about: page, and "Settings" in the
 // menu opens Hune's settings (about:settings) instead of Firefox's. Firefox's
-// full preferences stay at about:preferences ("All settings").
+// full preferences stay at about:preferences ("All settings"). History and
+// bookmarks (shortcuts, menus, Library) open Hune's pages, about:history
+// and about:bookmarks, instead of Firefox's sidebar panels and Library.
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { onCleanup } from "solid-js";
-import { huneToAbout } from "./url.ts";
+import { huneToAbout, libraryShortcut } from "./url.ts";
 
 type OpenPreferences = (pane?: string, extra?: unknown) => void;
 
+type ShowOrganizer = (item?: string | string[]) => void;
+
 interface BrowserWindow {
+  PlacesCommandHook?: { showPlacesOrganizer?: ShowOrganizer };
   gURLBar?: { inputField?: HTMLInputElement; value: string };
   openPreferences?: OpenPreferences;
   switchToTabHavingURI?: (url: string, open: boolean) => void;
@@ -46,6 +51,34 @@ export default class HunePages extends NoraComponentBase {
     };
     globalThis.addEventListener("keydown", onKey, true);
 
+    // Ctrl+H, Ctrl+Shift+H, Ctrl+B, Ctrl+Shift+O: Hune's pages.
+    const onLibraryKey = (e: KeyboardEvent) => {
+      const page = libraryShortcut(e);
+      if (!page) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      win.switchToTabHavingURI?.(page, true);
+    };
+    globalThis.addEventListener("keydown", onLibraryKey, true);
+
+    // Menus that open the Library window ("Manage history", "Manage
+    // bookmarks", "Show all downloads").
+    const hook = win.PlacesCommandHook;
+    const organizer = hook?.showPlacesOrganizer;
+    if (hook && organizer) {
+      hook.showPlacesOrganizer = (item?: string | string[]) => {
+        const name = Array.isArray(item) ? item[0] : item;
+        win.switchToTabHavingURI?.(
+          name === "History"
+            ? "about:history"
+            : name === "Downloads"
+            ? "about:downloads"
+            : "about:bookmarks",
+          true,
+        );
+      };
+    }
+
     // Menu > Settings (openPreferences() without a pane) opens Hune's page;
     // calls that ask for a precise pane keep Firefox's.
     const original = win.openPreferences;
@@ -61,6 +94,8 @@ export default class HunePages extends NoraComponentBase {
 
     onCleanup(() => {
       globalThis.removeEventListener("keydown", onKey, true);
+      globalThis.removeEventListener("keydown", onLibraryKey, true);
+      if (hook && organizer) hook.showPlacesOrganizer = organizer;
       if (original) win.openPreferences = original;
     });
   }

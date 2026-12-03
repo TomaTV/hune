@@ -11,6 +11,8 @@ import { BrowserActionUtils } from "#features-chrome/utils/browser-action.tsx";
 import { onCleanup } from "solid-js";
 import {
   applyDefaultToolbar,
+  extensionsInUrlbar,
+  hideSidebarTools,
   labelTabGroups,
   removeSpacesTopBarButton,
 } from "./layout.ts";
@@ -165,6 +167,10 @@ export default class HuneTheme extends NoraComponentBase {
     applyDefaultToolbar(wait)
       .then(() => removeSpacesTopBarButton(wait))
       .catch((e) => console.error("[HuneTheme] layout", e));
+    hideSidebarTools(document, wait).catch((e) =>
+      console.error("[HuneTheme] sidebar tools", e)
+    );
+    const extensionsBack = extensionsInUrlbar(document);
     const gb = (globalThis as unknown as {
       gBrowser?: { tabs: Element[]; tabContainer: EventTarget };
     }).gBrowser;
@@ -210,6 +216,7 @@ export default class HuneTheme extends NoraComponentBase {
     }
 
     onCleanup(() => {
+      extensionsBack();
       for (const ev of tabEvents) {
         gb?.tabContainer.removeEventListener(ev, relabel);
       }

@@ -54,12 +54,23 @@
   }
   // hune://name opens about:name. Same table as
   // browser-features/chrome/common/hune-pages/url.ts (the address bar).
-  const HUNE_PAGES = ["settings", "config", "newtab", "welcome", "hub"];
+  const HUNE_PAGES = {
+    settings: "settings",
+    config: "config",
+    newtab: "newtab",
+    welcome: "welcome",
+    hub: "hub",
+    history: "history",
+    bookmarks: "bookmarks",
+    downloads: "downloads",
+    passwords: "logins",
+    extensions: "addons",
+  };
   async function target(text) {
     const hune = /^hune:\/{0,2}([a-z-]+)\/?([?#].*)?$/i.exec(text);
-    if (hune && HUNE_PAGES.includes(hune[1].toLowerCase())) {
-      return `about:${hune[1].toLowerCase()}${hune[2] ?? ""}`;
-    }
+    const name = hune?.[1].toLowerCase();
+    const page = name && Object.hasOwn(HUNE_PAGES, name) && HUNE_PAGES[name];
+    if (page) return `about:${page}${hune[2] ?? ""}`;
     if (looksLikeAddress(text)) {
       return /^[a-z][a-z0-9+.-]*:/i.test(text) && !/^localhost:/i.test(text)
         ? text

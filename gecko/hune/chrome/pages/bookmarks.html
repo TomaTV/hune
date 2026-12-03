@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: page-icon:; style-src chrome: 'unsafe-inline'">
+<title>Bookmarks</title>
+<link rel="icon" href="chrome://hune-pages/content/favicon.svg">
+<link rel="stylesheet" href="chrome://hune-pages/content/newtab.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/settings.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/library.css">
+</head>
+<body>
+<div class="settings library">
+  <nav class="toc" aria-label="Library">
+    <h1>Bookmarks</h1>
+    <ul id="toc"></ul>
+  </nav>
+  <main class="panes">
+    <label class="search">
+      <span class="visually-hidden">Search bookmarks</span>
+      <input id="filter" type="search" placeholder="Search bookmarks" autocomplete="off" autofocus>
+    </label>
+    <div class="toolbar">
+      <nav class="crumbs" id="crumbs" aria-label="Folder"></nav>
+      <span class="spacer"></span>
+      <button type="button" class="action" id="new-folder">New folder</button>
+      <button type="button" class="action" id="import">Import…</button>
+    </div>
+    <div id="list"></div>
+    <p id="nothing" class="empty" hidden>No bookmarks here.</p>
+  </main>
+</div>
+<script src="chrome://hune-pages/content/i18n.js"></script>
+<script src="chrome://hune-pages/content/library.js"></script>
+<script src="chrome://hune-pages/content/bookmarks.js"></script>
+</body>
+</html>

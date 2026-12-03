@@ -218,10 +218,31 @@
     "Licences": "Licences",
     "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
       "Logiciel libre sous licence Mozilla Public License 2.0. Hune est construit sur Floorp, d'Ablaze, et sur Mozilla Firefox. ",
+    // History and bookmarks pages
+    "Search history": "Rechercher dans l'historique",
+    "Search bookmarks": "Rechercher dans les marque-pages",
+    "Clear recent history…": "Effacer l'historique récent…",
+    "Nothing here yet.": "Rien pour l'instant.",
+    "Show more": "Afficher plus",
+    "Today": "Aujourd'hui",
+    "Yesterday": "Hier",
+    "Open in a new tab": "Ouvrir dans un nouvel onglet",
+    "Remove from history": "Retirer de l'historique",
+    "No bookmarks here.": "Aucun marque-page ici.",
+    "New folder": "Nouveau dossier",
+    "All bookmarks": "Tous les marque-pages",
+    "Bookmarks bar": "Barre personnelle",
+    "Bookmarks menu": "Menu des marque-pages",
+    "Other bookmarks": "Autres marque-pages",
+    "Name": "Nom",
+    "Address": "Adresse",
+    "Delete": "Supprimer",
+    "Delete this folder and everything in it?":
+      "Supprimer ce dossier et tout son contenu ?",
   };
 
   function lang() {
-    const pref = Services.prefs.getStringPref("hune.locale", "auto");
+    const pref = Services.prefs.getStringPref("hune.locale", "en");
     if (pref === "fr" || pref === "en") return pref;
     const candidates = [
       Services.locale.appLocaleAsBCP47,
