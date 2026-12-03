@@ -117,7 +117,7 @@
 
 .m-lede { margin: 0; max-width: 46ch; font-size: clamp(16px, 1.2vw, 18px); line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
 
-/* Two engines: sites ride one wind line; at the fork most keep straight on to Servo, the odd one turns off to WebView2.
+/* Why Gecko: what Servo cannot do yet rides one wind line and, at the fork, turns off to Gecko while the Servo line ends.
    A CSS loop on translate / transform / opacity only, so it runs on the compositor. Motion.js sets data-playing while it is on screen. */
 .m-engines { padding-block: clamp(96px, 12vw, 168px) clamp(16px, 3vw, 40px); }
 .m-engines-head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: end; gap: 24px 64px; }
@@ -148,16 +148,17 @@
   font: 500 11px/1 var(--font-mono); font-style: normal;
 }
 .m-flow-servo { top: 35%; }
-.m-flow-webview { top: 75%; }
-.m-flow-servo i, .m-chip-badge { color: var(--on-accent); background: var(--accent); }
-.m-flow-webview i, .m-rider[data-engine="W"] .m-chip-badge { color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
+.m-flow-gecko { top: 75%; }
+.m-flow-gecko i, .m-chip-badge { color: var(--on-accent); background: var(--accent); }
+.m-flow-servo { color: var(--muted); }
+.m-flow-servo i { color: var(--muted); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
 
 .m-rider {
   position: absolute; left: 0; top: 35%; width: 0; height: 0;
   animation: m-flow-x var(--d) linear infinite paused, m-flow-fade var(--d) linear infinite paused;
-  animation-delay: calc(var(--i) * var(--d) / -6);
+  animation-delay: calc(var(--i) * var(--d) / -3);
 }
-.m-rider[data-engine="W"] {
+.m-rider {
   animation-name: m-flow-x, m-flow-fade, m-flow-turn;
   animation-timing-function: linear, linear, ease;
 }
@@ -171,7 +172,7 @@
   box-shadow: inset 0 0 0 1px var(--line-2);
 }
 .m-chip-dot { position: absolute; left: 6px; width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 1.2px var(--line-2); }
-.m-chip-dot, .m-chip-badge { animation: m-flow-out var(--d) linear infinite paused; animation-delay: calc(var(--i) * var(--d) / -6); }
+.m-chip-dot, .m-chip-badge { animation: m-flow-out var(--d) linear infinite paused; animation-delay: calc(var(--i) * var(--d) / -3); }
 .m-chip-badge { animation-name: m-flow-in; }
 .m-flow[data-playing="true"] :is(.m-rider, .m-chip-dot, .m-chip-badge) { animation-play-state: running; }
 /* Travel: from off the left edge to the engine at 76%; the fork runs from 32% to 40%, i.e. 50% to 59% of the loop */
@@ -183,11 +184,24 @@
 }
 @keyframes m-flow-in { 0%, 59% { opacity: 0; transform: scale(.6); } 64%, 100% { opacity: 1; transform: none; } }
 @keyframes m-flow-out { 0%, 59% { opacity: 1; } 62%, 100% { opacity: 0; } }
+/* On a phone only two of the three chips fit on the line */
+@container (max-width: 640px) { .m-rider[data-n="1"] { display: none; } }
 @media (prefers-reduced-motion: reduce) {
+  @container (max-width: 640px) { .m-rider[data-n="0"] { left: 24%; } .m-rider[data-n="2"] { left: 58%; } }
   .m-rider, .m-chip-dot, .m-chip-badge { animation: none; }
   .m-rider { left: var(--rest); }
-  .m-rider[data-engine="W"] { top: 75%; }
+  .m-rider { top: 75%; }
   .m-chip-dot { opacity: 0; }
+}
+
+/* What it does: the facts list, two columns on wide screens */
+.m-features { padding-block: clamp(72px, 9vw, 128px) clamp(24px, 4vw, 56px); }
+.m-features-list { margin-top: clamp(40px, 5vw, 64px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 6vw, 96px); }
+.m-features-list div { grid-template-columns: 11em 1fr; }
+.m-features-list dt { color: var(--dusk); }
+@media (max-width: 760px) {
+  .m-features-list { grid-template-columns: minmax(0, 1fr); }
+  .m-features-list div { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Where it stands: the five phases on one segmented track, each segment filled as far as the phase has gone */
@@ -445,7 +459,10 @@
   content: ""; position: absolute; top: 0; left: clamp(16px, 4vw, 32px); right: clamp(16px, 4vw, 32px);
   height: 1px; background: var(--line);
 }
-.m-footer-meta p { margin: 0; font: 12.5px/1.5 var(--font-mono); color: var(--muted); }
+.m-footer-meta p, .m-footer-legal p { margin: 0; font: 12.5px/1.5 var(--font-mono); color: var(--muted); }
+.m-footer-meta a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--muted) 45%, transparent); text-underline-offset: 3px; transition: color .3s; }
+.m-footer-meta a:hover { color: var(--text); }
+.m-footer-legal { margin-top: 14px; }
 
 @media (max-width: 860px) {
   .m-facts { grid-template-columns: minmax(0, 1fr); }

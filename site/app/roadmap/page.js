@@ -8,7 +8,7 @@ import './roadmap.css';
 export const metadata = {
   title: 'Roadmap',
   alternates: { canonical: '/roadmap' },
-  openGraph: { title: 'Roadmap — Hune', url: '/roadmap' },
+  openGraph: { title: 'Roadmap | Hune', url: '/roadmap' },
   description: 'The five phases of Hune and where each one stands.',
 };
 
@@ -44,7 +44,7 @@ export default function Roadmap() {
             <p className="r-focus-label">Current focus</p>
             <p className="r-focus-text">{focus}</p>
             {started.length > 0 && (
-              <p className="r-focus-meta">{started.map((p) => `${p.name} ${p.progress} %`).join(', ')}</p>
+              <p className="r-focus-meta">{started.map((p) => p.name).join(', ')}</p>
             )}
           </div>
         </header>

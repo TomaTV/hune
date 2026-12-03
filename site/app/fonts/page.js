@@ -21,7 +21,7 @@ const faces = [
   ['Host Grotesk', 'Neutral modern grotesk with crisp details; the safest, least characterful.', host],
 ];
 
-export const metadata = { title: 'Type specimen — Hune', robots: { index: false, follow: false } };
+export const metadata = { title: 'Type specimen | Hune', robots: { index: false, follow: false } };
 
 function Panel({ night }) {
   return (
@@ -31,7 +31,7 @@ function Panel({ night }) {
       <p className="f-soon">Soon</p>
       <p className="f-headline">A browser as light as the wind.</p>
       <p className="f-body">
-        Open source, written in Rust, built on Servo. Hune opens pages fast, lets idle tabs sleep, blocks trackers
+        Open source, built on Gecko. Hune opens pages fast, lets idle tabs sleep, blocks trackers
         before they load, and keeps what you do on your machine.
       </p>
     </div>

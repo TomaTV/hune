@@ -3,7 +3,7 @@
 
 import { repo } from '../components/links';
 
-// The five phases from AGENTS.md. Each one ends with something that can be shown publicly.
+// The five phases from AGENTS.md (Roadmap). Each one ends with something that can be shown publicly.
 // status: 'done' | 'now' | 'next' | 'later'; progress: rough share of the phase done, in percent
 export const phases = [
   {
@@ -11,62 +11,62 @@ export const phases = [
     name: 'Prototype',
     outcome: 'A window that opens real pages with Servo, and the answer to how the interface is drawn.',
     done: ['Servo in a window', 'An address bar', 'Tabs', 'The transparency test: a see-through interface page drawn over the content'],
-    progress: 90,
+    progress: 100,
     summary: 'Servo in a window, an address bar, tabs, and the transparency test.',
-    status: 'now',
+    status: 'done',
     items: ['Servo in a window', 'An address bar', 'Tabs', 'The transparency test: a see-through interface page drawn over the content'],
   },
   {
     n: 2,
-    name: 'Identity',
-    outcome: 'A first public build, with the interface designed end to end.',
-    done: ['The design direction: colour, type, the logo', 'This site'],
-    progress: 40,
-    summary: 'The interface designed end to end, and a first public build.',
-    status: 'now',
-    items: ['The design direction: colour, type, the logo', 'This site', 'The interface designed end to end', 'A first public build'],
+    name: 'Gecko switch',
+    outcome: 'Hune on Gecko, the engine behind Firefox, with its own interface.',
+    done: ['Gecko with Hune’s interface', 'Day and night themes, vertical tabs, spaces', 'Onboarding and settings', 'Mods', 'Signed releases and security-update tracking'],
+    progress: 100,
+    summary: 'Hune’s theme, layout, spaces, onboarding, settings and mods on Gecko. Built and checked by machine; hand tests on Windows still to come.',
+    status: 'done',
+    items: ['Gecko with Hune’s interface', 'Day and night themes, vertical tabs, spaces', 'Onboarding and settings', 'Mods', 'Signed releases and security-update tracking'],
   },
   {
     n: 3,
+    name: 'First public build',
+    outcome: 'Windows tests passed, a signed release, and this site pointing at it.',
+    done: [],
+    progress: 0,
+    summary: 'Windows tests, a signed release, the landing page updated.',
+    status: 'now',
+    items: ['Windows tests passed', 'The Gecko branch merged', 'A signed release', 'The landing page updated'],
+  },
+  {
+    n: 4,
     name: 'Daily use',
     outcome: 'A browser good enough to switch to for everyday browsing.',
     done: [],
     progress: 0,
-    summary: 'Browser import, ad blocking, sleeping tabs, shortcuts.',
+    summary: 'Import checked on real profiles, memory measured, user scripts.',
     status: 'later',
-    items: ['Import from Firefox and Chromium browsers', 'Ad and tracker blocking', 'Sleeping tabs', 'Keyboard shortcuts'],
-  },
-  {
-    n: 4,
-    name: 'Two engines',
-    outcome: 'Sites Servo can’t run yet open in WebView2, in the same window.',
-    done: [],
-    progress: 0,
-    summary: 'WebView2 for the sites Servo can’t run yet, with a badge on every tab.',
-    status: 'later',
-    items: ['WebView2 for the sites Servo can’t run yet', 'A routing list of sites', 'An engine badge on every tab'],
+    items: ['Import checked on real profiles', 'Memory measured', 'User scripts'],
   },
   {
     n: 5,
-    name: 'Extensions',
-    outcome: 'Your own styles and scripts, then the first extensions.',
+    name: 'Remove Servo',
+    outcome: 'The Servo code is deleted once nothing needs it.',
     done: [],
     progress: 0,
-    summary: 'Mods first, then a subset of WebExtensions.',
+    summary: 'The Servo prototype goes once nothing needs it.',
     status: 'later',
-    items: ['Mods: interface styles, site styles, user scripts', 'Then a subset of WebExtensions'],
+    items: ['The Servo prototype removed once nothing needs it'],
   },
 ];
 
 // What is being worked on right now, shown at the top of the roadmap
-export const focus = 'The base of a daily browser: sites working on Servo, then history, bookmarks and session restore.'
+export const focus = 'Testing the Gecko build on Windows, then the first signed public release.';
 
 // The Gantt chart on the roadmap page: where each phase sits on a relative scale, in rough units of work,
 // 0 being today. An estimate of the order and overlap, not a schedule: no dates until they can be kept.
-export const spans = { 1: [-0.5, 4], 2: [-1.5, 3], 3: [3.5, 7.5], 4: [6, 10], 5: [8.5, 12] };
-export const scale = { from: -2, to: 12, bands: [['Now', 0], ['Next', 3], ['Later', 7]] };
+export const spans = { 1: [-4, -0.8], 2: [-3.2, -0.1], 3: [-0.5, 3], 4: [2.5, 6.5], 5: [5.5, 9] };
+export const scale = { from: -4, to: 10, bands: [['Now', 0], ['Next', 3], ['Later', 7]] };
 
-export const statusLabel ={ done: 'Done', now: 'Started', next: 'Up next', later: 'Planned' };
+export const statusLabel = { done: 'Done', now: 'Started', next: 'Up next', later: 'Planned' };
 
 // What exists today, said plainly
 export const today = [
@@ -81,7 +81,15 @@ export const today = [
 // what changed and why it matters, with one link to the change on GitHub.
 export const releases = [
   {
-    milestone: 'Daily use',
+    milestone: 'Gecko',
+    date: '2026-12-03',
+    title: 'Hune moves to Gecko',
+    summary: 'Hune now runs on Gecko, the engine behind Firefox, with Hune’s own interface on top. Servo could not yet play adaptive video, hold calls or play DRM, so the engine changed. The Servo prototype stays only until nothing needs it.',
+    points: ['Vertical tabs, spaces, Glance and split view, day and night themes', 'Strict tracking protection by default, uBlock Origin set to install on first start', 'Tabs that sleep and give their memory back', 'Twelve languages built in, picked at first start', 'Import from Firefox and Chromium browsers, checked on hand-made profiles so far', 'A Windows build made and checked automatically; hand tests on Windows come next'],
+    sha: '417492f',
+  },
+  {
+    milestone: 'Prototype',
     date: '2026-12-02',
     title: 'Hune remembers',
     summary: 'Your sign-ins, site data and settings now survive a restart, in a profile only your Windows account can read. Cookies are saved as you go, so a crash no longer signs you out, and a Servo update will not either.',

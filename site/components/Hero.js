@@ -9,6 +9,7 @@ import { useGSAP } from '@gsap/react';
 import { Nav } from './Nav';
 import { ridgeMask } from './ridgeMask';
 import { repo } from './links';
+import { DownloadButton } from './Download';
 
 gsap.registerPlugin(useGSAP, DrawSVGPlugin, SplitText, ScrollTrigger);
 
@@ -142,8 +143,9 @@ export function Hero() {
             <div className="copy">
               <div className="copy-in">
                 <p className="headline" data-reveal>A browser as light as the wind.</p>
-                <p className="lede" data-reveal>Open source, written in Rust, built on Servo. Designed to be light on memory and private from the first page.</p>
+                <p className="lede" data-reveal>Open source, built on Gecko, the engine behind Firefox. Designed to be light on memory and private from the first page.</p>
                 <p className="status" data-reveal>
+                  <DownloadButton small />
                   <span>Pre-alpha. Built in the open.</span>
                   <a href={repo}>Read the code
                     <svg className="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75" /></svg>

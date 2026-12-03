@@ -25,7 +25,7 @@ export default async function Image() {
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 70, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
           <div style={{ fontSize: 46, fontWeight: 500, letterSpacing: '-0.02em' }}>A browser as light as the wind.</div>
           <div style={{ display: 'flex', fontSize: 24, fontWeight: 400, color: '#3A2C20', padding: '8px 20px', borderRadius: 999, border: '1.5px solid rgba(43,33,24,.35)' }}>
-            Open source · Rust · Servo
+            Open source · Gecko
           </div>
         </div>
       </div>

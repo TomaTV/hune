@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
-import { follow, navLinks } from './links';
+import { navLinks } from './links';
+import { DownloadButton } from './Download';
 
 export function Nav({ home = true }) {
   const [scrolled, setScrolled] = useState(false);
@@ -39,7 +40,7 @@ export function Nav({ home = true }) {
               <path className="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
             </svg>
           </button>
-          <a className="btn btn-small" href={follow.href}>{follow.label}</a>
+          <DownloadButton small />
           <button className="icon-btn burger" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="menu" aria-label="Menu">
             <span /><span />
           </button>
@@ -47,7 +48,7 @@ export function Nav({ home = true }) {
       </div>
       <div className="menu" id="menu">
         {navLinks(home).map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
-        <a className="btn" href={follow.href} onClick={() => setOpen(false)}>{follow.label}</a>
+        <DownloadButton onClick={() => setOpen(false)} />
       </div>
     </nav>
   );

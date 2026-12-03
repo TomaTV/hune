@@ -1,0 +1,115 @@
+# Backlog (2026-12-03)
+
+What is left before Hune can be a daily browser and a first public build.
+Sources: `HANDOFF.md` "Broken or unverified", the headless Windows test
+of CI run 8, and Thomas's requests. Tick items as they land.
+
+## Tonight: Thomas must test by hand
+
+Needs a real window, real eyes, real profiles or real accounts. An agent
+cannot do these.
+
+- [ ] Start the new Windows build (CI run on `gecko`, 417492f or later).
+- [ ] Window controls (minimise, maximise, close) at the right of the top
+      bar; drag the window by the top bar.
+- [ ] Menus opened with the mouse: main menu (first opening at night has
+      the right colours), tab menu, link menu, bookmarks menu.
+- [ ] Ctrl+Tab panel, Ctrl+K palette, compact mode (Ctrl+Shift+S),
+      split view and Glance: feel, motion, nothing stuck.
+- [ ] Look of every Hune page day and night at real size: new tab,
+      welcome, settings, history, bookmarks.
+- [ ] YouTube (video plays, fullscreen), Gmail (signed in), a video call
+      with camera and microphone (permission prompts).
+- [ ] Onboarding in French; switch to another language; "Restart Hune".
+- [ ] Import from Zen with Hune's importer: what came, what is missing.
+- [ ] Profile migration script from Zen: dry run, apply, then 2 or 3 sites
+      still signed in; passwords visible in the passwords page.
+- [ ] Taskbar right click on Hune > New private window.
+- [ ] Translate (main menu) on a page in another language.
+- [ ] Set Hune as default browser, open a link from another app.
+- [ ] A normal hour of browsing: anything slow, ugly or broken goes here.
+
+## Tonight: an agent can test (headless, while Thomas browses)
+
+- [ ] `hune/session-smoke.ts --target windows` on the new build.
+- [ ] `hune/prefcheck.ts`: 0 pref differs; strict tracking protection on.
+- [ ] `hune/strings.ts --check --runtime <build>`: 0 name left, 12 languages.
+- [ ] Every Hune page and about: page loads with 0 Hune console error,
+      day and night, in English, French and German (Marionette screenshots).
+- [ ] First start offline from the language-tools API: no language pack
+      download; network at idle compared with `docs/connections.md`.
+- [ ] uBlock Origin installed and enabled on a fresh profile.
+- [ ] Onboarding default language follows the system; `nl` falls back to
+      English; first space name translated.
+- [ ] No default bookmarks in a new profile.
+- [ ] Version info of the `.exe` files says Flukx Studio and Hune.
+- [ ] `private_browsing.exe` patched (`hune.exe` inside, no `floorp.exe`).
+- [ ] Migration script on hand-made profiles (its own tests).
+- [ ] Memory after 3 and 10 pages, with and without sleeping tabs
+      (for `docs/light.md`, not for publishing yet).
+
+## Before a first public build
+
+- [ ] Code signing through SignPath Foundation (free OSS program): apply
+      once the repository is public; sign in CI.
+- [ ] Windows installer (Inno Setup or NSIS): Program Files, Start menu,
+      default browser registration, uninstaller, Flukx Studio as publisher.
+- [ ] Clean install folder: rename `firefox.VisualElementsManifest.xml` to
+      `hune.VisualElementsManifest.xml`, rename `firefox.js` and
+      `firefox-branding.js`, drop `updater.exe` and its ini files,
+      `pingsender.exe`, `default-browser-agent.exe`, `confused_fox.pdf`;
+      test whether the `Microsoft.*.dll` can go; package check that fails
+      on "firefox" or "floorp" in a file name. DLL version info and
+      `application.ini` still say Mozilla or Floorp.
+- [ ] Automatic updates: check that the browser itself fetches and
+      installs signed releases (`docs/releases.md`), not only the tool.
+- [ ] First release key (`HUNE_RELEASE_KEY`), public key committed.
+- [ ] Security: Firefox 161.0.1 is out, runtime is 161.0; follow
+      `hune/upstream.ts status` until Floorp ships it.
+- [ ] Merge `gecko` into `main`.
+- [ ] Site: Gecko version, download button (then waitlist or disabled
+      until v1 is signed), see the site agent's list of gaps.
+
+## Daily use
+
+- [ ] Measure memory, sleeping tabs included (`docs/light.md`). No figure
+      on the site before that.
+- [ ] Native review of the 10 machine-drafted languages (Hune pages,
+      credits, hub replacements, "Personal").
+- [ ] Crash reports: kept local, sent only if the user chooses to.
+- [ ] A feedback channel without telemetry.
+- [ ] Profile backup and export (no sync service).
+- [ ] `hune://` links clicked inside a page (today: typed only).
+- [ ] User scripts, after CSS mods.
+- [ ] Leftovers: blue focus ring in Ctrl+Tab, "PDFs just got easier" bar,
+      Floorp's workspace edit dialog look and "Workspace" word, settings
+      hub layout, tab menu access keys in brackets, sleeping tabs keep
+      their old title after a language change.
+- [ ] Vendor messages for crash reporter and telemetry say Flukx Studio;
+      they are off. Keep them off, or reword if ever turned on.
+
+## New tab wallpaper (spec agreed, to build)
+
+- Shown on the new tab page only.
+- Settings > Wallpaper: Hune deserts (default, day and night with the
+  theme), plain colour, gradient (from `.da` tokens), photo collection.
+- Photo collection: a new photo at each Hune launch.
+- Source (fast, private, free): Hune's own photo pack, not a live API.
+  A curated set of public domain or CC0 photos (Unsplash, Pexels and
+  NASA licences allow it; check each licence when picking), resized
+  and compressed, with a `photos.json` listing photographer and source.
+  - A few photos ship in the package, so the first start works offline.
+  - The rest is a static file Hune hosts itself (GitHub release asset
+    or the site), fetched in the background at most once a week: the
+    only request goes to Hune, never to Unsplash, no API key, nothing
+    about the user sent. Listed in `docs/connections.md`.
+  - Rotation is local: the next photo is picked and cached at launch, so
+    the new tab never waits on the network.
+  - Credit to the photographer shown discreetly on the new tab.
+- Rejected: calling the Unsplash API from the browser (API key in the
+  app, rate limits, the user's IP sent to Unsplash at every launch).
+
+## Interface colours (separate feature)
+
+- Custom background colour for the sidebar and the top bar, in settings,
+  day and night. To spec with Thomas.

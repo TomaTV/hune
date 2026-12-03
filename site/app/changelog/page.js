@@ -7,7 +7,7 @@ import '../roadmap/roadmap.css';
 export const metadata = {
   title: 'Release notes',
   alternates: { canonical: '/changelog' },
-  openGraph: { title: 'Release notes — Hune', url: '/changelog' },
+  openGraph: { title: 'Release notes | Hune', url: '/changelog' },
   description: 'What has changed in Hune so far, in plain words.',
 };
 

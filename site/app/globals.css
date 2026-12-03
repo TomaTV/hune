@@ -27,6 +27,8 @@ button { font: inherit; color: inherit; }
 }
 .btn:hover { transform: translateY(-1px); }
 .btn-small { padding: 9px 16px; font-size: 14.5px; }
+.btn-disabled { cursor: not-allowed; background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--muted); }
+.btn-disabled:hover { transform: none; }
 .link { display: inline-flex; gap: 6px; font-weight: 500; font-size: 16px; color: var(--text); }
 .link { align-items: center; }
 .link .arrow { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: translate .5s var(--ease-wind); }
@@ -132,9 +134,11 @@ button { font: inherit; color: inherit; }
 .headline { margin: 0; font-size: clamp(24px, 2.6vw, 38px); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
 .lede { margin: 0; max-width: 470px; font-size: clamp(15px, 1.15vw, 17px); line-height: 1.6; color: var(--text-2); }
 .copy-in { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.status { margin: 0; padding-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font: 12.5px/1.4 var(--font-mono); letter-spacing: .02em; color: var(--text-2); }
+.status { margin: 0; padding-top: 12px; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font: 12.5px/1.4 var(--font-mono); letter-spacing: .02em; color: var(--text-2); }
 .status a { display: inline-flex; align-items: center; gap: 4px; color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent); text-underline-offset: 4px; transition: text-decoration-color .3s; }
 .status a:hover { text-decoration-color: currentColor; }
+.status a.btn { text-decoration: none; color: var(--on-accent); font-family: var(--font-sans); letter-spacing: 0; }
+.status .btn-disabled { color: var(--muted); font-family: var(--font-sans); letter-spacing: 0; }
 .status .arrow { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 [data-theme="day"] .copy { --text-2: #3A2C20; }
 
@@ -179,6 +183,7 @@ footer p { margin: 0; font: 13px var(--font-mono); }
 @media (max-width: 760px) {
   .nav-bar { grid-template-columns: 1fr auto; }
   .links { display: none; }
+  .status { flex-direction: column; gap: 12px; }
   .actions .btn-small { display: none; }
   .burger { display: grid; }
   .nav[data-open="true"] .menu { display: flex; }

@@ -46,7 +46,7 @@ const sky = ridge.replace(/(\d\.\d+) (\d\.\d+)/g, (_, x, y) => `${(x * W).toFixe
 
 const size = 330;
 const word = text(grotesk, 'Hune', size, -0.06, crest.x, crest.y + size * 0.13).d;
-const line = text(mono, 'A BROWSER AS LIGHT AS THE WIND  ·  RUST  ·  SERVO', 19, 0.12, W / 2 + 20, 572);
+const line = text(mono, 'A BROWSER AS LIGHT AS THE WIND  ·  GECKO', 19, 0.12, W / 2 + 20, 572);
 const markX = W / 2 + 20 - line.width / 2 - 40;
 
 for (const [name, src, ink] of [['day', dayPng, '#2B2118'], ['night', nightPng, '#F3EADF']]) {

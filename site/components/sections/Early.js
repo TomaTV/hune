@@ -11,7 +11,7 @@ export function Early() {
           <p className="s-eyebrow">Early builds</p>
           <h2 className="s-h2 s-cta-title">Watch it <span className="s-serif">take shape.</span></h2>
           <p className="s-body s-cta-body">
-            Hune is in phase 1. Builds land on GitHub first: watch the repository to hear when the first one ships.
+            Hune is pre-alpha. Builds land on GitHub first: watch the repository to hear when the first public one ships.
           </p>
           <div className="s-cta-actions">
             <a className="btn" href={`${repo}/subscription`}>Watch on GitHub</a>
@@ -30,7 +30,7 @@ export function Footer() {
         <div className="s-sign">
           <a href="#top" className="s-sign-brand" aria-label="Hune, back to top"><Logo /><span>Hune</span></a>
           <p className="s-serif s-motto">the top of the mast</p>
-          <p className="s-foot-note">An open-source desktop browser, written in Rust on Servo.</p>
+          <p className="s-foot-note">An open-source desktop browser, built on Gecko.</p>
         </div>
         <nav className="s-foot-links" aria-label="Footer">
           <div>
@@ -51,7 +51,7 @@ export function Footer() {
       </div>
       <div className="s-wrap s-foot-base">
         <span>Built in the open</span>
-        <span>pre-alpha · phase 1</span>
+        <span>pre-alpha</span>
       </div>
     </footer>
   );

@@ -8,7 +8,7 @@ export function Intro() {
       <div className="s-wrap">
         <p className="s-eyebrow s-rv">Why Hune</p>
         <p className="s-statement">
-          Hune is a desktop browser built on Servo, the independent engine written in Rust.
+          Hune is a desktop browser built on Gecko, the engine behind Firefox, with an interface of its own.
           The interface stays quiet, the tabs stay light, and what you do on the web stays on your machine.
         </p>
       </div>
