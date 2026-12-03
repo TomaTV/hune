@@ -66,6 +66,7 @@ globalThis.HuneLocales.hi = {
   "First space": "पहला स्पेस",
   "Second space": "दूसरा स्पेस",
   "Work (optional)": "काम (वैकल्पिक)",
+  "Personal": "व्यक्तिगत",
   "Make Hune your browser?": "Hune को अपना ब्राउज़र बनाएँ?",
   "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
     "दूसरे ऐप्स के लिंक यहाँ खुलेंगे। Windows अपना सेटिंग्स पेज दिखाता है; Hune यह सिर्फ़ एक बार पूछता है।",

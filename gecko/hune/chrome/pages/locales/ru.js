@@ -67,6 +67,7 @@ globalThis.HuneLocales.ru = {
   "First space": "Первое пространство",
   "Second space": "Второе пространство",
   "Work (optional)": "Работа (необязательно)",
+  "Personal": "Личное",
   "Make Hune your browser?": "Сделать Hune вашим браузером?",
   "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
     "Ссылки из других приложений будут открываться здесь. Windows покажет свою страницу настроек; Hune спрашивает только один раз.",

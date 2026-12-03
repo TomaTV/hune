@@ -65,6 +65,7 @@ globalThis.HuneLocales.ko = {
   "First space": "첫 번째 공간",
   "Second space": "두 번째 공간",
   "Work (optional)": "업무 (선택 사항)",
+  "Personal": "개인",
   "Make Hune your browser?": "Hune을 기본 브라우저로 설정할까요?",
   "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
     "다른 앱의 링크가 여기서 열립니다. Windows 자체 설정 페이지가 표시되며, Hune은 이번 한 번만 묻습니다.",

@@ -78,6 +78,11 @@
         if (has(v)) el.setAttribute(attr, dict[v]);
       }
     }
+    // The default text of a field (the attribute, not what was typed).
+    for (const el of rootNode.querySelectorAll("input[value]")) {
+      const v = el.getAttribute("value");
+      if (has(v)) el.setAttribute("value", dict[v]);
+    }
   }
 
   document.documentElement.lang = current;

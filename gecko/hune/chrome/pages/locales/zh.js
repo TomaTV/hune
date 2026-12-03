@@ -67,6 +67,7 @@ globalThis.HuneLocales.zh = {
   "First space": "第一个空间",
   "Second space": "第二个空间",
   "Work (optional)": "工作（可选）",
+  "Personal": "个人",
   "Make Hune your browser?": "将 Hune 设为您的浏览器？",
   "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
     "其他应用中的链接将在这里打开。Windows 会显示其自身的设置页面；Hune 只会询问这一次。",

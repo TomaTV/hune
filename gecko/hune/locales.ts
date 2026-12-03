@@ -28,6 +28,7 @@ import {
   type Pattern,
   type Placeable,
   StringLiteral,
+  TermReference,
   TextElement,
   Visitor,
 } from "@fluent/syntax";
@@ -63,6 +64,10 @@ export function nameOf(spelling: string): string {
  * Fluent id or .properties key, the same in every language:
  *   brand   the word means this browser: { -brand-short-name } (Hune);
  *   vendor  Mozilla as the browser's maker: { -vendor-short-name };
+ *   mozilla Firefox says { -vendor-short-name } but means Mozilla the
+ *           organisation or its services (add-on reports, restricted
+ *           sites, Firefox Suggest): the term becomes the literal
+ *           "Mozilla", so Hune's publisher name is not made to say it;
  *   drop    the word goes, the rest of the name stays ("Alpenglow");
  *   empty   the message would say something false of Hune: shown empty;
  *   mdn     "Mozilla Developer Network" in an example → "MDN Web Docs";
@@ -151,6 +156,126 @@ export const NAMED: Record<string, [Treatment, string?]> = {
     "hidden",
     "extensions.htmlaboutaddons.recommendations.enabled = false",
   ],
+  "addon-removal-abuse-report-checkbox": [
+    "mozilla",
+    "reports about add-ons go to Mozilla (addons.mozilla.org)",
+  ],
+  "webext-quarantine-confirmation-line-2": [
+    "mozilla",
+    "sites Mozilla restricts for extensions (quarantined domains)",
+  ],
+  "origin-controls-state-quarantined": [
+    "mozilla",
+    "sites Mozilla restricts for extensions (quarantined domains)",
+  ],
+  "origin-controls-toolbar-button-quarantined": [
+    "mozilla",
+    "sites Mozilla restricts for extensions (quarantined domains)",
+  ],
+  "unified-extensions-mb-quarantined-domain-message-3": [
+    "mozilla",
+    "sites Mozilla restricts for extensions (quarantined domains)",
+  ],
+  "addon-detail-quarantined-domains-help": [
+    "mozilla",
+    "sites Mozilla restricts for extensions (quarantined domains)",
+  ],
+  "about-processes-privilegedmozilla-process": [
+    "mozilla",
+    "Mozilla's own sites in about:processes",
+  ],
+  "third-party-intro": [
+    "mozilla",
+    "modules signed by Mozilla in about:third-party",
+  ],
+  "about-glean-interface-description": [
+    "mozilla",
+    "Mozilla's projects use the Glean library",
+  ],
+  "genai-settings-chat-localhost-links": [
+    "mozilla",
+    "llamafile comes from Mozilla's Innovation group",
+  ],
+  "newtab-privacy-message-info-8": [
+    "mozilla",
+    "Mozilla's mission and account (Firefox's new tab, not shown)",
+  ],
+  "newtab-privacy-message-promo-signin-1": [
+    "mozilla",
+    "Mozilla's mission and account (Firefox's new tab, not shown)",
+  ],
+  "more-from-moz-title2": [
+    "mozilla",
+    "Mozilla's other products (More from Mozilla, not shown)",
+  ],
+  "more-from-moz-page-header": [
+    "mozilla",
+    "Mozilla's other products (More from Mozilla, not shown)",
+  ],
+  "more-from-moz-category": [
+    "mozilla",
+    "Mozilla's other products (More from Mozilla, not shown)",
+  ],
+  "more-from-moz-subtitle": [
+    "mozilla",
+    "Mozilla's other products (More from Mozilla, not shown)",
+  ],
+  "more-from-moz-new-products-title": [
+    "mozilla",
+    "Mozilla's other products (More from Mozilla, not shown)",
+  ],
+  "more-from-moz-new-products-description": [
+    "mozilla",
+    "Mozilla's other products (More from Mozilla, not shown)",
+  ],
+  "more-from-moz-new-products-card2": [
+    "mozilla",
+    "Mozilla's other products (More from Mozilla, not shown)",
+  ],
+  "urlbar-result-market-opt-in-description": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "urlbar-result-yelp-realtime-opt-in-description": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-1": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-2": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-3": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-4": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-5": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-6": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-7": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-8": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
+  "firefox-suggest-onboarding-main-description-9": [
+    "mozilla",
+    "Firefox Suggest and its partners, a Mozilla service (disabled)",
+  ],
   // .properties
   "jsonViewer.sizeProfilerButton": ["drop"],
   "jsonViewer.sizeProfilerButtonDisabled": ["drop"],
@@ -168,6 +293,7 @@ export const NAMED: Record<string, [Treatment, string?]> = {
 export type Treatment =
   | "brand"
   | "vendor"
+  | "mozilla"
   | "drop"
   | "empty"
   | "mdn"
@@ -218,7 +344,9 @@ function treatedText(
 export function treatNamedMessages(
   src: string,
 ): { text: string; count: number } {
-  if (!NAME_RE.test(src)) return { text: src, count: 0 };
+  if (!NAME_RE.test(src) && !src.includes("-vendor-short-name")) {
+    return { text: src, count: 0 };
+  }
   const edits: Array<[number, number, string]> = [];
   const empties: Record<string, string> = {};
   for (const entry of parse(src).body) {
@@ -252,6 +380,11 @@ export function treatNamedMessages(
       override visitPlaceable(node: Placeable) {
         const e = node.expression;
         if (
+          treatment === "mozilla" && node.span &&
+          e instanceof TermReference && e.id.name === "vendor-short-name"
+        ) {
+          edits.push([node.span.start, node.span.end, '{ "Mozilla" }']);
+        } else if (
           e instanceof StringLiteral && node.span &&
           /^(Firefox|Mozilla)$/.test(e.value)
         ) {
@@ -296,7 +429,10 @@ export function treatNamedProperties(
   const text = src.split("\n").map((line) => {
     const m = line.match(/^(\s*([^#!\s=:][^=:]*?)\s*[=:]\s*)(.*)$/);
     const treatment = m ? NAMED[m[2]]?.[0] : undefined;
-    if (!m || !treatment || ["keep", "hidden"].includes(treatment)) {
+    if (
+      !m || !treatment ||
+      ["keep", "hidden", "mozilla"].includes(treatment)
+    ) {
       return line;
     }
     let value = m[3];

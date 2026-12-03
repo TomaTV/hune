@@ -1306,3 +1306,20 @@ Mozilla or Ablaze in the interface; Flukx Studio as the publisher.
   session scratchpad (welcome fr, de, last step, after restart; About
   dialog). `hune/check.ts` passes; `deno task test:host` 2307 passed,
   the 5 known failures.
+
+## 2026-12-03 — Vendor name that means Mozilla, onboarding space name
+
+- **Personal.** `i18n.js` now translates the default `value` of `<input>`s
+  (the attribute, so a name the user typed is never touched); "Personal"
+  is in the 11 page dictionaries. Headless, Windows build: French system →
+  "Personnel", `intl.locale.requested` `de` → "Persönlich".
+- **Vendor.** With `-vendor-short-name` = Flukx Studio, 47 Fluent ids of the
+  12 languages use the term. Publisher (kept): crash reporter, telemetry,
+  usage ping, data-reporting notice, preonboarding, About dialog credits.
+  Mozilla the organisation (new NAMED treatment `mozilla`: the placeable
+  becomes `{ "Mozilla" }`, whitelisted in `strings.ts --check` with its
+  reason): add-on reports, quarantined domains (5 ids), about:processes,
+  about:third-party, Glean, llamafile, More from Mozilla (7), new tab
+  privacy lines (2), Firefox Suggest and partners (11). Test in
+  `locales_test.ts`; `apply.ts` twice on the test build changes nothing the
+  second time.

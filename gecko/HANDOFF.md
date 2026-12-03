@@ -55,20 +55,17 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   agent ("Mozilla/5.0 … Firefox/161.0", needed by websites), add-on ids
   (`…@mozilla.org`), policy names in about:policies (`DisableFirefoxAccounts`),
   domains (addons.mozilla.org, support.mozilla.org) and the licences.
-- `-vendor-short-name` is now "Flukx Studio" (Thomas, 2026-12-03). Firefox
-  uses it where it means Mozilla: some lines turn false if they show
-  ("sites restricted by Flukx Studio" for Mozilla's quarantined domains,
-  "Flukx Studio sites" in about:processes, "Report this extension to
-  Flukx Studio"). Not seen in the pages checked; telemetry and the
-  surfaces that send data to Mozilla are off.
+- `-vendor-short-name` is "Flukx Studio" (Thomas, 2026-12-03). Messages that
+  mean Mozilla the organisation say a literal "Mozilla" (NAMED "mozilla", 30
+  ids, JOURNAL.md 2026-12-03 Vendor). Left as Flukx Studio: crash reports,
+  telemetry and usage ping lines (about:preferences, preonboarding, crash
+  reporter): off, but if turned on the data would go to Mozilla, not to
+  Flukx Studio. The `vendorShortName` property in `brand.properties` is read
+  by compiled code Hune cannot list; not seen on any page checked.
 - Windows properties: only the `.exe` files are renamed; the DLLs
   (`xul.dll`, `mozglue.dll`…) still say Mozilla Foundation and Floorp in
   Explorer > Properties > Details. `application.ini` (unused by the
   launcher) still says Floorp.
-- The onboarding's space names: the "Personal" field is an `<input
-  value>`, which `i18n.js` does not translate, so finishing the
-  onboarding renames the first space to English "Personal" in every
-  language (found 2026-12-03, not fixed).
 - After a language switch, sleeping tabs keep their old title until they
   load, and Hune's tab headings switch at the next relabel or restart.
 - Menu entries were run with `doCommand` (Xvfb clicks do not reach

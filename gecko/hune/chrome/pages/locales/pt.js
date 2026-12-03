@@ -67,6 +67,7 @@ globalThis.HuneLocales.pt = {
   "First space": "Primeiro espaço",
   "Second space": "Segundo espaço",
   "Work (optional)": "Trabalho (opcional)",
+  "Personal": "Pessoal",
   "Make Hune your browser?": "Tornar o Hune seu navegador?",
   "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
     "Links de outros aplicativos vão abrir aqui. O Windows mostra a própria página de configurações; o Hune só pergunta desta vez.",

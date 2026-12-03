@@ -67,6 +67,7 @@ globalThis.HuneLocales.ja = {
   "First space": "1 つ目のスペース",
   "Second space": "2 つ目のスペース",
   "Work (optional)": "仕事（任意）",
+  "Personal": "個人",
   "Make Hune your browser?": "Hune をいつものブラウザーにしますか？",
   "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
     "他のアプリのリンクがここで開くようになります。Windows の設定ページが表示されます。Hune がこれを尋ねるのは今回だけです。",

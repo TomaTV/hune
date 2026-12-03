@@ -67,6 +67,7 @@ globalThis.HuneLocales.ar = {
   "First space": "المساحة الأولى",
   "Second space": "المساحة الثانية",
   "Work (optional)": "العمل (اختياري)",
+  "Personal": "الشخصي",
   "Make Hune your browser?": "أتجعل Hune متصفحك؟",
   "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
     "ستُفتح هنا الروابط من التطبيقات الأخرى. يعرض Windows صفحة إعداداته الخاصة؛ ولن يسألك Hune إلا هذه المرة.",

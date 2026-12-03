@@ -281,7 +281,7 @@ function checkRuntime(binDir: string): number {
     const named = NAMED[id];
     const reason = hiddenFile
       ? `hidden: ${hiddenFile[1]}`
-      : named && (named[0] === "keep" || named[0] === "hidden")
+      : named && ["keep", "hidden", "mozilla"].includes(named[0])
       ? `${named[0]}: ${named[1]}`
       : undefined;
     if (!reason) {

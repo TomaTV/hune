@@ -265,3 +265,37 @@ Deno.test("VERSIONINFO values are rewritten in place, never grown", () => {
   }
   assertEquals(error.includes("would grow"), true);
 });
+
+Deno.test("vendor term that means Mozilla becomes Mozilla, the publisher's stays", () => {
+  const ftl =
+    `addon-removal-abuse-report-checkbox = Signaler cette extension à { -vendor-short-name }
+origin-controls-state-quarantined =
+    .label = Interdit par { -vendor-short-name } sur ce site
+about-processes-privilegedmozilla-process = Sites { -vendor-short-name } ({ $pid })
+data-collection-usage-ping =
+    .label = Send daily usage ping to { -vendor-short-name }
+crashed-send-report-2 = Tell { -vendor-short-name } about this crash.
+`;
+  const { text, count } = treatNamedMessages(ftl);
+  const lines = text.split("\n");
+  assertEquals(
+    lines[0],
+    'addon-removal-abuse-report-checkbox = Signaler cette extension à { "Mozilla" }',
+  );
+  assertEquals(lines[2], '    .label = Interdit par { "Mozilla" } sur ce site');
+  assertEquals(
+    lines[3],
+    'about-processes-privilegedmozilla-process = Sites { "Mozilla" } ({ $pid })',
+  );
+  // The publisher's own messages keep the term.
+  assertEquals(
+    lines[5],
+    "    .label = Send daily usage ping to { -vendor-short-name }",
+  );
+  assertEquals(
+    lines[6],
+    "crashed-send-report-2 = Tell { -vendor-short-name } about this crash.",
+  );
+  assertEquals(count, 3);
+  assertEquals(treatNamedMessages(text), { text, count: 0 });
+});
