@@ -93,10 +93,26 @@ export default class HuneTheme extends NoraComponentBase {
       const mode = parseMode(
         Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
       );
-      root.setAttribute(
-        THEME_ATTR,
-        isPrivate ? "night" : resolveTheme(mode, dark?.matches ?? false),
-      );
+      const next = isPrivate
+        ? "night"
+        : resolveTheme(mode, dark?.matches ?? false);
+      const prev = root.getAttribute(THEME_ATTR);
+      // Day and night cross-fade when one turns into the other; the first
+      // paint is not animated.
+      const doc = document as Document & {
+        startViewTransition?: (update: () => void) => unknown;
+      };
+      const reduce = !!win.matchMedia("(prefers-reduced-motion: reduce)")
+        ?.matches;
+      if (prev && prev !== next && doc.startViewTransition && !reduce) {
+        try {
+          doc.startViewTransition(() => root.setAttribute(THEME_ATTR, next));
+        } catch {
+          root.setAttribute(THEME_ATTR, next);
+        }
+      } else {
+        root.setAttribute(THEME_ATTR, next);
+      }
       if (isPrivate) return; // the content colour scheme pref is global
       // Web pages follow the manual choice too (0 dark, 1 light, 2 system).
       const content = mode === "night" ? 0 : mode === "day" ? 1 : 2;

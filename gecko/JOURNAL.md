@@ -1075,3 +1075,31 @@ icons instead of text ones; no Firefox interface left.
   Earlier fold open and closed, night mode, All settings.
 - `hune/check.ts`: all passed; `deno task test:host`: 2311 passed; feature
   tests 12 passed.
+
+## 2026-12-03 10:30 — Motion
+
+User: "think of the small things, the download animation, animations".
+Firefox's own animations were replaced and a few of Hune's added, all in
+hune.css "motion", quick and soft, off with reduced motion:
+
+- Loading: a dusk arc turns in the tab (Firefox's spinner sprite and the
+  recoloured filter gone, the load burst gone); a gust of light runs
+  under the address field while the selected tab loads (on the page card
+  it was clipped and painted over by the page).
+- Downloads: Hune's arrow; it drops in when a download starts, a dusk
+  ring fills with the progress (the ring has the class Firefox uses for
+  its animation boxes, so it is excluded from hiding them), a check rises
+  at the end. Firefox's start and finish sprites are hidden; Firefox
+  waits for Hune's animations to end before it clears the state.
+- Firefox's blue "attention" colour (starred page, finished download) is
+  dusk now. The confirmation note ("Saved to bookmarks") uses Hune's
+  panel colours and a dusk check.
+- Day and night cross-fade with a view transition (not on the first
+  paint). A space switch slides the tab list in and the window colour
+  glides (`--hune-space` registered as a colour). New tabs and tabs
+  coming out of the Earlier fold slide in. Buttons give a little when
+  pressed.
+- Checked live with a slow download server and a slow page: frames of
+  the arrow, the ring at 10 to 100 % and the check; the arc and the gust
+  line while loading; the cross-fade mid-way; the Saved note.
+- `hune/check.ts`: all passed; `deno task test:host`: 2311 passed.

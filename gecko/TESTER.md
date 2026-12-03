@@ -253,6 +253,14 @@ import test.
       no picture or recommendations from Firefox.
 - [ ] Settings > All settings: no Mozilla account, Sync, Firefox
       Suggest or Floorp hub.
+- [ ] Motion: a page loading shows a dusk arc turning in its tab and a
+      gust of light under the address field. Download a file: the arrow
+      drops into the downloads button, a dusk ring fills, a check rises at
+      the end. Ctrl+D then Save: a small "Saved" note in Hune's colours,
+      the star turns dusk (no blue). Theme in the menu: day and night
+      cross-fade. Switch space: the tab list slides in and the colour
+      glides. A new tab slides in. Windows "Show animations" off: none of
+      this moves.
 - [ ] Ctrl+Alt+Z does nothing (zen mode removed).
 
 ## 4. Memory (20 min, later)

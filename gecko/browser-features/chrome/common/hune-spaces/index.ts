@@ -410,6 +410,8 @@ export default class HuneSpaces extends NoraComponentBase {
       else if (e.deltaY < 0) ctx()?.changeWorkspaceToPrevious();
     }, { passive: false });
 
+    let lastSpace: string | null = null;
+    let switchTimer = 0;
     const dispose = createRoot((dispose) => {
       createEffect(() => {
         if (enabled() && workspacesDataStore.order.length) {
@@ -424,9 +426,19 @@ export default class HuneSpaces extends NoraComponentBase {
         const list = enabled() ? spaces() : [];
         const all = looks();
         root.hidden = list.length === 0;
-        const current = list.find((s) => s.selected);
-        // The window's colour: only spaces that were given a look.
         const html = document.documentElement;
+        const current = list.find((s) => s.selected);
+        // A change of space: the tab list comes in with the wind (hune.css).
+        if (current && lastSpace && current.id !== lastSpace) {
+          html.setAttribute("hune-space-switching", "");
+          clearTimeout(switchTimer);
+          switchTimer = setTimeout(
+            () => html.removeAttribute("hune-space-switching"),
+            400,
+          );
+        }
+        lastSpace = current?.id ?? null;
+        // The window's colour: only spaces that were given a look.
         const chosen = current ? all[current.id] : undefined;
         if (chosen) {
           html.style.setProperty("--hune-space", COLORS[chosen.color]);
