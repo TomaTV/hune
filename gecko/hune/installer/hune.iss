@@ -170,6 +170,7 @@ Filename: "{app}\hune.exe"; Description: "{cm:LaunchProgram,Hune}"; Flags: nowai
 [Code]
 var
   DeleteUserData: Boolean;
+  AppIsHune: Boolean;
 
 { True when the folder is Hune's: it holds hune.exe and is named Hune
   (Inno adds "\Hune" to any folder the user browses to). Nothing else is
@@ -223,17 +224,24 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   App: String;
 begin
+  App := ExpandConstant('{app}');
   if CurUninstallStep = usUninstall then
+  begin
+    { Checked before the uninstaller deletes the logged files, hune.exe
+      among them: afterwards the folder no longer looks like Hune's. }
+    AppIsHune := IsHuneFolder(App);
     DeleteUserData := (not UninstallSilent) and
       (MsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES);
+  end;
   if CurUninstallStep = usPostUninstall then
   begin
     { Files an automatic update added are not in the uninstall log. }
-    App := ExpandConstant('{app}');
-    if IsHuneFolder(App) then
+    if AppIsHune then
+    begin
       DelTree(App, True, True, True);
-    DelTree(App + '.old', True, True, True);
-    DelTree(App + '.update', True, True, True);
+      DelTree(App + '.old', True, True, True);
+      DelTree(App + '.update', True, True, True);
+    end;
     if DeleteUserData then
     begin
       DelTree(ExpandConstant('{userappdata}\Hune'), True, True, True);

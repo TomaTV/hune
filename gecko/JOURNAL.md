@@ -1594,3 +1594,37 @@ per-user installs built in, compiled in a minute on a Windows runner.
   committed in b85d0e6 by a parallel session before the installer files
   existed, which failed the checks of b85d0e6 and ef84bb1 on
   `installer_test.ts` missing; bd39d92 added the rest.
+
+## 2026-12-03 - Installer: review fixes
+
+- **Uninstall after an automatic update left files.** The "is it Hune's
+  folder" test (name Hune, `hune.exe` inside) ran at `usPostUninstall`,
+  when `hune.exe` was already deleted, so the folder with the files an
+  update added was never removed. It now runs at `usUninstall` and is
+  kept; `.old`/`.update` leftovers are removed only under the same
+  condition. `smoke.ps1` adds a file and a folder before each uninstall:
+  with the previous installer (CI run 2) it fails "install folder removed"
+  twice and the added files stayed; with the fix all checks pass.
+- **Update script reported "installed" while nothing changed** when a
+  leftover `.old` folder could not be deleted (`move` failed, but the old
+  `.old` still had a `hune.exe`). After `rd`, a remaining `.old` now goes
+  to "could not replace the install folder". `hune/update_test.ts` runs
+  the real script with `cmd.exe` on Windows, `hune.exe` being a copy of
+  `systray.exe` (no window, exits at once), in a folder with a space and
+  an accent: good zip (folder replaced, uninstaller kept, no leftover),
+  wrong SHA-256 (nothing changed), `.old` denied delete with `icacls`
+  (nothing changed). Without the new line the third test fails with
+  "installed".
+- **Install for all users.** Before downloading, Hune checks that it can
+  create a folder next to the install folder; when it cannot, no
+  download, the dot and "Update available, download the installer" open
+  `hune.update.page` (new pref, release page). Headless check on a test
+  build with a throwaway key (not kept) and a local server, the folder
+  holding Hune denied "create folder": state `available`, requests:
+  manifest only, then `page.html` when the entry was used; the same build
+  in a writable folder downloaded the zip (`ready`).
+- **smoke.ps1** also compares, before and after install and uninstall,
+  the default values of `.htm`, `.html`, `.pdf`, `http`, `https` and
+  Windows' UserChoice for them; and creates a `.html` key with another
+  default value when missing (removed at the end): still there with its
+  value after each uninstall.

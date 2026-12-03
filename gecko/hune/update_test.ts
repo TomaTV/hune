@@ -187,3 +187,155 @@ Deno.test("build module: no key means no updates, a bad key fails", () => {
   assertThrows(() => buildModule("0.1.0-gecko.1", "AAAA"));
   assertThrows(() => buildModule("latest", key));
 });
+
+// The real script, run by cmd.exe on a throwaway install folder (Windows
+// only). hune.exe is a copy of Windows' systray.exe: a program without a
+// window that exits at once, so "start hune.exe" shows nothing.
+const WINDOWS = Deno.build.os === "windows";
+
+async function sha256Hex(file: string): Promise<string> {
+  return hex(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", Deno.readFileSync(file)),
+    ),
+  );
+}
+
+/** A folder with a space and an accent, an install, a newer zip. */
+async function scriptFixture() {
+  const sys = `${Deno.env.get("SystemRoot") ?? "C:\\Windows"}\\System32`;
+  const base = Deno.makeTempDirSync({ prefix: "hune update " });
+  const app = `${base}\\Mes programmes é\\Hune`;
+  Deno.mkdirSync(app, { recursive: true });
+  Deno.copyFileSync(`${sys}\\systray.exe`, `${app}\\hune.exe`);
+  Deno.writeTextFileSync(`${app}\\version.txt`, "old");
+  // What the installer leaves next to hune.exe (hune/installer/hune.iss).
+  Deno.copyFileSync(`${sys}\\systray.exe`, `${app}\\unins000.exe`);
+  Deno.writeTextFileSync(`${app}\\unins000.dat`, "uninstall log");
+  const stage = `${base}\\stage`;
+  Deno.mkdirSync(`${stage}\\Hune`, { recursive: true });
+  Deno.copyFileSync(`${sys}\\systray.exe`, `${stage}\\Hune\\hune.exe`);
+  Deno.writeTextFileSync(`${stage}\\Hune\\version.txt`, "new");
+  const zip = `${base}\\Hune-0.1.0-gecko.2-windows-x86_64-portable.zip`;
+  const tar = await new Deno.Command(`${sys}\\tar.exe`, {
+    args: ["-a", "-c", "-f", zip, "-C", stage, "Hune"],
+  }).output();
+  assert(tar.success, "tar");
+  const script = `${base}\\hune-update.cmd`;
+  Deno.writeTextFileSync(script, INSTALL_SCRIPT);
+  const log = `${base}\\install.log`;
+  const run = async (sha: string) => {
+    // 999999 is never a Windows process id (they are multiples of 4).
+    const line = [
+      `"${script}"`,
+      "999999",
+      `"${app}"`,
+      `"${zip}"`,
+      sha,
+      `"${base}\\profile"`,
+      `"${log}"`,
+      "0.1.0-gecko.2",
+    ].join(" ");
+    const out = await new Deno.Command(`${sys}\\cmd.exe`, {
+      args: ["/d", "/c", `"${line}"`],
+      windowsRawArguments: true,
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+    return {
+      code: out.code,
+      log: Deno.readTextFileSync(log).trim().split(/\r?\n/),
+      version: Deno.readTextFileSync(`${app}\\version.txt`),
+    };
+  };
+  return { base, app, zip, run };
+}
+
+function exists(file: string): boolean {
+  try {
+    Deno.statSync(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+Deno.test({
+  name: "install script: replaces a folder with a space and an accent",
+  ignore: !WINDOWS,
+  async fn() {
+    const f = await scriptFixture();
+    try {
+      const r = await f.run(await sha256Hex(f.zip));
+      assertEquals(r.log, ["start", "installed"]);
+      assertEquals(r.code, 0);
+      assertEquals(r.version, "new");
+      // The installer's uninstaller is not in the zip: carried over.
+      assertEquals(
+        Deno.readTextFileSync(`${f.app}\\unins000.dat`),
+        "uninstall log",
+      );
+      assertEquals(exists(`${f.app}.old`), false);
+      assertEquals(exists(`${f.app}.update`), false);
+      assertEquals(exists(f.zip), false);
+    } finally {
+      Deno.removeSync(f.base, { recursive: true });
+    }
+  },
+});
+
+Deno.test({
+  name: "install script: a wrong SHA-256 changes nothing",
+  ignore: !WINDOWS,
+  async fn() {
+    const f = await scriptFixture();
+    try {
+      const r = await f.run("0".repeat(64));
+      assertEquals(r.log, [
+        "start",
+        "failed: the zip does not match the signed manifest, nothing changed",
+      ]);
+      assertEquals(r.code, 1);
+      assertEquals(r.version, "old");
+      assertEquals(exists(`${f.app}.update`), false);
+    } finally {
+      Deno.removeSync(f.base, { recursive: true });
+    }
+  },
+});
+
+Deno.test({
+  name: "install script: an old folder that cannot be deleted changes nothing",
+  ignore: !WINDOWS,
+  async fn() {
+    const f = await scriptFixture();
+    const old = `${f.app}.old`;
+    const user = Deno.env.get("USERNAME") ?? "";
+    const icacls = async (...args: string[]) => {
+      const out = await new Deno.Command("icacls", { args, stdout: "null" })
+        .output();
+      assert(out.success, `icacls ${args.join(" ")}`);
+    };
+    // A leftover of an earlier attempt, with a hune.exe, that rd cannot
+    // remove: no delete right on it nor on what it holds.
+    Deno.mkdirSync(old);
+    Deno.copyFileSync(`${f.app}\\hune.exe`, `${old}\\hune.exe`);
+    await icacls(old, "/deny", `${user}:(DE,DC)`);
+    await icacls(`${old}\\hune.exe`, "/deny", `${user}:(DE)`);
+    try {
+      const r = await f.run(await sha256Hex(f.zip));
+      assertEquals(r.log, [
+        "start",
+        "failed: could not replace the install folder, nothing changed",
+      ]);
+      assertEquals(r.code, 1);
+      assertEquals(r.version, "old");
+      assertEquals(exists(`${f.app}\\Hune`), false);
+      assertEquals(exists(`${f.app}.update`), false);
+    } finally {
+      await icacls(`${old}\\hune.exe`, "/remove:d", user);
+      await icacls(old, "/remove:d", user);
+      Deno.removeSync(f.base, { recursive: true });
+    }
+  },
+});

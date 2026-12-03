@@ -62,7 +62,10 @@ Windows workflow.
   the folder: never touched.
 - **Uninstall.** Removes the folder (also files an automatic update
   added, and `Hune.old` / `Hune.update` leftovers), the shortcut and every
-  registry entry it wrote. It asks whether to delete the user's Hune data
+  registry entry it wrote. Whether the folder is Hune's (named Hune, with
+  hune.exe) is decided before the logged files are deleted: decided after,
+  hune.exe was already gone and files an update added stayed (fixed
+  2026-12-03, `smoke.ps1` adds such files before each uninstall). It asks whether to delete the user's Hune data
   (`%APPDATA%\Hune`, `%LOCALAPPDATA%\Hune`); the answer by default, and
   always in silent mode, is to keep it.
 - **Licence.** Inno Setup's licence allows any use, commercial included;
@@ -137,10 +140,28 @@ and, when the per-user uninstall key's `InstallLocation` is this folder,
 updates its `DisplayVersion` (7th argument, the new version).
 
 An install **for all users** (Program Files) cannot update itself: the
-script cannot write there, logs "could not unpack the update next to the
-install folder, nothing changed" and starts the old Hune again, and the
-next start offers the update again. For such an install, run the new
-installer (as an administrator). Hune does not detect this case yet.
+script could not create `<folder>.update` there or rename the folder
+without admin rights. Before any download, Hune tries to create and
+remove `<folder>.hune-write-test` next to the install folder. When it
+cannot, nothing is downloaded: the dot and a first menu entry "Update
+available, download the installer" ("Mise à jour disponible, télécharger
+l'installeur") open `hune.update.page` (default
+`https://github.com/TomaTV/hune/releases/latest`, https only) in a new
+tab, where the user downloads the new installer and runs it as an
+administrator. Checked 2026-12-03 headless on a Windows test build with a
+throwaway key and a local server, the folder holding Hune denied
+"create folders" with `icacls`: status `available`, only the manifest
+requested (no zip), French label, the entry opened the page; the same
+build in a writable folder downloaded the zip and offered "restart to
+update" as before.
+
+The install script also checks that a leftover `<folder>.old` is really
+gone before moving the install folder: one that cannot be deleted (a file
+in use or denied) used to make the script believe the folder had moved
+and report "installed" while nothing changed; it now stops with "could
+not replace the install folder, nothing changed". `hune/update_test.ts`
+runs the real script with `cmd.exe` on Windows (folder with a space and
+an accent; good zip, wrong SHA-256, undeletable `.old`).
 
 Every failure (network, bad shape, bad signature, wrong size or SHA-256,
 unpack, swap) is one `[hune-update]` line in the browser console and shows

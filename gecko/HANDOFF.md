@@ -92,8 +92,10 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   Settings > Default apps, "Make default" opening Hune's page there
   (`ms-settings:defaultapps?registeredAppUser=Hune`), the uninstall
   question, one taskbar icon for the pinned shortcut and the window.
-  An install for all users (Program Files) was not run (needs admin) and
-  cannot update itself (`docs/releases.md`). Moving from the portable zip
+  An install for all users (Program Files) was not run (needs admin); it
+  cannot update itself, so Hune downloads nothing and offers "Update
+  available, download the installer" (checked headless with a denied
+  folder, `docs/releases.md`). Moving from the portable zip
   to the installer may open a new empty profile (Firefox keeps one profile
   per install folder): not checked. Not signed (SmartScreen warns).
 - `Microsoft.*.dll` (Windows App SDK) kept: Firefox 161 loads them for the

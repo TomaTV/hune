@@ -98,8 +98,9 @@ cannot do these.
       and uninstalled silently in CI (`docs/releases.md`, "Installer";
       JOURNAL.md 2026-12-03 Installer). Thomas: TESTER.md 3o with a real
       window (issue #1).
-- [ ] Hune detects an install for all users (Program Files) and does not
-      offer an automatic update it cannot install (`docs/releases.md`).
+- [x] Hune detects an install for all users (Program Files): no download,
+      "Update available, download the installer" opens the release page
+      (`docs/releases.md`).
 - [x] Clean install folder: `hune.VisualElementsManifest.xml`, `hune.js`,
       `hune-branding.js`; `updater.exe` and its files, `pingsender.exe`,
       `default-browser-agent.exe`, `confused_fox.pdf` removed;

@@ -2,7 +2,10 @@
 #
 # Silent test of Hune's installer (hune/installer/hune.iss), per user, no
 # window: install, check the files, the registration as a browser and the
-# Start menu shortcut, uninstall and check that nothing is left; then
+# Start menu shortcut, that no default (default value, UserChoice) was
+# written and that a .html key another program owns stays as it was, add
+# files as an automatic update would, uninstall and check that nothing is
+# left; then
 # install, install again over it (an upgrade must remove a file the
 # previous version had and keep the uninstaller), uninstall and check
 # again. Run by .github/workflows/hune-gecko-windows.yml;
@@ -40,11 +43,41 @@ $installArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER
 # No /DIR for the default folder: the test then also checks the default.
 if ($Dir -ne "$env:LOCALAPPDATA\Programs\Hune") { $installArgs += "/DIR=`"$Dir`"" }
 
+# Defaults the installer must never write: the default value of the
+# types and links it can open, and Windows' UserChoice for them.
+function Defaults {
+  $lines = @()
+  foreach ($k in '.htm', '.html', '.pdf', 'http', 'https') {
+    $lines += "$k=" + (Value "HKCU:\Software\Classes\$k" '(default)')
+    $lines += "$k open=" + (Value "HKCU:\Software\Classes\$k\shell\open\command" '(default)')
+  }
+  foreach ($k in 'http', 'https') {
+    $lines += "$k choice=" + (Value "HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\$k\UserChoice" 'ProgId')
+  }
+  foreach ($k in '.htm', '.html', '.pdf') {
+    $lines += "$k choice=" + (Value "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$k\UserChoice" 'ProgId')
+  }
+  return ($lines -join '; ')
+}
+
+# A .html key another program already wrote, with its own default value:
+# the installer and the uninstaller must leave it as it was. Made here
+# when missing, removed at the end.
+$OtherHtml = 'HKCU:\Software\Classes\.html'
+$madeOtherHtml = -not (Test-Path $OtherHtml)
+if ($madeOtherHtml) {
+  New-Item -Path $OtherHtml -Force | Out-Null
+  Set-ItemProperty -Path $OtherHtml -Name '(default)' -Value 'HuneSmoke.OtherHTML'
+}
+$OtherValue = Value $OtherHtml '(default)'
+$defaultsBefore = Defaults
+
 # Keys the installer creates when missing: they must be gone afterwards.
 $created = @('.htm', '.html', '.shtml', '.xht', '.xhtml', '.pdf' | ForEach-Object {
     "HKCU:\Software\Classes\$_", "HKCU:\Software\Classes\$_\OpenWithProgids" }) +
   @('HKCU:\Software\Mozilla\Hune') | Where-Object { -not (Test-Path $_) }
 
+try {
 Check ((Run $Setup $installArgs) -eq 0) 'install exits 0'
 Check (Test-Path "$Dir\hune.exe") 'hune.exe installed'
 Check (Test-Path "$Dir\unins000.exe") 'uninstaller installed'
@@ -62,12 +95,17 @@ Check ((Value 'HKCU:\Software\Mozilla\Hune\TaskBarIDs' $Dir) -eq 'FlukxStudio.Hu
 Check ($null -eq (Value 'HKCU:\Software\Classes\http\shell\open\command' '(default)') -or
   -not ((Value 'HKCU:\Software\Classes\http\shell\open\command' '(default)') -like '*hune.exe*')) 'http default not touched'
 Check (Test-Path $Shortcut) 'Start menu shortcut'
+Check ((Defaults) -eq $defaultsBefore) 'no default value or UserChoice written'
 $version = Value $Uninstall 'DisplayVersion'
 Write-Host "     version $version"
 
 # Uninstall (silent: the profile is kept, nothing is asked), then check
 # that nothing is left, keys the installer created included.
 function Uninstall([string]$when) {
+  # What an automatic update adds is not in the uninstall log.
+  New-Item -ItemType Directory -Path "$Dir\browser\added-by-update" -Force | Out-Null
+  Set-Content -Path "$Dir\added-by-update.txt" -Value 'x'
+  Set-Content -Path "$Dir\browser\added-by-update\x.txt" -Value 'x'
   Check ((Run "$Dir\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -eq 0) "uninstall exits 0 ($when)"
   # The uninstaller finishes from a copy of itself in %TEMP%.
   for ($i = 0; $i -lt 30 -and (Test-Path $Dir); $i++) { Start-Sleep -Seconds 1 }
@@ -86,6 +124,8 @@ function Uninstall([string]$when) {
     Check (-not (Test-Path $k)) "$k removed ($when)"
   }
   Check (-not (Test-Path $Shortcut)) "Start menu shortcut removed ($when)"
+  Check ((Value $OtherHtml '(default)') -eq $OtherValue) ".html key of another program kept, same value ($when)"
+  Check ((Defaults) -eq $defaultsBefore) "defaults and UserChoice as before ($when)"
 }
 
 Uninstall 'after one install'
@@ -98,6 +138,9 @@ Check (-not (Test-Path "$Dir\stale-file.txt")) 'upgrade removed an old file'
 Check (Test-Path "$Dir\unins000.exe") 'upgrade kept the uninstaller'
 Check (Test-Path "$Dir\hune.exe") 'upgrade kept hune.exe'
 Uninstall 'after an upgrade'
+} finally {
+  if ($madeOtherHtml) { Remove-Item -Path $OtherHtml -Recurse -Force }
+}
 
 if ($failures.Count) {
   Write-Host "$($failures.Count) check(s) failed"

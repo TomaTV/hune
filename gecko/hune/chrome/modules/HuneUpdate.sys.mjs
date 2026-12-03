@@ -17,6 +17,11 @@
 // HuneUpdateCore.mjs), which waits for Hune to exit, swaps the install
 // folder and starts the new Hune.
 //
+// An install folder Hune cannot replace (an install for all users, in
+// Program Files) gets nothing downloaded: the dot and an entry "Update
+// available, download the installer" that opens the release page
+// (hune.update.page).
+//
 // Nothing is offered without a valid signature and a matching file. A
 // failure is written to the browser console ("[hune-update]") and shows
 // nothing in the window. hune.update.enabled = false turns it all off.
@@ -42,6 +47,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const TAG = "[hune-update]";
 const PREF_ENABLED = "hune.update.enabled";
 const PREF_MANIFEST = "hune.update.manifest";
+const PREF_PAGE = "hune.update.page";
 const MENU_ITEM = "hune-appmenu-update";
 const MENU_BUTTON = "PanelUI-menu-button";
 const CHUNK = 4 * 1024 * 1024;
@@ -63,13 +69,36 @@ const LABEL = {
   ar: "التحديث جاهز، أعد التشغيل للتحديث",
 };
 
+// When the install folder cannot be replaced (see the top of this file).
+const LABEL_AVAILABLE = {
+  en: "Update available, download the installer",
+  fr: "Mise à jour disponible, télécharger l'installeur",
+  es: "Actualización disponible, descarga el instalador",
+  de: "Update verfügbar, Installationsprogramm herunterladen",
+  it: "Aggiornamento disponibile, scarica il programma di installazione",
+  pt: "Atualização disponível, baixe o instalador",
+  ru: "Доступно обновление, скачайте установщик",
+  zh: "有可用更新，下载安装程序",
+  ja: "アップデートがあります。インストーラーをダウンロード",
+  ko: "업데이트가 있습니다. 설치 프로그램 다운로드",
+  hi: "अपडेट उपलब्ध है, इंस्टॉलर डाउनलोड करें",
+  ar: "يتوفر تحديث، نزّل المثبّت",
+};
+
 function label() {
   const lang = Services.locale.appLocaleAsBCP47.split("-")[0];
-  return LABEL[lang] ?? LABEL.en;
+  const labels = state.status === "available" ? LABEL_AVAILABLE : LABEL;
+  return labels[lang] ?? labels.en;
 }
 
-/** idle, checking, downloading, ready, failed */
-const state = { status: "idle", version: "", zip: "", sha256: "" };
+/** idle, checking, downloading, ready, available, failed */
+const state = {
+  status: "idle",
+  version: "",
+  zip: "",
+  sha256: "",
+  page: "",
+};
 let started = false;
 
 function updateDir() {
@@ -177,9 +206,26 @@ async function reportLastInstall() {
   await IOUtils.remove(file);
 }
 
+/**
+ * Whether the install script could replace the install folder: it creates
+ * `<folder>.update` next to it and renames the folder, so the folder that
+ * holds it must be writable. Not true for Program Files without admin.
+ */
+async function installFolderReplaceable() {
+  const exe = Services.dirsvc.get("XREExeF", Ci.nsIFile);
+  const probe = `${exe.parent.path}.hune-write-test`;
+  try {
+    await IOUtils.makeDirectory(probe, { ignoreExisting: true });
+    await IOUtils.remove(probe, { recursive: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function render(win) {
   const doc = win.document;
-  const ready = state.status === "ready";
+  const ready = state.status === "ready" || state.status === "available";
   doc.getElementById(MENU_BUTTON)?.toggleAttribute("hune-update", ready);
   let item = doc.getElementById(MENU_ITEM);
   if (!item && ready) {
@@ -188,7 +234,14 @@ function render(win) {
     item = doc.createXULElement("toolbarbutton");
     item.id = MENU_ITEM;
     item.className = "subviewbutton";
-    item.addEventListener("command", () => HuneUpdate.restartToUpdate());
+    item.addEventListener("command", () => {
+      if (state.status === "available") {
+        win.openTrustedLinkIn(state.page, "tab");
+        win.PanelUI?.hide();
+      } else {
+        HuneUpdate.restartToUpdate();
+      }
+    });
     body.prepend(item);
   }
   if (item) {
@@ -283,6 +336,25 @@ export const HuneUpdate = {
         ignoreAbsent: true,
       });
       state.status = "idle";
+      return;
+    }
+    if (!(await installFolderReplaceable())) {
+      const page = Services.prefs.getStringPref(PREF_PAGE, "");
+      if (!allowedUrl(page)) {
+        fail(
+          `${PREF_PAGE} is not an https address: Hune ${body.version} not offered`,
+        );
+        return;
+      }
+      Object.assign(state, {
+        status: "available",
+        version: body.version,
+        page,
+      });
+      console.info(
+        `${TAG} Hune ${body.version} is out; this install folder cannot be replaced (installed for all users?): nothing downloaded, the release page is offered`,
+      );
+      renderAll();
       return;
     }
     const file = pickFile(body, "windows");

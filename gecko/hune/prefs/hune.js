@@ -47,6 +47,9 @@ pref("app.update.background.scheduling.enabled", false);
 pref("app.update.staging.enabled", false);
 pref("hune.update.enabled", true);
 pref("hune.update.manifest", "https://github.com/TomaTV/hune/releases/latest/download/hune-release.json");
+// Opened instead of an automatic update when the install folder cannot be
+// replaced (an install for all users): the user downloads the installer.
+pref("hune.update.page", "https://github.com/TomaTV/hune/releases/latest");
 // confused_fox.pdf is removed from the package (hune/apply.ts): the "Open
 // with" fallback that opens it is off, Windows' settings page is used.
 pref("browser.shell.setDefaultPDFHandler.useOpenWith", false);
