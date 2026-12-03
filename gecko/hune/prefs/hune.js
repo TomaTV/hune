@@ -330,3 +330,8 @@ pref("hune.cookies.hideBanners", true);
 // (Firefox recomputes the category from its own prefs at startup, so a
 // default value alone ends up as "standard").
 pref("hune.privacy.strictApplied", false);
+
+// Glance: a link clicked with this modifier opens in a floating card over
+// the page. "alt" (default), "ctrl-alt" or "off". Not Shift, which already
+// opens links in a new window and is used for that.
+pref("hune.glance.modifier", "alt");
