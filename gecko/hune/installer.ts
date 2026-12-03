@@ -16,6 +16,7 @@
 
 import * as path from "@std/path";
 import { existsSync } from "@std/fs";
+import { LICENCE_FILES } from "./apply.ts";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -53,6 +54,11 @@ export function setupName(version: string): string {
 export function checkSource(dir: string): string[] {
   const problems: string[] = [];
   if (!existsSync(path.join(dir, "hune.exe"))) problems.push("no hune.exe");
+  for (const name of LICENCE_FILES) {
+    if (!existsSync(path.join(dir, name))) {
+      problems.push(`no ${name} (run hune/apply.ts)`);
+    }
+  }
   for (const e of Deno.readDirSync(dir)) {
     if (/^unins\d{3}\./i.test(e.name)) {
       problems.push(`${e.name} would clash`);

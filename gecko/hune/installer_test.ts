@@ -21,7 +21,7 @@ import {
   INSTALL_SCRIPT,
   INSTALLER_APP_ID,
 } from "./chrome/modules/HuneUpdateCore.mjs";
-import { UNUSED_FILES } from "./apply.ts";
+import { LICENCE_FILES, UNUSED_FILES } from "./apply.ts";
 
 const ISS = Deno.readTextFileSync(SCRIPT).replace(/^\uFEFF/, "");
 const VERSION = JSON.parse(
@@ -220,8 +220,15 @@ Deno.test("an emptied parent key is listed before its subkeys", () => {
 Deno.test("package folder: launcher, no uninstaller clash, no NSIS helper", () => {
   const dir = Deno.makeTempDirSync();
   try {
-    assertEquals(checkSource(dir), ["no hune.exe"]);
+    assertEquals(checkSource(dir), [
+      "no hune.exe",
+      "no LICENSE (run hune/apply.ts)",
+      "no THIRD-PARTY-NOTICES.md (run hune/apply.ts)",
+    ]);
     Deno.writeFileSync(path.join(dir, "hune.exe"), new Uint8Array(1));
+    for (const name of LICENCE_FILES) {
+      Deno.writeFileSync(path.join(dir, name), new Uint8Array(1));
+    }
     assertEquals(checkSource(dir), []);
     Deno.writeFileSync(path.join(dir, "unins000.exe"), new Uint8Array(1));
     assertEquals(checkSource(dir), ["unins000.exe would clash"]);

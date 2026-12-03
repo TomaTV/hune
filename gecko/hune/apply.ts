@@ -689,6 +689,23 @@ function applyBuildModule(binDir: string, options: ApplyOptions): void {
   );
 }
 
+/**
+ * Hune's own licence and the list of third-party components, copied from
+ * the repository root into the install folder (the portable zip and the
+ * installer both ship that folder). The runtime's own notices stay where
+ * they are (about:license, OpenH264-license.txt).
+ */
+export const LICENCE_FILES = ["LICENSE", "THIRD-PARTY-NOTICES.md"];
+
+function installLicences(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  const root = path.resolve(HUNE_DIR, "..", "..");
+  for (const name of LICENCE_FILES) {
+    Deno.copyFileSync(path.join(root, name), path.join(binDir, name));
+  }
+  log(`[hune] licences: ${LICENCE_FILES.join(", ")} copied into the package`);
+}
+
 export function applyHune(binDir: string, options: ApplyOptions): void {
   applyBranding(binDir, options);
   applyPrefs(binDir, options);
@@ -697,6 +714,7 @@ export function applyHune(binDir: string, options: ApplyOptions): void {
   applyBuildModule(binDir, options);
   applyRuntimeFixes(binDir, options);
   cleanInstallFolder(binDir, options);
+  installLicences(binDir, options);
 }
 
 if (import.meta.main) {
