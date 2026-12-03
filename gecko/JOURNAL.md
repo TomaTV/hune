@@ -944,3 +944,73 @@ under Xvfb in day and night (shots `docs/shots/g19-*`):
 - **Not verified here:** clicks inside popups under Xvfb do not reach the
   menu items (same for Firefox's own items); the entries were run with
   `doCommand`. To click by hand on Windows (TESTER.md 3k).
+
+## 2026-12-03 06:45 — Zoom, compact modes, new tab, import, spaces, site panel
+
+Asked by Thomas: a real zoom, the top right menu as the settings menu,
+copy and star in the address field, Ctrl+B compact modes, a beautiful
+new tab with a picture, import from Firefox and Chrome ("hyper
+important"), spaces with an icon, a purpose and a colour, the site panel,
+reader view and translation, old sleeping tabs out of the way.
+
+- **Zoom (`hune-zoom`):** the round lens is gone; Ctrl+Alt+wheel (or a
+  pinch, or "Zoom here" in the page menu) zooms the page itself around the
+  pointer (Escape or Ctrl+0: 100 %).
+- **Address field:** a copy button (toast "Address copied", and "Without
+  tracking" to copy the address without its tracking parameters) and the
+  bookmark star, both always shown; reader and translation buttons stay
+  visible when the page allows them.
+- **Compact modes:** Ctrl+B toggles compact mode; Settings, Layout,
+  "Compact mode hides": both bars, the top bar, or the tabs
+  (`hune.compact.mode`). Ctrl+B in a page editor stays bold: the page has
+  the key first. Ctrl+B no longer opens bookmarks (Ctrl+Shift+O does).
+  Floorp's zen mode shortcut (Ctrl+Alt+Z) is removed from the defaults.
+- **New tab:** a dune picture by day and by night, rendered by Hune
+  (`hune/art/dunes.py`, numpy and Pillow, a dev tool only; the sandbox had
+  no network to a free photo site, and shipped pictures need no
+  connection), clock and greeting in the centre, a large search field
+  with the user's engine and its icon, frequent sites as round tiles,
+  Tasks and Recently closed as chips that open drawers, a panel to choose
+  the background (Dunes, Plain, Your image). A chosen picture is decoded,
+  scaled to 2560 px and stored as WebP in the profile.
+- **Import (`hune/chrome/pages/import.js`):** in Settings, Import and in
+  the welcome tour. Firefox, LibreWolf, Waterfox and Zen profiles are read
+  by Hune (bookmarks, 180 days of history, cookies, open tabs as sleeping
+  tabs) from copies in a temporary folder that is always removed;
+  Chromium browsers and Safari through Firefox's migrators; passwords from
+  a CSV export, then an offer to delete the file. Tested with a Firefox
+  profile and a Chrome bookmarks file built by hand (not committed).
+- **Spaces:** "+" opens a card: what the space is for (suggests an icon
+  and a colour), a name, 16 icons, 8 colours, its own cookies. The window
+  takes the space's colour (frame, glow, selected tab), day and night;
+  private windows keep their violet. Double click or right click the
+  name to edit.
+- **Site panel (`hune-site`):** the shield opens Firefox's site panel;
+  Hune adds the zoom (- 110 % +), Reader view and Translate when the page
+  allows them, and the site's permissions with a Remove button. Reader
+  view in Hune's colours and Red Hat Display (`theme/reader.css`).
+  Translation runs on the device; the model for a language pair is
+  downloaded once from Mozilla (`docs/connections.md`). Found: Marionette
+  turns translations off (`browser.translations.enable` in its
+  recommended prefs), so the Translate button could not be shown here.
+- **Earlier fold:** tabs asleep since before today and outside folders
+  gather under "Earlier · 5 asleep ▸"; a click on the heading opens or
+  closes it (closed by default, `hune.tabs.foldEarlier`).
+- **Fixes:** settings contents follow the scroll; New Tab stays at the top
+  when the tab list overflows; a settings hint no longer names Firefox.
+- **Review:** three review agents (import, window features, new tab
+  page). Fixed: import steps that could stay spinning, a failed copy
+  cancelling every step, history batches lost to one bad page, two
+  imports at once, temporary copies left on disk; the reader sheet
+  removed when a window closed; Ctrl+B in Hune's own pages; Remove shown
+  for policy permissions; double click editing the wrong space; the first
+  tab of a new space outside its container; "node.js" opened as an
+  address; Recently closed opening the wrong tab; focus lost on tasks;
+  weak focus rings; the new tab clipping in small windows. Left: the
+  Earlier fold has no keyboard control yet (tabs stay reachable with
+  Ctrl+Tab and the launcher); Chromium imports show no count (the
+  migrator reports what the source held, not what came in).
+- Translations of the new strings in the 11 other languages.
+- `hune/check.ts`: all passed; `deno task test:host`: 2311 passed; feature
+  tests 12 passed.
+

@@ -212,6 +212,36 @@ import test.
       Back to English. Tell me any translation that reads wrong.
 - [ ] Language "Automatic" with Windows in French: Hune's pages in French.
 
+## 3l. Big pass (25 min)
+
+- [ ] Ctrl+Alt+wheel on a page: it zooms around the pointer, the wheel
+      then moves around; Escape: back to 100 %. Right click > "Zoom here"
+      does the same.
+- [ ] Address field: copy button, then "Without tracking" in the toast on
+      an address with `?utm_source=x`: the pasted address has no
+      `utm_source`. The star is always there.
+- [ ] Ctrl+B: compact mode on and off. Settings, Layout, "Compact mode
+      hides": try Top bar and Tabs. In a page editor (Gmail, a forum),
+      Ctrl+B makes bold and does not hide the bars.
+- [ ] New tab, day and night: dunes picture, clock, search with your
+      engine's icon; "node.js" searches, "example.com" opens. Panel
+      (bottom right): Plain, then Your image (pick a photo): it shows in
+      another open new tab too.
+- [ ] Settings, Import (Firefox installed, closed, then open): bookmarks,
+      history, cookies (still signed in to a site), open tabs (asleep).
+      Chrome or Edge: bookmarks and history; passwords through the CSV,
+      then "Delete the file". `%TEMP%` has no `hune-import-*` folder after.
+- [ ] Spaces: "+": choose "Work", change the icon and the colour, Create:
+      the window takes the colour; a private window stays violet. Double
+      click the space name: the card for that space.
+- [ ] Shield in the address field: zoom − / + and the value (back to
+      100 %), Reader view on an article (Hune's colours), Translate on a
+      page in another language, a permission (allow the camera on a site)
+      and its Remove button.
+- [ ] Tabs left asleep since yesterday: "Earlier · n asleep ▸"; click the
+      heading: they show; click again: folded.
+- [ ] Ctrl+Alt+Z does nothing (zen mode removed).
+
 ## 4. Memory (20 min, later)
 
 Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.

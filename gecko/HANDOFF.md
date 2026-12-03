@@ -39,9 +39,14 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   only. Other languages: check the results list in French on Windows.
 - Menu entries were run with `doCommand` (Xvfb clicks do not reach
   popups); click them on Windows (TESTER.md 3k).
-- Ctrl+Alt+Z is Floorp's zen mode (hides the top bar); Hune's magnifier is
-  Ctrl+Alt+M. Zen mode may not suit Hune's layout: decide whether to keep
-  it.
+- Import tested only with hand-made fixtures (a Firefox profile, a Chrome
+  bookmarks file): try real Firefox and Chrome profiles on Windows, with
+  the source browser open and closed (TESTER.md 3l).
+- Translate (site panel) not shown here: Marionette turns translations
+  off. Check it on Windows on a page in another language.
+- The Earlier fold opens with the mouse only; give it a keyboard control.
+- Firefox from the Microsoft Store keeps its profiles under
+  `%LOCALAPPDATA%\Packages\Mozilla.Firefox_*`: not scanned by the importer.
 
 - **Security:** Firefox 161.0.1 is out, Hune's runtime is 161.0 and
   Floorp has no newer runtime yet. Check Mozilla's advisory for 161.0.1;

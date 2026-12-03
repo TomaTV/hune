@@ -51,4 +51,7 @@ Added by Hune (new files, no merge conflict possible):
 | `browser-features/chrome/common/hune-magnifier/`, `hune/chrome/actors/HuneMagnifier{Child,Parent}.sys.mjs` | Magnifier: lens over any page, scroll position from the page | Review fixes |
 | `browser-features/chrome/common/hune-theme/appmenu.ts`, `layout.ts` (`LAYOUT_VERSION` 3, `plainPlaceholder`) | One menu: theme, memory, magnifier in the main menu; top bar emptied; plain address placeholder | Review fixes |
 | `hune/branding/locale/brand.ftl` | Firefox feature names said plainly ("Suggestions"…), first-loaded so they win | Review fixes |
+| `browser-features/chrome/common/hune-{zoom,copy,site}/`, `hune-spaces/{looks,dialog}.ts`, `hune-theme/layout.ts` (Earlier fold) | Zoom at the pointer, copy button, site panel section, space looks and card, Earlier fold | Big pass |
+| `hune/chrome/pages/{import.js,import.css,base.css}`, `newtab.*` rewritten, `backgrounds/dunes-{day,night}.webp`, `hune/art/dunes.py` | Importer, shared page styles, new tab with Hune's own dune pictures (rendered by a dev script) | Big pass |
+| `hune/chrome/theme/reader.css` | Reader view in Hune's colours | Big pass |
 
