@@ -22,7 +22,9 @@ Windows 10 or 11, x86_64, is the main platform. Linux x86_64 builds too
 | rcedit 2.0 (optional, Windows) | Sets the icon and version strings of `hune.exe` | <https://github.com/electron/rcedit/releases> |
 
 About 2 GB of disk: the runtime (a 142 MB download for Windows, cached
-in `gecko/_dist/hune-cache`), `node_modules` (≈ 800 MB) and the package.
+in `gecko/_dist/hune-cache`), Mozilla's 11 language packs (6 MB, cached
+there too, pinned in `gecko/hune/langpacks.lock.json`), `node_modules`
+(≈ 800 MB) and the package.
 
 ### Build and run
 
@@ -41,7 +43,9 @@ in Floorp's folder.
 - `--skip-ui-build` reuses the last interface build: only when no
   TypeScript under `gecko/browser-features` changed.
 - `deno run -A hune/apply.ts <unpacked folder>` re-applies only Hune's
-  layer (theme, pages, prefs, branding) to an unpacked package.
+  layer (theme, pages, prefs, branding) to an unpacked package;
+  `deno run -A hune/langpacks.ts <unpacked folder>` unpacks the built-in
+  languages again (run apply.ts after it).
 - On Linux: `--target linux`, binary `hune-bin`.
 
 ### Checks before a commit

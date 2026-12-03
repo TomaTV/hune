@@ -13,6 +13,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Windows package and smoke test in CI | run 1/8 https://github.com/TomaTV/hune/actions/runs/46974191733 (green, 3 min) |
 | Branding: `hune.exe`, profile in `%APPDATA%\Hune` / `~/.hune`, icons, names | `deno run -A hune/smoke.ts --target linux --url about:blank` → `"huneProfile": true, "noFloorpProfile": true` |
 | No "Floorp" left in visible strings (credits kept) | `deno run -A hune/strings.ts --check` → `0 visible "Floorp" string(s) left` |
+| 12 built-in languages (Mozilla's language packs of Firefox 161.0, no download at run time), Hune's names in each, system language on first start | `deno run -A hune/strings.ts --check --runtime <unpacked package>` → 0 left in 12 languages; headless Windows run: `appLocalesAsBCP47` = `fr` (French system), `de` and `ja` when requested; "À propos de Hune", "Paramètres de Hune"; no `language-tools` request (JOURNAL.md 2026-12-03 Languages) |
 | Privacy: 6 hosts at idle, all explained | `DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120` → see `docs/connections.md` |
 | Theme day/night/system (switch in the menu), new tab, pages colours | `docs/shots/g4-*.png`; live: `hune.theme.mode` pref |
 | Layout: vertical tabs, day headings, quiet top bar, compact mode | `docs/shots/g5-*.png`; `hune.compact.enabled`, Ctrl+Shift+S |
@@ -35,9 +36,23 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Broken or unverified
 
-- "Floorp Suggest" came from the runtime's Fluent term although the files
-  say "Firefox Suggest"; overridden in Hune's `brand.ftl` for English
-  only. Other languages: check the results list in French on Windows.
+- Built-in languages checked headless on Windows only (Marionette: locale
+  state, strings, settings, add-ons, error page). Not seen on screen:
+  menus opened by hand, Arabic right to left in Hune's window, the
+  language switch from about:preferences and its restart (TESTER.md 3f).
+  Not yet built by CI.
+- Hune's own words (`hune.locale`, default `en`) and Firefox's menus
+  (system language) are two settings: on a French Windows the menus are
+  French and Hune's pages English until Settings > Language is changed.
+  Thomas to decide whether `hune.locale` should default to `auto`.
+- "Firefox" still shown as Mozilla wrote it, by design (`strings.ts
+  --check --list`): Firefox for Android/iOS (Sync promo), Firefox Color,
+  Firefox Profiler, Firefox Nightly, Firefox DevTools, telemetry docs.
+  Also, worth a decision: the add-ons badge "Firefox only recommends
+  extensions…" (Mozilla's programme), the "Firefox Alpenglow" theme name,
+  about:debugging and devtools lines ("this version of Firefox"), and
+  Mozilla's default bookmarks ("Mozilla Firefox" folder, "Customize
+  Firefox"): the `NoDefaultBookmarks` policy would drop the latter.
 - Menu entries were run with `doCommand` (Xvfb clicks do not reach
   popups); click them on Windows (TESTER.md 3k).
 - Import tested only with hand-made fixtures (a Firefox profile, a Chrome
@@ -87,8 +102,6 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 - `hune://` works only typed in the address bar or the new tab search, not
   as a link inside a page (no protocol handler without C++).
 
-- Firefox's menus are English: other languages need Mozilla's language
-  packs.
 - Glance "Open in a tab" moves the live page through a short-lived tab
   and quiets one progress-listener removal (`hune-glance/index.ts`,
   `moveIntoTab`). If a Firefox update breaks it, the page is loaded again
@@ -120,7 +133,9 @@ deno run -A hune/package.ts --target linux --skip-ui-build
 deno run -A hune/apply.ts _dist/hune-package/linux/Hune   # re-apply Hune layer only
 deno run -A hune/smoke.ts --target linux --url about:blank
 DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120
-deno run -A hune/strings.ts --check
+deno run -A hune/strings.ts --check                    # also the last package's languages
+deno run -A hune/strings.ts --check --list --runtime _dist/hune-package/linux/Hune
+deno run -A hune/langpacks.ts _dist/hune-package/linux/Hune   # languages only
 deno run -A hune/prefcheck.ts                          # needs a running build
 ```
 

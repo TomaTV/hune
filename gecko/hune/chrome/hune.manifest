@@ -3,3 +3,4 @@ content hune-fonts fonts/ contentaccessible=yes
 content hune-pages pages/ contentaccessible=yes
 content hune-mods mods/ contentaccessible=yes
 resource hune-actors actors/
+resource hune-modules modules/

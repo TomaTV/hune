@@ -14,7 +14,6 @@ profile and left idle for 120 s, hosts taken from Gecko's own network log
 | `aus5.mozilla.org` | Media plugin (GMP) update check, once a day | Lists the OpenH264 codec (below). Widevine is listed by the server but **not downloaded**: DRM is off and the Chromium update path is off (`media.gmp-widevinecdm.allow-chromium-update` = `false`). | `media.gmp-manager.updateEnabled` = `false` (also stops OpenH264). |
 | `ciscobinary.openh264.org` | Download of the OpenH264 codec (Cisco), once | H.264 in WebRTC calls (Meet, Teams, Jitsi). Cisco pays the patent licence for this binary. | `media.gmp-gmpopenh264.enabled` = `false`. |
 | `addons.mozilla.org` | First start: uBlock Origin install from `distribution/policies.json` | Ad and tracker blocking (G2). | Remove `ExtensionSettings` from `policies.json`. |
-| `services.addons.mozilla.org` | First start: list of language packs | Floorp's i18n module installs the language pack that matches the system language (French on a French Windows). Nothing is sent but the app version. | `intl.locale.requested` = `"en-US"`. |
 | uBlock Origin's filter list hosts (`ublockorigin.github.io`, `cdn.jsdelivr.net`, `ublockorigin.pages.dev`, …) | uBlock Origin updates its lists (by itself, after install) | Filter lists. | uBlock Origin settings. Not seen in the sandbox run: AMO could not be reached there, so the add-on was not installed. |
 | `addons.mozilla.org`, `versioncheck.addons.mozilla.org` | Add-on update checks, once a day | Security fixes of installed add-ons. | `extensions.update.enabled` = `false`. |
 
@@ -23,6 +22,7 @@ profile and left idle for 120 s, hosts taken from Gecko's own network log
 | Host | What triggers it | What is sent |
 | --- | --- | --- |
 | `firefox-settings-attachments.cdn.mozilla.net` | The first translation of a page into a language pair (site panel, Translate) | The translation engine and the model for that pair are downloaded once and kept in the profile. The page text is translated on the device and never leaves it. |
+| `services.addons.mozilla.org`, `addons.mozilla.org` | Firefox's settings > Language > "Search for more languages" | The list of Mozilla's language packs, then the one picked. The 12 built-in languages need nothing: they ship in the package (`hune/langpacks.ts`). |
 | None | New tab backgrounds | The two dune pictures ship with Hune (`hune/chrome/pages/backgrounds/`, rendered by `hune/art/dunes.py`); a picture the user chooses is copied into the profile. No image service is contacted. |
 
 ## Removed
@@ -32,6 +32,7 @@ no longer does (`JOURNAL.md`, 21:28–21:40):
 
 | Host | What it was | Fix |
 | --- | --- | --- |
+| `services.addons.mozilla.org` (`/api/v4/addons/language-tools/`), then the language pack from `addons.mozilla.org` | Floorp's i18n module downloaded and installed the language pack of the system's language at every first start (seen on a French Windows: `langpack-fr@firefox.mozilla.org` installed) | Hune ships 12 languages in the package (`hune/langpacks.ts`, sha256-pinned from archive.mozilla.org at build time); the download at startup is removed from `I18n-Utils.sys.mts` (2026-12-03) |
 | `www.google.com` (`/s2/favicons`) | Floorp's sidebar and new tab fetched favicons from Google's favicon service | `page-icon:` (local favicon cache) in `panel-sidebar/utils/favicon-getter.ts` and `pages-newtab/.../TopSiteTile.tsx` |
 | `translate.google.com`, `docs.floorp.app` | Default web panels of Floorp's sidebar | Removed from `panel-sidebar/utils/default-prerf.ts` |
 | `update.googleapis.com`, `edgedl.me.gvt1.com`, `csp.withgoogle.com` | Widevine CDM download from Google through the Chromium updater | `media.gmp-widevinecdm.allow-chromium-update` = `false`, DRM off |

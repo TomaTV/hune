@@ -93,7 +93,8 @@ Linux package; Windows checks are pending (TESTER.md).
 - `about:welcome`: 7 steps (theme, search engine, spaces, import...).
 - `about:settings`: Hune's own settings with search; "All settings" stays
   available. Hune's words in 12 languages (10 machine-drafted, to
-  review).
+  review); Firefox's menus in the same 12, built in (Mozilla's language
+  packs, nothing downloaded), in the system's language on first start.
 
 ## Motion
 
@@ -114,6 +115,5 @@ bar styles and others. Nothing of them runs at startup.
 ## Not done yet
 
 See `HANDOFF.md`: Windows tests, import on real profiles, memory
-measured, Firefox's menus in other languages (language packs), user
-scripts, Firefox's own words on the passwords page, the first signed
+measured, user scripts, Firefox's own words on the passwords page, the first signed
 public release.

@@ -10,6 +10,7 @@
 
 import * as path from "@std/path";
 import { copySync, existsSync } from "@std/fs";
+import { applyLocaleBranding } from "./locales.ts";
 
 export type Target = "windows" | "linux";
 
@@ -140,6 +141,9 @@ function applyBranding(binDir: string, options: ApplyOptions): void {
     path.join(loc, "brand.dtd"),
     path.join(binDir, "browser/chrome/en-US/locale/branding/brand.dtd"),
   );
+  // Every built-in language (hune/langpacks.ts) and the runtime's rewrite
+  // of "Firefox" in Fluent text: hune/locales.ts.
+  applyLocaleBranding(binDir, log);
   copyFile(
     path.join(loc, "firefox-branding.js"),
     path.join(binDir, "browser/defaults/preferences/firefox-branding.js"),

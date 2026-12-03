@@ -36,6 +36,13 @@ for (
   Services.prefs.lockPref(pref);
 }
 
+// Hune: the built-in languages, before the first window is translated.
+try {
+  ChromeUtils.importESModule("resource://hune-modules/HuneLanguages.sys.mjs");
+} catch (error) {
+  console.error("[Hune] built-in languages not registered:", error);
+}
+
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs",
 );

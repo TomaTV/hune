@@ -10,16 +10,6 @@
 -vendor-short-name = Hune
 trademarkInfo = Hune is built on Floorp and Mozilla Firefox. Floorp is a trademark of Ablaze; Firefox is a trademark of the Mozilla Foundation.
 
-# Firefox's own feature names, said plainly in Hune. Defined here, in the
-# first file loaded, so they win over toolkit/branding/brandings.ftl.
--firefox-suggest-brand-name = Suggestions
--firefox-home-brand-name = Home
--firefoxview-brand-name = Tab overview
--firefoxlabs-brand-name = Labs
--screenshots-brand-name = Screenshots
--translations-brand-name = Translations
--profiler-brand-name = Profiler
--send-brand-name = Send
--monitor-brand-name = Monitor
--relay-brand-name = Relay
--firefox-enterprise-brand-name = Enterprise
+# Firefox's own feature names are said plainly in Hune: they are set in
+# each language's toolkit/branding/brandings.ftl from terms.json
+# (hune/locales.ts).

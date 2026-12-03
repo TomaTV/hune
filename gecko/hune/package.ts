@@ -8,8 +8,9 @@
 //   3. apply Floorp's runtime JS patches (tools/patches) and pref overrides
 //   4. copy the built UI into the runtime and register it (noraneko/)
 //   5. inject the UI loader into browser.xhtml (tools/scripts/xhtml.ts)
-//   6. apply Hune's layer (hune/apply.ts): branding, prefs, policies, theme
-//   7. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
+//   6. unpack the built-in languages (hune/langpacks.ts, sha256 checked)
+//   7. apply Hune's layer (hune/apply.ts): branding, prefs, policies, theme
+//   8. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
 //
 // The target can differ from the host: the Windows zip can be assembled on
 // Linux (only the launcher icon needs rcedit, run when --rcedit is given).
@@ -20,6 +21,7 @@ import * as path from "@std/path";
 import { copySync, existsSync } from "@std/fs";
 import { encodeHex } from "@std/encoding/hex";
 import { applyHune, type Target } from "./apply.ts";
+import { installLangpacks } from "./langpacks.ts";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -277,6 +279,7 @@ async function main(): Promise<void> {
   applyFloorpPatches(binDir, target);
   applyFloorpPrefs(binDir);
   injectUi(binDir);
+  await installLangpacks(binDir, (m) => log(m));
   applyHune(binDir, { target, rebrandLauncher: true, log: (m) => log(m) });
 
   const rcedit = arg("--rcedit");

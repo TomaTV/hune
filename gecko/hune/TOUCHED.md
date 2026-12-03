@@ -11,6 +11,9 @@ Floorp release, these are the only files that can conflict.
 | `browser-features/modules/modules/BrowserGlue.sys.mts` | `NRAboutPreferences` actor matches `about:preferences*` only, not Hune's about:settings | G9 |
 | `browser-features/pages-settings/src/lib/i18n/locales/{en-US,en-GB,fr-FR}.json` | Hub entry "Firefox Settings" renamed "All settings" / "Tous les paramètres" | G9 |
 | `browser-features/modules/modules/NoranekoStartup.sys.mts` | No Floorp release notes tab (G2); Hune new tab page as about:newtab and about:home unless `hune.newtab.page` = `floorp` (G4); Hune onboarding as about:welcome (G8); Hune settings as about:settings (G9) | G2, G4, G8, G9 |
+| `browser-features/modules/modules/i18n/I18n-Utils.sys.mts` | No language pack download and install at startup (languages are built in); the getter it used removed | Languages |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | Imports `resource://hune-modules/HuneLanguages.sys.mjs` first, so the built-in languages are registered before the first window | Languages |
+| `deno.json`, `deno.lock` | `@fluent/syntax` 0.19.0 (Mozilla's Fluent parser, Apache-2.0) for `hune/locales.ts`: edits stay inside message text, files are never re-serialised | Languages |
 | `browser-features/chrome/common/panel-sidebar/utils/favicon-getter.ts` | Favicons from the local cache, not Google | G2 |
 | `browser-features/chrome/common/panel-sidebar/utils/default-prerf.ts` | No Google Translate / Floorp docs default panels | G2 |
 | `browser-features/pages-newtab/src/components/TopSites/TopSiteTile.tsx` | Favicons from the local cache, not Google | G2 |
@@ -49,7 +52,10 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/chrome/theme/cookies.css` | Cookie banners hidden on web pages | Daily features |
 | `hune/chrome/pages/{newtab,usage}.*` | New tab page rewritten; memory page | Daily features |
 | `browser-features/chrome/common/hune-theme/appmenu.ts`, `layout.ts` (`LAYOUT_VERSION` 3, `plainPlaceholder`) | One menu: theme, memory, zoom in the main menu; top bar emptied; plain address placeholder | Review fixes |
-| `hune/branding/locale/brand.ftl` | Firefox feature names said plainly ("Suggestions"…), first-loaded so they win | Review fixes |
+| `hune/branding/locale/brand.ftl` | Hune's names; the Firefox feature names said plainly ("Suggestions"…) moved to `terms.json` | Review fixes, Languages |
+| `hune/langpacks.ts`, `hune/langpacks.lock.json` | 11 Mozilla language packs of Firefox 161.0 (sha256-pinned) unpacked into the package as built-in languages | Languages |
+| `hune/locales.ts`, `hune/locales_test.ts`, `hune/branding/locale/terms.json` | Hune's names in every built-in language; "Firefox"/"Mozilla" kept as written despite the runtime's Fluent rewrite; error messages say Hune | Languages |
+| `hune/chrome/modules/HuneLanguages.sys.mjs`, `hune/chrome/hune.manifest` (`resource hune-modules`) | Registers the built-in languages on Windows, where the runtime cannot read `res/multilocale.txt` | Languages |
 | `browser-features/chrome/common/hune-{zoom,copy,site}/`, `hune-spaces/{looks,dialog}.ts`, `hune-theme/layout.ts` (Earlier fold) | Zoom at the pointer, copy button, site panel section, space looks and card, Earlier fold | Big pass |
 | `hune/chrome/pages/{import.js,import.css,base.css}`, `newtab.*` rewritten, `backgrounds/dunes-{day,night}.webp`, `hune/art/dunes.py` | Importer, shared page styles, new tab with Hune's own dune pictures (rendered by a dev script) | Big pass |
 | `hune/chrome/theme/reader.css` | Reader view in Hune's colours | Big pass |

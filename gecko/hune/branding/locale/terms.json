@@ -1,0 +1,96 @@
+{
+  "note": "Firefox feature names said plainly, per built-in language (hune/langpacks.lock.json), written into each language's toolkit/branding/brandings.ftl by hune/locales.ts. en-US is the base: a term missing for a language takes its value. trademarkInfo goes in that language's brand.ftl. Machine-drafted except English and French: to be reviewed by native speakers.",
+  "locales": {
+    "en-US": {
+      "-firefox-suggest-brand-name": "Suggestions",
+      "-firefox-home-brand-name": "Home",
+      "-firefoxview-brand-name": "Tab overview",
+      "-firefoxlabs-brand-name": "Labs",
+      "-screenshots-brand-name": "Screenshots",
+      "-translations-brand-name": "Translations",
+      "-profiler-brand-name": "Profiler",
+      "-send-brand-name": "Send",
+      "-monitor-brand-name": "Monitor",
+      "-relay-brand-name": "Relay",
+      "-firefox-enterprise-brand-name": "Enterprise"
+    },
+    "fr": {
+      "trademarkInfo": "Hune est construit sur Floorp et Mozilla Firefox. Floorp est une marque d’Ablaze ; Firefox est une marque de la Fondation Mozilla.",
+      "-firefox-suggest-brand-name": "Suggestions",
+      "-firefox-home-brand-name": "Accueil",
+      "-firefoxview-brand-name": "Vue des onglets",
+      "-screenshots-brand-name": "Captures d’écran",
+      "-translations-brand-name": "Traductions"
+    },
+    "de": {
+      "-firefox-suggest-brand-name": "Vorschläge",
+      "-firefox-home-brand-name": "Startseite",
+      "-firefoxview-brand-name": "Tab-Übersicht",
+      "-screenshots-brand-name": "Bildschirmfotos",
+      "-translations-brand-name": "Übersetzungen"
+    },
+    "es-ES": {
+      "-firefox-suggest-brand-name": "Sugerencias",
+      "-firefox-home-brand-name": "Inicio",
+      "-firefoxview-brand-name": "Vista de pestañas",
+      "-screenshots-brand-name": "Capturas de pantalla",
+      "-translations-brand-name": "Traducciones"
+    },
+    "it": {
+      "-firefox-suggest-brand-name": "Suggerimenti",
+      "-firefox-home-brand-name": "Pagina iniziale",
+      "-firefoxview-brand-name": "Panoramica schede",
+      "-screenshots-brand-name": "Screenshot",
+      "-translations-brand-name": "Traduzioni"
+    },
+    "pt-BR": {
+      "-firefox-suggest-brand-name": "Sugestões",
+      "-firefox-home-brand-name": "Início",
+      "-firefoxview-brand-name": "Visão geral das abas",
+      "-screenshots-brand-name": "Capturas de tela",
+      "-translations-brand-name": "Traduções"
+    },
+    "ru": {
+      "-firefox-suggest-brand-name": "Предложения",
+      "-firefox-home-brand-name": "Домашняя страница",
+      "-firefoxview-brand-name": "Обзор вкладок",
+      "-screenshots-brand-name": "Скриншоты",
+      "-translations-brand-name": "Переводы"
+    },
+    "zh-CN": {
+      "-firefox-suggest-brand-name": "建议",
+      "-firefox-home-brand-name": "主页",
+      "-firefoxview-brand-name": "标签页概览",
+      "-screenshots-brand-name": "截图",
+      "-translations-brand-name": "翻译"
+    },
+    "ja": {
+      "-firefox-suggest-brand-name": "候補",
+      "-firefox-home-brand-name": "ホーム",
+      "-firefoxview-brand-name": "タブの概要",
+      "-screenshots-brand-name": "スクリーンショット",
+      "-translations-brand-name": "翻訳"
+    },
+    "ko": {
+      "-firefox-suggest-brand-name": "제안",
+      "-firefox-home-brand-name": "홈",
+      "-firefoxview-brand-name": "탭 개요",
+      "-screenshots-brand-name": "스크린샷",
+      "-translations-brand-name": "번역"
+    },
+    "hi-IN": {
+      "-firefox-suggest-brand-name": "सुझाव",
+      "-firefox-home-brand-name": "मुखपृष्ठ",
+      "-firefoxview-brand-name": "टैब अवलोकन",
+      "-screenshots-brand-name": "स्क्रीनशॉट",
+      "-translations-brand-name": "अनुवाद"
+    },
+    "ar": {
+      "-firefox-suggest-brand-name": "اقتراحات",
+      "-firefox-home-brand-name": "الصفحة الرئيسية",
+      "-firefoxview-brand-name": "نظرة عامة على الألسنة",
+      "-screenshots-brand-name": "لقطات الشاشة",
+      "-translations-brand-name": "الترجمات"
+    }
+  }
+}

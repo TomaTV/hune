@@ -260,7 +260,11 @@ pref("svg.context-properties.content.enabled", true);
 pref("layout.css.prefers-color-scheme.content-override", 2);
 pref("browser.theme.toolbar-theme", 2);
 pref("browser.theme.content-theme", 2);
+// Empty: Firefox uses the system's language when it is built in
+// (hune/langpacks.ts), English otherwise.
 pref("intl.locale.requested", "");
+// The taskbar icon picker (Windows) offers Floorp's and Firefox's icons.
+pref("browser.shell.customIcon.enabled", false);
 pref("hune.theme.mode", "system");
 pref("hune.compact.enabled", false);
 // What compact mode hides: "full" (tabs and top bar), "top" or "left".

@@ -1143,3 +1143,78 @@ led to:
   `hune/check.ts` all passed; `deno task test:host` 2311 passed;
   `strings.ts --check` 0; `smoke.ts` and `session-smoke.ts` OK (0 errors
   from Hune).
+
+## 2026-12-03 — Built-in languages
+
+Thomas: on a French Windows the first start downloaded Mozilla's French
+language pack, then showed "Firefox" (brand.ftl, "Firefox suggère",
+"Firefox View") and "À propos de Floorp", "Assistance de Floorp",
+"Paramètres de Floorp". Wanted: menus in the user's language, no
+"Floorp" outside the credits, no "Firefox" unless it must stay.
+
+- **Where "Floorp" came from:** Floorp's runtime rewrites every Fluent
+  text it shows, "Firefox" → "Floorp" and "Mozilla" → "Ablaze"
+  (Floorp-Runtime `.github/patches/upstream/fluent-brand-text.patch`,
+  compiled into xul.dll, string `FirefoxMozillaFloorpAblaze` next to
+  `fluent-ffi/src/bundle.rs`). The French pack's "À propos de
+  { -brand-short-name }" resolved to "Firefox", then to "Floorp". Proof on
+  the unchanged build (headless, French system): `langpack-fr` installed
+  after a request to
+  `services.addons.mozilla.org/api/v4/addons/language-tools/`, and
+  "À propos de Floorp", "Floorp suggère", "Floorp et les logos Floorp sont
+  des marques déposées de la Fondation Ablaze." The rewrite skips string
+  literals; the English build had the same leak ("Floorp Suggest").
+- **Built in:** `hune/langpacks.ts` unpacks Mozilla's language packs of
+  Firefox 161.0 (archive.mozilla.org, sha256 pinned in
+  `hune/langpacks.lock.json`, same files for every platform) for Hune's
+  11 other languages: fr, es-ES, de, it, pt-BR, ru, zh-CN, ja, ko, hi-IN,
+  ar. Fluent in `browser/localization/<l>` and `localization/<l>`,
+  .properties in `browser/chrome/<l>` and `chrome/<l>` with `locale`
+  lines copied from en-US's in both chrome.manifest, and
+  `res/multilocale.txt`. Run by `package.ts` before `apply.ts`.
+- **Windows catch:** LocaleService reads `res/multilocale.txt` with a "/"
+  path that Windows file objects refuse when there is no omni.ja
+  (`NS_ERROR_FILE_UNRECOGNIZED_PATH`, checked live), so only en-US was
+  seen. `hune/chrome/modules/HuneLanguages.sys.mjs`, imported first by
+  NoranekoStartup (before the first window), gives the two app sources of
+  the L10nRegistry ("0-toolkit", "5-browser") the full list; the registry
+  then sets `availableLocales`. Sources and LocaleService read at the
+  release tag: `intl/locale/LocaleService.cpp`,
+  `intl/l10n/rust/l10nregistry-ffi/src/registry.rs`.
+- **Names:** `hune/locales.ts`, from `apply.ts`, in every built-in
+  language: Hune's brand.ftl, brand.properties, brand.dtd; Firefox's
+  feature names said plainly in `toolkit/branding/brandings.ftl`
+  (`hune/branding/locale/terms.json`, machine-drafted except English and
+  French; the duplicates in brand.ftl are gone, and with them the
+  "Attempt to override an existing term" errors that filled the console); a translation
+  that writes "Firefox" where English uses the brand term gets the brand
+  term (20 places, e.g. German "in Firefox importieren"); every other
+  "Firefox"/"Mozilla" in Fluent text becomes a string literal so it
+  shows as written, not "Floorp"/"Ablaze"; error pages
+  (appstrings.properties) say Hune. Edits are made inside message text
+  with Mozilla's Fluent parser (`@fluent/syntax`, added to deno.json).
+- **First start:** Floorp's `I18n-Utils.sys.mts` no longer downloads a
+  language pack. `intl.locale.requested` stays `""`: Firefox takes the
+  system's language when built in, English otherwise. The taskbar icon
+  picker (Floorp's and Firefox's icons) is off
+  (`browser.shell.customIcon.enabled` = `false`).
+- **Checks:** `strings.ts --check` reads the last package's languages (or
+  `--runtime <dir>`): fails on a "Floorp" outside the credits, on a
+  plain "Firefox"/"Mozilla" left for the rewrite, and on unreadable
+  Fluent; `--list` prints the "Firefox" kept (23 per language, all where
+  English names Firefox itself: Sync promo for Android/iOS, Firefox
+  Color, Profiler, Nightly, DevTools, telemetry docs, plus the cases
+  listed in HANDOFF.md). New `hune/locales_test.ts` in `check.ts`.
+- **Verified** on a copy of the Windows build with `langpacks.ts` and
+  `apply.ts` (the two Floorp modules patched by hand in the copy, same
+  change as the source), headless, one throwaway profile per run:
+  system language → `appLocalesAsBCP47` `["fr","en-US"]`,
+  `availableLocales` 12; "À propos de Hune", "Assistance de Hune",
+  "Paramètres de Hune", "Suggestions", "Vue des onglets"; about:preferences
+  and about:addons text French with no Floorp or Firefox except the
+  add-ons badge "Firefox ne recommande que…"; connection error page
+  "Hune ne peut pas se connecter…"; German (`intl.locale.requested` =
+  `de`) and Japanese the same; no locale add-on installed, no
+  `language-tools` request in the network log, 0 console errors.
+  about:preferences > Language lists the 12 languages.
+- Size: +24 MB unpacked, +5.7 MB in the zip.

@@ -169,9 +169,12 @@ import test.
       everything readable by day and by night.
 - [ ] Open a PDF: it follows the theme. A "PDFs just got easier" bar may
       show once: close it, tell me if it comes back.
-- [ ] Windows in French: Hune's pages (new tab, welcome, settings) and
-      "Aujourd'hui / Plus tôt" are in French; the menus stay in English
-      (no language pack yet).
+- [ ] Windows in French: the menus (☰, right click, Settings) are in
+      French on the first start and say "Hune", never "Firefox" or
+      "Floorp" ("À propos de Hune", "Paramètres de Hune"). Hune's own
+      pages follow Settings > General > Language (English by default).
+- [ ] Firefox's settings (about:preferences) > Language: the 12 built-in
+      languages are listed; pick Deutsch, restart: menus in German.
 - [ ] Menu ☰ > About: Hune's starry night background, no jellyfish.
 
 ## 3g. Mods (5 min)

@@ -17,11 +17,6 @@ class i18nUtils {
     return Services.locale.requestedLocales?.[0] || this.fallBackLocale;
   }
 
-  private get isUserLocaleSet(): boolean {
-    const pref = "intl.locale.requested";
-    return Services.prefs.prefHasUserValue(pref);
-  }
-
   private get getRequestedLocaleFromPref(): string {
     const pref = "intl.locale.requested";
     return Services.prefs
@@ -116,13 +111,9 @@ class i18nUtils {
       // but they won't be triggered by the observer.
     }
 
-    // Install the requested lang pack on startup. Use the user-set pref
-    // when present; otherwise attempt negotiation. Avoid duplicating the
-    // install/catch logic.
-    const usePref = this.isUserLocaleSet;
-    this.installLangPackAsRequested(usePref).catch(() => {
-      console.error("Failed to install lang pack on startup");
-    });
+    // Hune: no language pack download at startup. Hune's languages are
+    // built in (hune/langpacks.ts) and Firefox picks the system's one
+    // (intl.locale.requested = "" in hune/prefs/hune.js).
   }
 
   private onLocaleChanged(_subject: unknown, topic: string, _data: string) {
