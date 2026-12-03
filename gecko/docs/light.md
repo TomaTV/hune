@@ -53,3 +53,71 @@ Gecko build:
    - **uBlock Origin on/off** on Reddit and YouTube (Hune ships it).
 5. Results as JSON lines outside the repository (note 17); a summary table
    in this file with the date, the build and the medians.
+
+## Package size
+
+Measured on this PC, 2026-12-03, Windows package 0.1.0-gecko.1 built by
+`deno run -A hune/package.ts --target windows` and `hune/installer.ts`
+(Inno Setup 6.7.4). MB are 10^6 bytes. Install times are silent installs
+into a short scratch folder (`/VERYSILENT /DIR=...`), then uninstalled;
+Defender is on, so the first install is slower and times vary by a few
+seconds. Before this work: installer 126.3 MB, zip 175.4 MB, unpacked
+421.7 MB in 12,958 files.
+
+| Step | Installer | Zip | Unpacked | Files |
+| --- | --- | --- | --- | --- |
+| Start (CI build) | 126.3 MB | 175.4 MB | 421.7 MB | 12,958 |
+| 1. Floorp new tab wallpapers (`pages-newtab/assets/*.avif`, 97 files) removed | 115.8 MB | | 411.3 MB | 12,861 |
+| 2. Rest of Floorp's new tab and welcome pages removed (`pages-newtab`, `pages-welcome`, second copy of the 131 woff2 fonts) | 111.0 MB | 158.7 MB | 403.1 MB | 12,692 |
+| 3. `Compression=lzma2/ultra64` (was `lzma2/max`) | 108.0 MB | 158.7 MB | 403.1 MB | 12,692 |
+| 4. `--omni` (opt-in, not the default) | 108.8 MB | 151.1 MB | 405.6 MB | 59 |
+
+Steps 1 to 3 are in the default package. Details:
+
+- **Wallpapers, new tab, welcome (steps 1 and 2).** `hune.newtab.page` and
+  `hune.welcome.page` (`floorp`) were only reachable by editing them in
+  about:config: no Hune screen, shortcut or link opens Floorp's pages
+  (search of `hune/`, `browser-features/chrome`, `bridge`; `about:newtab`,
+  `about:home` and `about:welcome` are Hune's pages by default). Both prefs
+  are removed, `NoranekoStartup.sys.mts` always uses Hune's pages when
+  they exist, and `package.ts` no longer copies the two folders or
+  registers `noraneko-newtab` and `noraneko-welcome`. Their source stays
+  (the dev server still builds them). Fonts: with `pages-welcome` gone,
+  `pages-settings` holds the only copy, so no sharing mechanism is needed.
+  `about:hub` (Floorp's settings, `pages-settings`) is still reachable
+  (hub panel, mouse gesture), so it stays. Checked on the build after the
+  change (Marionette, headless): `about:newtab`, `about:home` ("Nouvel
+  onglet"), `about:welcome` ("Bienvenue dans Hune"), `about:settings` and
+  `about:hub` all load their page.
+- **`lzma2/ultra64` (step 3).** 111.0 to 108.0 MB (-3.0 MB). Compile time
+  about 91 s to 127 s on this PC (64 MB dictionary); silent install 32 s
+  and 31 s against 40 s and 36 s for `max` in the same session: not slower
+  to install. Kept.
+- **`omni.ja` (step 4), `hune/omni.ts`, `package.ts --omni`.** Chrome,
+  modules, resources, localization, `noraneko/` and `hune/` of the install
+  folder and of `browser/` go into two stored (not deflated) zip archives,
+  the way Firefox ships them. The root manifest inside lists every manifest
+  (Gecko does not read the loose `chrome.manifest` of a folder that has an
+  `omni.ja`; a first try that left `noraneko/` and `hune/` loose failed with
+  "Failed to load resource://noraneko/modules/..."). With it: 12,692 files
+  become 59 (48 at the top), silent install 31 s to 10 s, window ready
+  2.45 s to 2.06 s (3 runs each, `session-smoke.ts` `startSeconds`), zip
+  -7.6 MB. But the installer is 0.8 MB bigger (stored archives compress a
+  little worse than the loose files in one LZMA stream) and the size on disk
+  does not shrink. Checks on the packed build: `session-smoke.ts --bin` OK
+  (4 of 4 runs; one run on the unpacked build failed because the welcome tab
+  opened over the settings tab, a race that exists without omni.ja),
+  `prefcheck.ts` 0 differ, the pages above load. **Not the default**,
+  because `strings.ts --check --runtime` and `package.ts --check-names`
+  read loose files and would pass without looking at anything on a packed
+  folder, and CI runs them on the package: they must run on the unpacked
+  folder first (or learn to read the archives). To turn it on: add `--omni`
+  to the package step of `.github/workflows/hune-gecko-windows.yml` after
+  moving those two checks before it; the update zip is the same folder, so
+  it benefits too.
+- **Nothing else removed.** DevTools (19.9 MB) stays. The 131 `pages-settings`
+  fonts are the subsets of the font families by script; not checked file by
+  file. `hyphenation` (5.6 MB) and `dictionaries` stay: they are features.
+- Windows paths over 260 characters make `ISCC.exe` fail with "path not
+  found" and silent installs roll back; build and install from a short path
+  (here a junction `C:\hs`) when the checkout is deep.

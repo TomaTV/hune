@@ -1668,3 +1668,16 @@ per-user installs built in, compiled in a minute on a Windows runner.
   no longer depends on `hune-theme` (colours fall back to Canvas). The
   first attempt used a window enumerator that does not exist in this
   Gecko (`getZOrderDOMWindowEnumerator`): caught by the headless run.
+
+## 2026-12-03 - Package size (issue #44)
+
+- Floorp's new tab and welcome pages are no longer packaged (only reachable
+  through two hidden prefs, now removed): installer 126.3 to 111.0 MB,
+  unpacked 421.7 to 403.1 MB. `lzma2/ultra64`: 108.0 MB, install not slower.
+- Packing loose files into `omni.ja` works (session smoke, prefcheck, pages
+  checked) and makes install 3x faster and start about 0.4 s earlier, but
+  does not shrink anything, and the string and file-name checks cannot read
+  a packed folder: shipped as `package.ts --omni`, off by default. Numbers
+  and the switch-on steps: `docs/light.md`, "Package size".
+- Decision made without Thomas (asleep): keep omni.ja opt-in rather than
+  rework the checks and the CI workflow overnight.
