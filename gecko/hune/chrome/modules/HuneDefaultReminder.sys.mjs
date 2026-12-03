@@ -76,18 +76,39 @@ export function textFor(locale) {
 /**
  * What to do at this launch.
  * @param {{ enabled: boolean, launches: number, done: boolean,
- *   isDefault: () => boolean, canMakeDefault: () => boolean }} input
+ *   hasWindow: boolean, isDefault: () => boolean,
+ *   canMakeDefault: () => boolean }} input `hasWindow`: a normal (not
+ *   private) browser window is there to show the card in.
  * @returns {{ show: boolean, done: boolean }} `done` is the value to store
- *   for hune.defaultReminder.done afterwards.
+ *   for hune.defaultReminder.done; when `show` is true, only after the card
+ *   was really shown.
  */
-export function decide({ enabled, launches, done, isDefault, canMakeDefault }) {
+export function decide(
+  { enabled, launches, done, hasWindow, isDefault, canMakeDefault },
+) {
   if (done) return { show: false, done: true };
-  if (!enabled || launches !== REMIND_ON_LAUNCH) {
+  if (!enabled || launches !== REMIND_ON_LAUNCH || !hasWindow) {
     return { show: false, done: false };
   }
   if (isDefault()) return { show: false, done: true };
   if (!canMakeDefault()) return { show: false, done: false };
   return { show: true, done: true };
+}
+
+/** The front browser window that is not private and has its body. */
+function normalWindow() {
+  const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  );
+  const usable = (w) =>
+    w && !w.closed && w.document.body &&
+    !PrivateBrowsingUtils.isWindowPrivate(w);
+  const front = Services.wm.getMostRecentWindow("navigator:browser");
+  if (usable(front)) return front;
+  for (const w of Services.wm.getEnumerator("navigator:browser")) {
+    if (usable(w)) return w;
+  }
+  return null;
 }
 
 function hide(doc) {
@@ -102,9 +123,12 @@ function show(win) {
   );
   const card = doc.createElementNS(HTML, "div");
   card.id = CARD;
-  card.setAttribute("role", "alertdialog");
+  // Not a dialog: nothing takes the focus, the user may be typing.
+  card.setAttribute("role", "region");
   card.setAttribute("aria-label", title);
+  card.setAttribute("aria-describedby", `${CARD}-text`);
   const text = doc.createElementNS(HTML, "span");
+  text.id = `${CARD}-text`;
   text.className = "hune-default-reminder-text";
   text.textContent = title;
   const yes = doc.createElementNS(HTML, "button");
@@ -142,8 +166,9 @@ export const HuneDefaultReminder = {
     const { HuneDefaultBrowser } = ChromeUtils.importESModule(
       "resource://hune-modules/HuneDefaultBrowser.sys.mjs",
     );
-    const win = Services.wm.getMostRecentWindow("navigator:browser");
+    const win = normalWindow();
     const result = decide({
+      hasWindow: Boolean(win),
       enabled: Services.prefs.getBoolPref(PREF_ENABLED, true),
       launches: Services.prefs.getIntPref(PREF_LAUNCHES, 0),
       done: Services.prefs.getBoolPref(PREF_DONE, false),
@@ -158,8 +183,15 @@ export const HuneDefaultReminder = {
       },
       canMakeDefault: () => HuneDefaultBrowser.registration() !== "",
     });
+    if (result.show) {
+      try {
+        show(win);
+      } catch (e) {
+        console.error(`${TAG} could not show the card: ${e}`);
+        return { show: false, done: false };
+      }
+    }
     Services.prefs.setBoolPref(PREF_DONE, result.done);
-    if (result.show && win?.document.body) show(win);
     return result;
   },
 

@@ -16,6 +16,7 @@ const base = {
   enabled: true,
   launches: REMIND_ON_LAUNCH,
   done: false,
+  hasWindow: true,
   isDefault: () => false,
   canMakeDefault: () => true,
 };
@@ -76,4 +77,15 @@ Deno.test("texts: English and French written, other languages present, unknown f
   }
   assertEquals(textFor("nl"), textFor("en"));
   assertEquals(textFor("constructor"), textFor("en"));
+});
+
+Deno.test("no normal window (none yet, or only private ones): not shown, not used up", () => {
+  assertEquals(decide({ ...base, hasWindow: false }), {
+    show: false,
+    done: false,
+  });
+  assertEquals(decide({ ...base, hasWindow: false, isDefault: () => true }), {
+    show: false,
+    done: false,
+  });
 });

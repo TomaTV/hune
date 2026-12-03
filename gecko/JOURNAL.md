@@ -1660,3 +1660,11 @@ per-user installs built in, compiled in a minute on a Windows runner.
   `scratchpad/shots/reminder-day.png` and `reminder-night.png`.
 - Not seen: a real installed copy (needs the installer and HKCU), the card
   by eye on a real window, other languages' wording.
+- Review fixes: `done` is stored only after the card was shown; no normal
+  window means nothing shown and nothing used up (`hasWindow` in `decide`,
+  unit-tested); the card goes to a non-private window (a private window in
+  front gets none: checked headless, card in the normal window only); the
+  card is a `region` with `aria-describedby`, no focus taken; its layout CSS
+  no longer depends on `hune-theme` (colours fall back to Canvas). The
+  first attempt used a window enumerator that does not exist in this
+  Gecko (`getZOrderDOMWindowEnumerator`): caught by the headless run.
