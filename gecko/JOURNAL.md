@@ -709,3 +709,17 @@ Xvfb available, no Windows.
   12.8 s on a cold runner, page and 10 settings sections, clean quit,
   0 console errors, no OpenH264 error either); `hune/check.ts`
   all checks passed. 3 runs left.
+
+## 2026-12-03 — TESTER.md in English; `hune://` as a real protocol, first try
+
+- Thomas asked for everything in English: `TESTER.md` translated (sections
+  renumbered 3a to 3g), references in `AGENTS.md` and `HANDOFF.md` updated.
+- Can `hune://` be a real protocol without C++? Firefox 161 has
+  `Services.io.registerProtocolHandler(scheme, handler, flags, port)`, so a
+  JavaScript handler registers fine (checked live: `typeof` is
+  `function`, registration returns). Two tries at loading
+  `hune://settings` through it (a channel for `about:settings`, with and
+  without `originalURI = hune://…`) both left a blank tab and the parent
+  process unresponsive to Marionette. Likely cause, not yet confirmed: the
+  scheme exists only in the parent process, while the navigation also runs
+  in content processes. Not kept; the address-bar alias stays.

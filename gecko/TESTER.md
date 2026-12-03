@@ -1,30 +1,31 @@
-# Tester Hune (Gecko) sur Windows
+# Testing Hune (Gecko) on Windows
 
-Tout ce qui ne peut pas être vérifié dans la session cloud (Linux) est ici.
-Durées indicatives. Si un point échoue, note l'erreur exacte dans
-`gecko/JOURNAL.md` (ou envoie-la moi).
+Everything the cloud session (Linux) cannot check is here. Times are
+estimates. When a check fails, write the exact error in
+`gecko/JOURNAL.md` (or send it to me).
 
-## 1. Récupérer le build portable (5 min)
+## 1. Get the portable build (5 min)
 
-**Option A : le build de la CI (recommandé).**
+**Option A: the CI build (recommended).**
 
-1. Ouvre https://github.com/TomaTV/hune/actions et le workflow
-   « Hune Gecko: Windows portable » : le dernier run réussi sur la branche
-   `gecko`.
-2. En bas, section *Artifacts* : télécharge `Hune-…-windows-x86_64-portable.zip`
-   (≈ 170 Mo, gardé 3 jours). GitHub l'emballe dans un second zip : dézippe
-   deux fois.
-3. Tu dois obtenir un dossier `Hune\` avec `hune.exe` dedans.
+1. Open https://github.com/TomaTV/hune/actions and the workflow
+   "Hune Gecko: Windows portable": the last successful run on the `gecko`
+   branch (run 5, https://github.com/TomaTV/hune/actions/runs/46994687954,
+   kept until 2026-12-05).
+2. At the bottom, under *Artifacts*: download
+   `Hune-…-windows-x86_64-portable.zip` (about 170 MB, kept 3 days).
+   GitHub wraps it in a second zip: unzip twice.
+3. You should get a `Hune\` folder with `hune.exe` in it.
 
-Pour lancer un nouveau run (le workflow n'est pas encore sur `main`, donc pas
-de bouton « Run workflow ») : modifie `gecko/ci/RUN` sur la branche `gecko`
-et pousse. Rien d'autre ne déclenche la CI. Une fois le workflow sur `main`,
-le bouton *Run workflow* marche (choisir la branche `gecko`).
+To start a new run (the workflow is not on `main` yet, so there is no
+"Run workflow" button): change `gecko/ci/RUN` on the `gecko` branch and
+push. Nothing else starts the CI. Once the workflow is on `main`, the
+*Run workflow* button works (pick the `gecko` branch).
 
-**Option B : le construire toi-même (15 min la première fois).**
+**Option B: build it yourself (15 min the first time).**
 
 ```powershell
-winget install DenoLand.Deno      # ou https://github.com/denoland/deno/releases
+winget install DenoLand.Deno      # or https://github.com/denoland/deno/releases
 git fetch origin gecko
 git checkout gecko
 cd gecko
@@ -32,166 +33,158 @@ deno install
 deno run -A hune/package.ts --target windows
 ```
 
-Résultat : `gecko\_dist\hune-package\Hune-…-windows-x86_64-portable.zip` et le
-dossier déplié `gecko\_dist\hune-package\windows\Hune\`. Sans `--rcedit`,
-l'icône de `hune.exe` reste celle de Floorp (le reste est à jour).
+Result: `gecko\_dist\hune-package\Hune-…-windows-x86_64-portable.zip` and
+the unpacked folder `gecko\_dist\hune-package\windows\Hune\`. Without
+`--rcedit`, `hune.exe` keeps Floorp's icon (everything else is Hune's).
 
-## 2. Premier lancement (5 min)
+## 2. First start (5 min)
 
-1. Lance `Hune\hune.exe`. SmartScreen peut avertir (binaire non signé) :
-   « Informations complémentaires » → « Exécuter quand même ».
-2. À vérifier :
-   - [ ] La fenêtre s'ouvre, titre « … — Hune », pas « Floorp ».
-   - [ ] Le profil est créé dans `%APPDATA%\Hune\` (tape `%APPDATA%\Hune` dans
-         l'Explorateur) et **aucun** dossier `%APPDATA%\Floorp` n'apparaît.
-   - [ ] La recherche par défaut est DuckDuckGo (barre d'adresse : « Search with
-         DuckDuckGo »).
-   - [ ] uBlock Origin s'installe tout seul en moins d'une minute (icône dans la
-         barre d'outils, ou `about:addons`). Non vérifiable dans le cloud : AMO
-         y est bloqué.
-   - [ ] `about:policies` : statut « Active », pas d'erreur.
-   - [ ] Icône de la barre des tâches : la tuile nuit Hune (si le build vient
-         de la CI).
-3. Ferme, relance : les onglets reviennent (seul l'onglet actif se charge).
+1. Start `Hune\hune.exe`. SmartScreen may warn (unsigned binary): "More
+   info" → "Run anyway".
+2. Check:
+   - [ ] The window opens, title "… — Hune", not "Floorp".
+   - [ ] The profile is created in `%APPDATA%\Hune\` (type `%APPDATA%\Hune`
+         in Explorer) and **no** `%APPDATA%\Floorp` folder appears.
+   - [ ] The default search is DuckDuckGo (address bar: "Search with
+         DuckDuckGo").
+   - [ ] uBlock Origin installs itself in under a minute (icon in the
+         toolbar, or `about:addons`). Not checkable in the cloud: AMO is
+         blocked there.
+   - [ ] `about:policies`: status "Active", no error.
+   - [ ] Taskbar icon: Hune's night tile (if the build comes from the CI).
+3. Close and start again: the tabs come back (only the active tab loads).
 
-## 3. Vidéo, appels, sites du quotidien (15 min)
+## 3. Video, calls, everyday sites (15 min)
 
-- [ ] YouTube en 1080p (MSE), une vidéo Twitch en direct.
-- [ ] Un appel test sur https://meet.jit.si (caméra + micro : les invites de
-      permission s'affichent). Quelques minutes après le premier lancement,
-      « OpenH264 » doit être listé dans `about:addons` > Plugins (le cloud
-      ne peut pas le télécharger) ; sinon, dis-le moi.
-- [ ] Gmail ou Outlook web, Google Docs, Discord web, GitHub.
-- [ ] Netflix/Spotify : **attendu cassé** (DRM désactivé par défaut,
-      `media.eme.enabled = false`). On peut l'activer dans les paramètres :
-      c'est un test de l'interrupteur, pas une demande de licence par Hune.
+- [ ] YouTube at 1080p (MSE), a live Twitch stream.
+- [ ] A test call on https://meet.jit.si (camera and microphone: the
+      permission prompts show). A few minutes after the first start,
+      "OpenH264" should be listed in `about:addons` > Plugins (the cloud
+      cannot download it); tell me if not.
+- [ ] Gmail or Outlook web, Google Docs, Discord web, GitHub.
+- [ ] Netflix/Spotify: **expected broken** (DRM off by default,
+      `media.eme.enabled = false`). It can be turned on in the settings:
+      this tests the switch, Hune requests no licence.
 
-## 3 bis. Thème jour et nuit (5 min)
+## 3a. Day and night theme (5 min)
 
-- [ ] Au premier lancement, le thème suit Windows (Paramètres → Personnalisation
-      → Couleurs → mode clair/sombre). Change le mode Windows : Hune suit sans
-      redémarrer.
-- [ ] Le bouton demi-disque en haut à droite fait défiler
-      système → jour → nuit ; les pages web suivent aussi (un site avec un
-      mode sombre change avec).
-- [ ] Nouvel onglet (Ctrl+T) : le logo Hune, « Good evening » en italique,
-      le champ de recherche ; après quelques visites, les sites fréquents
-      apparaissent dessous avec leur icône.
-- [ ] Menu principal (≡) la nuit : fond sombre dès la **première** ouverture.
-      Dans le cloud (sans compositeur), la première ouverture était claire,
-      la deuxième correcte : dis-moi ce que tu vois sur Windows.
-- [ ] La page Hune Hub (menu → Hune Hub) est aux couleurs Hune (sable le
-      jour, nuit sombre), plus de violet Floorp.
-- [ ] Police Red Hat Display dans les onglets et la barre d'adresse (pas
-      Segoe UI).
+- [ ] On first start the theme follows Windows (Settings → Personalization
+      → Colors → light/dark mode). Change the Windows mode: Hune follows
+      without a restart.
+- [ ] The half-disc button at the top right cycles system → day → night;
+      web pages follow too (a site with a dark mode switches with it).
+- [ ] New tab (Ctrl+T): the Hune logo, "Good evening" in italics, the
+      search field; after a few visits, frequent sites appear below with
+      their icons.
+- [ ] Main menu (≡) at night: dark from the **first** opening. In the cloud
+      (no compositor) the first opening was light and the second right:
+      tell me what you see on Windows.
+- [ ] The Hune Hub page (menu → Hune Hub) uses Hune's colours (sand by day,
+      dark night), no Floorp violet left.
+- [ ] Red Hat Display in the tabs and the address bar (not Segoe UI).
 
-## 3 ter. Disposition (5 min)
+## 3b. Layout (5 min)
 
-- [ ] Onglets verticaux à gauche, « New Tab » en haut, titre « TODAY »
-      au-dessus des onglets du jour (« EARLIER » pour ceux restaurés d'un
-      autre jour).
-- [ ] En haut : bouton barre latérale + recharger à gauche, barre d'adresse
-      large et centrée, puis extensions, thème, menu, et les boutons
-      **réduire / agrandir / fermer** de Windows à droite (non visibles dans
-      le cloud : pas de gestionnaire de fenêtres).
-- [ ] Précédent/suivant n'apparaissent que quand on peut revenir en arrière.
-- [ ] Ctrl+Maj+S : mode compact, barre latérale et barre du haut cachées ;
-      la souris au bord gauche fait revenir les onglets, au bord haut la
-      barre d'adresse. Ctrl+Maj+S à nouveau pour sortir.
-- [ ] La page est une carte aux coins arrondis, avec une marge autour ;
-      en plein écran (F11) ou vidéo plein écran, plus de marge.
+- [ ] Vertical tabs on the left, "New Tab" at the top, a "TODAY" heading
+      above today's tabs ("EARLIER" for tabs restored from another day).
+- [ ] At the top: sidebar button and reload on the left, a wide centred
+      address bar, then extensions, theme, menu, and Windows'
+      **minimise / maximise / close** buttons on the right (not visible in
+      the cloud: no window manager).
+- [ ] Back/forward only appear when you can go back.
+- [ ] Ctrl+Shift+S: compact mode, sidebar and top bar hidden; the pointer
+      at the left edge brings the tabs back, at the top edge the address
+      bar. Ctrl+Shift+S again to leave.
+- [ ] The page is a card with rounded corners and a margin around it; in
+      full screen (F11) or full-screen video, no margin.
 
-## 3 quater. Fonctions (10 min)
+## 3c. Features (10 min)
 
-- [ ] Ctrl+K : la palette de commandes s'ouvre (onglets, historique,
-      commandes, recherche). Échap la ferme.
-- [ ] Ctrl+Tab (maintenir Ctrl) : panneau avec **aperçus** des onglets
-      (noirs dans le cloud, faute de compositeur). Dis-moi s'il reste un
-      contour bleu autour de l'aperçu sélectionné.
-- [ ] En bas à gauche : « Personal » (ou le nom choisi à l'accueil) et un point par espace. « + » crée un
-      espace (une boîte de dialogue s'ouvre), clic sur un point = changer
-      d'espace, molette = espace suivant/précédent, clic droit sur le nom =
-      renommer. Le bouton d'espaces de Floorp ne doit **pas** apparaître en
-      haut à droite, même au 2e ou 3e lancement.
-- [ ] Clic droit sur un onglet → ajouter à un groupe : le groupe apparaît
-      dans la liste verticale.
-- [ ] Clic droit sur un onglet → vue partagée (split view) avec un autre
-      onglet.
+- [ ] Ctrl+K: the command palette opens (tabs, history, commands, search).
+      Escape closes it.
+- [ ] Ctrl+Tab (hold Ctrl): a panel with tab **previews** (black in the
+      cloud, no compositor). Tell me if a blue outline is left around the
+      selected preview.
+- [ ] Bottom left: "Personal" (or the name chosen during onboarding) and
+      one dot per space. "+" creates a space (a dialog opens), a click on a
+      dot switches space, the wheel goes to the next/previous space, a
+      right click on the name renames it. Floorp's spaces button must
+      **not** appear at the top right, even on the 2nd or 3rd start.
+- [ ] Right click on a tab → add to a group: the group appears in the
+      vertical list.
+- [ ] Right click on a tab → split view with another tab.
 
-## 3 quinquies. Accueil au premier lancement (10 min)
+## 3d. Onboarding on first start (10 min)
 
-À faire sur un profil **neuf** (supprime `%APPDATA%\Hune` ou lance
-`hune.exe -P` et crée un profil). Garde Chrome, Edge ou Firefox installés,
-c'est le test de l'import.
+On a **new** profile (delete `%APPDATA%\Hune` or start `hune.exe -P` and
+create a profile). Keep Chrome, Edge or Firefox installed: this is the
+import test.
 
-- [ ] Au premier lancement, un onglet « Welcome to Hune » s'ouvre tout seul.
-      Il ne revient pas au lancement suivant.
-- [ ] Étape 1 : les boutons Follow the system / Day / Night changent le thème
-      tout de suite, page et fenêtre.
-- [ ] Étape 2 (import) : tes navigateurs installés apparaissent en cartes
-      (Google Chrome, Microsoft Edge, Firefox…). « Import… » ouvre l'assistant
-      d'import. Importe depuis Chrome **et** depuis Firefox : favoris,
-      historique, mots de passe. Dis-moi ce qui manque. (Dans le cloud, aucun
-      autre navigateur n'est installé : je n'ai vu que « No other browser
-      found ».)
-- [ ] Étape 3 : moteurs de recherche en pastilles, DuckDuckGo choisi ; en
-      choisir un autre change la barre d'adresse.
-- [ ] Étape 4 : Sidebar / Compact ; Compact masque les barres tout de suite.
-- [ ] Étape 5 : écris deux noms d'espaces (ex. Work, Home), continue : en bas
-      à gauche, le premier espace porte le premier nom, le second existe.
-- [ ] Étape 6 : « Make Hune the default » ouvre les applications par défaut
-      de Windows (version portable : peut refuser, c'est attendu).
-- [ ] « Start browsing » mène au nouvel onglet Hune. Taper `about:welcome`
-      relance l'accueil. « Skip » à n'importe quelle étape le termine.
+- [ ] On first start a "Welcome to Hune" tab opens by itself. It does not
+      come back on the next start.
+- [ ] Step 1: Follow the system / Day / Night change the theme at once,
+      page and window.
+- [ ] Step 2 (import): your installed browsers appear as cards (Google
+      Chrome, Microsoft Edge, Firefox…). "Import…" opens the import wizard.
+      Import from Chrome **and** from Firefox: bookmarks, history,
+      passwords. Tell me what is missing. (No other browser is installed in
+      the cloud: I only saw "No other browser found".)
+- [ ] Step 3: search engines as pills, DuckDuckGo selected; picking
+      another one changes the address bar.
+- [ ] Step 4: Sidebar / Compact; Compact hides the bars at once.
+- [ ] Step 5: type two space names (e.g. Work, Home), continue: bottom
+      left, the first space has the first name and the second exists.
+- [ ] Step 6: "Make Hune the default" opens Windows' default apps
+      (portable build: may refuse, that is expected).
+- [ ] "Start browsing" leads to Hune's new tab. Typing `about:welcome`
+      starts onboarding again. "Skip" at any step ends it.
 
-## 3 sexies. Paramètres (10 min)
+## 3e. Settings (10 min)
 
-- [ ] Menu ☰ > Paramètres (Settings) ouvre la page de réglages Hune, pas
-      celle de Firefox. Même chose avec la roue dentée en bas de la barre
-      latérale : dis-moi laquelle s'ouvre.
-- [ ] Taper `hune://settings` puis `hune://config` dans la barre d'adresse :
-      chaque page s'ouvre (l'adresse affichée reste `about:…`, c'est normal).
-- [ ] Dans les réglages : la recherche filtre (« cookie », « dns »), chaque
-      interrupteur bouge, le thème change tout de suite.
-- [ ] Change 3 réglages (ex. DNS sécurisé Quad9, onglets en veille 1 h,
-      DRM activé), ferme Hune **normalement**, rouvre : ils sont gardés.
-- [ ] « Make default » : la page Windows des applications par défaut s'ouvre
-      (version portable : peut refuser).
-- [ ] « All settings » ouvre les paramètres complets, aux couleurs Hune.
-- [ ] Le DRM activé ici : Netflix ou Spotify fonctionnent-ils ? (Widevine
-      se télécharge depuis Google seulement si tu l'actives ; dis-moi si ça
-      marche.)
+- [ ] Menu ☰ > Settings opens Hune's settings page, not Firefox's. Same
+      with the gear at the bottom of the sidebar: tell me which one opens.
+- [ ] Type `hune://settings` then `hune://config` in the address bar: each
+      page opens (the address shown stays `about:…`, that is expected).
+- [ ] In the settings: the search filters ("cookie", "dns"), every switch
+      moves, the theme changes at once.
+- [ ] Change 3 settings (e.g. secure DNS Quad9, tabs sleep after 1 h, DRM
+      on), close Hune **normally**, start it again: they are kept.
+- [ ] "Make default": Windows' default apps page opens (portable build:
+      may refuse).
+- [ ] "All settings" opens the full settings, in Hune's colours.
+- [ ] With DRM on: do Netflix or Spotify work? (Widevine is downloaded
+      from Google only if you turn it on; tell me whether it works.)
 
-## 3 septies. Le quotidien (10 min)
+## 3f. Everyday use (10 min)
 
-- [ ] Ctrl+Maj+P : fenêtre privée, sombre et teintée violet, logo Hune (pas
-      de Floorp, pas de renard).
-- [ ] Une page qui n'existe pas (ex. `https://hune-test.invalid`) : page
-      d'erreur aux couleurs Hune, dessin Hune.
-- [ ] Ctrl+F, Ctrl+H, Ctrl+Maj+Y, clic droit sur une page et sur un onglet :
-      tout est lisible de jour comme de nuit.
-- [ ] Ouvre un PDF : il suit le thème. Une barre « PDFs just got easier »
-      peut apparaître une fois : ferme-la, dis-moi si elle revient.
-- [ ] Windows en français : les pages Hune (nouvel onglet, accueil,
-      paramètres) et « Aujourd'hui / Plus tôt » sont en français ; les
-      menus restent en anglais (pack de langue pas encore inclus).
-- [ ] Menu ☰ > À propos : fond nuit étoilée Hune, plus de méduses.
+- [ ] Ctrl+Shift+P: a private window, dark and tinted violet, Hune logo
+      (no Floorp, no fox).
+- [ ] A page that does not exist (e.g. `https://hune-test.invalid`): error
+      page in Hune's colours, Hune drawing.
+- [ ] Ctrl+F, Ctrl+H, Ctrl+Shift+Y, right click on a page and on a tab:
+      everything readable by day and by night.
+- [ ] Open a PDF: it follows the theme. A "PDFs just got easier" bar may
+      show once: close it, tell me if it comes back.
+- [ ] Windows in French: Hune's pages (new tab, welcome, settings) and
+      "Aujourd'hui / Plus tôt" are in French; the menus stay in English
+      (no language pack yet).
+- [ ] Menu ☰ > About: Hune's starry night background, no jellyfish.
 
-## 3 octies. Mods (5 min)
+## 3g. Mods (5 min)
 
-- [ ] Paramètres > Extensions et mods : trois mods proposés (onglets
-      discrets, sans titres de jour, barres de défilement fines).
-- [ ] « Ajouter » sur « Sans titres de jour » : « Aujourd'hui / Plus tôt »
-      disparaissent de la liste d'onglets tout de suite.
-- [ ] Coupe l'interrupteur du mod : les titres reviennent. Rallume, quitte
-      et relance Hune : l'état est gardé.
-- [ ] « Ouvrir le dossier des mods » ouvre l'Explorateur sur le dossier ;
-      un fichier `.css` que tu y déposes apparaît dans la liste.
+- [ ] Settings > Extensions & mods: three mods offered (quiet tabs, no day
+      headings, thin scrollbars).
+- [ ] "Add" on "No day headings": "Today / Earlier" disappear from the tab
+      list at once.
+- [ ] Turn the mod's switch off: the headings come back. Turn it on, quit
+      and start Hune again: the state is kept.
+- [ ] "Open the mods folder" opens Explorer on the folder; a `.css` file
+      you drop there appears in the list.
 
-## 4. Mémoire (20 min, plus tard)
+## 4. Memory (20 min, later)
 
-Protocole de la note 19 §11 : `gecko/docs/light.md` donne les commandes.
+Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.
 
-## Ce qui est connu comme cassé ou incomplet
+## Known broken or incomplete
 
-Voir `gecko/HANDOFF.md`, section « Broken or unverified ».
+See `gecko/HANDOFF.md`, section "Broken or unverified".

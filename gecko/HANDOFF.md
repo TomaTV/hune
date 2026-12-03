@@ -2,7 +2,7 @@
 
 State of the `gecko` branch for whoever picks it up next. Plan:
 `docs/plans/gecko.md`. History and decisions: `JOURNAL.md`. One line per
-milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md` (French).
+milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Done and verified
 

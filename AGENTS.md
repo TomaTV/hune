@@ -16,7 +16,7 @@ Pre-alpha. On the `gecko` branch, `gecko/` holds Floorp v12.21.4 plus
 Hune's layer, packaged on Floorp's prebuilt Firefox 161 runtime with no
 Gecko compile (milestones G0 to G15 of `docs/plans/gecko.md`, results in
 `gecko/PROGRESS.md`, history in `gecko/JOURNAL.md`, state in
-`gecko/HANDOFF.md`, Windows checks in French in `gecko/TESTER.md`). Build
+`gecko/HANDOFF.md`, Windows checks in `gecko/TESTER.md`). Build
 instructions: `docs/building.md`.
 
 Previous engine, kept until removed: the Cargo workspace (`crates/`,
