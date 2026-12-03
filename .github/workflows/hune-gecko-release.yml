@@ -81,6 +81,13 @@ jobs:
         run: |
           zip="_dist/hune-package/$(cat _dist/hune-package/package-name.txt)"
           version="${TAG#hune-gecko-v}"
+          # The browser compares the manifest with the version it was built
+          # with (hune/version.json): both must say the same, or every copy
+          # would offer this release again.
+          built="$(deno eval 'console.log(JSON.parse(Deno.readTextFileSync("hune/version.json")).version)')"
+          if [ "$version" != "$built" ]; then
+            echo "tag says $version, hune/version.json says $built"; exit 1
+          fi
           deno run -A hune/release.ts manifest "$version" "$zip" > _dist/body.json
           deno run -A hune/release.ts sign _dist/body.json > _dist/hune-release.json
           deno run -A hune/release.ts verify _dist/hune-release.json "$(cat hune/release-public-key.txt)"
