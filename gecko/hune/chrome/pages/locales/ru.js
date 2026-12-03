@@ -322,4 +322,11 @@ globalThis.HuneLocales.ru = {
   "View Page Source": "Исходный код страницы",
   "Watch in Picture-in-Picture": "Смотреть в режиме «Картинка в картинке»",
   "Weather": "Погода",
+  // new tab tasks, magnifier
+  "Tasks": "Задачи",
+  "Clear done": "Убрать готовые",
+  "Add a task": "Добавить задачу",
+  "Nothing to do. Enjoy the wind.": "Дел нет. Наслаждайтесь ветром.",
+  "Remove": "Убрать",
+  "Magnifier": "Лупа",
 };

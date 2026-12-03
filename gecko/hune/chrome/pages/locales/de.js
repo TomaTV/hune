@@ -322,4 +322,11 @@ globalThis.HuneLocales.de = {
   "View Page Source": "Seitenquelltext anzeigen",
   "Watch in Picture-in-Picture": "In Bild-im-Bild ansehen",
   "Weather": "Wetter",
+  // new tab tasks, magnifier
+  "Tasks": "Aufgaben",
+  "Clear done": "Erledigte entfernen",
+  "Add a task": "Aufgabe hinzufügen",
+  "Nothing to do. Enjoy the wind.": "Nichts zu tun. Genieße den Wind.",
+  "Remove": "Entfernen",
+  "Magnifier": "Lupe",
 };

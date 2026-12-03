@@ -34,6 +34,15 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Broken or unverified
 
+- "Floorp Suggest" came from the runtime's Fluent term although the files
+  say "Firefox Suggest"; overridden in Hune's `brand.ftl` for English
+  only. Other languages: check the results list in French on Windows.
+- Menu entries were run with `doCommand` (Xvfb clicks do not reach
+  popups); click them on Windows (TESTER.md 3k).
+- Ctrl+Alt+Z is Floorp's zen mode (hides the top bar); Hune's magnifier is
+  Ctrl+Alt+M. Zen mode may not suit Hune's layout: decide whether to keep
+  it.
+
 - **Security:** Firefox 161.0.1 is out, Hune's runtime is 161.0 and
   Floorp has no newer runtime yet. Check Mozilla's advisory for 161.0.1;
   `deno run -A hune/upstream.ts status` tells when it lands

@@ -321,4 +321,11 @@ globalThis.HuneLocales.fr = {
   "View Page Source": "Code source de la page",
   "Watch in Picture-in-Picture": "Regarder en mode Picture-in-Picture",
   "Weather": "Météo",
+  // new tab tasks, magnifier
+  "Tasks": "Tâches",
+  "Clear done": "Effacer les terminées",
+  "Add a task": "Ajouter une tâche",
+  "Nothing to do. Enjoy the wind.": "Rien à faire. Profitez du vent.",
+  "Remove": "Retirer",
+  "Magnifier": "Loupe",
 };

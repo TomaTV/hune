@@ -322,4 +322,11 @@ globalThis.HuneLocales.ja = {
   "View Page Source": "ページのソースを表示",
   "Watch in Picture-in-Picture": "ピクチャーインピクチャーで視聴",
   "Weather": "天気",
+  // new tab tasks, magnifier
+  "Tasks": "タスク",
+  "Clear done": "完了を消す",
+  "Add a task": "タスクを追加",
+  "Nothing to do. Enjoy the wind.": "やることはありません。風を楽しんで。",
+  "Remove": "削除",
+  "Magnifier": "ルーペ",
 };

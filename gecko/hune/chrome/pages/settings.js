@@ -499,6 +499,7 @@
       ["Ctrl+Shift+S", "Compact mode"],
       ["Ctrl+T", "Quick search in a new tab"],
       ["Alt+click", "Glance at a link"],
+      ["Ctrl+Alt+M", "Magnifier"],
       ["Ctrl+W", "Close tab"],
       ["Ctrl+Shift+T", "Reopen closed tab"],
       ["Ctrl+Tab", "Recent tabs"],

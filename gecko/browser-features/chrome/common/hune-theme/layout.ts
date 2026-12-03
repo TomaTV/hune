@@ -34,6 +34,9 @@ const REMOVED_IN_V2 = [
   "smartwindow-group-tabs-button", // its "group tabs with AI" button
 ];
 
+/** Version 3: one menu at the top right; theme and settings move into it. */
+const REMOVED_IN_V3 = ["hune-theme-button", "preferences-button"];
+
 function removeFromTopBar(ids: string[]): void {
   for (const id of ids) {
     try {
@@ -72,6 +75,7 @@ export async function applyDefaultToolbar(
       console.error("[HuneTheme] could not add", ADDED_TO_TOP_BAR, e);
     }
   }
+  if (version < 3) removeFromTopBar(REMOVED_IN_V3);
   Services.prefs.setIntPref(LAYOUT_PREF, LAYOUT_VERSION);
 }
 
@@ -183,4 +187,28 @@ export function labelTabGroups(tabs: TabLike[], now = Date.now()): void {
   for (const tab of tabs) {
     if (tab.pinned || tab.hidden) tab.removeAttribute("hune-group");
   }
+}
+
+/**
+ * The address field says "Search or enter address", without the engine's
+ * name: the engine was chosen in the onboarding, there is no need to repeat
+ * it. Firefox sets the named placeholder each time the engine changes, so
+ * it is swapped back. Returns the function that stops it.
+ */
+export function plainPlaceholder(doc: Document): () => void {
+  const field = doc.getElementById("urlbar-input");
+  if (!field) return () => {};
+  const NAMED = "urlbar-placeholder-with-name";
+  const swap = () => {
+    if (field.getAttribute("data-l10n-id") === NAMED) {
+      doc.l10n?.setAttributes(field, "urlbar-placeholder");
+    }
+  };
+  const observer = new MutationObserver(swap);
+  observer.observe(field, {
+    attributes: true,
+    attributeFilter: ["data-l10n-id"],
+  });
+  swap();
+  return () => observer.disconnect();
 }

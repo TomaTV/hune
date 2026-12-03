@@ -322,4 +322,11 @@ globalThis.HuneLocales.zh = {
   "View Page Source": "查看页面源代码",
   "Watch in Picture-in-Picture": "以画中画观看",
   "Weather": "天气",
+  // new tab tasks, magnifier
+  "Tasks": "任务",
+  "Clear done": "清除已完成",
+  "Add a task": "添加任务",
+  "Nothing to do. Enjoy the wind.": "无事可做，享受清风吧。",
+  "Remove": "移除",
+  "Magnifier": "放大镜",
 };

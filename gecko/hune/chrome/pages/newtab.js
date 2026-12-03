@@ -37,6 +37,7 @@
   const SHOW = {
     "hune.newtab.clock": true,
     "hune.newtab.frequent": true,
+    "hune.newtab.tasks": true,
     "hune.newtab.closed": true,
     "hune.newtab.recent": true,
     "hune.newtab.weather": false,
@@ -382,10 +383,95 @@
     box.hidden = false;
   }
 
+  // ---------------------------------------------------------- tasks
+
+  // A short to-do list kept on this device, in a pref (JSON), so every new
+  // tab shows the same list and it survives restarts. Done tasks sink to the
+  // bottom; "Clear done" removes them.
+  const TASKS_PREF = "hune.newtab.tasks.items";
+  const MAX_TASKS = 50;
+
+  function readTasks() {
+    try {
+      const list = JSON.parse(pref.str(TASKS_PREF, "[]"));
+      if (!Array.isArray(list)) return [];
+      return list
+        .filter((x) => x && typeof x.text === "string" && x.text.trim())
+        .map((x) => ({ id: String(x.id ?? ""), text: x.text.slice(0, 200), done: !!x.done }))
+        .slice(0, MAX_TASKS);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeTasks(list) {
+    if (!hasServices) return;
+    Services.prefs.setStringPref(TASKS_PREF, JSON.stringify(list.slice(0, MAX_TASKS)));
+  }
+
+  function drawTasks() {
+    const block = $("tasks-block");
+    block.hidden = !shows("hune.newtab.tasks");
+    if (block.hidden) return;
+    const tasks = readTasks();
+    const list = $("tasks");
+    list.replaceChildren();
+    const ordered = [...tasks.filter((x) => !x.done), ...tasks.filter((x) => x.done)];
+    for (const task of ordered) {
+      const li = document.createElement("li");
+      li.className = task.done ? "task done" : "task";
+      const box = document.createElement("button");
+      box.type = "button";
+      box.className = "tick";
+      box.setAttribute("role", "checkbox");
+      box.setAttribute("aria-checked", String(task.done));
+      box.setAttribute("aria-label", task.text);
+      box.addEventListener("click", () => {
+        writeTasks(readTasks().map((x) => x.id === task.id ? { ...x, done: !x.done } : x));
+      });
+      const text = document.createElement("span");
+      text.className = "task-text";
+      text.textContent = task.text;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "task-remove";
+      remove.title = t("Remove");
+      remove.setAttribute("aria-label", t("Remove"));
+      remove.addEventListener("click", () => {
+        writeTasks(readTasks().filter((x) => x.id !== task.id));
+      });
+      li.append(box, text, remove);
+      list.append(li);
+    }
+    $("tasks-empty").hidden = tasks.length > 0;
+    $("tasks-clear").hidden = !tasks.some((x) => x.done);
+  }
+
+  $("task-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const field = $("task-input");
+    const text = field.value.trim();
+    if (!text) return;
+    const tasks = readTasks();
+    if (tasks.length >= MAX_TASKS) return;
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    writeTasks([{ id, text, done: false }, ...tasks]);
+    field.value = "";
+  });
+  $("tasks-clear").addEventListener("click", () => {
+    writeTasks(readTasks().filter((x) => !x.done));
+  });
+  if (hasServices) {
+    const tasksObserver = { observe: () => drawTasks() };
+    Services.prefs.addObserver(TASKS_PREF, tasksObserver);
+    addEventListener("unload", () => Services.prefs.removeObserver(TASKS_PREF, tasksObserver));
+  }
+
   // ---------------------------------------------------------- what shows
 
   function drawAll() {
     $("clock-block").hidden = !shows("hune.newtab.clock");
+    drawTasks();
     drawFrequent().catch((e) => {
       console.error("[HuneNewTab] frequent", e);
       $("empty").hidden = false;

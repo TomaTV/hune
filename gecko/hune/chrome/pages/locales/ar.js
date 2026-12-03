@@ -322,4 +322,11 @@ globalThis.HuneLocales.ar = {
   "View Page Source": "عرض مصدر الصفحة",
   "Watch in Picture-in-Picture": "المشاهدة في وضع الصورة داخل الصورة",
   "Weather": "الطقس",
+  // new tab tasks, magnifier
+  "Tasks": "المهام",
+  "Clear done": "امسح المنجزة",
+  "Add a task": "أضف مهمة",
+  "Nothing to do. Enjoy the wind.": "لا شيء لفعله. استمتع بالريح.",
+  "Remove": "إزالة",
+  "Magnifier": "العدسة المكبّرة",
 };

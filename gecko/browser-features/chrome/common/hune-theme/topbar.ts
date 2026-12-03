@@ -2,10 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Puts the address field over the page, not over the window: centred on the
-// page card, never past its left edge (the sidebar's side), and never into
-// the buttons on either side. The bookmarks bar follows the field, right
-// under it and exactly as wide. Sizes are measured live because the
+// Puts the address field over the page, not over the window: it starts at
+// the page card's left edge (the line the page itself starts on), never
+// goes into the buttons on either side, and is at most URLBAR_MAX wide. The
+// bookmarks bar follows the field, right under it and exactly as wide, and
+// the tab list rises into the empty space left of the bookmarks bar. Sizes are measured live because the
 // sidebar can be resized, hidden or folded away (compact mode).
 
 import type { Span, UrlbarPlace } from "./types.ts";
@@ -31,9 +32,7 @@ export function placeUrlbar(
   const end = Math.min(card.right, rightStart - gap);
   const room = Math.max(0, end - min);
   const width = Math.min(max, room);
-  const centre = (card.left + card.right) / 2;
-  const left = Math.min(Math.max(centre - width / 2, min), end - width);
-  return { left: Math.round(left), width: Math.round(width) };
+  return { left: Math.round(min), width: Math.round(width) };
 }
 
 type Rect = { left: number; right: number; width: number };
@@ -107,8 +106,23 @@ export function alignTopBar(doc: Document): () => void {
     );
     container.style.setProperty("margin-inline-start", `${left - start}px`);
     container.style.setProperty("width", `${width}px`);
+    // Items before the field can change width once the margin is set (a
+    // flexible spacer): measure again and correct the difference.
+    const drift = container.getBoundingClientRect().left - left;
+    if (Math.abs(drift) >= 1) {
+      container.style.setProperty(
+        "margin-inline-start",
+        `${left - start - drift}px`,
+      );
+    }
     root.style.setProperty("--hune-url-left", `${left}px`);
     root.style.setProperty("--hune-url-width", `${width}px`);
+    // The bookmarks bar's height, for the tab list to rise beside it.
+    const bookmarks = doc.getElementById("PersonalToolbar");
+    const bmHeight = bookmarks && visible(bookmarks)
+      ? bookmarks.getBoundingClientRect().height
+      : 0;
+    root.style.setProperty("--hune-bookmarks-h", `${Math.round(bmHeight)}px`);
     root.setAttribute(PLACED_ATTR, "true");
   };
   const schedule = () => {
@@ -116,7 +130,14 @@ export function alignTopBar(doc: Document): () => void {
   };
 
   const observer = new win.ResizeObserver(schedule);
-  for (const id of ["tabbrowser-tabbox", "nav-bar", "sidebar-main"]) {
+  for (
+    const id of [
+      "tabbrowser-tabbox",
+      "nav-bar",
+      "sidebar-main",
+      "PersonalToolbar",
+    ]
+  ) {
     const el = doc.getElementById(id) ?? doc.querySelector(id);
     if (el) observer.observe(el);
   }

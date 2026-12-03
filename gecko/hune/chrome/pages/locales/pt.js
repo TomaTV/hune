@@ -322,4 +322,11 @@ globalThis.HuneLocales.pt = {
   "View Page Source": "Ver código-fonte da página",
   "Watch in Picture-in-Picture": "Assistir em Picture-in-Picture",
   "Weather": "Clima",
+  // new tab tasks, magnifier
+  "Tasks": "Tarefas",
+  "Clear done": "Limpar concluídas",
+  "Add a task": "Adicionar uma tarefa",
+  "Nothing to do. Enjoy the wind.": "Nada a fazer. Aproveite o vento.",
+  "Remove": "Remover",
+  "Magnifier": "Lupa",
 };

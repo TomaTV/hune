@@ -86,10 +86,10 @@ function testLocale(): void {
 }
 
 function testPlaceUrlbar(): void {
-  // Wide window: centred on the card, 720 wide.
+  // Wide window: on the card's left edge, 720 wide.
   const wide = placeUrlbar({ left: 260, right: 1600 }, 100, 1500);
   assertEquals(wide.width, 720, "full width");
-  assertEquals(wide.left, 570, "centred on the card");
+  assertEquals(wide.left, 260, "starts with the page");
   // Narrow window: never left of the card, never into the right buttons.
   const narrow = placeUrlbar({ left: 260, right: 1000 }, 100, 900);
   assertEquals(narrow.left, 260, "starts at the card");

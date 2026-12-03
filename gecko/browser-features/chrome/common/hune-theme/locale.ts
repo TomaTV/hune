@@ -37,6 +37,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "Enregistrer un instantané de cet espace",
     "Take out of the split": "Retirer de la vue partagée",
     "tabs": "onglets",
+    "Memory": "Mémoire",
+    "Magnifier": "Loupe",
+    "Magnify here": "Loupe ici",
   },
   es: {
     "Forget this site…": "Olvidar este sitio…",
@@ -62,6 +65,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "Guardar una instantánea de este espacio",
     "Take out of the split": "Sacar de la vista dividida",
     "tabs": "pestañas",
+    "Memory": "Memoria",
+    "Magnifier": "Lupa",
+    "Magnify here": "Ampliar aquí",
   },
   de: {
     "Forget this site…": "Diese Website vergessen…",
@@ -87,6 +93,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "Schnappschuss dieses Bereichs speichern",
     "Take out of the split": "Aus der geteilten Ansicht nehmen",
     "tabs": "Tabs",
+    "Memory": "Speicher",
+    "Magnifier": "Lupe",
+    "Magnify here": "Hier vergrößern",
   },
   it: {
     "Forget this site…": "Dimentica questo sito…",
@@ -112,6 +121,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "Salva un'istantanea di questo spazio",
     "Take out of the split": "Togli dalla vista divisa",
     "tabs": "schede",
+    "Memory": "Memoria",
+    "Magnifier": "Lente",
+    "Magnify here": "Ingrandisci qui",
   },
   pt: {
     "Forget this site…": "Esquecer este site…",
@@ -137,6 +149,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "Salvar um instantâneo deste espaço",
     "Take out of the split": "Retirar da visualização dividida",
     "tabs": "abas",
+    "Memory": "Memória",
+    "Magnifier": "Lupa",
+    "Magnify here": "Ampliar aqui",
   },
   ru: {
     "Forget this site…": "Забыть этот сайт…",
@@ -162,6 +177,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "Сохранить снимок этого пространства",
     "Take out of the split": "Убрать из разделённого вида",
     "tabs": "вкладки",
+    "Memory": "Память",
+    "Magnifier": "Лупа",
+    "Magnify here": "Увеличить здесь",
   },
   zh: {
     "Forget this site…": "忘记此网站…",
@@ -187,6 +205,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "保存此空间的快照",
     "Take out of the split": "移出分屏",
     "tabs": "个标签页",
+    "Memory": "内存",
+    "Magnifier": "放大镜",
+    "Magnify here": "在此放大",
   },
   ja: {
     "Forget this site…": "このサイトを忘れる…",
@@ -212,6 +233,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "このスペースのスナップショットを保存",
     "Take out of the split": "分割から外す",
     "tabs": "タブ",
+    "Memory": "メモリ",
+    "Magnifier": "ルーペ",
+    "Magnify here": "ここを拡大",
   },
   ko: {
     "Forget this site…": "이 사이트 잊기…",
@@ -237,6 +261,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "이 공간의 스냅샷 저장",
     "Take out of the split": "분할에서 빼기",
     "tabs": "탭",
+    "Memory": "메모리",
+    "Magnifier": "돋보기",
+    "Magnify here": "여기 확대",
   },
   hi: {
     "Forget this site…": "यह साइट भूलें…",
@@ -262,6 +289,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "इस स्पेस का स्नैपशॉट सहेजें",
     "Take out of the split": "स्प्लिट से बाहर निकालें",
     "tabs": "टैब",
+    "Memory": "मेमोरी",
+    "Magnifier": "आवर्धक",
+    "Magnify here": "यहाँ बड़ा करें",
   },
   ar: {
     "Forget this site…": "انسَ هذا الموقع…",
@@ -287,6 +317,9 @@ const DICTS: Record<string, Dict> = {
     "Save a snapshot of this space": "حفظ لقطة لهذه المساحة",
     "Take out of the split": "إخراج من العرض المقسّم",
     "tabs": "علامات تبويب",
+    "Memory": "الذاكرة",
+    "Magnifier": "العدسة المكبّرة",
+    "Magnify here": "كبّر هنا",
   },
 };
 

@@ -643,6 +643,21 @@
   pointer-events: none;
 }
 
+/* Favicons only (sidebar collapsed): a short rule in place of the words. */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab[hune-group] {
+  margin-top: 14px !important;
+}
+
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab[hune-group]::before {
+  content: "";
+  inset-inline-start: 18px;
+  top: -9px;
+  width: 16px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--hune-muted) 45%, transparent);
+}
+
 :root[hune-theme][hune-compact="true"] #sidebar-launcher-splitter {
   display: none !important;
 }
@@ -892,6 +907,14 @@
 /* ------------------------------------------------------------ bookmarks bar */
 
 /* A quiet row under the address bar: Red Hat Display, small pills. */
+/* The tab list starts right under the top bar: the bookmarks bar only
+   holds bookmarks over the page, so its left part is free. */
+:root[hune-theme][hune-urlbar-placed] #sidebar-container {
+  margin-top: calc(-1 * var(--hune-bookmarks-h, 0px)) !important;
+  position: relative;
+  z-index: 1;
+}
+
 /* Right under the address field and exactly as wide (hune-theme/topbar.ts
    sets the two variables). */
 :root[hune-theme] #PersonalToolbar {
@@ -902,7 +925,8 @@
 }
 
 :root[hune-theme][hune-urlbar-placed] #PersonalToolbar {
-  padding-inline-start: var(--hune-url-left) !important;
+  /* -1px: the first button's 1px margin, so its edge meets the field's. */
+  padding-inline-start: calc(var(--hune-url-left) - 1px) !important;
   padding-inline-end: 0 !important;
 }
 
@@ -953,6 +977,13 @@
 
 /* ------------------------------------------------------------ launcher */
 
+/* The search engine button at the start of the address field: the field
+   searches with the engine chosen in the onboarding or in Settings, so the
+   button is noise. Keywords (@ddg, @wiki…) still switch engines. */
+#urlbar .searchmode-switcher {
+  display: none !important;
+}
+
 /* Ctrl+T (hune-launcher): the window blurs and the address field floats in
    the middle; the rest of the top bar blurs with it. */
 #hune-launcher-backdrop {
@@ -964,14 +995,14 @@
   position: fixed;
   inset: 0;
   z-index: 2147483000;
-  background: color-mix(in srgb, var(--hune-frame) 40%, transparent);
+  background: color-mix(in srgb, var(--hune-frame) 30%, transparent);
   animation: hune-launcher-in .18s var(--hune-ease-soft);
 }
 
 :root[hune-theme][hune-launcher] #browser {
   /* backdrop-filter cannot see into a tab's page (another layer, often
      another process), so the window under the field is blurred itself. */
-  filter: blur(16px) saturate(1.05);
+  filter: blur(7px) saturate(1.05);
   transition: filter .18s var(--hune-ease-soft);
 }
 
@@ -988,12 +1019,12 @@
 
 :root[hune-theme][hune-launcher] #urlbar {
   position: fixed !important;
-  top: 22vh !important;
-  left: calc(50vw - min(340px, 45vw)) !important;
-  width: min(680px, 90vw) !important;
-  --urlbar-height: 52px !important;
-  --urlbar-min-height: 52px !important;
-  font-size: 16px !important;
+  top: 20vh !important;
+  left: calc(50vw - min(420px, 45vw)) !important;
+  width: min(840px, 90vw) !important;
+  --urlbar-height: 64px !important;
+  --urlbar-min-height: 64px !important;
+  font-size: 20px !important;
   animation: hune-launcher-in .18s var(--hune-ease-soft);
 }
 
@@ -1004,6 +1035,18 @@
 
 :root[hune-theme][hune-launcher] #urlbar-input {
   text-align: start !important;
+}
+
+:root[hune-theme][hune-launcher] #urlbar :is(#unified-extensions-button, #page-action-buttons, #identity-box, #tracking-protection-icon-container, #trust-icon-container) {
+  display: none !important;
+}
+
+:root[hune-theme][hune-launcher] #urlbar .urlbar-input-container {
+  padding-inline: 14px !important;
+}
+
+:root[hune-theme][hune-launcher] .urlbarView-row {
+  font-size: 15px !important;
 }
 
 @keyframes hune-launcher-in {
@@ -1071,32 +1114,63 @@
   justify-content: center !important;
 }
 
-/* ------------------------------------------------------------ sleeping tabs */
+/* ------------------------------------------------------------ tab badges */
 
-/* A tab that is not loaded (asleep, or not opened since the start) gives
-   its memory back: a small timer says so, and the tab is quieter. */
-:root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned]) .tab-content::after {
-  content: "";
-  flex: none;
-  width: 13px;
-  height: 13px;
-  margin-inline-start: 6px;
-  background-color: var(--hune-muted);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='9' r='5.6'/%3E%3Cpath d='M8 6v3.2l2 1.4M6.4 1.6h3.2'/%3E%3C/svg%3E") center / contain no-repeat;
+/* Sound and sleep are small badges at the top right of the favicon, so they
+   read the same in the full tab list and in compact mode (favicons only).
+   Firefox's overlay image carries them: a click on the sound badge mutes or
+   unmutes, as Firefox does. A sleeping tab (not loaded: it gave its memory
+   back) shows a small clock and is quieter; it plays no sound, so the two
+   never meet. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab .tab-audio-button {
+  display: none !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:is([soundplaying], [muted], [activemedia-blocked], [pending]:not([pinned])) .tab-icon-overlay {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  inset: -6px auto auto 9px !important;
+  width: 13px !important;
+  height: 13px !important;
+  margin: 0 !important;
+  padding: 1.5px !important;
+  border-radius: 50% !important;
+  background-color: var(--hune-frame) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hune-text) 10%, transparent) !important;
+  -moz-context-properties: fill !important;
+  fill: var(--hune-text) !important;
+  z-index: 1;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[selected] .tab-icon-overlay {
+  /* The selected pill's colour laid over the frame, as under the badge. */
+  background: linear-gradient(var(--hune-tab-active), var(--hune-tab-active)), var(--hune-frame) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[soundplaying]:not([muted]) .tab-icon-overlay {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='context-fill'%3E%3Cpath d='M2 6h2.4L8 3v10L4.4 10H2z'/%3E%3Cpath d='M10.6 5.4a3.6 3.6 0 0 1 0 5.2M12.4 3.6a6.2 6.2 0 0 1 0 8.8' fill='none' stroke='context-fill' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:is([muted], [activemedia-blocked]) .tab-icon-overlay {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='context-fill'%3E%3Cpath d='M2 6h2.4L8 3v10L4.4 10H2z'/%3E%3Cpath d='M10.5 6l4 4M14.5 6l-4 4' fill='none' stroke='context-fill' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned], [soundplaying], [muted]) .tab-icon-overlay {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='context-fill' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='8' cy='9' r='5.4'/%3E%3Cpath d='M8 6.2v3l1.9 1.3M6.4 1.8h3.2'/%3E%3C/svg%3E") !important;
+  fill: var(--hune-muted) !important;
+  pointer-events: none;
 }
 
 :root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned]) :is(.tab-label, .tab-icon-image) {
   opacity: .62;
 }
 
-:root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned]):hover .tab-content::after {
-  display: none;
-}
-
-/* Sound: the speaker stays visible on the tab that plays. */
-:root[hune-theme] #vertical-tabs .tabbrowser-tab:is([soundplaying], [muted]) .tab-audio-button {
-  display: flex !important;
-  opacity: 1 !important;
+/* Firefox narrows the favicon's space when its sound overlay shows; the
+   badge sits over the favicon, so the title stays where it was. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:not([pinned]) .tab-icon-image {
+  margin-inline-end: 7.5px !important;
 }
 
 /* Selected text in the window's fields: the dusk tint (sunset by day,
@@ -1294,4 +1368,136 @@
   :root[hune-theme] :is(#hune-glance-layer, .hune-glance-card) {
     animation: none;
   }
+}
+
+/* Firefox's spacer that lines the top bar up with the vertical tabs: the
+   field is placed by Hune (topbar.ts), the spacer would move it again. */
+:root[hune-theme][hune-urlbar-placed] #vertical-spacer {
+  display: none !important;
+}
+
+/* ---- Main menu: Hune's one menu at the top right (hune-theme/appmenu.ts
+   adds the theme, Memory and Magnifier). Entries Hune has no use for. ---- */
+#appMenu-create-profile-button,
+#appMenu-profiles-button,
+#appMenu-new-ai-window-button,
+#appMenu-new-classic-window-button,
+#appMenu-ssb-button,
+#appMenu-chats-history-button,
+#appMenu-usercss-button,
+#appMenu-floorp-hub-button,
+#appMenu-referrals-separator,
+#appMenu-referrals-button,
+#appMenu-restart-button,
+#appMenu-fxa-status2,
+#appMenu-fxa-separator,
+#appMenu-proton-update-banner {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ split tabs */
+
+/* Tabs shown side by side in the page stay one per row in the tab list,
+   held together by a tinted card and a thin line from favicon to favicon. */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] tab-split-view-wrapper {
+  grid-template-columns: 1fr !important;
+  gap: 2px !important;
+  position: relative;
+  background-color: color-mix(in srgb, var(--hune-text) 5%, transparent) !important;
+  border-radius: 14px !important;
+}
+
+/* Favicons in line with the other tabs' (the card's inset is taken back). */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] tab-split-view-wrapper .tab-content {
+  padding-inline-start: 10px !important;
+}
+
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] tab-split-view-wrapper .tabbrowser-tab {
+  margin-inline: calc(-1 * var(--split-view-tab-strip-inset)) !important;
+  padding-inline: var(--split-view-tab-strip-inset) !important;
+}
+
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"] tab-split-view-wrapper .tabbrowser-tab > .tab-stack {
+  border: 0 !important;
+}
+
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] tab-split-view-wrapper .tabbrowser-tab + .tabbrowser-tab > .tab-stack::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 17.25px;
+  top: -9px;
+  height: 12px;
+  width: 1.5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--hune-muted) 55%, transparent);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ magnifier */
+
+/* The lens (hune-magnifier): a round window on the page, drawn by Gecko at
+   the larger size. The layer over the pages catches the pointer while it
+   is on; the pointer itself is the lens's centre. */
+#hune-magnifier-layer {
+  display: none;
+}
+
+:root[hune-magnifier] #hune-magnifier-layer {
+  display: block;
+  position: fixed;
+  z-index: 2147482000;
+  cursor: none;
+  overflow: hidden;
+}
+
+#hune-magnifier-layer .hune-lens {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff;
+  box-shadow:
+    0 0 0 2px var(--hune-frame, #F1E4D1),
+    0 0 0 3.5px color-mix(in srgb, var(--hune-dusk, #E0763A) 70%, transparent),
+    0 22px 60px rgba(30, 20, 10, .35);
+  pointer-events: none;
+  animation: hune-lens-in .16s var(--hune-ease-soft, ease-out);
+}
+
+#hune-magnifier-layer .hune-lens[hidden] {
+  display: none;
+}
+
+#hune-magnifier-layer canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hune-magnifier-layer .hune-lens-zoom {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #1F1A17 72%, transparent);
+  color: #F3EADF;
+  font: 600 12px/1.5 var(--hune-font, sans-serif);
+  opacity: 0;
+  transition: opacity .2s var(--hune-ease-soft, ease-out);
+}
+
+#hune-magnifier-layer .hune-lens[show-zoom] .hune-lens-zoom {
+  opacity: 1;
+}
+
+@keyframes hune-lens-in {
+  from { opacity: 0; transform: scale(.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hune-magnifier-layer .hune-lens { animation: none; }
 }

@@ -319,4 +319,11 @@ globalThis.HuneLocales.ko = {
   "View Page Source": "페이지 소스 보기",
   "Watch in Picture-in-Picture": "PIP 모드로 보기",
   "Weather": "날씨",
+  // new tab tasks, magnifier
+  "Tasks": "할 일",
+  "Clear done": "완료 항목 지우기",
+  "Add a task": "할 일 추가",
+  "Nothing to do. Enjoy the wind.": "할 일이 없어요. 바람을 즐기세요.",
+  "Remove": "삭제",
+  "Magnifier": "돋보기",
 };

@@ -226,8 +226,8 @@ main {
 
 /* ------------------------------------------------------------ the new tab */
 
-/* A column: greeting, clock and date (with the weather when chosen), the
-   search field, frequent sites, then what was closed and visited last. */
+/* Centred, like a horizon: the greeting and the time, the search field,
+   frequent sites, then cards (tasks, what was closed, what was visited). */
 body.newtab {
   display: block;
   min-height: 100%;
@@ -235,39 +235,46 @@ body.newtab {
 }
 
 .newtab main.home {
-  width: min(760px, calc(100% - 48px));
+  width: min(920px, calc(100% - 48px));
   margin: 0 auto;
-  padding: clamp(40px, 12vh, 120px) 0 72px;
-  align-items: stretch;
+  padding: clamp(36px, 11vh, 110px) 0 80px;
+  align-items: center;
+  text-align: center;
 }
 
 .newtab .hello {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 10px;
 }
 
 .newtab .mark {
-  width: 30px;
+  width: 24px;
+  color: var(--dusk);
 }
 
 .newtab .greeting {
   margin: 0;
-  font-size: 26px;
+  font-size: 24px;
   animation-delay: .25s;
 }
 
 .newtab .clock {
-  margin: 10px 0 28px;
+  margin: 4px 0 30px;
   animation: rise .9s .35s var(--ease-soft) both;
+}
+
+.newtab .clock[hidden] {
+  display: none;
 }
 
 .newtab .time {
   display: block;
-  font-size: clamp(56px, 9vw, 84px);
+  font-size: clamp(54px, 8vw, 76px);
   font-weight: 300;
   line-height: 1.05;
-  letter-spacing: -.02em;
+  letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -276,8 +283,9 @@ body.newtab {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
-  margin-top: 4px;
+  justify-content: center;
+  gap: 6px 12px;
+  margin-top: 6px;
   font-size: 15px;
   font-weight: 500;
   color: var(--muted);
@@ -316,11 +324,21 @@ body.newtab {
 }
 
 .newtab .search {
+  width: min(640px, 100%);
   animation-delay: .45s;
 }
 
+.newtab .search input {
+  height: 56px;
+  padding: 0 24px;
+  border-radius: 18px;
+  font-size: 17px;
+  text-align: start;
+}
+
 .newtab .block {
-  margin-top: 36px;
+  width: 100%;
+  margin-top: 40px;
   animation: rise .9s .55s var(--ease-soft) both;
 }
 
@@ -337,45 +355,62 @@ body.newtab {
   color: var(--muted);
 }
 
-/* Frequent sites: square tiles, the icon on a tinted badge. */
+/* Frequent sites: a centred row of tiles, the icon on a tinted badge. */
+.newtab #frequent-block h2 {
+  display: none;
+}
+
 .newtab .sites {
   margin: 0;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
   animation: none;
+}
+
+.newtab .sites li {
+  width: 96px;
 }
 
 .newtab .sites a {
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
-  height: 92px;
+  gap: 9px;
+  height: 96px;
   padding: 10px 8px;
-  background: var(--field);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border: 1px solid transparent;
+  background: transparent;
   text-align: center;
   font-size: 12.5px;
 }
 
 .newtab .sites li:nth-child(n) a {
+  background: transparent;
+}
+
+.newtab .sites a:hover,
+.newtab .sites a:focus-visible {
   background: var(--field);
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
 }
 
 .newtab .sites .badge {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
   display: grid;
   place-items: center;
   background: var(--tile);
+  box-shadow: 0 6px 16px -10px var(--shadow);
 }
 
 .newtab .sites li:nth-child(3n + 2) .badge { background: var(--tile-2); }
 .newtab .sites li:nth-child(3n + 3) .badge { background: var(--tile-3); }
 
 .newtab .sites img {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 .newtab .sites .name {
@@ -390,12 +425,19 @@ body.newtab {
   margin: 0;
 }
 
-/* Recently closed and recent pages: two cards side by side. */
+/* Cards: tasks, recently closed, recent pages; as many columns as fit. */
 .newtab .pair {
+  width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
   gap: 16px;
-  margin-top: 36px;
+  margin-top: 44px;
+  text-align: start;
+}
+
+.newtab .pair:not(:has(> .block:not([hidden]))) {
+  display: none;
 }
 
 .newtab .pair .block {
@@ -404,13 +446,176 @@ body.newtab {
 
 .newtab .card {
   padding: 16px 10px 10px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--field) 70%, transparent);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--field) 72%, transparent);
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 
 .newtab .card h2 {
   padding-inline: 8px;
+}
+
+.newtab .card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.newtab .card-head h2 {
+  margin-bottom: 8px;
+}
+
+.newtab .link {
+  border: 0;
+  padding: 0 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.newtab .link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.newtab .link[hidden] {
+  display: none;
+}
+
+.newtab .card-empty {
+  margin: 6px 8px 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.newtab .card-empty[hidden] {
+  display: none;
+}
+
+/* Tasks: a field to add, round ticks, done ones faded and struck. */
+.newtab .task-add {
+  position: relative;
+  margin: 0 0 4px;
+}
+
+.newtab .task-add .plus {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translateY(-50%);
+  background:
+    linear-gradient(var(--muted), var(--muted)) center / 12px 1.6px no-repeat,
+    linear-gradient(var(--muted), var(--muted)) center / 1.6px 12px no-repeat;
+  pointer-events: none;
+}
+
+.newtab .task-add input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 34px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color .15s var(--ease-soft), box-shadow .15s var(--ease-soft);
+}
+
+.newtab .task-add input::placeholder {
+  color: var(--muted);
+}
+
+.newtab .task-add input:focus {
+  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  box-shadow: 0 0 0 3px var(--glow);
+}
+
+.newtab .task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.newtab .task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 8px;
+  border-radius: 12px;
+}
+
+.newtab .task:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.newtab .tick {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1.6px solid color-mix(in srgb, var(--muted) 70%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color .15s var(--ease-soft), border-color .15s var(--ease-soft);
+}
+
+.newtab .tick:hover,
+.newtab .tick:focus-visible {
+  border-color: var(--dusk);
+  outline: none;
+}
+
+.newtab .task.done .tick {
+  border-color: var(--dusk);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.4L13 6.4' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat,
+    var(--dusk);
+}
+
+.newtab .task-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.newtab .task.done .task-text {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+
+.newtab .task-remove {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background:
+    linear-gradient(45deg, transparent 46%, var(--muted) 46%, var(--muted) 54%, transparent 54%) center / 10px 10px no-repeat,
+    linear-gradient(-45deg, transparent 46%, var(--muted) 46%, var(--muted) 54%, transparent 54%) center / 10px 10px no-repeat;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.newtab .task:hover .task-remove,
+.newtab .task-remove:focus-visible {
+  opacity: 1;
+}
+
+.newtab .task-remove:hover {
+  background-color: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .newtab .rows {
@@ -570,4 +775,11 @@ body.newtab {
   font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
+}
+
+/* Sites without an icon get the browser's globe, drawn in the text colour
+   (dark by day, light by night). */
+.newtab :is(.sites, .rows) img {
+  -moz-context-properties: fill;
+  fill: currentColor;
 }

@@ -314,6 +314,9 @@ pref("hune.launcher.enabled", true);
 // the typed city goes to Open-Meteo (docs/connections.md).
 pref("hune.newtab.clock", true);
 pref("hune.newtab.frequent", true);
+pref("hune.newtab.tasks", true);
+// The tasks themselves (JSON list), kept on this device only.
+pref("hune.newtab.tasks.items", "[]");
 pref("hune.newtab.closed", true);
 pref("hune.newtab.recent", true);
 pref("hune.newtab.weather", false);
@@ -345,3 +348,5 @@ pref("hune.menus.hidden", "context-sendimage,context-sendvideo,context-sendaudio
 // Space snapshots (right click the space's name): addresses and titles of a
 // space's tabs, at most five per space, kept in the profile. JSON.
 pref("hune.spaces.snapshots", "");
+// Magnifier (Ctrl+Alt+M): the last zoom chosen with the wheel.
+pref("hune.magnifier.zoom", "2.5");

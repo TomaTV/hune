@@ -252,3 +252,30 @@ See `gecko/HANDOFF.md`, section "Broken or unverified".
 - [ ] A site with a cookie banner (a news site): no banner. Switch "Hide
       cookie banners" off: it comes back after a reload.
 - [ ] Settings > Menus: untick "Take Screenshot": gone from the page menu.
+
+## 3k. Review fixes (15 min)
+
+- [ ] The address field's left edge, the bookmarks' first item and the
+      page's left edge line up. "New Tab" sits just under the top bar.
+- [ ] Top right: one menu button only. In it: "Theme: …" changes the
+      theme each click (the menu stays open), "Memory" opens the memory
+      page, "Magnifier", "Settings" opens Hune's settings. No profiles,
+      AI window, web apps, Hub, restart.
+- [ ] Ctrl+T: lightly blurred, a large field, no engine button, results
+      say "Suggestions" (not "Floorp Suggest" / "Firefox Suggest").
+- [ ] The address field never shows the engine button at its left; the
+      empty field says "Search or enter address".
+- [ ] New tab page: centred; add two tasks, tick one, open another new
+      tab: same list; "Clear done" removes the ticked one. Night: icons
+      readable.
+- [ ] A tab playing sound: a small speaker at the top right of its
+      favicon; click it: muted (crossed speaker). A sleeping tab: a small
+      clock there. Collapse the sidebar (button top left): the same
+      badges on the favicons only.
+- [ ] Split two tabs: in the tab list they are on two rows, in one tinted
+      card, joined by a short line.
+- [ ] Ctrl+Alt+M on a page with text: a round lens follows the mouse,
+      sharp text; the wheel zooms (a "3×" label shows), Escape or a click
+      closes. Right click a page > "Magnify here". With an AltGr keyboard
+      (French, German), AltGr+M types its character and does not start it.
+

@@ -321,4 +321,11 @@ globalThis.HuneLocales.hi = {
   "View Page Source": "पेज स्रोत देखें",
   "Watch in Picture-in-Picture": "पिक्चर-इन-पिक्चर में देखें",
   "Weather": "मौसम",
+  // new tab tasks, magnifier
+  "Tasks": "काम",
+  "Clear done": "पूरे हुए हटाएँ",
+  "Add a task": "काम जोड़ें",
+  "Nothing to do. Enjoy the wind.": "कुछ करने को नहीं। हवा का आनंद लें।",
+  "Remove": "हटाएँ",
+  "Magnifier": "आवर्धक",
 };

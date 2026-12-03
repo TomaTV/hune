@@ -11,6 +11,7 @@ prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
 | F2 | Command palette (Floorp's default, kept) | Floorp `keyboard-shortcut` |
 | Ctrl+Shift+S | Compact mode: hide the tab sidebar and the top bar, reveal them at the window edge | `hune-theme` (pref `hune.compact.enabled`) |
 | Ctrl+Alt+Z | Zen mode (Floorp) | Floorp `keyboard-shortcut` |
+| Ctrl+Alt+M | Magnifier: a lens over the page, the wheel or + and - zoom, Escape or a click closes (also in the main menu and the page's context menu) | `hune-magnifier` (pref `hune.magnifier.zoom`) |
 
 ## Firefox shortcuts Hune relies on
 

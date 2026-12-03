@@ -883,3 +883,64 @@ Xvfb, Marionette) unless said otherwise.
 - Translations of every new string in the 11 other languages, drafted by
   two agents, merged; French read over.
 - `hune/check.ts`: all checks passed; `deno task test:host`: 2311 passed.
+
+## 2026-12-03 04:40 — One menu, cleaner Ctrl+T, new tab with tasks, badges, magnifier
+
+Thomas's review of the daily features (message 6), each point checked
+under Xvfb in day and night (shots `docs/shots/g19-*`):
+
+- **Alignment:** the address field now starts where the page starts
+  (it was centred on the page, so it looked shifted to the right); the
+  bookmarks start at the same edge; "New Tab" in the tab list moved up
+  next to the top bar (the sidebar no longer starts under the bookmarks
+  bar). Found: Firefox's `#vertical-spacer` in the top bar pushed the
+  field 17 px; hidden, and the field's position is corrected after layout.
+- **One menu at the top right:** the theme switch and the settings button
+  left the top bar (`LAYOUT_VERSION` 3, once per profile; both stay in
+  Customize toolbar). The main menu gets "Theme: …" (cycles, stays
+  open), "Memory" and "Magnifier"; Firefox/Floorp entries Hune has no use
+  for are hidden (profiles, AI window, web apps, chats, style, Hub,
+  referrals, restart, account). Settings opens `about:settings`.
+- **Ctrl+T:** blur 16 → 7 px, field 680 → 840 px wide, 64 px high, 20 px
+  text; site panel, extensions and engine button hidden while it is up.
+- **Engine button gone:** the search engine button at the left of the
+  address field is hidden everywhere (the onboarding already asks for the
+  engine; keywords still switch). The field's placeholder says "Search or
+  enter address", without the engine's name.
+- **Found and fixed: "Floorp Suggest"** in the results. The runtime's
+  Fluent term `-firefox-suggest-brand-name` comes out as "Floorp Suggest"
+  although every file on disk says "Firefox Suggest" (not found where);
+  Hune's `brand.ftl`, loaded first, now defines it ("Suggestions") and the
+  other Firefox feature names (Home, Labs, Screenshots, Translations…).
+  English only: other languages take their own brand files.
+- **New tab page redone:** centred like a horizon (greeting, time, date),
+  a wider search field, frequent sites as a centred row of tiles, then
+  cards: **Tasks** (new), recently closed, recent pages. Tasks: add with
+  Enter, round ticks, done ones sink and fade, "Clear done"; kept on the
+  device in `hune.newtab.tasks.items` (JSON, 50 at most), shared by every
+  new tab; switch in the page's own panel. Default globe icons now take
+  the text colour (were black on the night page).
+- **Tab badges:** sound and sleep are small badges at the top right of the
+  favicon (Firefox's overlay image, so a click on the sound badge mutes);
+  the big sound button is hidden; the title no longer moves. They read the
+  same with the sidebar collapsed to favicons, where the day headings
+  become a short rule.
+- **Split tabs:** one row each in the tab list, in a tinted card with a
+  thin line from favicon to favicon (Firefox put them side by side).
+- **Magnifier (new, `hune-magnifier`):** a round lens follows the pointer
+  over any page; Gecko draws the region again at the larger size
+  (`WindowGlobalParent.drawSnapshot`), so text stays sharp. Wheel or + / -
+  step through 1.5× to 8× (kept), Escape or a click ends it. Ctrl+Alt+M,
+  the main menu, or "Magnify here" in the page menu (starts where the menu
+  opened). A small actor (`HuneMagnifierChild`) only reports the page's
+  scroll position. Works in split view (the pane under the pointer).
+  Found: Ctrl+Alt+Z, the first choice, is Floorp's zen mode (it hid the
+  top bar during the test); found: hidden tabs' pages keep the same box as
+  the shown one, so the lens takes only the selected page or the split's
+  panes. AltGr (reported as Ctrl+Alt on some keyboards) is ignored.
+- Translations of the new strings in the 11 other languages.
+- `hune/check.ts`: all passed; `deno task test:host`: 2311 passed; feature
+  tests 9 passed (magnifier added).
+- **Not verified here:** clicks inside popups under Xvfb do not reach the
+  menu items (same for Firefox's own items); the entries were run with
+  `doCommand`. To click by hand on Windows (TESTER.md 3k).

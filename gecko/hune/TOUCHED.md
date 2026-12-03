@@ -48,3 +48,7 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/chrome/actors/`, `hune/chrome/hune.manifest` (`resource hune-actors`) | Glance actor pair | Daily features |
 | `hune/chrome/theme/cookies.css` | Cookie banners hidden on web pages | Daily features |
 | `hune/chrome/pages/{newtab,usage}.*` | New tab page rewritten; memory page | Daily features |
+| `browser-features/chrome/common/hune-magnifier/`, `hune/chrome/actors/HuneMagnifier{Child,Parent}.sys.mjs` | Magnifier: lens over any page, scroll position from the page | Review fixes |
+| `browser-features/chrome/common/hune-theme/appmenu.ts`, `layout.ts` (`LAYOUT_VERSION` 3, `plainPlaceholder`) | One menu: theme, memory, magnifier in the main menu; top bar emptied; plain address placeholder | Review fixes |
+| `hune/branding/locale/brand.ftl` | Firefox feature names said plainly ("Suggestions"…), first-loaded so they win | Review fixes |
+

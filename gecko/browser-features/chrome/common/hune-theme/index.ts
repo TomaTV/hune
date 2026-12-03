@@ -14,10 +14,12 @@ import {
   extensionsInUrlbar,
   hideSidebarTools,
   labelTabGroups,
+  plainPlaceholder,
   removeSpacesTopBarButton,
 } from "./layout.ts";
 import { tr } from "./locale.ts";
 import { alignTopBar } from "./topbar.ts";
+import { huneAppMenu } from "./appmenu.ts";
 import {
   isCompactShortcut,
   isPaletteShortcut,
@@ -29,6 +31,7 @@ import {
   COMPACT_ATTR,
   COMPACT_PREF,
   CONTENT_SCHEME_PREF,
+  MODE_LABEL,
   ONBOARDING_DONE_PREF,
   ONBOARDING_SHOWN_PREF,
   PAGES_SHEET,
@@ -38,12 +41,6 @@ import {
   THEME_MODE_PREF,
   THEME_SHEET,
 } from "./types.ts";
-
-const MODE_LABEL: Record<string, string> = {
-  system: "Theme: follows the system",
-  day: "Theme: day",
-  night: "Theme: night",
-};
 
 @noraComponent(import.meta.hot)
 export default class HuneTheme extends NoraComponentBase {
@@ -132,8 +129,8 @@ export default class HuneTheme extends NoraComponentBase {
     };
     win.addEventListener("keydown", onKey, true);
 
-    // The manual switch: system → day → night, a button at the end of the
-    // top bar (removable in Customize toolbar).
+    // The manual switch: system → day → night. It lives in the main menu;
+    // the toolbar button stays available in Customize toolbar.
     const labelSwitch = (node: Element | null) => {
       const mode = parseMode(
         Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
@@ -152,7 +149,7 @@ export default class HuneTheme extends NoraComponentBase {
         Services.prefs.setStringPref(THEME_MODE_PREF, nextMode(mode));
       },
       null,
-      "nav-bar" as TCustomizableUIArea,
+      null,
       null,
       (node) => labelSwitch(node),
     );
@@ -172,6 +169,12 @@ export default class HuneTheme extends NoraComponentBase {
       console.error("[HuneTheme] sidebar tools", e)
     );
     const extensionsBack = extensionsInUrlbar(document);
+    const placeholderBack = plainPlaceholder(document);
+    const menuBack = huneAppMenu(document, (url) => {
+      (win as unknown as {
+        switchToTabHavingURI?(u: string, open: boolean): void;
+      }).switchToTabHavingURI?.(url, true);
+    });
     const topBarBack = alignTopBar(document);
     const gb = (globalThis as unknown as {
       gBrowser?: { tabs: Element[]; tabContainer: EventTarget };
@@ -219,6 +222,8 @@ export default class HuneTheme extends NoraComponentBase {
 
     onCleanup(() => {
       extensionsBack();
+      placeholderBack();
+      menuBack();
       topBarBack();
       for (const ev of tabEvents) {
         gb?.tabContainer.removeEventListener(ev, relabel);
