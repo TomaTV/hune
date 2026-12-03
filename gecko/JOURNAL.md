@@ -763,3 +763,8 @@ Xvfb available, no Windows.
   settings button, both pages by day and night. The pages first rendered
   narrow (newtab.css centres `<main>`); fixed in `library.css`. Shots
   `docs/shots/g16-*`. `hune/check.ts`: all checks passed.
+
+## 2026-12-03 02:54 — CI run 6/8
+
+- Requested: the final build of the UI pass, the one Thomas asked for at
+  the end. Runs left after this one: 2.
