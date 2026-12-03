@@ -146,7 +146,7 @@
         {
           kind: "custom",
           label: "Language",
-          hint: "Hune's own pages. Firefox's menus follow the language of the build.",
+          hint: "Hune's own pages. The browser's menus follow the language installed with Hune.",
           render: renderLanguage,
           keywords:
             "langue idioma sprache lingua língua язык 语言 言語 언어 भाषा لغة french français english",
@@ -1022,14 +1022,42 @@
   const links = new Map(
     [...toc.querySelectorAll("a")].map((a) => [a.hash.slice(1), a]),
   );
-  const spy = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      for (const a of links.values()) a.removeAttribute("aria-current");
-      links.get(e.target.id)?.setAttribute("aria-current", "true");
+  // The current section is the last one whose top has passed a line at a
+  // quarter of the window; at the very bottom, the last one shown.
+  const mark = (id) => {
+    for (const [key, a] of links) {
+      if (key === id) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
     }
-  }, { rootMargin: "-10% 0px -70% 0px" });
-  for (const s of sectionsBox.children) spy.observe(s);
+  };
+  let pending = false;
+  const follow = () => {
+    pending = false;
+    const shown = [...sectionsBox.children].filter((s) => !s.hidden);
+    if (!shown.length) return;
+    const line = innerHeight * 0.25;
+    let current = shown[0];
+    for (const s of shown) {
+      if (s.getBoundingClientRect().top <= line) current = s;
+    }
+    const end = document.scrollingElement;
+    if (end && end.scrollTop + innerHeight >= end.scrollHeight - 2) {
+      const below = shown.filter((s) => s.getBoundingClientRect().top < innerHeight);
+      if (below.length && below.at(-1).getBoundingClientRect().top > line) {
+        current = below.at(-1);
+      }
+    }
+    mark(current.id);
+  };
+  const onScroll = () => {
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(follow);
+    }
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  follow();
 
   if (location.hash) {
     document.getElementById(location.hash.slice(1))?.scrollIntoView();

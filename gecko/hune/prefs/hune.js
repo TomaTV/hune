@@ -324,6 +324,10 @@ pref("hune.newtab.recent", false);
 // Background: "dunes" (Hune's pictures, day and night), "plain" or
 // "custom" (an image the user picked, copied into the profile as
 // hune-newtab-background; it never leaves the device).
+// Floorp's shortcuts without its zen mode (Ctrl+Alt+Z hid the top bar):
+// Hune's compact modes on Ctrl+B do that job. F2 keeps the command palette.
+pref("floorp.keyboardshortcut.config", "{\"schemaVersion\":2,\"enabled\":true,\"shortcuts\":{\"floorp-toggle-command-palette\":{\"key\":\"F2\",\"modifiers\":{\"alt\":false,\"ctrl\":false,\"meta\":false,\"shift\":false},\"action\":\"floorp-toggle-command-palette\"}}}");
+
 // Old sleeping tabs outside folders fold under the "Earlier" heading, closed
 // by default, so a long list stays short (the heading opens it).
 pref("hune.tabs.foldEarlier", true);

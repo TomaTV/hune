@@ -378,7 +378,17 @@
   margin-bottom: 4px !important;
 }
 
-:root[hune-theme] #vertical-tabs #tabs-newtab-button {
+/* When the list overflows, Firefox swaps in a second button after the
+   scrolling list: keep it at the top too. */
+:root[hune-theme] #vertical-tabs #tabbrowser-tabs > :is(#tabbrowser-arrowscrollbox, #tabbrowser-tab-a11y-desc) {
+  order: 1 !important;
+}
+
+:root[hune-theme] #vertical-tabs #vertical-tabs-newtab-button {
+  margin-block: 0 4px !important;
+}
+
+:root[hune-theme] #vertical-tabs :is(#tabs-newtab-button, #vertical-tabs-newtab-button) {
   margin-inline: 4px !important;
   padding-inline: 14px !important;
   min-height: 34px !important;

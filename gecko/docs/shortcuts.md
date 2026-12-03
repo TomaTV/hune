@@ -10,7 +10,6 @@ prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
 | Ctrl+K | Command palette: open tabs, history, bookmarks, commands, search | `browser-features/chrome/common/hune-theme/index.ts` (opens Floorp's palette) |
 | F2 | Command palette (Floorp's default, kept) | Floorp `keyboard-shortcut` |
 | Ctrl+B | Compact mode: hide the tab sidebar and/or the top bar (setting "Compact mode hides"), reveal them at the window edge. A page that uses Ctrl+B itself (bold in an editor) keeps it | `hune-theme` (prefs `hune.compact.enabled`, `hune.compact.mode`) |
-| Ctrl+Alt+Z | Zen mode (Floorp) | Floorp `keyboard-shortcut` |
 | Ctrl+Alt+wheel (or pinch) | Zoom on a spot of the page; the wheel then moves around, Escape or Ctrl+0 goes back to 100 % (also "Zoom here" in the page's context menu) | `hune-zoom` (actor `HuneZoom`) |
 
 ## Firefox shortcuts Hune relies on
