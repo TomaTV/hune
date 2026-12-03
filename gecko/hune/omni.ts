@@ -98,8 +98,16 @@ function pack(
   }
 }
 
-/** Packs a finished Hune folder in place; returns the two archives. */
+/**
+ * Packs a finished Hune folder in place; returns the two archives. Throws,
+ * touching nothing, when either archive is already there.
+ */
 export function packOmni(dir: string): string[] {
+  for (
+    const f of [path.join(dir, "omni.ja"), path.join(dir, "browser", "omni.ja")]
+  ) {
+    if (existsSync(f)) throw new Error(`${f} exists: already packed`);
+  }
   const loose = path.join(dir, "chrome.manifest");
   const kept = existsSync(loose) ? Deno.readTextFileSync(loose) : "";
   const manifests = [

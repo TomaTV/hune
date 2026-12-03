@@ -72,7 +72,20 @@ seconds. Before this work: installer 126.3 MB, zip 175.4 MB, unpacked
 | 3. `Compression=lzma2/ultra64` (was `lzma2/max`) | 108.0 MB | 158.7 MB | 403.1 MB | 12,692 |
 | 4. `--omni` (opt-in, not the default) | 108.8 MB | 151.1 MB | 405.6 MB | 59 |
 
-Steps 1 to 3 are in the default package. Details:
+Steps 1 to 3 are in the default package. Checks on the default (non-omni)
+build: `session-smoke.ts --bin` OK (0 console errors), `prefcheck.ts` 0 differ
+(256 prefs, 5 known Marionette exceptions), `strings.ts --check --runtime`
+0 visible strings, `package.ts --check-names` none.
+
+The start line differs from the issue's (395 MB, 12,879 files): 421.7 MB is
+402.2 MiB, so units explain only the part up to about 402 against 395;
+the rest (about 7 MiB and 79 files) is a different build: the issue's
+numbers come from the CI build of an earlier `gecko` commit, these from the
+tip of `gecko` on 2026-12-03 (same version string 0.1.0-gecko.1). The
+installer (126.3 MB) and zip (175.4 MB) match the issue's, so the compressed
+sizes were the same. All "before" figures here are from the same tip build.
+
+Details:
 
 - **Wallpapers, new tab, welcome (steps 1 and 2).** `hune.newtab.page` and
   `hune.welcome.page` (`floorp`) were only reachable by editing them in

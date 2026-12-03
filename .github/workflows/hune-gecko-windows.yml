@@ -25,6 +25,8 @@ on:
     branches: [gecko]
     paths:
       - gecko/ci/RUN
+      - gecko/hune/**
+      - gecko/browser-features/modules/modules/NoranekoStartup.sys.mts
       - gecko/hune/package.ts
       - gecko/hune/apply.ts
       - gecko/hune/installer*
