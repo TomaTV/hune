@@ -1037,3 +1037,41 @@ reader view and translation, old sleeping tabs out of the way.
 - CI: artifacts kept 14 days; TESTER.md section 1 explains taking the
   build at school. Run 8/8 not started (waiting for the go-ahead).
 - `hune/check.ts`: all passed; `deno task test:host`: 2311 passed.
+
+## 2026-12-03 09:30 — Address field, selected tab, sleeping tabs, Firefox leftovers
+
+User feedback: too many icons in the address field, the address should
+be on the left, the shield only about safety; the selected tab's mark on
+its left edge looked odd; the field sat to the right of the page; real
+icons instead of text ones; no Firefox interface left.
+
+- Address field: the address on the left; reader, translations, zoom,
+  picture-in-picture and page actions out of the field; copy and the star
+  only on hover (the star stays once saved). At rest: shield, address,
+  extensions.
+- The field is placed again when a button beside it appears (Back after
+  the first navigation): it drifted 36 px right of the page before
+  (`topbar.ts` watches every item of the bar).
+- Shield panel: safety only. Hune's section keeps the permissions (now
+  sorted, each once, `permissionRows` tested); zoom, reader view and
+  translation went to the main menu (new "Reader view" item, shown only
+  on a readable page).
+- Selected tab: flat, its background takes the space's colour, no inset
+  mark. Night: its favicon and × had the system's dark selection colour;
+  they use Hune's ink now.
+- Sleeping tabs: grey faded favicon and a small moon (SVG) at the end of
+  the row, in place of the clock badge on the favicon. The Earlier
+  heading's ▸/▾ text became an SVG chevron that turns.
+- Text icons replaced by SVG: the new space "+", the history and
+  bookmarks row tools (open, edit, remove), the new tab "custom picture"
+  "+", the permission Remove ×.
+- Firefox leftovers: the empty extensions panel (Firefox's picture and
+  recommendations) shows Hune's words and gust line (11 languages); All
+  settings hides the Mozilla account, Sync, referrals, Firefox Suggest,
+  recommendations and Floorp's hub link and notices. Left: Sync and
+  breach words in the passwords page (Fluent strings, HANDOFF).
+- Checked live (Linux package): screenshots of the field, the shield
+  panel, the main menu, the tinted selected tab, sleeping tabs and the
+  Earlier fold open and closed, night mode, All settings.
+- `hune/check.ts`: all passed; `deno task test:host`: 2311 passed; feature
+  tests 12 passed.

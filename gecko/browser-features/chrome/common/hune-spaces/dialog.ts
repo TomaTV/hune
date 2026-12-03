@@ -18,6 +18,8 @@ import {
 
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
+/** Icons of the switcher itself, not offered for a space. */
+const UI_ICONS: Record<string, string> = { plus: "M12 6v12M6 12h12" };
 export const DIALOG_ID = "hune-space-card";
 
 let closeOpenCard: (() => void) | null = null;
@@ -44,7 +46,7 @@ export function iconSvg(doc: Document, key: string): SVGSVGElement {
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
   const path = doc.createElementNS(SVG, "path");
-  path.setAttribute("d", ICONS[key] ?? ICONS.gust);
+  path.setAttribute("d", ICONS[key] ?? UI_ICONS[key] ?? ICONS.gust);
   svg.append(path);
   return svg;
 }

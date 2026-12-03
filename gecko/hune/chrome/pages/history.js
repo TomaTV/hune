@@ -79,8 +79,8 @@
         when: time(date),
         onOpen: (e) => open(url, e),
         tools: [
-          ["Open in a new tab", "↗", () => open(url, { ctrlKey: true })],
-          ["Remove from history", "×", async (row) => {
+          ["Open in a new tab", "open", () => open(url, { ctrlKey: true })],
+          ["Remove from history", "remove", async (row) => {
             await PlacesUtils.history.remove(url);
             const g = row.parentNode;
             row.remove();

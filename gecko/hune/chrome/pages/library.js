@@ -96,9 +96,26 @@
     return box;
   }
 
+  // Icons of the row tools (16 px grid, stroked).
+  const TOOL_ICONS = {
+    open: "M9 3.5h3.5V7M12.5 3.5 7.5 8.5M11 9.5v2.2a.8.8 0 0 1-.8.8H4.3a.8.8 0 0 1-.8-.8V5.8a.8.8 0 0 1 .8-.8h2.2",
+    remove: "M4.5 4.5l7 7M11.5 4.5l-7 7",
+    edit: "M10.3 3.2l2.5 2.5-6.9 6.9-3.1.6.6-3.1zM9 4.5l2.5 2.5",
+  };
+
+  function toolIcon(key) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", TOOL_ICONS[key] ?? TOOL_ICONS.open);
+    svg.append(path);
+    return svg;
+  }
+
   /**
-   * One row. `tools` is a list of [label, symbol, action]; a click on the
-   * row (outside the tools) calls `onOpen(event)`.
+   * One row. `tools` is a list of [label, icon key (open, remove, edit),
+   * action]; a click on the row (outside the tools) calls `onOpen(event)`.
    */
   function entry({ title, url, when, folder, tools = [], onOpen }) {
     const row = document.createElement("div");
@@ -133,10 +150,10 @@
     }
     const box = document.createElement("span");
     box.className = "tools";
-    for (const [label, symbol, action] of tools) {
+    for (const [label, key, action] of tools) {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = symbol;
+      b.append(toolIcon(key));
       b.title = t(label);
       b.setAttribute("aria-label", t(label));
       b.addEventListener("click", (e) => {

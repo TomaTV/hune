@@ -193,3 +193,16 @@
     }
   }
 }
+
+/* All settings without Mozilla's and Floorp's own parts: the Mozilla
+ * account and Firefox Sync (Hune has neither), referrals, Firefox Suggest
+ * and Mozilla's recommendations, Floorp's hub link and its notices. */
+@-moz-document url-prefix("about:preferences") {
+  setting-group:is([groupid="account"], [groupid="accountDisabled"], [groupid="sync"],
+    [groupid="referrals"], [groupid="firefoxSuggest"], [groupid="recommendations"]),
+  #category-nora-link,
+  #floorp-hub-warning,
+  #floorp-start-warning {
+    display: none !important;
+  }
+}

@@ -109,11 +109,11 @@
     const isFolder = node.type === PlacesUtils.TYPE_X_MOZ_PLACE_CONTAINER;
     const isRoot = rootTitle.has(node.guid);
     const tools = isRoot ? [] : [
-      ["Edit", "✎", (r) => {
+      ["Edit", "edit", (r) => {
         editing = node.guid;
         editRow(r, node);
       }],
-      ["Delete", "×", async () => {
+      ["Delete", "remove", async () => {
         if (
           isFolder && node.children?.length &&
           !confirm(t("Delete this folder and everything in it?"))
@@ -122,7 +122,7 @@
       }],
     ];
     if (!isFolder) {
-      tools.unshift(["Open in a new tab", "↗", () =>
+      tools.unshift(["Open in a new tab", "open", () =>
         open(node.uri, { ctrlKey: true })]);
     }
     const r = entry({

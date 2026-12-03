@@ -14,6 +14,7 @@ import { onCleanup } from "solid-js";
 import {
   applyDefaultToolbar,
   earlierFoldToggle,
+  extensionsEmptyState,
   extensionsInUrlbar,
   hideSidebarTools,
   labelTabGroups,
@@ -201,6 +202,7 @@ export default class HuneTheme extends NoraComponentBase {
       console.error("[HuneTheme] sidebar tools", e)
     );
     const extensionsBack = extensionsInUrlbar(document);
+    const emptyExtensionsBack = extensionsEmptyState(document);
     const placeholderBack = plainPlaceholder(document);
     const menuBack = huneAppMenu(document, (url) => {
       (win as unknown as {
@@ -289,6 +291,7 @@ export default class HuneTheme extends NoraComponentBase {
       extensionsBack();
       placeholderBack();
       menuBack();
+      emptyExtensionsBack();
       topBarBack();
       for (const ev of tabEvents) {
         gb?.tabContainer.removeEventListener(ev, relabel);

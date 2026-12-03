@@ -5,7 +5,7 @@
 // The menu at the top right is Hune's settings menu: Settings and the
 // theme first, then the places (history, bookmarks, downloads, passwords,
 // extensions, memory, import), then what acts on the page (zoom, find,
-// translate, print), then help and quit. Firefox's main menu is reused: its
+// reader view, translate, print), then help and quit. Firefox's main menu is reused: its
 // entries are put in that order and the others are hidden (hune.css, "main
 // menu"), so Firefox's code keeps working. The menu is built from a
 // template the first time it opens, so this is done then.
@@ -18,6 +18,7 @@ const MAIN_VIEW = "appMenu-mainView";
 const THEME_ITEM = "hune-appmenu-theme";
 const MEMORY_ITEM = "hune-appmenu-memory";
 const IMPORT_ITEM = "hune-appmenu-import";
+const READER_ITEM = "hune-appmenu-reader";
 
 /** The order of the menu; "-" is a separator. Ids not listed are hidden. */
 export const MENU_ORDER = [
@@ -34,6 +35,7 @@ export const MENU_ORDER = [
   "-",
   "appMenu-zoom-controls",
   "appMenu-find-button2",
+  READER_ITEM,
   "appMenu-translate-button",
   "appMenu-print-button2",
   "-",
@@ -84,7 +86,32 @@ export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
       item.addEventListener("command", () => openTab("about:settings#import"));
       return item;
     }
+    if (id === READER_ITEM) {
+      const item = button(doc, READER_ITEM, tr("Reader view"));
+      // Firefox's own command, as the hidden button in the field uses.
+      item.addEventListener("command", () => {
+        (doc.getElementById("View:ReaderView") as
+          | XULElement & {
+            doCommand(): void;
+          }
+          | null)?.doCommand();
+      });
+      return item;
+    }
     return null;
+  };
+
+  /** Reader view shows only when the page can be read that way. */
+  const updateReader = () => {
+    const item = doc.getElementById(READER_ITEM);
+    if (!item) return;
+    const button = doc.getElementById("reader-mode-button");
+    const inReader = button?.getAttribute("readeractive") === "true";
+    item.toggleAttribute("hidden", !button || button.hidden !== false);
+    item.setAttribute(
+      "label",
+      inReader ? tr("Leave reader view") : tr("Reader view"),
+    );
   };
 
   const fill = () => {
@@ -108,6 +135,7 @@ export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
       if (node) body.append(node);
     }
     doc.getElementById(THEME_ITEM)?.setAttribute("label", themeLabel());
+    updateReader();
   };
 
   const onShowing = (e: Event) => {
@@ -118,7 +146,7 @@ export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
 
   return () => {
     doc.removeEventListener("ViewShowing", onShowing, true);
-    for (const id of [THEME_ITEM, MEMORY_ITEM, IMPORT_ITEM]) {
+    for (const id of [THEME_ITEM, MEMORY_ITEM, IMPORT_ITEM, READER_ITEM]) {
       doc.getElementById(id)?.remove();
     }
   };

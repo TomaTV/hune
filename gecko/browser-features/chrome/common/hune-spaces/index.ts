@@ -342,7 +342,7 @@ export default class HuneSpaces extends NoraComponentBase {
     add.className = "hune-spaces-add";
     add.title = tr("New space");
     add.setAttribute("aria-label", tr("New space"));
-    add.textContent = "+";
+    add.append(iconSvg(document, "plus"));
     add.addEventListener("click", async () => {
       if (!ctx()) return;
       const result = await openSpaceCard(document, {

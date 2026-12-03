@@ -141,12 +141,27 @@ export function alignTopBar(doc: Document): () => void {
     const el = doc.getElementById(id) ?? doc.querySelector(id);
     if (el) observer.observe(el);
   }
+  // The buttons beside the field come and go (Back shows once there is
+  // somewhere to go back to): watch each one, and the rows for new ones.
+  const rows = ["nav-bar", "nav-bar-customization-target"]
+    .map((id) => doc.getElementById(id))
+    .filter((el): el is HTMLElement => !!el);
+  const watchItems = () => {
+    for (const row of rows) {
+      for (const item of row.children) observer.observe(item);
+    }
+    schedule();
+  };
+  const added = new win.MutationObserver(watchItems);
+  for (const row of rows) added.observe(row, { childList: true });
+  watchItems();
   const events = ["resize", "aftercustomization", "sizemodechange"];
   for (const e of events) win.addEventListener(e, schedule);
   schedule();
 
   return () => {
     observer.disconnect();
+    added.disconnect();
     for (const e of events) win.removeEventListener(e, schedule);
     if (frame) win.cancelAnimationFrame(frame);
     const container = doc.getElementById("urlbar-container") as

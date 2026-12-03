@@ -1,22 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
-import { zoomPercent } from "../types.ts";
+import { permissionRows } from "../types.ts";
 import {
   assertEquals,
   runTests,
   type TestCase,
 } from "../../../test/utils/test_harness.ts";
 
-function testZoomPercent(): void {
-  assertEquals(zoomPercent(1), 100, "100 %");
-  assertEquals(zoomPercent(1.1), 110, "110 %");
-  assertEquals(zoomPercent(0.333), 33, "rounded");
-  assertEquals(zoomPercent(0), 100, "nonsense is 100 %");
-  assertEquals(zoomPercent(Number.NaN), 100, "NaN is 100 %");
+const POLICY = 4;
+const labels: Record<string, string> = {
+  camera: "Use the camera",
+  geo: "Access your location",
+};
+
+function testPermissionRows(): void {
+  const rows = permissionRows(
+    [
+      { id: "camera", state: 1, scope: 1 },
+      { id: "unknown", state: 1, scope: 1 },
+      { id: "geo", state: 2, scope: POLICY },
+      { id: "camera", state: 1, scope: 2 },
+    ],
+    (id) => labels[id] ?? null,
+    POLICY,
+  );
+  assertEquals(rows.length, 2, "unnamed and repeated permissions left out");
+  assertEquals(rows[0].id, "geo", "sorted by name");
+  assertEquals(rows[0].removable, false, "policy permissions stay");
+  assertEquals(rows[1].removable, true, "others can be removed");
 }
 
 export async function runAllTests(): Promise<void> {
-  const tests: TestCase[] = [{ name: "zoom percent", fn: testZoomPercent }];
+  const tests: TestCase[] = [
+    { name: "permission rows", fn: testPermissionRows },
+  ];
   await runTests("huneSite.test.ts", tests);
 }

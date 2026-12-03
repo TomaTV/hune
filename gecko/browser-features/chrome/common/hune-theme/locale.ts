@@ -58,6 +58,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "Autorisations",
     "Projects": "Projets",
     "Reader view": "Mode lecture",
+    "No extensions yet": "Aucune extension",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune bloque déjà les publicités et les traqueurs. Ajoutez-en d’autres depuis Gérer les extensions.",
     "Remove": "Retirer",
     "Save": "Enregistrer",
     "Shopping": "Achats",
@@ -127,6 +130,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "Permisos",
     "Projects": "Proyectos",
     "Reader view": "Vista de lectura",
+    "No extensions yet": "Aún no hay extensiones",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune ya bloquea anuncios y rastreadores. Añade más desde Gestionar extensiones.",
     "Remove": "Quitar",
     "Save": "Guardar",
     "Shopping": "Compras",
@@ -196,6 +202,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "Berechtigungen",
     "Projects": "Projekte",
     "Reader view": "Leseansicht",
+    "No extensions yet": "Noch keine Erweiterungen",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune blockiert bereits Werbung und Tracker. Weitere unter Erweiterungen verwalten.",
     "Remove": "Entfernen",
     "Save": "Speichern",
     "Shopping": "Einkaufen",
@@ -263,6 +272,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "Permessi",
     "Projects": "Progetti",
     "Reader view": "Modalità lettura",
+    "No extensions yet": "Nessuna estensione",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune blocca già pubblicità e tracciatori. Aggiungine altre da Gestisci estensioni.",
     "Remove": "Rimuovi",
     "Save": "Salva",
     "Shopping": "Acquisti",
@@ -331,6 +343,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "Permissões",
     "Projects": "Projetos",
     "Reader view": "Modo leitura",
+    "No extensions yet": "Ainda sem extensões",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "O Hune já bloqueia anúncios e rastreadores. Adicione mais em Gerir extensões.",
     "Remove": "Remover",
     "Save": "Salvar",
     "Shopping": "Compras",
@@ -397,6 +412,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "Разрешения",
     "Projects": "Проекты",
     "Reader view": "Режим чтения",
+    "No extensions yet": "Расширений пока нет",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune уже блокирует рекламу и трекеры. Добавьте другие в разделе «Управление расширениями».",
     "Remove": "Убрать",
     "Save": "Сохранить",
     "Shopping": "Покупки",
@@ -471,6 +489,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "权限",
     "Projects": "项目",
     "Reader view": "阅读视图",
+    "No extensions yet": "还没有扩展",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune 已拦截广告和跟踪器。可在“管理扩展”中添加更多。",
     "Remove": "移除",
     "Save": "保存",
     "Shopping": "购物",
@@ -538,6 +559,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "許可",
     "Projects": "プロジェクト",
     "Reader view": "リーダービュー",
+    "No extensions yet": "拡張機能はまだありません",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune はすでに広告とトラッカーをブロックしています。「拡張機能を管理」から追加できます。",
     "Remove": "削除",
     "Save": "保存",
     "Shopping": "買い物",
@@ -605,6 +629,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "권한",
     "Projects": "프로젝트",
     "Reader view": "읽기 보기",
+    "No extensions yet": "아직 확장 기능이 없습니다",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune은 이미 광고와 추적기를 차단합니다. 확장 기능 관리에서 더 추가하세요.",
     "Remove": "제거",
     "Save": "저장",
     "Shopping": "쇼핑",
@@ -672,6 +699,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "अनुमतियाँ",
     "Projects": "प्रोजेक्ट",
     "Reader view": "रीडर व्यू",
+    "No extensions yet": "अभी कोई एक्सटेंशन नहीं",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "Hune पहले से ही विज्ञापन और ट्रैकर रोकता है। एक्सटेंशन प्रबंधित करें से और जोड़ें।",
     "Remove": "हटाएँ",
     "Save": "सहेजें",
     "Shopping": "खरीदारी",
@@ -737,6 +767,9 @@ const DICTS: Record<string, Dict> = {
     "Permissions": "الأذونات",
     "Projects": "مشاريع",
     "Reader view": "وضع القراءة",
+    "No extensions yet": "لا توجد إضافات بعد",
+    "Hune already blocks ads and trackers. Add more from Manage extensions.":
+      "يحظر Hune الإعلانات والمتتبعات بالفعل. أضف المزيد من إدارة الإضافات.",
     "Remove": "إزالة",
     "Save": "حفظ",
     "Shopping": "تسوّق",

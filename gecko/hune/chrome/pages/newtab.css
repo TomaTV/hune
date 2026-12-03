@@ -732,14 +732,11 @@ main {
 }
 
 .swatch.custom:not([style*="--custom"])::after {
-  content: "+";
+  content: "";
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  font-weight: 300;
-  color: var(--muted);
+  background-color: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M12 7v10M7 12h10'/%3E%3C/svg%3E") center / 22px no-repeat;
 }
 
 .bg-choice:hover .swatch { box-shadow: 0 0 0 2px color-mix(in srgb, var(--dusk) 40%, transparent); }

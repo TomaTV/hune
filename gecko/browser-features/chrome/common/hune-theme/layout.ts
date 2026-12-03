@@ -145,6 +145,38 @@ export function extensionsInUrlbar(doc: Document): () => void {
 }
 
 /**
+ * The extensions panel with no extension: Firefox's illustration and its
+ * invitation to recommendations give way to Hune's words (the gust line is
+ * drawn by hune.css). Returns the function that stops it.
+ */
+export function extensionsEmptyState(doc: Document): () => void {
+  const fill = () => {
+    const box = doc.getElementById("unified-extensions-empty-state");
+    if (!box) return;
+    const title = box.querySelector("h2");
+    const text = box.querySelector("description");
+    for (
+      const [el, words] of [
+        [title, "No extensions yet"],
+        [
+          text,
+          "Hune already blocks ads and trackers. Add more from Manage extensions.",
+        ],
+      ] as const
+    ) {
+      if (!el) continue;
+      el.removeAttribute("data-l10n-id");
+      el.textContent = tr(words);
+    }
+  };
+  const onShowing = (e: Event) => {
+    if ((e.target as Element | null)?.id === "unified-extensions-view") fill();
+  };
+  doc.addEventListener("ViewShowing", onShowing, true);
+  return () => doc.removeEventListener("ViewShowing", onShowing, true);
+}
+
+/**
  * Floorp places its workspace button in the top bar on a later start than
  * the first, so the once-per-profile pass above misses it. Hune shows spaces
  * at the bottom of the sidebar instead: remove the button the first time it
@@ -206,10 +238,9 @@ export function labelTabGroups(tabs: TabLike[], now = Date.now()): void {
     const group = groups[i];
     let label = group && tr(group, lang);
     if (i === foldAt && count > 0) {
-      label = `${label} · ${trCount(count, "1 asleep", "{n} asleep", lang)} ${
-        folded ? "▸" : "▾"
-      }`;
-      tab.setAttribute("hune-group-fold", "true");
+      label = `${label} · ${trCount(count, "1 asleep", "{n} asleep", lang)}`;
+      // The chevron after the words is drawn by hune.css from this value.
+      tab.setAttribute("hune-group-fold", folded ? "closed" : "open");
     } else {
       tab.removeAttribute("hune-group-fold");
     }

@@ -205,9 +205,10 @@ import test.
 - [ ] Top right: minimise / maximise / close in Hune's style (no grey
       squares), close turns red on hover; double click on the empty top bar
       maximises.
-- [ ] Address field at rest: the shield, the address, the extensions
-      button, nothing else. The star appears on hover or when typing, and
-      stays when the page is bookmarked.
+- [ ] Address field at rest: the shield, the address (on the left), the
+      extensions button, nothing else; it starts on the same line as the
+      page, also once Back appears. Copy and the star appear on hover or
+      when typing; the star stays when the page is bookmarked.
 - [ ] Tab list: even rows, the selected tab's pill lines up with "New
       Tab", icons and "TODAY" on one column; × only on the selected or
       hovered tab.
@@ -238,12 +239,20 @@ import test.
 - [ ] Spaces: "+": choose "Work", change the icon and the colour, Create:
       the window takes the colour; a private window stays violet. Double
       click the space name: the card for that space.
-- [ ] Shield in the address field: zoom − / + and the value (back to
-      100 %), Reader view on an article (Hune's colours), Translate on a
-      page in another language, a permission (allow the camera on a site)
-      and its Remove button.
-- [ ] Tabs left asleep since yesterday: "Earlier · n asleep ▸"; click the
-      heading: they show; click again: folded.
+- [ ] Shield in the address field: safety only (connection, tracking
+      protection, permissions). Allow the camera on a site: it is listed
+      with a Remove button.
+- [ ] Menu top right: Zoom, Reader view (on an article, Hune's colours),
+      Translate (on a page in another language).
+- [ ] Tabs left asleep since yesterday: "Earlier · n asleep" with a
+      chevron at the end of the row; click the heading: they show (chevron
+      down); click again: folded.
+- [ ] Selected tab in a space with a colour: its background takes the
+      colour, no mark on its left edge. Night: its icon and × readable.
+- [ ] Extensions button with no extension: Hune's words and gust line,
+      no picture or recommendations from Firefox.
+- [ ] Settings > All settings: no Mozilla account, Sync, Firefox
+      Suggest or Floorp hub.
 - [ ] Ctrl+Alt+Z does nothing (zen mode removed).
 
 ## 4. Memory (20 min, later)
@@ -270,7 +279,7 @@ See `gecko/HANDOFF.md`, section "Broken or unverified".
 - [ ] Drag a tab onto the page: the drop preview shows where it goes; make
       a split of 3 or 4. On the selected pane, top right: the arrows fill
       the split (again to go back), × takes the tab out of the split.
-- [ ] Fold a tab folder: its tabs show a small timer (asleep). Pinned
+- [ ] Fold a tab folder: its tabs show a small moon (asleep). Pinned
       tabs show as tiles under "Essentials" in every space.
 - [ ] A tab playing sound shows a sound button.
 - [ ] `hune://memory`: total memory, tabs with their share; "Put the other
@@ -304,9 +313,9 @@ See `gecko/HANDOFF.md`, section "Broken or unverified".
       tab: same list; "Clear done" removes the ticked one. Night: icons
       readable.
 - [ ] A tab playing sound: a small speaker at the top right of its
-      favicon; click it: muted (crossed speaker). A sleeping tab: a small
-      clock there. Collapse the sidebar (button top left): the same
-      badges on the favicons only.
+      favicon; click it: muted (crossed speaker). A sleeping tab: a faded
+      grey favicon and a small moon at the end of its row. Collapse the
+      sidebar (button top left): the sound badge on the favicon only.
 - [ ] Split two tabs: in the tab list they are on two rows, in one tinted
       card, joined by a short line.
 - [ ] Ctrl+Alt+M on a page with text: a round lens follows the mouse,
