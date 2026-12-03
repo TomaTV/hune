@@ -29,6 +29,46 @@ of CI run 8, and Thomas's requests. Tick items as they land.
    then commit the site.
 6. Fixes from tonight's findings, one commit per topic, then push.
 
+## Tonight: optimised, light, fast (not started, 2026-12-03)
+
+Same rules: no window, headless, silent installs in the scratchpad, CI
+green. Report numbers before/after each step.
+
+- [ ] **A. Size.** Measured so far (CI build 0.1.0-gecko.1): installer
+      126.4 MB (lzma2/max, solid), zip 175.4 MB, unpacked 395 MB in
+      12,879 files; Firefox 161's official installer 96.5 MB, 76 files,
+      362 MB unpacked (`xul.dll` 172 MB, `omni.ja` 48 MB +
+      `browser/omni.ja` 54 MB). Hune's runtime ships its chrome and
+      resources as loose files (browser 63.5 MB, noraneko 36.9 MB, chrome
+      21.4 MB, modules 10.5, moz-src 10.5, localization 4.8, hyphenation
+      5.4). Biggest leads: `noraneko/pages-newtab/assets/*.avif` 9.9 MB
+      (Floorp's wallpapers, only for `hune.newtab.page` = `floorp`; also
+      another product's assets), the same 131 woff2 fonts twice
+      (`pages-welcome` and `pages-settings`, 5.2 MB each; is
+      `pages-welcome` reachable?), devtools 19.9 MB (keep). To do: try
+      `lzma2/ultra64` (size and install time), test packing the loose
+      chrome/resources into `omni.ja` (only if it loads and
+      `session-smoke.ts` passes, else write why not), remove only what is
+      proven unused; before/after for each step.
+- [ ] **B. Updates that use no storage.** Per-file updates instead of the
+      full zip: the signed manifest lists every file (path, SHA-256, size,
+      compressed size); Hune compares with the installed files and
+      downloads only changed files, compressed one by one; staging folder
+      only for those; swap at restart (same .cmd, rollback kept); delete
+      everything downloaded after install; full zip only as fallback when
+      too many files change (runtime update). Base URL pref (will be
+      `https://hunebrowser.app/updates/` on Cloudflare R2; domain not
+      bought yet, test with a local server). `release.ts` and the release
+      workflow produce the per-file set. Tests: unit and end to end on a
+      scratch install (one changed file downloads only that file,
+      tampered file refused, rollback). Update `docs/releases.md` and
+      `docs/connections.md`.
+- [ ] **C. Default browser reminder.** On the 3rd launch, if Hune is not
+      the default, one discreet Hune-styled prompt (Make default / Not
+      now); "Not now" hides it forever; a pref turns it off; en/fr
+      written, other languages machine-drafted and marked. Uses
+      `HuneDefaultBrowser.sys.mjs`.
+
 ## Tonight: clean public GitHub (Thomas agreed to rewrite history)
 
 - [ ] Site alone to `main` first (copy `site/` from `gecko`, one commit).

@@ -169,6 +169,14 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Next step
 
+Installer session stopped here (2026-12-03, PC shut down): issue #1
+work and the review fixes are pushed and green (cde10a8: checks
+https://github.com/TomaTV/hune/actions/runs/47139667357, Windows
+https://github.com/TomaTV/hune/actions/runs/47139667650). Tasks A (size),
+B (per-file updates) and C (default browser reminder) are not started:
+BACKLOG.md "Tonight: optimised, light, fast" holds the brief and the size
+measurements already taken. Nothing half done is left uncommitted.
+
 G0 to G15 are done. Next: Thomas's Windows test (`TESTER.md`), then the
 "Broken or unverified" list, the first signed release
 (`docs/releases.md`: make the key, set `HUNE_RELEASE_KEY`, commit the public
