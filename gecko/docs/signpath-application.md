@@ -70,15 +70,20 @@ the code signing policy and the attribution below].
 
 - Builds run on GitHub Actions, on GitHub-hosted `windows-latest` runners,
   from the repository's own workflows:
-  `.github/workflows/hune-gecko-windows.yml` (portable build, started by a
-  manual dispatch or by a change to `gecko/ci/RUN` on the `gecko` branch)
+  `.github/workflows/hune-gecko-windows.yml` (portable build and
+  installer, started by a manual dispatch, a change to `gecko/ci/RUN` or a
+  push that changes packaging on the `gecko` branch)
   and `.github/workflows/hune-gecko-release.yml` (started only by pushing a
   tag `hune-gecko-v*`).
 - Steps, in the order the workflows run them: checkout of `gecko/` (no
   persisted credentials), Deno setup, restore of the pinned runtime cache,
   `deno install`, `deno run -A hune/package.ts --target windows`, then the
-  smoke tests (`hune/smoke.ts`, `hune/session-smoke.ts`) and
-  `hune/check.ts` (format, lint, types, unit tests).
+  installer: Inno Setup 6.7.4 (downloaded from its GitHub release, SHA-256
+  checked) compiles `gecko/hune/installer/hune.iss` through
+  `deno run -A hune/installer.ts`; then the smoke tests (`hune/smoke.ts`,
+  `hune/session-smoke.ts`, `hune/installer/smoke.ps1`: silent install,
+  upgrade and uninstall) and `hune/check.ts` (format, lint, types, unit
+  tests).
 - Hune never compiles Gecko. `hune/package.ts` assembles the package from
   a prebuilt Firefox 161 runtime, pinned by version and SHA-256 in
   `gecko/floorp-runtime.lock.json` (checked at download), builds Hune's own
@@ -89,19 +94,22 @@ the code signing policy and the attribution below].
   release).
 - The release workflow also writes `hune-release.json` (version, sizes,
   SHA-256) signed with an Ed25519 key kept in the repository secret
-  `HUNE_RELEASE_KEY`, verified in the job, and attaches it with the zip to a
-  draft GitHub release that a person reviews and publishes. Nothing is
-  published without that manual step.
+  `HUNE_RELEASE_KEY`, verified in the job, and attaches it with the
+  installer and the zip to a draft GitHub release that a person reviews and
+  publishes. Nothing is published without that manual step.
 - The signing step with SignPath is not in the workflows yet; it will be
   added after approval, on the release workflow only, after the build job
   uploads its artifact.
 
 **What will be signed:**
 
+- First, the Windows installer `Hune-<version>-windows-x86_64-setup.exe`,
+  built by the workflows above from Hune's own script
+  (`gecko/hune/installer/hune.iss`, Inno Setup); its uninstaller
+  (`unins000.exe`, written by the installer at install time) too if the
+  signing can run during the compile.
 - `hune.exe`, the browser launcher.
 - `private_browsing.exe`, the launcher for private windows.
-- The Windows installer, planned and not written yet
-  (`gecko/BACKLOG.md`, "Before a first public build").
 - Not signed by Hune: the DLLs and other binaries of the Gecko runtime,
   which keep their original signatures.
 
@@ -151,11 +159,16 @@ and on SignPath: [à compléter: confirm it is enabled].
    run) before the first tag.
 6. Open https://signpath.org/apply.html and check the form's fields against
    this text.
-7. Check the PE metadata of the executables: `hune/package.ts` sets `CompanyName` to "Hune" and
-   `hune/apply.ts` then sets "Flukx Studio" on the `.exe` files: check what
-   the signed file really says. With the
-   Foundation's certificate the publisher shown by Windows is SignPath
-   Foundation, not Flukx Studio.
+7. Check the PE metadata of the executables: `hune/apply.ts` and then
+   rcedit (`hune/package.ts`) both set company "Flukx Studio" and product
+   "Hune" on the `.exe` files (rcedit said "Hune" as company before
+   2026-12-03); the installer's own properties come from `hune.iss`
+   (company Flukx Studio, product Hune, description "Hune Setup"). Check
+   what the signed files really say. With the Foundation's certificate the
+   publisher shown by Windows is SignPath Foundation, not Flukx Studio.
+8. Ask whether SignPath can sign during the Inno Setup compile (so the
+   uninstaller `unins000.exe` is signed too) or only the finished
+   `setup.exe` (`gecko/docs/releases.md`, "Signing").
 
 ## Risks (internal)
 

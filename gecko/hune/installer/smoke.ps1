@@ -2,9 +2,10 @@
 #
 # Silent test of Hune's installer (hune/installer/hune.iss), per user, no
 # window: install, check the files, the registration as a browser and the
-# Start menu shortcut, install again over it (an upgrade must remove a
-# file the previous version had and keep the uninstaller), uninstall, and
-# check that nothing is left. Run by .github/workflows/hune-gecko-windows.yml;
+# Start menu shortcut, uninstall and check that nothing is left; then
+# install, install again over it (an upgrade must remove a file the
+# previous version had and keep the uninstaller), uninstall and check
+# again. Run by .github/workflows/hune-gecko-windows.yml;
 # by hand, give a -Dir in a scratch folder.
 #
 #   pwsh -File hune/installer/smoke.ps1 -Setup <Hune-...-setup.exe> [-Dir <folder>\Hune]
@@ -39,6 +40,11 @@ $installArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER
 # No /DIR for the default folder: the test then also checks the default.
 if ($Dir -ne "$env:LOCALAPPDATA\Programs\Hune") { $installArgs += "/DIR=`"$Dir`"" }
 
+# Keys the installer creates when missing: they must be gone afterwards.
+$created = @('.htm', '.html', '.shtml', '.xht', '.xhtml', '.pdf' | ForEach-Object {
+    "HKCU:\Software\Classes\$_", "HKCU:\Software\Classes\$_\OpenWithProgids" }) +
+  @('HKCU:\Software\Mozilla\Hune') | Where-Object { -not (Test-Path $_) }
+
 Check ((Run $Setup $installArgs) -eq 0) 'install exits 0'
 Check (Test-Path "$Dir\hune.exe") 'hune.exe installed'
 Check (Test-Path "$Dir\unins000.exe") 'uninstaller installed'
@@ -59,30 +65,39 @@ Check (Test-Path $Shortcut) 'Start menu shortcut'
 $version = Value $Uninstall 'DisplayVersion'
 Write-Host "     version $version"
 
-# Upgrade over the existing install.
+# Uninstall (silent: the profile is kept, nothing is asked), then check
+# that nothing is left, keys the installer created included.
+function Uninstall([string]$when) {
+  Check ((Run "$Dir\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -eq 0) "uninstall exits 0 ($when)"
+  # The uninstaller finishes from a copy of itself in %TEMP%.
+  for ($i = 0; $i -lt 30 -and (Test-Path $Dir); $i++) { Start-Sleep -Seconds 1 }
+  Check (-not (Test-Path $Dir)) "install folder removed ($when)"
+  Check (-not (Test-Path $Uninstall)) "uninstall key removed ($when)"
+  Check (-not (Test-Path $Client)) "StartMenuInternet\Hune removed ($when)"
+  Check ($null -eq (Value 'HKCU:\Software\RegisteredApplications' 'Hune')) "RegisteredApplications value removed ($when)"
+  foreach ($k in 'HuneHTML', 'HunePDF', 'HuneURL', 'Applications\hune.exe') {
+    Check (-not (Test-Path "HKCU:\Software\Classes\$k")) "Classes\$k removed ($when)"
+  }
+  foreach ($ext in '.htm', '.html', '.shtml', '.xht', '.xhtml', '.pdf') {
+    Check ($null -eq (Value "HKCU:\Software\Classes\$ext\OpenWithProgids" 'HuneHTML') -and
+      $null -eq (Value "HKCU:\Software\Classes\$ext\OpenWithProgids" 'HunePDF')) "$ext Open with entry removed ($when)"
+  }
+  foreach ($k in $created) {
+    Check (-not (Test-Path $k)) "$k removed ($when)"
+  }
+  Check (-not (Test-Path $Shortcut)) "Start menu shortcut removed ($when)"
+}
+
+Uninstall 'after one install'
+
+# Install, upgrade over it, uninstall.
+Check ((Run $Setup $installArgs) -eq 0) 'install again exits 0'
 Set-Content -Path "$Dir\stale-file.txt" -Value 'from an older version'
 Check ((Run $Setup $installArgs) -eq 0) 'upgrade exits 0'
 Check (-not (Test-Path "$Dir\stale-file.txt")) 'upgrade removed an old file'
 Check (Test-Path "$Dir\unins000.exe") 'upgrade kept the uninstaller'
 Check (Test-Path "$Dir\hune.exe") 'upgrade kept hune.exe'
-
-# Uninstall (silent: the profile is kept, nothing is asked).
-Check ((Run "$Dir\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -eq 0) 'uninstall exits 0'
-# The uninstaller finishes from a copy of itself in %TEMP%.
-for ($i = 0; $i -lt 30 -and (Test-Path $Dir); $i++) { Start-Sleep -Seconds 1 }
-Check (-not (Test-Path $Dir)) 'install folder removed'
-Check (-not (Test-Path $Uninstall)) 'uninstall key removed'
-Check (-not (Test-Path $Client)) 'StartMenuInternet\Hune removed'
-Check ($null -eq (Value 'HKCU:\Software\RegisteredApplications' 'Hune')) 'RegisteredApplications value removed'
-foreach ($k in 'HuneHTML', 'HunePDF', 'HuneURL', 'Applications\hune.exe') {
-  Check (-not (Test-Path "HKCU:\Software\Classes\$k")) "Classes\$k removed"
-}
-foreach ($ext in '.htm', '.html', '.shtml', '.xht', '.xhtml', '.pdf') {
-  Check ($null -eq (Value "HKCU:\Software\Classes\$ext\OpenWithProgids" 'HuneHTML') -and
-    $null -eq (Value "HKCU:\Software\Classes\$ext\OpenWithProgids" 'HunePDF')) "$ext Open with entry removed"
-}
-Check (-not (Test-Path 'HKCU:\Software\Mozilla\Hune\TaskBarIDs')) 'taskbar id removed'
-Check (-not (Test-Path $Shortcut)) 'Start menu shortcut removed'
+Uninstall 'after an upgrade'
 
 if ($failures.Count) {
   Write-Host "$($failures.Count) check(s) failed"

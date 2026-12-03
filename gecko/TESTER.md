@@ -138,8 +138,9 @@ import test.
 - [ ] Step 4: Sidebar / Compact; Compact hides the bars at once.
 - [ ] Step 5: type two space names (e.g. Work, Home), continue: bottom
       left, the first space has the first name and the second exists.
-- [ ] Step 6: "Make Hune the default" opens Windows' default apps
-      (portable build: may refuse, that is expected).
+- [ ] Step 6: "Make Hune the default" opens Windows' default apps on
+      Hune's page (installed build, 3o); the portable build says to use
+      the installed version, that is expected.
 - [ ] "Start browsing" leads to Hune's new tab. Typing `about:welcome`
       starts onboarding again. "Skip" at any step ends it.
 
@@ -153,8 +154,9 @@ import test.
       moves, the theme changes at once.
 - [ ] Change 3 settings (e.g. secure DNS Quad9, tabs sleep after 1 h, DRM
       on), close Hune **normally**, start it again: they are kept.
-- [ ] "Make default": Windows' default apps page opens (portable build:
-      may refuse).
+- [ ] "Make default": Windows' default apps page opens on Hune's page
+      (installed build, 3o; the portable build says to use the installed
+      version).
 - [ ] "All settings" opens the full settings, in Hune's colours.
 - [ ] With DRM on: do Netflix or Spotify work? (Widevine is downloaded
       from Google only if you turn it on; tell me whether it works.)
@@ -364,6 +366,57 @@ Updates (once a first signed release and a newer one exist):
          no `Hune.old` or `Hune.update` folder next to it.
 4. `Ctrl+Shift+J` (browser console), type `hune-update` in its filter:
    - [ ] "update installed: Hune <newer version>".
+
+## 3o. Installer (15 min)
+
+Tested by the CI and by the agent without a window (silent install,
+registry, upgrade, uninstall: JOURNAL.md 2026-12-03 Installer). What only
+a person can see:
+
+1. On https://github.com/TomaTV/hune/actions, workflow "Hune Gecko:
+   Windows portable", last green run on `gecko`, under *Artifacts*:
+   download `Hune-…-windows-x86_64-setup.exe` (about 126 MB, unzip once).
+2. Double-click it. SmartScreen ("Windows a protégé votre ordinateur"):
+   *Informations complémentaires*, *Exécuter quand même* (not signed yet).
+   - [ ] First window "Choix du Mode d'Installation": click
+         "Installer seulement pour moi (recommandé)". No admin prompt.
+   - [ ] The window title is "Installation - Hune", texts in French, Hune's
+         icon top right. Tell me how the wizard looks (screenshot).
+   - [ ] "Dossier de destination" shows
+         `C:\Users\<you>\AppData\Local\Programs\Hune`. *Suivant*.
+   - [ ] "Tâches supplémentaires": "Créer une icône sur le Bureau", not
+         ticked. *Suivant*, *Installer*, then *Terminer* with "Exécuter
+         Hune" ticked: Hune opens.
+3. Start menu: type `Hune`.
+   - [ ] "Hune" with Hune's icon; it starts Hune. Pin it to the taskbar,
+         start Hune from the pin: one taskbar icon, not two.
+4. Windows: *Paramètres* > *Applications* > *Applications par défaut*.
+   - [ ] "Hune" is in the list, with its icon. Click it: `.htm`, `.html`,
+         `.pdf`, `HTTP`, `HTTPS` (and `.shtml`, `.xht`, `.xhtml`) are
+         listed. Nothing changed by itself: your current browser is still
+         the default.
+5. In Hune: Menu ☰ > Settings, "Make default".
+   - [ ] Windows' *Applications par défaut* opens directly on Hune's page.
+         Choosing Hune there for HTTPS is up to you; if you do, a link
+         clicked in another app opens in Hune.
+6. *Paramètres* > *Applications* > *Applications installées*.
+   - [ ] "Hune", "Flukx Studio", version `0.1.0-gecko.N`, Hune's icon.
+7. Upgrade: open a few tabs and add a bookmark, close Hune, run the same
+   setup again (or a newer one); if the mode is asked, "Installer
+   seulement pour moi".
+   - [ ] No question about the folder; Hune starts with the same tabs and
+         bookmark.
+8. Uninstall: *Applications installées*, `…` next to Hune,
+   *Désinstaller*, *Désinstaller*.
+   - [ ] Question "Supprimer aussi vos données Hune sur cet ordinateur … ?":
+         answer *Non*.
+   - [ ] `C:\Users\<you>\AppData\Local\Programs\Hune` is gone, "Hune" is
+         gone from the Start menu and from *Applications par défaut*.
+   - [ ] `%APPDATA%\Hune` (type it in Explorer's address bar) still holds
+         your profile; installing again finds your tabs and bookmarks.
+9. If you used the portable zip before on this PC: does the installed Hune
+   open your old profile or an empty one? Tell me (Firefox keeps one
+   profile per install folder; `about:profiles` lists both).
 
 ## 4. Memory (20 min, later)
 

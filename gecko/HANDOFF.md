@@ -36,6 +36,9 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | New tab wallpaper: five modes, live change, readable on each, photo pack architecture (off until a pack URL is set) | `deno test -A hune/wallpaper_test.ts` (13); headless run on a Windows test build, shots in the session scratchpad `wallpaper-shots/`; JOURNAL.md 2026-12-03 Wallpaper |
 | Install folder under Hune's names: `hune.js`, `hune-branding.js`, `hune.VisualElementsManifest.xml`; updater, pingsender, default browser agent, `confused_fox.pdf` removed; `application.ini` says Hune | `deno run -A hune/package.ts --check-names <unpacked build>` → none; on a Windows test build: `session-smoke.ts --bin` OK, `prefcheck` 0 differ, `strings.ts --check` 0; JOURNAL.md 2026-12-03 Install folder |
 | Automatic updates in the browser (`HuneUpdate.sys.mjs`): signed manifest at each launch, background download, SHA-256, dot and "Update ready, restart to update", install script at restart | `deno test -A hune/update_test.ts` (10, in `check.ts`); headless on a Windows test build with a local server and a throwaway key: bad signature and wrong SHA-256 refused (console line, no dot), good release shows the dot and entry, restart replaced a throwaway install 0.1.0-gecko.1 → 0.1.0-gecko.2 (`docs/releases.md`) |
+| Windows installer (Inno Setup 6.7.4, `hune/installer/hune.iss`, `hune/installer.ts`): per user in `%LOCALAPPDATA%\Programs\Hune` without admin, registered in Settings > Default apps (HKCU, never the default), Start menu shortcut, publisher Flukx Studio, English and French; upgrade empties the old folder except the uninstaller; uninstall leaves no key, shortcut or folder and keeps the profile | `deno test -A hune/installer_test.ts` (8, in `check.ts`); silent install, registry diff, upgrade and uninstall on this PC in the session scratchpad (`hune/installer/smoke.ps1`: all checks passed; HKCU snapshot identical before and after); CI run 1 https://github.com/TomaTV/hune/actions/runs/47128793729 (green; uninstall order fixed after it, JOURNAL.md 2026-12-03 Installer) |
+| Automatic update inside an installed folder: the zip swap keeps `unins000.*` and sets the version in Installed apps | Install script run on a silently installed copy with a hand-made 0.1.0-gecko.2 zip: folder replaced, uninstaller kept, `DisplayVersion` 0.1.0-gecko.2, new Hune started (headless), no `.old`/`.update` left |
+| "Make default" opens Settings > Default apps on Hune's entry, only for the registered `hune.exe`; the runtime's NSIS `uninstall\helper.exe` (which would register `floorp.exe`) is no longer packaged | Headless run of the installed copy: `HuneDefaultBrowser.registration()` = `user`, `isDefaultBrowser` false, taskbar id `FlukxStudio.Hune` (with the folder written in long form; JOURNAL.md 2026-12-03 Installer) |
 | Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
@@ -84,6 +87,15 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   logs "could not unpack" and starts the old Hune), a real GitHub release
   (none yet: no release key, so builds make no request). Windows only;
   Linux builds only log that updates are Windows-only.
+- Installer, not seen with a real window (TESTER.md 3o, issue #1): the
+  wizard's look (Hune's PNG icons on Inno Setup's modern wizard), Hune in
+  Settings > Default apps, "Make default" opening Hune's page there
+  (`ms-settings:defaultapps?registeredAppUser=Hune`), the uninstall
+  question, one taskbar icon for the pinned shortcut and the window.
+  An install for all users (Program Files) was not run (needs admin) and
+  cannot update itself (`docs/releases.md`). Moving from the portable zip
+  to the installer may open a new empty profile (Firefox keeps one profile
+  per install folder): not checked. Not signed (SmartScreen warns).
 - `Microsoft.*.dll` (Windows App SDK) kept: Firefox 161 loads them for the
   Windows 11 title bar (`WindowsUIUtils::SetIsTitlebarCollapsed`, behind
   `widget.windows.windowsappsdk.enabled`). Test in BACKLOG.md.
@@ -131,8 +143,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   machine-replaced in every language (`hune/strings.ts`), and its About,
   Updates and Mozilla account sections are out.
 
-- Import from other browsers not run here (none installed in the sandbox);
-  default-browser call not testable on Linux. TESTER.md 3 quinquies.
+- Import from other browsers not run here (none installed in the sandbox).
+  TESTER.md 3 quinquies.
 
 - `hune://` works only typed in the address bar or the new tab search, not
   as a link inside a page (no protocol handler without C++).
@@ -159,7 +171,9 @@ G0 to G15 are done. Next: Thomas's Windows test (`TESTER.md`), then the
 "Broken or unverified" list, the first signed release
 (`docs/releases.md`: make the key, set `HUNE_RELEASE_KEY`, commit the public
 key; from then on builds check for updates at each launch) and the merge
-of `gecko`. CI: 1 of 8 runs left; run 7 is the build to test.
+of `gecko`. The build to test is the last green "Hune Gecko: Windows
+portable" run on `gecko` (zip and installer as artifacts); the
+installer's check by hand is TESTER.md 3o (issue #1).
 
 ## Commands
 
@@ -179,6 +193,8 @@ deno run -A hune/package.ts --check-names _dist/hune-package/windows/Hune  # no 
 deno run -A hune/session-smoke.ts --bin <unpacked Hune folder>
 deno test -A hune/update_test.ts                       # updater, also in check.ts
 deno run -A hune/migrate-profile.ts [--apply]          # Zen session into Hune
+deno run -A hune/installer.ts [--iscc <ISCC.exe>]      # Windows installer (after package.ts)
+pwsh -File hune/installer/smoke.ps1 -Setup <setup.exe> -Dir <short scratch folder>\Hune
 ```
 
 Live inspection of the packaged build (Xvfb on `:99`):

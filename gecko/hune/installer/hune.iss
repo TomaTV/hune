@@ -113,18 +113,20 @@ Root: HKA; Subkey: "Software\Classes\HuneURL\DefaultIcon"; ValueType: string; Va
 Root: HKA; Subkey: "Software\Classes\HuneURL\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\hune.exe"" -osint -url ""%1"""
 
 ; "Open with" lists Hune for these files, without making it their default.
-Root: HKA; Subkey: "Software\Classes\.htm\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\.html\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\.shtml\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\.xht\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\.xhtml\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "HunePDF"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+; A parent comes before its subkeys: the uninstaller reads this section
+; backwards, and would find it not yet empty.
 Root: HKA; Subkey: "Software\Classes\.htm"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\.html"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\.shtml"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\.xht"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\.xhtml"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\.pdf"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.htm\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.html\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.shtml\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.xht\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.xhtml\OpenWithProgids"; ValueType: string; ValueName: "HuneHTML"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "HunePDF"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 ; The command Windows uses when the user picks Hune in "Open with".
 Root: HKA; Subkey: "Software\Classes\Applications\hune.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Hune"; Flags: uninsdeletekey
@@ -157,9 +159,10 @@ Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\URLAsso
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\Capabilities\StartMenu"; ValueType: string; ValueName: "StartMenuInternet"; ValueData: "Hune"
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Hune"; ValueData: "Software\Clients\StartMenuInternet\Hune\Capabilities"; Flags: uninsdeletevalue
 
-; Taskbar id of this install (see HuneAumid above).
-Root: HKA; Subkey: "Software\Mozilla\Hune\TaskBarIDs"; ValueType: string; ValueName: "{app}"; ValueData: "{#HuneAumid}"; Flags: uninsdeletevalue uninsdeletekeyifempty
+; Taskbar id of this install (see HuneAumid above). A parent comes
+; before its subkeys: the uninstaller reads this section backwards.
 Root: HKA; Subkey: "Software\Mozilla\Hune"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Mozilla\Hune\TaskBarIDs"; ValueType: string; ValueName: "{app}"; ValueData: "{#HuneAumid}"; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 [Run]
 Filename: "{app}\hune.exe"; Description: "{cm:LaunchProgram,Hune}"; Flags: nowait postinstall skipifsilent runasoriginaluser

@@ -1462,3 +1462,127 @@ Mozilla or Ablaze in the interface; Flukx Studio as the publisher.
   Also: `check.ts` passes; `deno task test:host` has the 5 known
   failures; `session-smoke.ts --bin` OK (0 errors); `prefcheck` 0 differ;
   `strings.ts --check` 0 left.
+
+## 2026-12-03 - Installer
+
+Issue #1. Inno Setup rather than NSIS: one script in the repository,
+free (its licence allows any use; the compiler prints "Non-commercial use
+only" when no commercial licence is registered, nothing Hune needs),
+per-user installs built in, compiled in a minute on a Windows runner.
+
+- **Files.** `hune/installer/hune.iss` (Inno Setup 6.7.4, pinned by
+  SHA-256 in both workflows), `hune/installer.ts` (passes the version from
+  `hune/version.json`, file version `0.1.0.N` for `0.1.0-gecko.N`, the
+  package folder, icons; refuses a folder without `hune.exe`, with
+  `unins000.*` or with the NSIS helper) →
+  `_dist/hune-package/Hune-<version>-windows-x86_64-setup.exe` (126 MB,
+  67 s on this PC) and `installer-name.txt`. `hune/installer/smoke.ps1`:
+  silent install, checks, upgrade, uninstall, checks. Details:
+  `docs/releases.md` "Installer".
+- **Choices.** Per user by default (`PrivilegesRequired=lowest`,
+  `%LOCALAPPDATA%\Programs\Hune`), "for all users" offered in the first
+  dialog. AppId `{B4E19A20-D627-4B9B-AA4E-DCB279E2A1D9}`. English and
+  French. Desktop icon unticked. Registration: the minimum of Firefox 161's
+  `shared.nsh` (`SetStartMenuInternet`, `SetHandlers`) under Hune's names,
+  `Root: HKA`: ProgIDs `HuneHTML`/`HunePDF`/`HuneURL`,
+  `StartMenuInternet\Hune\Capabilities`, `RegisteredApplications` "Hune",
+  `OpenWithProgids`, `Applications\hune.exe`. Left out on purpose: the
+  default value of `.htm`/`.html` and `Classes\http` that Firefox's
+  `SetHandlers` writes (they choose a handler), mailto, images.
+  The manifest lists the installer too (signed SHA-256); the updater keeps
+  downloading the zip.
+- **Found on the way.**
+  - `hune.exe` said company "Hune" in CI builds: rcedit ran after
+    `apply.ts` with `CompanyName` "Hune". Now "Flukx Studio" and the same
+    copyright as `huneVersionValue`.
+  - "Make default" called `nsIShellService.setDefaultBrowser`, which runs
+    `uninstall\helper.exe` `/SetAsDefaultAppUser`
+    (`nsWindowsShellService.cpp`, Firefox 161): the runtime's NSIS
+    helper, whose `SetAsDefaultAppUserHKCU` (`shared.nsh`) would have
+    written HKCU StartMenuInternet keys and http/.html handlers for the
+    runtime's own exe name, absent from Hune's folder. Not run here. The
+    helper is now in `UNUSED_FILES`; the pages call
+    `HuneDefaultBrowser.openSettings()`, which opens
+    `ms-settings:defaultapps?registeredAppUser=Hune` (or
+    `registeredAppMachine`) through `explorer.exe`, only when the
+    registry's `StartMenuInternet\Hune` command is this `hune.exe`.
+    `isDefaultBrowser` still uses the shell service (it compares the
+    ProgID's command with `hune.exe`).
+  - The update script swaps the whole folder: the uninstaller
+    (`unins000.exe`, `.dat`) would have been lost after the first
+    automatic update, and Installed apps would have kept the old version.
+    The script now copies `unins???.*` from the old folder and, when the
+    HKCU uninstall key's `InstallLocation` is this folder, sets
+    `DisplayVersion` (7th argument).
+  - The uninstaller reads [Registry] backwards: `.htm` and the other
+    parent keys the installer creates, listed after their
+    `OpenWithProgids` subkey, were checked while that subkey still
+    existed and stayed behind, empty, after one install and uninstall
+    (seen on the CI build of run 1; an install plus upgrade hid it, the
+    log holding every entry twice). Parents now come first; a test checks
+    the order, and `smoke.ps1` now uninstalls once after a single install
+    too and checks the keys it created. With the old installer it fails 6
+    checks; with the new one all pass.
+  - Inno Setup cannot read paths over 260 characters; the package's
+    longest is 148, the session scratchpad 123: local builds and test
+    installs used its 8.3 form.
+- **Taskbar.** `hune.exe` reads its AppUserModelID from
+  `Software\Mozilla\<app name>\TaskBarIDs\<install folder>`
+  (`WinTaskbar::GenerateAppUserModelID`), else uses the install path
+  hash. The installer writes `FlukxStudio.Hune` there and on the Start menu
+  shortcut, so both are one app for Windows.
+- **Tests.** `hune/installer_test.ts` (8, in `check.ts`): file version,
+  every `{#…}` of the script passed, names and AppId (same as the
+  updater's), no other product's name in visible text, every ProgID
+  defined with its command, no value that chooses a default, every
+  registry entry removed by the uninstaller, parents before subkeys, the
+  package folder check, the
+  update script's installer part. Removing `uninsdeletekey` from
+  `HuneHTML`, adding a default value on `.html`, changing the AppId in
+  `HuneUpdateCore.mjs` or dropping the uninstaller copy each fails a test.
+  On this PC (Windows 11, French), Inno Setup 6.7.4 installed for the
+  current user in the scratchpad, everything silent, no window:
+  - silent install `/CURRENTUSER`: HKCU snapshot gained exactly the
+    uninstall key, `HuneHTML`, `HunePDF`, `HuneURL`,
+    `Applications\hune.exe`, `StartMenuInternet\Hune`,
+    `Mozilla\Hune\TaskBarIDs`, the `RegisteredApplications` value, 6
+    `OpenWithProgids` values (`.htm`, `.html`, `.shtml`, `.xht`, `.xhtml`
+    keys created, `.pdf` existing) and `Hune.lnk` in the Start menu;
+    Installed apps: Hune, Flukx Studio, 0.1.0-gecko.1; French description
+    in Capabilities; setup.exe properties Flukx Studio / Hune / Hune Setup;
+  - `session-smoke.ts --bin <installed folder>`: OK, 0 console errors;
+  - headless run with Marionette: `registration()` "user",
+    `isDefaultBrowser` false, taskbar id `FlukxStudio.Hune` (after
+    writing the folder in long form, as a real install does), no
+    `uninstall` folder; Hune itself wrote nothing else under HKCU;
+  - update script with a hand-made 0.1.0-gecko.2 zip on the installed
+    folder (`MOZ_HEADLESS=1`): log "start", "installed"; new
+    `HUNE-BUILD.txt`; `unins000.exe`/`.dat` kept; `DisplayVersion`
+    0.1.0-gecko.2; no `.old`/`.update`; the new Hune started;
+  - the same setup again over it: a file added at the top and one in
+    `browser\` removed, uninstaller kept, `%APPDATA%\Hune` untouched
+    (listing and dates identical);
+  - silent uninstall: folder and its parent gone, HKCU snapshot identical
+    to the one before the install, no Hune entry in
+    `ApplicationAssociationToasts`, `FileExts`, `MuiCache` or
+    `AppUserModelId`; `%APPDATA%\Hune` kept;
+  - `hune/installer/smoke.ps1` on a second folder: all checks passed,
+    snapshot identical before and after.
+  Also `check.ts` passes; `deno task test:host`: 4 failures, the known
+  symlink tests (`initializer`, `runtime_archive`, `setup`).
+- **CI.** `hune-gecko-windows.yml` fetches Inno Setup, builds and uploads
+  the installer, runs `smoke.ps1`; `hune-gecko-release.yml` builds it,
+  tests it, lists it in `hune-release.json` and attaches it. Run 1
+  (bd39d92): https://github.com/TomaTV/hune/actions/runs/47128793729,
+  green in 8 min (installer 126.3 MB, compiled in 127 s; smoke.ps1 all
+  checks passed). Its installer, downloaded and installed silently here:
+  hune.exe and setup.exe say Flukx Studio / Hune, no `uninstall` folder,
+  `session-smoke.ts --bin` OK; its uninstall left the empty keys above.
+- **Not done.** No install for all users here (admin); nothing seen on
+  screen (TESTER.md 3o); not signed; Hune does not detect a Program Files
+  install it cannot update (BACKLOG.md).
+- Note: part of this change (`apply.ts`, `package.ts`,
+  `HuneUpdateCore.mjs`, `HuneUpdate.sys.mjs`, the pages, `check.ts`) was
+  committed in b85d0e6 by a parallel session before the installer files
+  existed, which failed the checks of b85d0e6 and ef84bb1 on
+  `installer_test.ts` missing; bd39d92 added the rest.

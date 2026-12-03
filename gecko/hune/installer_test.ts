@@ -201,6 +201,22 @@ Deno.test("the uninstaller removes every registry entry", () => {
   }
 });
 
+Deno.test("an emptied parent key is listed before its subkeys", () => {
+  // The uninstaller goes through [Registry] backwards: a parent listed
+  // after its subkey is checked while the subkey still exists, and stays
+  // behind empty (seen on a single install and uninstall).
+  REGISTRY.forEach((parent, i) => {
+    if (parent.ValueType || !/uninsdeletekeyifempty/.test(parent.Flags)) {
+      return;
+    }
+    REGISTRY.forEach((child, j) => {
+      if (child.Subkey.startsWith(`${parent.Subkey}\\`)) {
+        assert(i < j, `${parent.Subkey} must come before ${child.Subkey}`);
+      }
+    });
+  });
+});
+
 Deno.test("package folder: launcher, no uninstaller clash, no NSIS helper", () => {
   const dir = Deno.makeTempDirSync();
   try {

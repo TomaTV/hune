@@ -90,8 +90,16 @@ cannot do these.
       then the request (`docs/signpath-application.md` to adapt).
       Application text written: `docs/signpath-application.md` (to-do list
       and risks at the end).
-- [ ] Windows installer (Inno Setup or NSIS): Program Files, Start menu,
-      default browser registration, uninstaller, Flukx Studio as publisher.
+- [x] Windows installer (Inno Setup): per user by default
+      (`%LOCALAPPDATA%\Programs\Hune`), all users on request, Start menu,
+      registration in Settings > Default apps (never the default by
+      itself), uninstaller that keeps the profile unless asked, Flukx
+      Studio as publisher, English and French; built, installed, upgraded
+      and uninstalled silently in CI (`docs/releases.md`, "Installer";
+      JOURNAL.md 2026-12-03 Installer). Thomas: TESTER.md 3o with a real
+      window (issue #1).
+- [ ] Hune detects an install for all users (Program Files) and does not
+      offer an automatic update it cannot install (`docs/releases.md`).
 - [x] Clean install folder: `hune.VisualElementsManifest.xml`, `hune.js`,
       `hune-branding.js`; `updater.exe` and its files, `pingsender.exe`,
       `default-browser-agent.exe`, `confused_fox.pdf` removed;
