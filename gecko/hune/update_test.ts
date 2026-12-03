@@ -310,18 +310,27 @@ Deno.test({
   async fn() {
     const f = await scriptFixture();
     const old = `${f.app}.old`;
-    const user = Deno.env.get("USERNAME") ?? "";
-    const icacls = async (...args: string[]) => {
-      const out = await new Deno.Command("icacls", { args, stdout: "null" })
-        .output();
-      assert(out.success, `icacls ${args.join(" ")}`);
-    };
-    // A leftover of an earlier attempt, with a hune.exe, that rd cannot
-    // remove: no delete right on it nor on what it holds.
+    // A leftover of an earlier attempt whose hune.exe rd cannot remove:
+    // another process holds it open without sharing it (as a Hune still
+    // running from it would). A sharing violation stops administrators
+    // too, unlike a deny ACL (the CI runner is an administrator).
     Deno.mkdirSync(old);
     Deno.copyFileSync(`${f.app}\\hune.exe`, `${old}\\hune.exe`);
-    await icacls(old, "/deny", `${user}:(DE,DC)`);
-    await icacls(`${old}\\hune.exe`, "/deny", `${user}:(DE)`);
+    const holder = new Deno.Command("powershell", {
+      args: [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "$f = [IO.File]::Open($env:HUNE_LOCK, 'Open', 'Read', 'None'); " +
+        "[Console]::Out.WriteLine('open'); [Console]::In.ReadLine() | Out-Null; $f.Close()",
+      ],
+      env: { HUNE_LOCK: `${old}\\hune.exe` },
+      stdin: "piped",
+      stdout: "piped",
+    }).spawn();
+    const reader = holder.stdout.getReader();
+    const first = await reader.read();
+    assertEquals(new TextDecoder().decode(first.value).trim(), "open");
     try {
       const r = await f.run(await sha256Hex(f.zip));
       assertEquals(r.log, [
@@ -333,8 +342,12 @@ Deno.test({
       assertEquals(exists(`${f.app}\\Hune`), false);
       assertEquals(exists(`${f.app}.update`), false);
     } finally {
-      await icacls(`${old}\\hune.exe`, "/remove:d", user);
-      await icacls(old, "/remove:d", user);
+      const writer = holder.stdin.getWriter();
+      await writer.write(new TextEncoder().encode("\n"));
+      await writer.close();
+      reader.releaseLock();
+      await holder.stdout.cancel();
+      await holder.status;
       Deno.removeSync(f.base, { recursive: true });
     }
   },

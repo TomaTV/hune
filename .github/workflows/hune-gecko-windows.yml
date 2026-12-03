@@ -28,6 +28,7 @@ on:
       - gecko/hune/package.ts
       - gecko/hune/apply.ts
       - gecko/hune/installer*
+      - gecko/hune/installer/**
       - gecko/floorp-runtime.lock.json
       - .github/workflows/hune-gecko-windows.yml
 
