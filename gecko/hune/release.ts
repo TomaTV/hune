@@ -13,9 +13,23 @@
 //   deno run -A hune/release.ts manifest <version> <file>... > body.json
 //   HUNE_RELEASE_KEY=... deno run -A hune/release.ts sign body.json > hune-release.json
 //   deno run -A hune/release.ts verify hune-release.json <public-key-b64>
+//   deno run -A hune/release.ts files <version> <Hune folder> <out folder>
+//
+// `files` writes the per-file set for updates that download only changed
+// files (docs/releases.md): every file of the folder compressed on its own
+// as <out>/files/<sha256>.gz (one copy per content), and the list
+// <out>/Hune-<version>-windows-x86_64-files.json.gz (path, size, SHA-256,
+// compressed size of each file). The list goes into the manifest with the
+// zip, so its SHA-256 is signed. It prints the list's path.
 
 import { decodeBase64, encodeBase64 } from "@std/encoding/base64";
 import * as path from "@std/path";
+import {
+  type IndexFile,
+  parseIndex,
+  type ReleaseIndex,
+  safeRelativePath,
+} from "./chrome/modules/HuneUpdateCore.mjs";
 
 export interface ReleaseFile {
   name: string;
@@ -104,6 +118,76 @@ export async function verify(
   );
 }
 
+export async function gzip(data: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(
+    await new Response(
+      new Blob([bytes(data)]).stream().pipeThrough(
+        new CompressionStream("gzip"),
+      ),
+    ).arrayBuffer(),
+  );
+}
+
+/** Relative paths ("/") of every file under `root`, sorted. */
+function walk(root: string, prefix = ""): string[] {
+  const out: string[] = [];
+  const entries = [...Deno.readDirSync(path.join(root, prefix))]
+    .sort((a, b) => a.name < b.name ? -1 : 1);
+  if (!entries.length) {
+    // Not representable in a list of files: the zip would have it, an
+    // update file by file would not.
+    throw new Error(`empty folder in the package: ${prefix}`);
+  }
+  for (const e of entries) {
+    const rel = prefix ? `${prefix}/${e.name}` : e.name;
+    if (e.isDirectory) out.push(...walk(root, rel));
+    else if (e.isFile) out.push(rel);
+    else throw new Error(`not a file or folder: ${rel}`);
+  }
+  return out;
+}
+
+/**
+ * The per-file set of a package folder (see the top of this file). Throws
+ * when a path cannot be updated file by file (safeRelativePath), so a
+ * release never ships a list the browser would refuse.
+ */
+export async function writeFileSet(
+  version: string,
+  root: string,
+  out: string,
+  target = "windows",
+): Promise<{ index: string; list: ReleaseIndex }> {
+  Deno.mkdirSync(path.join(out, "files"), { recursive: true });
+  const files: IndexFile[] = [];
+  for (const rel of walk(root)) {
+    if (!safeRelativePath(rel)) {
+      throw new Error(`path not supported by per-file updates: ${rel}`);
+    }
+    const data = await Deno.readFile(path.join(root, rel));
+    const sha256 = await sha256Hex(data);
+    const gz = path.join(out, "files", `${sha256}.gz`);
+    let compressed: number;
+    try {
+      compressed = Deno.statSync(gz).size;
+    } catch {
+      const packed = await gzip(data);
+      Deno.writeFileSync(gz, packed);
+      compressed = packed.byteLength;
+    }
+    files.push({ path: rel, size: data.byteLength, sha256, compressed });
+  }
+  const list = { product: "hune", version, target, files };
+  const text = JSON.stringify(list);
+  parseIndex(text, version); // what the browser will check
+  const index = path.join(
+    out,
+    `Hune-${version}-${target}-x86_64-files.json.gz`,
+  );
+  Deno.writeFileSync(index, await gzip(new TextEncoder().encode(text)));
+  return { index, list };
+}
+
 async function main(args: string[]): Promise<number> {
   const [cmd, ...rest] = args;
   if (cmd === "keygen") {
@@ -146,6 +230,18 @@ async function main(args: string[]): Promise<number> {
     );
     return 0;
   }
+  if (cmd === "files" && rest.length === 3) {
+    const [version, root, out] = rest;
+    const { index, list } = await writeFileSet(version, root, out);
+    const packed = list.files.reduce((n, f) => n + f.compressed, 0);
+    console.error(
+      `${list.files.length} files, ${
+        (packed / 1e6).toFixed(1)
+      } MB compressed one by one`,
+    );
+    console.log(index);
+    return 0;
+  }
   if (cmd === "verify" && rest.length === 2) {
     const release = JSON.parse(
       await Deno.readTextFile(rest[0]),
@@ -155,7 +251,7 @@ async function main(args: string[]): Promise<number> {
     return ok ? 0 : 1;
   }
   console.error(
-    "usage: release.ts keygen | manifest <version> <file>... | sign <body.json> | verify <release.json> <public-key>",
+    "usage: release.ts keygen | manifest <version> <file>... | sign <body.json> | verify <release.json> <public-key> | files <version> <Hune folder> <out folder>",
   );
   return 2;
 }

@@ -11,7 +11,16 @@
 // (HuneBuild.mjs, from hune/release-public-key.txt), and compares versions.
 // When the release is newer, its Windows portable zip is downloaded into
 // the profile (hune-update/) in the background and its size and SHA-256
-// checked against the signed manifest. Only then the main menu button gets
+// checked against the signed manifest.
+//
+// With an update server (hune.update.baseUrl set), Hune downloads only what
+// changed: the manifest lists, with its SHA-256, a per-file list of the
+// release (path, size, SHA-256, compressed size of every file). Hune
+// compares it with the files of its install folder, downloads each changed
+// file on its own (gzip, files/<sha256>.gz), checks its size and SHA-256
+// and stages it in hune-update/files/; the install script then replaces
+// those files only. The full zip is the fallback when too much changed
+// (a runtime update). Only then the main menu button gets
 // a dot and the main menu an entry, "Update ready, restart to update".
 // The entry quits Hune and starts the install script (INSTALL_SCRIPT in
 // HuneUpdateCore.mjs), which waits for Hune to exit, swaps the install
@@ -28,14 +37,21 @@
 
 import { PUBLIC_KEY, VERSION } from "resource://hune-modules/HuneBuild.mjs";
 import {
+  allowedUrl,
+  changesText,
   checkDownload,
   compareVersions,
   hex,
+  INDEX_MAX_BYTES,
   INSTALL_SCRIPT,
   MANIFEST_MAX_BYTES,
+  parseIndex,
   parseManifest,
   pickFile,
+  pickIndex,
+  planUpdate,
   safeScriptArgument,
+  updateUrls,
   verifyManifest,
 } from "resource://hune-modules/HuneUpdateCore.mjs";
 
@@ -48,6 +64,8 @@ const TAG = "[hune-update]";
 const PREF_ENABLED = "hune.update.enabled";
 const PREF_MANIFEST = "hune.update.manifest";
 const PREF_PAGE = "hune.update.page";
+const PREF_BASE = "hune.update.baseUrl";
+const PARALLEL = 4;
 const MENU_ITEM = "hune-appmenu-update";
 const MENU_BUTTON = "PanelUI-menu-button";
 const CHUNK = 4 * 1024 * 1024;
@@ -94,10 +112,18 @@ function label() {
 /** idle, checking, downloading, ready, available, failed */
 const state = {
   status: "idle",
+  /** "zip": the full zip; "files": only changed files, staged */
+  mode: "zip",
   version: "",
   zip: "",
   sha256: "",
   page: "",
+  /** files mode: the staging folder and the SHA-256 of its changes.txt */
+  stage: "",
+  /** files mode: what was planned, for the console and tests */
+  changed: 0,
+  removed: 0,
+  bytes: 0,
 };
 let started = false;
 
@@ -105,21 +131,27 @@ function updateDir() {
   return PathUtils.join(PathUtils.profileDir, "hune-update");
 }
 
+function installDir() {
+  return Services.dirsvc.get("XREExeF", Ci.nsIFile).parent.path;
+}
+
 function fail(message) {
   state.status = "failed";
   console.error(`${TAG} ${message}`);
 }
 
-/** https, or http on this computer only (tests). */
-function allowedUrl(text) {
-  try {
-    const url = new URL(text);
-    return url.protocol === "https:" ||
-      (url.protocol === "http:" &&
-        ["127.0.0.1", "localhost"].includes(url.hostname));
-  } catch {
-    return false;
+/** Everything in hune-update/ but the install script's last report. */
+async function clearDownloads(dir) {
+  if (!(await IOUtils.exists(dir))) return;
+  for (const child of await IOUtils.getChildren(dir)) {
+    if (PathUtils.filename(child) !== "install.log") {
+      await IOUtils.remove(child, { recursive: true });
+    }
   }
+}
+
+async function sha256Hex(bytes) {
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
 }
 
 async function fetchManifest(url) {
@@ -186,6 +218,158 @@ async function hashFile(path) {
     size,
     sha256: hex(Uint8Array.from(binary, (c) => c.charCodeAt(0))),
   };
+}
+
+/**
+ * Streams `url` (gzip) into `target`, unpacking it on the way: never more
+ * than `compressed` bytes read nor `size` bytes written (a file larger
+ * than the signed list says is cut off at once). Returns the size and
+ * SHA-256 of what was written.
+ */
+async function downloadGzip(url, compressed, size, target) {
+  const res = await fetch(url, { cache: "no-store", credentials: "omit" });
+  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+  let received = 0;
+  const limit = new TransformStream({
+    transform(chunk, controller) {
+      received += chunk.length;
+      if (received > compressed) {
+        controller.error(new Error("larger than the signed list says"));
+      } else {
+        controller.enqueue(chunk);
+      }
+    },
+  });
+  const reader = res.body.pipeThrough(limit)
+    .pipeThrough(new DecompressionStream("gzip")).getReader();
+  const hash = Cc["@mozilla.org/security/hash;1"].createInstance(
+    Ci.nsICryptoHash,
+  );
+  hash.init(Ci.nsICryptoHash.SHA256);
+  await IOUtils.write(target, new Uint8Array(0));
+  let total = 0;
+  let pending = [];
+  let pendingBytes = 0;
+  const flush = async () => {
+    if (!pendingBytes) return;
+    const buffer = new Uint8Array(pendingBytes);
+    let offset = 0;
+    for (const chunk of pending) {
+      buffer.set(chunk, offset);
+      offset += chunk.length;
+    }
+    await IOUtils.write(target, buffer, { mode: "append" });
+    pending = [];
+    pendingBytes = 0;
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > size) {
+      await reader.cancel();
+      throw new Error("unpacks larger than the signed list says");
+    }
+    hash.update(value, value.length);
+    pending.push(value);
+    pendingBytes += value.length;
+    if (pendingBytes >= CHUNK) await flush();
+  }
+  await flush();
+  const binary = hash.finish(false);
+  return {
+    size: total,
+    sha256: hex(Uint8Array.from(binary, (c) => c.charCodeAt(0))),
+  };
+}
+
+/** The per-file list: downloaded in memory, checked, unpacked, parsed. */
+async function fetchIndex(url, file, version) {
+  const res = await fetch(url, { cache: "no-store", credentials: "omit" });
+  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > file.size) {
+      await reader.cancel();
+      throw new Error("larger than the signed manifest says");
+    }
+    chunks.push(value);
+  }
+  const gz = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    gz.set(chunk, offset);
+    offset += chunk.length;
+  }
+  const reason = checkDownload(file, total, await sha256Hex(gz));
+  if (reason) throw new Error(reason);
+  const text = new TextDecoder().decode(
+    await new Response(
+      new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip")),
+    ).arrayBuffer(),
+  );
+  if (text.length > INDEX_MAX_BYTES) throw new Error("too large");
+  return parseIndex(text, version);
+}
+
+/** Every file of the install folder: lowercase relative path → path, size. */
+async function listInstalled(root) {
+  const out = new Map();
+  const walk = async (dir, prefix) => {
+    for (const child of await IOUtils.getChildren(dir)) {
+      const rel = `${prefix}${PathUtils.filename(child)}`;
+      const info = await IOUtils.stat(child);
+      if (info.type === "directory") await walk(child, `${rel}/`);
+      else out.set(rel.toLowerCase(), { path: rel, size: info.size });
+    }
+  };
+  await walk(root, "");
+  return out;
+}
+
+/** Runs `fn` on every item, `n` at a time; the first error stops it. */
+async function eachParallel(items, n, fn) {
+  let next = 0;
+  let error = null;
+  const worker = async () => {
+    while (!error && next < items.length) {
+      try {
+        await fn(items[next++]);
+      } catch (e) {
+        error ??= e;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+  if (error) throw error;
+}
+
+/**
+ * The staged files of changes.txt still have their size and SHA-256.
+ * Returns the reason they do not, or "".
+ */
+async function checkStaged(stage) {
+  const lines = (await IOUtils.readUTF8(PathUtils.join(stage, "changes.txt")))
+    .split("\r\n").filter(Boolean);
+  for (const line of lines) {
+    const [op, sha256, size] = line.split(" ");
+    if (op !== "put") continue;
+    const file = PathUtils.join(stage, sha256);
+    if (!(await IOUtils.exists(file))) return `${sha256} missing`;
+    const h = await hashFile(file);
+    const reason = checkDownload(
+      { name: sha256, size: Number(size), sha256 },
+      h.size,
+      h.sha256,
+    );
+    if (reason) return `${sha256}: ${reason}`;
+  }
+  return "";
 }
 
 /** What the install script wrote last time, in the console; then gone. */
@@ -302,11 +486,17 @@ export const HuneUpdate = {
       return;
     }
     await reportLastInstall();
-    const url = Services.prefs.getStringPref(PREF_MANIFEST, "");
-    if (!allowedUrl(url)) {
-      fail(`${PREF_MANIFEST} is not an https address: no check`);
+    const urls = updateUrls(
+      Services.prefs.getStringPref(PREF_BASE, ""),
+      Services.prefs.getStringPref(PREF_MANIFEST, ""),
+    );
+    if (!urls) {
+      fail(
+        `${PREF_BASE} or ${PREF_MANIFEST} is not an https address: no check`,
+      );
       return;
     }
+    const url = urls.manifest;
     state.status = "checking";
     let text;
     try {
@@ -370,12 +560,26 @@ export const HuneUpdate = {
       const h = await hashFile(zip);
       reason = checkDownload(file, h.size, h.sha256);
     }
-    if (reason) {
-      for (const child of await IOUtils.getChildren(dir)) {
-        if (PathUtils.filename(child) !== "install.log") {
-          await IOUtils.remove(child, { recursive: true });
-        }
+    // A zip already downloaded and checked is used as is; otherwise, with
+    // an update server, only the changed files when that is smaller.
+    const index = urls.files ? pickIndex(body, "windows") : null;
+    if (reason && index) {
+      let staged;
+      try {
+        staged = await this.stageFiles(body, text, index, file, urls);
+      } catch (e) {
+        await clearDownloads(dir);
+        fail(`update ${body.version} refused: ${e.message ?? e}`);
+        return;
       }
+      if (staged) {
+        renderAll();
+        return;
+      }
+    }
+    Object.assign(state, { mode: "zip", stage: "" });
+    if (reason) {
+      await clearDownloads(dir);
       state.status = "downloading";
       const part = `${zip}.part`;
       try {
@@ -403,6 +607,105 @@ export const HuneUpdate = {
     renderAll();
   },
 
+  /**
+   * Files mode: stages only the files that differ from the install folder.
+   * Returns true when staged (state "ready"), false when the full zip is
+   * the better download (plan "zip"); throws when something does not match
+   * the signed manifest or a download fails.
+   */
+  async stageFiles(body, text, index, zipFile, urls) {
+    const dir = updateDir();
+    const stage = PathUtils.join(dir, "files");
+    const ready = (listSha, plan) => {
+      Object.assign(state, {
+        status: "ready",
+        mode: "files",
+        version: body.version,
+        stage,
+        sha256: listSha,
+        zip: "",
+        changed: plan.changed,
+        removed: plan.removed,
+        bytes: plan.bytes,
+      });
+      console.info(
+        `${TAG} Hune ${body.version}: ${plan.changed} changed file(s) downloaded and checked (${plan.bytes} bytes), ${plan.removed} to remove`,
+      );
+      return true;
+    };
+    // Staged by an earlier launch for this same manifest: check, reuse.
+    const list = PathUtils.join(stage, "changes.txt");
+    const kept = PathUtils.join(stage, "hune-release.json");
+    if (
+      (await IOUtils.exists(list)) && (await IOUtils.exists(kept)) &&
+      (await IOUtils.readUTF8(kept)) === text &&
+      !(await checkStaged(stage))
+    ) {
+      const lines = (await IOUtils.readUTF8(list)).split("\r\n");
+      return ready(await sha256Hex(await IOUtils.read(list)), {
+        changed: lines.filter((l) => l.startsWith("put ")).length,
+        removed: lines.filter((l) => l.startsWith("del ")).length,
+        bytes: 0,
+      });
+    }
+    await IOUtils.remove(stage, { recursive: true, ignoreAbsent: true });
+    state.status = "downloading";
+    const files = await fetchIndex(
+      new URL(index.name, urls.manifest).href,
+      index,
+      body.version,
+    );
+    const root = installDir();
+    const installed = await listInstalled(root);
+    for (const f of files.files) {
+      const have = installed.get(f.path.toLowerCase());
+      if (!have || have.size !== f.size) continue;
+      try {
+        have.sha256 = (await hashFile(
+          PathUtils.join(root, ...have.path.split("/")),
+        )).sha256;
+      } catch {
+        // unreadable: downloaded again
+      }
+    }
+    const plan = planUpdate(files, installed, zipFile.size);
+    if (plan.mode === "zip") {
+      console.info(`${TAG} Hune ${body.version}: full zip (${plan.reason})`);
+      return false;
+    }
+    await clearDownloads(dir);
+    await IOUtils.makeDirectory(stage);
+    const unique = [...new Map(plan.put.map((f) => [f.sha256, f])).values()];
+    await eachParallel(unique, PARALLEL, async (f) => {
+      const target = PathUtils.join(stage, f.sha256);
+      let reason;
+      try {
+        const h = await downloadGzip(
+          `${urls.files}${f.sha256}.gz`,
+          f.compressed,
+          f.size,
+          target,
+        );
+        reason = checkDownload(
+          { name: f.path, size: f.size, sha256: f.sha256 },
+          h.size,
+          h.sha256,
+        );
+      } catch (e) {
+        reason = String(e.message ?? e);
+      }
+      if (reason) throw new Error(`${f.path}: ${reason}`);
+    });
+    const listText = changesText(plan);
+    await IOUtils.writeUTF8(list, listText);
+    await IOUtils.writeUTF8(kept, text);
+    return ready(await sha256Hex(new TextEncoder().encode(listText)), {
+      changed: plan.put.length,
+      removed: plan.remove.length,
+      bytes: plan.bytes,
+    });
+  },
+
   /** The menu entry: quit, and let the install script do the rest. */
   async restartToUpdate() {
     if (state.status !== "ready") return;
@@ -412,15 +715,26 @@ export const HuneUpdate = {
       return;
     }
     const dir = updateDir();
+    if (state.mode === "files") {
+      // Each staged file is hashed again right before the swap.
+      const reason = await checkStaged(state.stage);
+      if (reason) {
+        await clearDownloads(dir);
+        fail(`staged update refused: ${reason}`);
+        renderAll();
+        return;
+      }
+    }
     const script = PathUtils.join(dir, "hune-update.cmd");
     const args = [
       String(Services.appinfo.processID),
       exe.parent.path,
-      state.zip,
+      state.mode === "files" ? state.stage : state.zip,
       state.sha256,
       PathUtils.profileDir,
       PathUtils.join(dir, "install.log"),
       state.version,
+      state.mode,
     ];
     if (!args.every(safeScriptArgument)) {
       fail("a folder name holds % or a quote: install the update by hand");

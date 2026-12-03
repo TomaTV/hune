@@ -7,17 +7,27 @@
 //
 //   deno test -A hune/update_test.ts
 
-import { assert, assertEquals, assertThrows } from "@std/assert";
+import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
 import { encodeBase64 } from "@std/encoding/base64";
 import {
   canonical,
+  changesText,
   checkDownload,
   compareVersions,
   hex,
+  type IndexFile,
   INSTALL_SCRIPT,
+  type InstalledFile,
+  MAX_CHANGED_FILES,
+  parseIndex,
   parseManifest,
   pickFile,
+  pickIndex,
+  planUpdate,
+  type ReleaseIndex,
+  safeRelativePath,
   safeScriptArgument,
+  updateUrls,
   verifyManifest,
 } from "./chrome/modules/HuneUpdateCore.mjs";
 import { buildModule } from "./apply.ts";
@@ -25,6 +35,7 @@ import {
   canonical as releaseCanonical,
   type ReleaseBody,
   sign,
+  writeFileSet,
 } from "./release.ts";
 
 const BODY: ReleaseBody = {
@@ -348,6 +359,482 @@ Deno.test({
       reader.releaseLock();
       await holder.stdout.cancel();
       await holder.status;
+      Deno.removeSync(f.base, { recursive: true });
+    }
+  },
+});
+
+// --- Updates that download only changed files ------------------------------
+
+const SHA_A = "a".repeat(64);
+const SHA_B = "b".repeat(64);
+
+function entry(path: string, sha256 = SHA_A, size = 10): IndexFile {
+  return { path, size, sha256, compressed: 5 };
+}
+
+function index(files: IndexFile[], version = "0.1.0-gecko.2"): ReleaseIndex {
+  return { product: "hune", version, target: "windows", files };
+}
+
+function installed(
+  files: [string, number, string?][],
+): Map<string, InstalledFile> {
+  return new Map(
+    files.map(([path, size, sha256]) => [
+      path.toLowerCase(),
+      { path, size, sha256 },
+    ]),
+  );
+}
+
+Deno.test("the per-file list is found in the manifest", () => {
+  const list = {
+    name: "Hune-0.1.0-gecko.2-windows-x86_64-files.json.gz",
+    size: 10,
+    sha256: SHA_A,
+  };
+  assertEquals(pickIndex({ ...BODY, files: [BODY.files[0], list] }), list);
+  assertEquals(pickIndex(BODY), null);
+  // A manifest that lists it is still shaped as release.ts writes it.
+  parseManifest(
+    JSON.stringify({ ...BODY, files: [BODY.files[0], list], signature: "x" }),
+  );
+});
+
+Deno.test("paths: relative, inside the folder, nothing cmd.exe reads", () => {
+  for (
+    const ok of [
+      "hune.exe",
+      "browser/omni.ja",
+      "browser/chrome/x/cc-logo-amex@2x.png",
+      "a/1994562-MSTP+MSTG_on_window_shim_test-page.json",
+      "a/b.c/d",
+    ]
+  ) assert(safeRelativePath(ok), ok);
+  for (
+    const bad of [
+      "",
+      "..",
+      "../hune.exe",
+      "a/../../hune.exe",
+      "./hune.exe",
+      "/hune.exe",
+      "C:/Windows/x.dll",
+      "C:hune.exe",
+      "a\\b",
+      "a//b",
+      "a/",
+      "a b",
+      "a%b",
+      "a^b",
+      "a&b",
+      'a"b',
+      "a!b",
+      "name.",
+      ".hidden",
+      "con",
+      "nul.txt",
+      "a/COM1.dll",
+      "lpt9",
+      "x".repeat(201),
+      "\u00e9t\u00e9",
+    ]
+  ) assertEquals(safeRelativePath(bad), false, bad);
+});
+
+Deno.test("a per-file list is checked before it is used", () => {
+  const good = index([entry("hune.exe"), entry("browser/omni.ja", SHA_B, 0)]);
+  assertEquals(
+    parseIndex(JSON.stringify(good), "0.1.0-gecko.2").files.length,
+    2,
+  );
+  const bad: [unknown, string][] = [
+    [{ ...good, product: "floorp" }, "product"],
+    [{ ...good, target: "linux" }, "target"],
+    [{ ...good, files: [] }, "empty"],
+    [index([entry("browser/omni.ja")]), "no hune.exe"],
+    [index([entry("hune.exe"), entry("../evil.dll")]), "parent path"],
+    [index([entry("hune.exe"), entry("C:/evil.dll")]), "absolute path"],
+    [index([entry("hune.exe"), entry("HUNE.EXE")]), "twice"],
+    [index([entry("hune.exe"), entry("a"), entry("a/b")]), "file and folder"],
+    [index([entry("hune.exe", "abc")]), "sha256"],
+    [index([entry("hune.exe", SHA_A, -1)]), "size"],
+    [index([{ ...entry("hune.exe"), compressed: 0 }]), "compressed"],
+  ];
+  for (const [json, why] of bad) {
+    assertThrows(
+      () => parseIndex(JSON.stringify(json), "0.1.0-gecko.2"),
+      Error,
+      undefined,
+      why,
+    );
+  }
+  // Another version's list (an older one replayed) is refused.
+  assertThrows(() => parseIndex(JSON.stringify(good), "0.1.0-gecko.3"));
+  assertThrows(() => parseIndex("x".repeat(33 * 1024 * 1024), "1.0.0"));
+});
+
+Deno.test("plan: only what differs is downloaded, extra files removed", () => {
+  const list = index([
+    entry("hune.exe", SHA_A, 10),
+    entry("browser/omni.ja", SHA_A, 10),
+    entry("new/file.txt", SHA_A, 10),
+    entry("same-size.txt", SHA_B, 10),
+  ]);
+  const plan = planUpdate(
+    list,
+    installed([
+      ["hune.exe", 10, SHA_A], // same
+      ["browser/omni.ja", 11], // size differs: not hashed
+      ["same-size.txt", 10, SHA_A], // same size, other content
+      ["gone.dll", 4],
+      ["unins000.exe", 4], // the installer's, kept
+      ["unins000.dat", 4],
+    ]),
+    1000,
+  );
+  assertEquals(plan.mode, "files");
+  assertEquals(plan.put.map((f) => f.path), [
+    "browser/omni.ja",
+    "new/file.txt",
+    "same-size.txt",
+  ]);
+  assertEquals(plan.remove, ["gone.dll"]);
+  assertEquals(plan.bytes, 15);
+  assertEquals(
+    changesText(plan),
+    [
+      "del - - gone.dll",
+      `put ${SHA_A} 10 browser\\omni.ja`,
+      `put ${SHA_A} 10 new\\file.txt`,
+      `put ${SHA_B} 10 same-size.txt`,
+      "",
+    ].join("\r\n"),
+  );
+  // Case differs on disk: same file.
+  const same = planUpdate(
+    index([entry("hune.exe")]),
+    installed([["Hune.EXE", 10, SHA_A]]),
+    1000,
+  );
+  assertEquals([same.put.length, same.remove.length], [0, 0]);
+});
+
+Deno.test("plan: the full zip when too much changed", () => {
+  const many = index([
+    entry("hune.exe"),
+    ...Array.from({ length: MAX_CHANGED_FILES }, (_, i) => entry(`f/${i}`)),
+  ]);
+  assertEquals(planUpdate(many, new Map(), 1e9).mode, "zip");
+  // Changed files weigh more than half the zip.
+  assertEquals(
+    planUpdate(index([entry("hune.exe")]), new Map(), 9).mode,
+    "zip",
+  );
+  assertEquals(
+    planUpdate(index([entry("hune.exe")]), new Map(), 10).mode,
+    "files",
+  );
+  // A file on disk with a name the script cannot take: the zip swaps all.
+  assertEquals(
+    planUpdate(
+      index([entry("hune.exe")]),
+      installed([["hune.exe", 10, SHA_A], ["my notes.txt", 3]]),
+      1000,
+    ).mode,
+    "zip",
+  );
+  // A folder on disk where the release has a file, and the reverse.
+  assertEquals(
+    planUpdate(
+      index([entry("hune.exe"), entry("a")]),
+      installed([["a/b", 3]]),
+      1000,
+    ).mode,
+    "zip",
+  );
+  assertEquals(
+    planUpdate(
+      index([entry("hune.exe"), entry("a/b")]),
+      installed([["a", 3]]),
+      1000,
+    ).mode,
+    "zip",
+  );
+});
+
+Deno.test("update addresses: base URL, else the GitHub manifest", () => {
+  const gh =
+    "https://github.com/TomaTV/hune/releases/latest/download/hune-release.json";
+  assertEquals(updateUrls("", gh), { manifest: gh, files: "" });
+  assertEquals(updateUrls("https://hunebrowser.app/updates", gh), {
+    manifest: "https://hunebrowser.app/updates/hune-release.json",
+    files: "https://hunebrowser.app/updates/files/",
+  });
+  assertEquals(
+    updateUrls("http://127.0.0.1:8123/u/", gh)?.files,
+    "http://127.0.0.1:8123/u/files/",
+  );
+  assertEquals(updateUrls("http://hunebrowser.app/updates/", gh), null);
+  assertEquals(updateUrls("file:///C:/updates/", gh), null);
+  assertEquals(updateUrls("", "http://example.com/x.json"), null);
+});
+
+Deno.test("release.ts files: every file compressed alone, list checked", async () => {
+  const root = Deno.makeTempDirSync({ prefix: "hune files " });
+  try {
+    const app = `${root}/Hune`;
+    Deno.mkdirSync(`${app}/browser/fonts`, { recursive: true });
+    Deno.writeTextFileSync(`${app}/hune.exe`, "exe");
+    Deno.writeTextFileSync(`${app}/browser/a.css`, "same");
+    Deno.writeTextFileSync(`${app}/browser/fonts/b.css`, "same");
+    Deno.writeTextFileSync(`${app}/empty.txt`, "");
+    const out = `${root}/out`;
+    const { index: file, list } = await writeFileSet("0.1.0-gecko.2", app, out);
+    assert(file.endsWith("Hune-0.1.0-gecko.2-windows-x86_64-files.json.gz"));
+    assertEquals(list.files.map((f) => f.path), [
+      "browser/a.css",
+      "browser/fonts/b.css",
+      "empty.txt",
+      "hune.exe",
+    ]);
+    // Same content, one object.
+    assertEquals([...Deno.readDirSync(`${out}/files`)].length, 3);
+    const unzip = async (data: Uint8Array) =>
+      new Uint8Array(
+        await new Response(
+          new Blob([new Uint8Array(data)]).stream().pipeThrough(
+            new DecompressionStream("gzip"),
+          ),
+        ).arrayBuffer(),
+      );
+    for (const f of list.files) {
+      const gz = Deno.readFileSync(`${out}/files/${f.sha256}.gz`);
+      assertEquals(gz.length, f.compressed);
+      const data = await unzip(gz);
+      assertEquals(data.length, f.size);
+      assertEquals(
+        hex(new Uint8Array(await crypto.subtle.digest("SHA-256", data))),
+        f.sha256,
+      );
+    }
+    const text = new TextDecoder().decode(await unzip(Deno.readFileSync(file)));
+    assertEquals(parseIndex(text, "0.1.0-gecko.2"), list);
+    // What a per-file update cannot reproduce stops the release.
+    Deno.mkdirSync(`${app}/empty-folder`);
+    await assertRejects(() => writeFileSet("0.1.0-gecko.2", app, out));
+    Deno.removeSync(`${app}/empty-folder`);
+    Deno.writeTextFileSync(`${app}/a b.txt`, "x");
+    await assertRejects(() => writeFileSet("0.1.0-gecko.2", app, out));
+  } finally {
+    Deno.removeSync(root, { recursive: true });
+  }
+});
+
+// The real script in "files" mode, on a throwaway install folder (Windows).
+async function filesFixture(putOrder?: string[]) {
+  const sys = `${Deno.env.get("SystemRoot") ?? "C:\\Windows"}\\System32`;
+  const base = Deno.makeTempDirSync({ prefix: "hune update " });
+  const app = `${base}\\Mes programmes é\\Hune`;
+  Deno.mkdirSync(`${app}\\sub`, { recursive: true });
+  Deno.copyFileSync(`${sys}\\systray.exe`, `${app}\\hune.exe`);
+  Deno.writeTextFileSync(`${app}\\version.txt`, "old");
+  Deno.writeTextFileSync(`${app}\\gone.txt`, "bye");
+  Deno.writeTextFileSync(`${app}\\sub\\old.txt`, "x");
+  Deno.copyFileSync(`${sys}\\systray.exe`, `${app}\\unins000.exe`);
+  Deno.writeTextFileSync(`${app}\\unins000.dat`, "uninstall log");
+  const before = snapshot(app);
+  // The release: version.txt changed, two files added, two removed.
+  const files: Record<string, string> = {
+    "added/deep/new.txt": "hello",
+    "empty.txt": "",
+    "version.txt": "new",
+  };
+  const stage = `${base}\\profile\\hune-update\\files`;
+  Deno.mkdirSync(stage, { recursive: true });
+  const put: IndexFile[] = [];
+  for (const path of putOrder ?? Object.keys(files)) {
+    const data = new Uint8Array(new TextEncoder().encode(files[path]));
+    const sha256 = hex(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", data)),
+    );
+    Deno.writeFileSync(`${stage}\\${sha256}`, data);
+    put.push({ path, size: data.length, sha256, compressed: 1 });
+  }
+  const list = changesText({
+    mode: "files",
+    reason: "",
+    put,
+    remove: ["gone.txt", "sub/old.txt"],
+    bytes: 0,
+  });
+  Deno.writeTextFileSync(`${stage}\\changes.txt`, list);
+  const listSha = hex(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        "SHA-256",
+        new Uint8Array(new TextEncoder().encode(list)),
+      ),
+    ),
+  );
+  const script = `${base}\\hune-update.cmd`;
+  Deno.writeTextFileSync(script, INSTALL_SCRIPT);
+  const log = `${base}\\install.log`;
+  const run = async (sha = listSha) => {
+    const line = [
+      `"${script}"`,
+      "999999",
+      `"${app}"`,
+      `"${stage}"`,
+      sha,
+      `"${base}\\profile"`,
+      `"${log}"`,
+      "0.1.0-gecko.2",
+      "files",
+    ].join(" ");
+    const out = await new Deno.Command(`${sys}\\cmd.exe`, {
+      args: ["/d", "/c", `"${line}"`],
+      windowsRawArguments: true,
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+    return {
+      code: out.code,
+      log: Deno.readTextFileSync(log).trim().split(/\r?\n/),
+    };
+  };
+  return { base, app, stage, put, before, run };
+}
+
+/** Every file under `dir`: relative path → content. */
+function snapshot(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const walk = (sub: string) => {
+    for (const e of Deno.readDirSync(`${dir}${sub}`)) {
+      const rel = `${sub}\\${e.name}`;
+      if (e.isDirectory) walk(rel);
+      else {
+        out[rel.slice(1)] = e.name.endsWith(".exe")
+          ? "(exe)"
+          : Deno.readTextFileSync(`${dir}${rel}`);
+      }
+    }
+  };
+  walk("");
+  return out;
+}
+
+/** Holds `file` open without sharing until the returned function is called. */
+async function holdOpen(file: string): Promise<() => Promise<void>> {
+  const holder = new Deno.Command("powershell", {
+    args: [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "$f = [IO.File]::Open($env:HUNE_LOCK, 'Open', 'Read', 'None'); " +
+      "[Console]::Out.WriteLine('open'); [Console]::In.ReadLine() | Out-Null; $f.Close()",
+    ],
+    env: { HUNE_LOCK: file },
+    stdin: "piped",
+    stdout: "piped",
+  }).spawn();
+  const reader = holder.stdout.getReader();
+  const first = await reader.read();
+  assertEquals(new TextDecoder().decode(first.value).trim(), "open");
+  return async () => {
+    const writer = holder.stdin.getWriter();
+    await writer.write(new TextEncoder().encode("\n"));
+    await writer.close();
+    reader.releaseLock();
+    await holder.stdout.cancel();
+    await holder.status;
+  };
+}
+
+Deno.test({
+  name: "install script, files: changes only the listed files",
+  ignore: !WINDOWS,
+  async fn() {
+    const f = await filesFixture();
+    try {
+      const r = await f.run();
+      assertEquals(r.log, ["start", "installed"]);
+      assertEquals(r.code, 0);
+      assertEquals(snapshot(f.app), {
+        "added\\deep\\new.txt": "hello",
+        "empty.txt": "",
+        "hune.exe": "(exe)",
+        "unins000.dat": "uninstall log",
+        "unins000.exe": "(exe)",
+        "version.txt": "new",
+      });
+      // The folder the removed file left is gone too; nothing downloaded
+      // or set aside is left.
+      assertEquals(exists(`${f.app}\\sub`), false);
+      assertEquals(exists(`${f.app}.old`), false);
+      assertEquals(exists(f.stage), false);
+    } finally {
+      Deno.removeSync(f.base, { recursive: true });
+    }
+  },
+});
+
+Deno.test({
+  name:
+    "install script, files: a list or file that does not match changes nothing",
+  ignore: !WINDOWS,
+  async fn() {
+    for (const tamper of ["list", "file"]) {
+      const f = await filesFixture();
+      try {
+        let sha;
+        if (tamper === "list") sha = "0".repeat(64);
+        else Deno.writeTextFileSync(`${f.stage}\\${f.put[0].sha256}`, "hell");
+        const r = await f.run(sha);
+        assertEquals(r.log, [
+          "start",
+          "failed: the update files do not match the signed manifest, nothing changed",
+        ], tamper);
+        assertEquals(r.code, 1);
+        assertEquals(snapshot(f.app), f.before);
+        assertEquals(exists(f.stage), false);
+        assertEquals(exists(`${f.app}.old`), false);
+      } finally {
+        Deno.removeSync(f.base, { recursive: true });
+      }
+    }
+  },
+});
+
+Deno.test({
+  name: "install script, files: a file that cannot be replaced rolls back",
+  ignore: !WINDOWS,
+  async fn() {
+    // version.txt last: two removals and two additions are done, then its
+    // move fails (held open, as by a program still running from it).
+    const f = await filesFixture([
+      "added/deep/new.txt",
+      "empty.txt",
+      "version.txt",
+    ]);
+    const release = await holdOpen(`${f.app}\\version.txt`);
+    try {
+      const r = await f.run();
+      assertEquals(r.log, [
+        "start",
+        "failed: could not replace the install files, nothing changed",
+      ]);
+      assertEquals(r.code, 1);
+    } finally {
+      await release();
+    }
+    try {
+      assertEquals(snapshot(f.app), f.before);
+      assertEquals(exists(`${f.app}\\added`), false);
+      assertEquals(exists(`${f.app}.old`), false);
+      assertEquals(exists(f.stage), false);
+    } finally {
       Deno.removeSync(f.base, { recursive: true });
     }
   },
