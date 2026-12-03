@@ -329,4 +329,102 @@ globalThis.HuneLocales.pt = {
   "Nothing to do. Enjoy the wind.": "Nada a fazer. Aproveite o vento.",
   "Remove": "Remover",
   "Magnifier": "Lupa",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "Fundo",
+  "Dunes":
+    "Dunas",
+  "Plain":
+    "Liso",
+  "Your image":
+    "Sua imagem",
+  "Show":
+    "Mostrar",
+  "Your image stays on this device.":
+    "Sua imagem fica neste dispositivo.",
+  "Your image stays on this device. Choose it again to change it.":
+    "Sua imagem fica neste dispositivo. Escolha-a de novo para trocá-la.",
+  "Pick an image under 20 MB.":
+    "Escolha uma imagem com menos de 20 MB.",
+  "Search with {engine} or enter an address":
+    "Pesquisar com {engine} ou digitar um endereço",
+  "Import":
+    "Importar",
+  "Bring your things from another browser":
+    "Traga suas coisas de outro navegador",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "Lido neste computador, gravado no Hune. Nada sai do seu dispositivo.",
+  "Import from":
+    "Importar de",
+  "Import from {name}":
+    "Importar de {name}",
+  "Import again":
+    "Importar novamente",
+  "From {name}":
+    "De {name}",
+  "Profile":
+    "Perfil",
+  "used today":
+    "usado hoje",
+  "used yesterday":
+    "usado ontem",
+  "Open tabs":
+    "Abas abertas",
+  "Cookies (stay signed in)":
+    "Cookies (continuar conectado)",
+  "Form data":
+    "Dados de formulários",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "As senhas vêm de um arquivo que você exporta antes. {steps} Você escolhe o arquivo depois que o resto for importado.",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "No {name}: Senhas (about:logins), o menu ⋯, Exportar senhas.",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "No {name}: Configurações, Senhas, Exportar senhas (um arquivo .csv).",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "No Safari: Arquivo, Exportar, Senhas (um arquivo .csv).",
+  "Or from a file:":
+    "Ou de um arquivo:",
+  "Passwords (.csv)":
+    "Senhas (.csv)",
+  "Bookmarks (.html)":
+    "Favoritos (.html)",
+  "Choose a bookmarks file":
+    "Escolher um arquivo de favoritos",
+  "Choose the exported passwords":
+    "Escolher as senhas exportadas",
+  "No file chosen":
+    "Nenhum arquivo escolhido",
+  "Could not be read. Close the browser and try again.":
+    "Não foi possível ler. Feche o navegador e tente de novo.",
+  "Something went wrong.":
+    "Algo deu errado.",
+  "This file could not be read.":
+    "Não foi possível ler este arquivo.",
+  "The exported file still holds your passwords in clear text.":
+    "O arquivo exportado ainda contém suas senhas em texto simples.",
+  "Delete the file":
+    "Excluir o arquivo",
+  "File deleted.":
+    "Arquivo excluído.",
+  "It could not be deleted; remove it yourself.":
+    "Não foi possível excluí-lo; exclua você mesmo.",
+  "Compact mode hides":
+    "O modo compacto oculta",
+  "Both bars":
+    "As duas barras",
+  "Top bar":
+    "A barra superior",
+  "Tabs":
+    "As abas",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "Mais espaço para a página: o que está oculto volta na borda da janela. Ctrl+B.",
+  "Fold old sleeping tabs":
+    "Recolher abas antigas em repouso",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "Abas em repouso desde antes de hoje, fora de pastas, ficam sob Antes; clique no título para vê-las.",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "Ampliar um ponto (Esc: voltar a 100 %)",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "As páginas do Hune. Os menus do navegador seguem o idioma instalado com o Hune.",
 };

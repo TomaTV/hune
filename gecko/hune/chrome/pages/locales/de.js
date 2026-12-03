@@ -329,4 +329,102 @@ globalThis.HuneLocales.de = {
   "Nothing to do. Enjoy the wind.": "Nichts zu tun. Genieße den Wind.",
   "Remove": "Entfernen",
   "Magnifier": "Lupe",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "Hintergrund",
+  "Dunes":
+    "Dünen",
+  "Plain":
+    "Schlicht",
+  "Your image":
+    "Eigenes Bild",
+  "Show":
+    "Anzeigen",
+  "Your image stays on this device.":
+    "Ihr Bild bleibt auf diesem Gerät.",
+  "Your image stays on this device. Choose it again to change it.":
+    "Ihr Bild bleibt auf diesem Gerät. Wählen Sie es erneut, um es zu ändern.",
+  "Pick an image under 20 MB.":
+    "Wählen Sie ein Bild unter 20 MB.",
+  "Search with {engine} or enter an address":
+    "Mit {engine} suchen oder Adresse eingeben",
+  "Import":
+    "Importieren",
+  "Bring your things from another browser":
+    "Holen Sie Ihre Sachen aus einem anderen Browser",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "Auf diesem Computer gelesen, in Hune geschrieben. Nichts verlässt Ihr Gerät.",
+  "Import from":
+    "Importieren aus",
+  "Import from {name}":
+    "Aus {name} importieren",
+  "Import again":
+    "Erneut importieren",
+  "From {name}":
+    "Aus {name}",
+  "Profile":
+    "Profil",
+  "used today":
+    "heute benutzt",
+  "used yesterday":
+    "gestern benutzt",
+  "Open tabs":
+    "Offene Tabs",
+  "Cookies (stay signed in)":
+    "Cookies (angemeldet bleiben)",
+  "Form data":
+    "Formulardaten",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "Passwörter kommen aus einer Datei, die Sie zuerst exportieren. {steps} Die Datei wählen Sie, wenn der Rest importiert ist.",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "In {name}: Passwörter (about:logins), das ⋯-Menü, Passwörter exportieren.",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "In {name}: Einstellungen, Passwörter, Passwörter exportieren (eine .csv-Datei).",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "In Safari: Ablage, Exportieren, Passwörter (eine .csv-Datei).",
+  "Or from a file:":
+    "Oder aus einer Datei:",
+  "Passwords (.csv)":
+    "Passwörter (.csv)",
+  "Bookmarks (.html)":
+    "Lesezeichen (.html)",
+  "Choose a bookmarks file":
+    "Lesezeichendatei wählen",
+  "Choose the exported passwords":
+    "Exportierte Passwörter wählen",
+  "No file chosen":
+    "Keine Datei gewählt",
+  "Could not be read. Close the browser and try again.":
+    "Konnte nicht gelesen werden. Schließen Sie den Browser und versuchen Sie es erneut.",
+  "Something went wrong.":
+    "Etwas ist schiefgelaufen.",
+  "This file could not be read.":
+    "Diese Datei konnte nicht gelesen werden.",
+  "The exported file still holds your passwords in clear text.":
+    "Die exportierte Datei enthält Ihre Passwörter noch im Klartext.",
+  "Delete the file":
+    "Datei löschen",
+  "File deleted.":
+    "Datei gelöscht.",
+  "It could not be deleted; remove it yourself.":
+    "Sie konnte nicht gelöscht werden; löschen Sie sie selbst.",
+  "Compact mode hides":
+    "Kompaktmodus blendet aus",
+  "Both bars":
+    "Beide Leisten",
+  "Top bar":
+    "Obere Leiste",
+  "Tabs":
+    "Tabs",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "Mehr Platz für die Seite: Ausgeblendetes kommt am Fensterrand zurück. Strg+B.",
+  "Fold old sleeping tabs":
+    "Alte schlafende Tabs einklappen",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "Tabs, die seit vor heute schlafen und in keinem Ordner sind, sammeln sich unter Früher; klicken Sie auf die Überschrift, um sie zu zeigen.",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "Auf eine Stelle zoomen (Esc: zurück auf 100 %)",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "Hunes eigene Seiten. Die Menüs des Browsers folgen der mit Hune installierten Sprache.",
 };

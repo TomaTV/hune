@@ -329,4 +329,102 @@ globalThis.HuneLocales.zh = {
   "Nothing to do. Enjoy the wind.": "无事可做，享受清风吧。",
   "Remove": "移除",
   "Magnifier": "放大镜",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "背景",
+  "Dunes":
+    "沙丘",
+  "Plain":
+    "纯色",
+  "Your image":
+    "你的图片",
+  "Show":
+    "显示",
+  "Your image stays on this device.":
+    "你的图片只保存在此设备上。",
+  "Your image stays on this device. Choose it again to change it.":
+    "你的图片只保存在此设备上。再次选择可更换。",
+  "Pick an image under 20 MB.":
+    "请选择小于 20 MB 的图片。",
+  "Search with {engine} or enter an address":
+    "使用 {engine} 搜索或输入网址",
+  "Import":
+    "导入",
+  "Bring your things from another browser":
+    "从其他浏览器带来你的数据",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "在此电脑上读取，写入 Hune。数据不会离开你的设备。",
+  "Import from":
+    "导入自",
+  "Import from {name}":
+    "从 {name} 导入",
+  "Import again":
+    "再次导入",
+  "From {name}":
+    "来自 {name}",
+  "Profile":
+    "配置文件",
+  "used today":
+    "今天使用过",
+  "used yesterday":
+    "昨天使用过",
+  "Open tabs":
+    "打开的标签页",
+  "Cookies (stay signed in)":
+    "Cookie（保持登录）",
+  "Form data":
+    "表单数据",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "密码来自你先导出的文件。{steps} 其余内容导入后再选择该文件。",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "在 {name} 中：密码（about:logins），⋯ 菜单，导出密码。",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "在 {name} 中：设置，密码，导出密码（.csv 文件）。",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "在 Safari 中：文件，导出，密码（.csv 文件）。",
+  "Or from a file:":
+    "或从文件导入：",
+  "Passwords (.csv)":
+    "密码（.csv）",
+  "Bookmarks (.html)":
+    "书签（.html）",
+  "Choose a bookmarks file":
+    "选择书签文件",
+  "Choose the exported passwords":
+    "选择导出的密码",
+  "No file chosen":
+    "未选择文件",
+  "Could not be read. Close the browser and try again.":
+    "无法读取。请关闭该浏览器后重试。",
+  "Something went wrong.":
+    "出了点问题。",
+  "This file could not be read.":
+    "无法读取此文件。",
+  "The exported file still holds your passwords in clear text.":
+    "导出的文件仍以明文保存你的密码。",
+  "Delete the file":
+    "删除文件",
+  "File deleted.":
+    "文件已删除。",
+  "It could not be deleted; remove it yourself.":
+    "无法删除；请自行删除。",
+  "Compact mode hides":
+    "紧凑模式隐藏",
+  "Both bars":
+    "两个栏",
+  "Top bar":
+    "顶部栏",
+  "Tabs":
+    "标签页",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "给页面更多空间：隐藏的部分在窗口边缘出现。Ctrl+B。",
+  "Fold old sleeping tabs":
+    "折叠旧的休眠标签页",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "今天之前就已休眠且不在文件夹中的标签页收在“更早”下；点击标题即可显示。",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "放大某一点（Esc：恢复 100%）",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "Hune 自己的页面。浏览器菜单使用随 Hune 安装的语言。",
 };

@@ -326,4 +326,102 @@ globalThis.HuneLocales.ko = {
   "Nothing to do. Enjoy the wind.": "할 일이 없어요. 바람을 즐기세요.",
   "Remove": "삭제",
   "Magnifier": "돋보기",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "배경",
+  "Dunes":
+    "사구",
+  "Plain":
+    "단색",
+  "Your image":
+    "내 이미지",
+  "Show":
+    "표시",
+  "Your image stays on this device.":
+    "이미지는 이 기기에만 저장됩니다.",
+  "Your image stays on this device. Choose it again to change it.":
+    "이미지는 이 기기에만 저장됩니다. 바꾸려면 다시 선택하세요.",
+  "Pick an image under 20 MB.":
+    "20MB 미만의 이미지를 선택하세요.",
+  "Search with {engine} or enter an address":
+    "{engine}(으)로 검색하거나 주소 입력",
+  "Import":
+    "가져오기",
+  "Bring your things from another browser":
+    "다른 브라우저에서 가져오기",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "이 컴퓨터에서 읽어 Hune에 기록합니다. 아무것도 기기를 떠나지 않습니다.",
+  "Import from":
+    "가져올 곳",
+  "Import from {name}":
+    "{name}에서 가져오기",
+  "Import again":
+    "다시 가져오기",
+  "From {name}":
+    "{name}에서",
+  "Profile":
+    "프로필",
+  "used today":
+    "오늘 사용",
+  "used yesterday":
+    "어제 사용",
+  "Open tabs":
+    "열린 탭",
+  "Cookies (stay signed in)":
+    "쿠키 (로그인 유지)",
+  "Form data":
+    "양식 데이터",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "비밀번호는 먼저 내보낸 파일에서 가져옵니다. {steps} 나머지를 가져온 뒤 파일을 선택합니다.",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "{name}에서: 비밀번호 (about:logins), ⋯ 메뉴, 비밀번호 내보내기.",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "{name}에서: 설정, 비밀번호, 비밀번호 내보내기 (.csv 파일).",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "Safari에서: 파일, 내보내기, 암호 (.csv 파일).",
+  "Or from a file:":
+    "또는 파일에서:",
+  "Passwords (.csv)":
+    "비밀번호 (.csv)",
+  "Bookmarks (.html)":
+    "북마크 (.html)",
+  "Choose a bookmarks file":
+    "북마크 파일 선택",
+  "Choose the exported passwords":
+    "내보낸 비밀번호 선택",
+  "No file chosen":
+    "선택한 파일 없음",
+  "Could not be read. Close the browser and try again.":
+    "읽을 수 없습니다. 브라우저를 닫고 다시 시도하세요.",
+  "Something went wrong.":
+    "문제가 발생했습니다.",
+  "This file could not be read.":
+    "이 파일을 읽을 수 없습니다.",
+  "The exported file still holds your passwords in clear text.":
+    "내보낸 파일에 아직 비밀번호가 평문으로 남아 있습니다.",
+  "Delete the file":
+    "파일 삭제",
+  "File deleted.":
+    "파일을 삭제했습니다.",
+  "It could not be deleted; remove it yourself.":
+    "삭제할 수 없습니다. 직접 삭제하세요.",
+  "Compact mode hides":
+    "컴팩트 모드에서 숨길 것",
+  "Both bars":
+    "두 막대 모두",
+  "Top bar":
+    "상단 막대",
+  "Tabs":
+    "탭",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "페이지를 더 넓게: 숨긴 것은 창 가장자리에서 다시 나타납니다. Ctrl+B.",
+  "Fold old sleeping tabs":
+    "오래된 잠자는 탭 접기",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "오늘 이전부터 잠자고 있고 폴더 밖에 있는 탭은 '이전' 아래에 모입니다. 제목을 클릭하면 보입니다.",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "한 지점 확대 (Esc: 100%로)",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "Hune의 페이지. 브라우저 메뉴는 Hune과 함께 설치된 언어를 따릅니다.",
 };

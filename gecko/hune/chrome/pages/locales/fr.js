@@ -328,4 +328,102 @@ globalThis.HuneLocales.fr = {
   "Nothing to do. Enjoy the wind.": "Rien à faire. Profitez du vent.",
   "Remove": "Retirer",
   "Magnifier": "Loupe",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "Arrière-plan",
+  "Dunes":
+    "Dunes",
+  "Plain":
+    "Uni",
+  "Your image":
+    "Votre image",
+  "Show":
+    "Afficher",
+  "Your image stays on this device.":
+    "Votre image reste sur cet appareil.",
+  "Your image stays on this device. Choose it again to change it.":
+    "Votre image reste sur cet appareil. Choisissez-la à nouveau pour la changer.",
+  "Pick an image under 20 MB.":
+    "Choisissez une image de moins de 20 Mo.",
+  "Search with {engine} or enter an address":
+    "Rechercher avec {engine} ou saisir une adresse",
+  "Import":
+    "Importer",
+  "Bring your things from another browser":
+    "Apportez vos affaires depuis un autre navigateur",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "Lu sur cet ordinateur, écrit dans Hune. Rien ne quitte votre appareil.",
+  "Import from":
+    "Importer depuis",
+  "Import from {name}":
+    "Importer depuis {name}",
+  "Import again":
+    "Importer à nouveau",
+  "From {name}":
+    "Depuis {name}",
+  "Profile":
+    "Profil",
+  "used today":
+    "utilisé aujourd'hui",
+  "used yesterday":
+    "utilisé hier",
+  "Open tabs":
+    "Onglets ouverts",
+  "Cookies (stay signed in)":
+    "Cookies (rester connecté)",
+  "Form data":
+    "Données de formulaire",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "Les mots de passe viennent d'un fichier que vous exportez d'abord. {steps} Vous choisirez le fichier une fois le reste importé.",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "Dans {name} : Mots de passe (about:logins), le menu ⋯, Exporter les mots de passe.",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "Dans {name} : Paramètres, Mots de passe, Exporter les mots de passe (un fichier .csv).",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "Dans Safari : Fichier, Exporter, Mots de passe (un fichier .csv).",
+  "Or from a file:":
+    "Ou depuis un fichier :",
+  "Passwords (.csv)":
+    "Mots de passe (.csv)",
+  "Bookmarks (.html)":
+    "Marque-pages (.html)",
+  "Choose a bookmarks file":
+    "Choisir un fichier de marque-pages",
+  "Choose the exported passwords":
+    "Choisir les mots de passe exportés",
+  "No file chosen":
+    "Aucun fichier choisi",
+  "Could not be read. Close the browser and try again.":
+    "Lecture impossible. Fermez le navigateur et réessayez.",
+  "Something went wrong.":
+    "Un problème est survenu.",
+  "This file could not be read.":
+    "Ce fichier n'a pas pu être lu.",
+  "The exported file still holds your passwords in clear text.":
+    "Le fichier exporté contient encore vos mots de passe en clair.",
+  "Delete the file":
+    "Supprimer le fichier",
+  "File deleted.":
+    "Fichier supprimé.",
+  "It could not be deleted; remove it yourself.":
+    "Il n'a pas pu être supprimé ; supprimez-le vous-même.",
+  "Compact mode hides":
+    "Le mode compact masque",
+  "Both bars":
+    "Les deux barres",
+  "Top bar":
+    "La barre du haut",
+  "Tabs":
+    "Les onglets",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "Plus de place pour la page : ce qui est masqué revient au bord de la fenêtre. Ctrl+B.",
+  "Fold old sleeping tabs":
+    "Replier les vieux onglets en veille",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "Les onglets en veille depuis avant aujourd'hui, hors dossiers, se rangent sous Plus tôt ; cliquez sur le titre pour les afficher.",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "Zoomer sur un point (Échap : retour à 100 %)",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "Les pages de Hune. Les menus du navigateur suivent la langue installée avec Hune.",
 };

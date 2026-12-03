@@ -112,7 +112,16 @@
   function looksLikeAddress(text) {
     if (/\s/.test(text)) return false;
     if (/^[a-z][a-z0-9+.-]*:\/?\//i.test(text) || /^about:/i.test(text)) return true;
-    return /^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?(\/.*)?$/i.test(text);
+    const m = /^(localhost|[\w-]+(?:\.[\w-]+)+)(:\d+)?(\/.*)?$/i.exec(text);
+    if (!m) return false;
+    const host = m[1];
+    if (host === "localhost" || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true;
+    // "node.js" or "v2.0" are searches: the name must end in a real suffix.
+    try {
+      return Services.eTLD.hasKnownPublicSuffixFromHost(host);
+    } catch (_) {
+      return /\.[a-z]{2,}$/i.test(host);
+    }
   }
   // hune://name opens about:name. Same table as
   // browser-features/chrome/common/hune-pages/url.ts (the address bar).
@@ -298,7 +307,15 @@
         const self = win.gBrowser?.getTabForBrowser(
           window.browsingContext.top.embedderElement,
         );
-        SessionStore.undoCloseTab(win, index);
+        // Other tabs may have closed since the list was drawn: find this
+        // one again by its id.
+        const now = SessionStore.getClosedTabDataForWindow(win) ?? [];
+        const at = now.findIndex((x) => x.closedId === tab.closedId);
+        if (at < 0) {
+          drawClosed();
+          return;
+        }
+        SessionStore.undoCloseTab(win, at);
         if (self) win.gBrowser.removeTab(self);
       }));
     });
@@ -463,6 +480,15 @@
     count.textContent = String(open);
     chip.title = open ? `${t("Tasks")}: ${open}` : t("Tasks");
     const list = $("tasks");
+    // Keep the keyboard where it was across the redraw.
+    const focused = list.contains(document.activeElement)
+      ? document.activeElement
+      : null;
+    const focusId = focused?.closest("li")?.dataset.id;
+    const focusClass = focused?.className;
+    const focusIndex = focused
+      ? [...list.children].indexOf(focused.closest("li"))
+      : -1;
     list.replaceChildren();
     const ordered = [...tasks.filter((x) => !x.done), ...tasks.filter((x) => x.done)];
     for (const task of ordered) {
@@ -488,8 +514,15 @@
       remove.addEventListener("click", () => {
         writeTasks(readTasks().filter((x) => x.id !== task.id));
       });
+      li.dataset.id = task.id;
       li.append(box, text, remove);
       list.append(li);
+    }
+    if (focused) {
+      const same = [...list.children].find((li) => li.dataset.id === focusId);
+      const li = same ?? list.children[Math.min(focusIndex, list.children.length - 1)];
+      const target = li?.querySelector(`.${(same ? focusClass : "tick").split(" ")[0]}`);
+      (target ?? $("task-input")).focus();
     }
     $("tasks-empty").hidden = tasks.length > 0;
     $("tasks-clear").hidden = !tasks.some((x) => x.done);
@@ -555,6 +588,9 @@
 
   const BG_PREF = "hune.newtab.background";
   const BG_FILE = "hune-newtab-background";
+  // Bumped when a new picture is chosen, so every open new tab reloads it.
+  const BG_VERSION_PREF = "hune.newtab.background.version";
+  const BG_MAX_SIDE = 2560;
   const MAX_BG = 20 * 1024 * 1024;
   let customUrl = null;
   function bgPath() {
@@ -564,7 +600,7 @@
     if (customUrl || !hasServices) return customUrl;
     try {
       const bytes = await IOUtils.read(bgPath());
-      customUrl = URL.createObjectURL(new Blob([bytes]));
+      customUrl = URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
     } catch (_) {
       customUrl = null;
     }
@@ -608,22 +644,63 @@
       $("bg-hint").textContent = t("Pick an image under 20 MB.");
       return;
     }
+    let bytes;
     try {
-      const bytes = new Uint8Array(await picked.arrayBuffer());
+      // Decoded once here and kept at screen size, so each new tab loads a
+      // small picture; a file that is not a picture stops here.
+      const bitmap = await createImageBitmap(picked);
+      const scale = Math.min(1, BG_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      const canvas = new OffscreenCanvas(
+        Math.max(1, Math.round(bitmap.width * scale)),
+        Math.max(1, Math.round(bitmap.height * scale)),
+      );
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.88 });
+      bytes = new Uint8Array(await blob.arrayBuffer());
+    } catch (_) {
+      $("bg-hint").textContent = t("This file could not be read.");
+      return;
+    }
+    try {
       await IOUtils.write(bgPath(), bytes);
       if (customUrl) URL.revokeObjectURL(customUrl);
       customUrl = null;
       Services.prefs.setStringPref(BG_PREF, "custom");
+      Services.prefs.setIntPref(
+        BG_VERSION_PREF,
+        Services.prefs.getIntPref(BG_VERSION_PREF, 0) + 1,
+      );
       // The pref may already say "custom": redraw in any case.
       applyBackground();
+  // Back on a new tab left open: the closed tabs have changed.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && hasServices) {
+      try {
+        drawClosed();
+      } catch (_) { /* drawn next time */ }
+    }
+  });
     } catch (e) {
       console.error("[HuneNewTab] background", e);
     }
   });
   if (hasServices) {
-    const bgObserver = { observe: () => applyBackground() };
+    const bgObserver = {
+      observe: (_s, _t, name) => {
+        if (name === BG_VERSION_PREF && customUrl) {
+          URL.revokeObjectURL(customUrl);
+          customUrl = null;
+        }
+        applyBackground();
+      },
+    };
     Services.prefs.addObserver(BG_PREF, bgObserver);
-    addEventListener("unload", () => Services.prefs.removeObserver(BG_PREF, bgObserver));
+    Services.prefs.addObserver(BG_VERSION_PREF, bgObserver);
+    addEventListener("unload", () => {
+      Services.prefs.removeObserver(BG_PREF, bgObserver);
+      Services.prefs.removeObserver(BG_VERSION_PREF, bgObserver);
+    });
   }
   applyBackground();
 

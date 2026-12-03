@@ -329,4 +329,102 @@ globalThis.HuneLocales.ru = {
   "Nothing to do. Enjoy the wind.": "Дел нет. Наслаждайтесь ветром.",
   "Remove": "Убрать",
   "Magnifier": "Лупа",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "Фон",
+  "Dunes":
+    "Дюны",
+  "Plain":
+    "Без фона",
+  "Your image":
+    "Своё изображение",
+  "Show":
+    "Показать",
+  "Your image stays on this device.":
+    "Ваше изображение остаётся на этом устройстве.",
+  "Your image stays on this device. Choose it again to change it.":
+    "Ваше изображение остаётся на этом устройстве. Выберите его снова, чтобы заменить.",
+  "Pick an image under 20 MB.":
+    "Выберите изображение меньше 20 МБ.",
+  "Search with {engine} or enter an address":
+    "Искать в {engine} или ввести адрес",
+  "Import":
+    "Импорт",
+  "Bring your things from another browser":
+    "Перенесите всё из другого браузера",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "Читается на этом компьютере, записывается в Hune. Ничего не покидает устройство.",
+  "Import from":
+    "Импорт из",
+  "Import from {name}":
+    "Импортировать из {name}",
+  "Import again":
+    "Импортировать снова",
+  "From {name}":
+    "Из {name}",
+  "Profile":
+    "Профиль",
+  "used today":
+    "использовался сегодня",
+  "used yesterday":
+    "использовался вчера",
+  "Open tabs":
+    "Открытые вкладки",
+  "Cookies (stay signed in)":
+    "Куки (оставаться в системе)",
+  "Form data":
+    "Данные форм",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "Пароли берутся из файла, который вы сначала экспортируете. {steps} Файл вы выберете после импорта остального.",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "В {name}: Пароли (about:logins), меню ⋯, Экспорт паролей.",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "В {name}: Настройки, Пароли, Экспорт паролей (файл .csv).",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "В Safari: Файл, Экспорт, Пароли (файл .csv).",
+  "Or from a file:":
+    "Или из файла:",
+  "Passwords (.csv)":
+    "Пароли (.csv)",
+  "Bookmarks (.html)":
+    "Закладки (.html)",
+  "Choose a bookmarks file":
+    "Выбрать файл закладок",
+  "Choose the exported passwords":
+    "Выбрать экспортированные пароли",
+  "No file chosen":
+    "Файл не выбран",
+  "Could not be read. Close the browser and try again.":
+    "Не удалось прочитать. Закройте браузер и попробуйте снова.",
+  "Something went wrong.":
+    "Что-то пошло не так.",
+  "This file could not be read.":
+    "Не удалось прочитать этот файл.",
+  "The exported file still holds your passwords in clear text.":
+    "Экспортированный файл всё ещё содержит ваши пароли в открытом виде.",
+  "Delete the file":
+    "Удалить файл",
+  "File deleted.":
+    "Файл удалён.",
+  "It could not be deleted; remove it yourself.":
+    "Не удалось удалить; удалите его сами.",
+  "Compact mode hides":
+    "Компактный режим скрывает",
+  "Both bars":
+    "Обе панели",
+  "Top bar":
+    "Верхнюю панель",
+  "Tabs":
+    "Вкладки",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "Больше места для страницы: скрытое возвращается у края окна. Ctrl+B.",
+  "Fold old sleeping tabs":
+    "Сворачивать старые спящие вкладки",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "Вкладки, спящие с прошлых дней и не в папках, собираются под «Раньше»; нажмите на заголовок, чтобы показать их.",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "Увеличить точку (Esc: вернуть 100 %)",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "Страницы Hune. Меню браузера следуют языку, установленному с Hune.",
 };

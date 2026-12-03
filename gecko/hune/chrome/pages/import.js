@@ -283,25 +283,57 @@
     return out;
   }
 
+  const TMP_PREFIX = "hune-import-";
+
+  // Removes a copy folder; on Windows a file can stay locked a moment
+  // (antivirus, a closing handle), so it tries again once.
+  async function removeCopies(tmp) {
+    for (let i = 0; i < 2; i++) {
+      try {
+        await IOUtils.remove(tmp, { recursive: true, ignoreAbsent: true });
+        return;
+      } catch (_) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+    console.error("[HuneImport] a temporary copy could not be removed yet");
+  }
+
+  // Copies left by an import that was cut short (the browser closed or
+  // crashed mid-way) hold cookies: remove them.
+  async function sweepCopies() {
+    try {
+      for (const path of await IOUtils.getChildren(PathUtils.tempDir)) {
+        if (PathUtils.filename(path).startsWith(TMP_PREFIX)) await removeCopies(path);
+      }
+    } catch (_) { /* nothing to sweep */ }
+  }
+
   // Copies of the files to read, in a folder of their own, removed after.
+  // A file that cannot be copied (the browser holds it, the disk is full)
+  // is left out: the steps that need it say so, the others go on.
   async function withCopies(dir, names, fn) {
     const tmp = PathUtils.join(
       PathUtils.tempDir,
-      `hune-import-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+      `${TMP_PREFIX}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
     );
     await IOUtils.makeDirectory(tmp, { permissions: 0o700 });
     try {
       for (const name of names) {
-        for (const suffix of ["", "-wal"]) {
-          const src = PathUtils.join(dir, name + suffix);
-          if (await exists(src)) {
-            await IOUtils.copy(src, PathUtils.join(tmp, name + suffix));
+        try {
+          for (const suffix of ["", "-wal"]) {
+            const src = PathUtils.join(dir, name + suffix);
+            if (await exists(src)) {
+              await IOUtils.copy(src, PathUtils.join(tmp, name + suffix));
+            }
           }
+        } catch (_) {
+          await IOUtils.remove(PathUtils.join(tmp, name), { ignoreAbsent: true }).catch(() => {});
         }
       }
       return await fn(tmp);
     } finally {
-      await IOUtils.remove(tmp, { recursive: true, ignoreAbsent: true }).catch(() => {});
+      await removeCopies(tmp);
     }
   }
 
@@ -405,7 +437,7 @@
     const pages = new Map();
     for (const r of rows) {
       const url = r.getResultByName("url");
-      if (!/^(https?|ftp):/i.test(url)) continue;
+      if (!/^(https?|ftp):/i.test(url) || url.length > 65536 || !URL.canParse(url)) continue;
       let page = pages.get(url);
       if (!page) {
         page = { url, title: r.getResultByName("title") ?? undefined, visits: [] };
@@ -413,20 +445,30 @@
       }
       if (page.visits.length >= 20) continue;
       const type = r.getResultByName("visit_type");
+      const date = Math.min(Math.floor(r.getResultByName("visit_date") / 1000), Date.now());
       page.visits.push({
-        date: new Date(Math.floor(r.getResultByName("visit_date") / 1000)),
+        date: new Date(date),
         transition: valid.has(type) ? type : T.LINK,
       });
     }
     const list = [...pages.values()];
+    let added = 0;
     for (let i = 0; i < list.length; i += 500) {
+      const batch = list.slice(i, i + 500);
       try {
-        await PlacesUtils.history.insertMany(list.slice(i, i + 500));
-      } catch (e) {
-        console.error("[HuneImport] history batch", e?.name ?? "error");
+        await PlacesUtils.history.insertMany(batch);
+        added += batch.length;
+      } catch (_) {
+        // One bad page rejects its whole batch: put them in one by one.
+        for (const page of batch) {
+          try {
+            await PlacesUtils.history.insert(page);
+            added++;
+          } catch (_) { /* skipped */ }
+        }
       }
     }
-    return list.length;
+    return added;
   }
 
   // Cookies of the default container that have not expired. Expiry is in
@@ -577,12 +619,22 @@
     const byBit = new Map(direct.map((k) => [map[k], k]));
     for (const k of direct) report(k, null);
     const done = new Set();
-    await source.migrator.migrate(bits, false, profile.raw, (type, success, _details, count) => {
+    try {
+      await source.migrator.migrate(bits, false, profile.raw, (type, success, _details, count) => {
       const kind = byBit.get(type);
       if (!kind) return;
       done.add(kind);
-      report(kind, !!success, success ? (typeof count === "number" ? count : "") : t("Something went wrong."));
+      // The count is what the source held, not what came in: not shown.
+      report(kind, !!success, success ? "" : t("Something went wrong."));
     });
+    } catch (e) {
+      console.error("[HuneImport] migrate", e?.name ?? "error");
+      for (const k of direct) {
+        if (!done.has(k)) report(k, false, t("Something went wrong."));
+      }
+      done.clear();
+      for (const k of direct) done.add(k);
+    }
     for (const k of direct) if (!done.has(k)) report(k, true, "");
   }
 
@@ -662,6 +714,7 @@
   // Draws the importer in `box`: the browsers found, a profile, what to
   // bring, then progress and what came in.
   async function mount(box) {
+    sweepCopies();
     box.classList.add("hune-import");
     box.replaceChildren(el("p", "imp-wait", t("Looking for browsers…")));
     let sources = [];
@@ -802,6 +855,7 @@
       drawKinds();
 
       const rows = new Map();
+      let anyDone = false;
       const report = (kind, ok, detailText) => {
         let li = rows.get(kind);
         if (!li) {
@@ -811,6 +865,7 @@
           progress.append(li);
         }
         li.dataset.state = ok === null ? "running" : ok ? "done" : "failed";
+        if (ok) anyDone = true;
         const count = li.querySelector(".imp-count");
         if (ok === null) count.textContent = "";
         else if (typeof detailText === "number") count.textContent = detailText.toLocaleString();
@@ -822,8 +877,11 @@
         if (!kinds.length) return;
         go.disabled = true;
         kindsBox.inert = true;
+        // One import at a time: the other sources wait.
+        list.inert = true;
         progress.replaceChildren();
         rows.clear();
+        anyDone = false;
         const win = chromeWindow();
         try {
           if (source.family === "gecko") {
@@ -831,22 +889,34 @@
           } else {
             await runChromium(source, profile, kinds, report);
           }
-          if (kinds.includes("passwords") && profile.csvPasswords) {
-            report("passwords", null);
-            const r = await importPasswordFile(win);
-            if (r) {
-              report("passwords", true, r.added + r.updated);
-              showCsvResult(detail, r);
-            } else {
-              report("passwords", false, t("No file chosen"));
-            }
-          }
-          Services.prefs.setBoolPref("hune.import.done", true);
         } catch (e) {
           console.error("[HuneImport] run", e?.name ?? "error");
+        }
+        // Whatever happened above, no step stays spinning.
+        for (const [kind, li] of rows) {
+          if (li.dataset.state === "running") report(kind, false, t("Something went wrong."));
+        }
+        try {
+          if (kinds.includes("passwords") && profile.csvPasswords) {
+            report("passwords", null);
+            let r = null;
+            try {
+              r = await importPasswordFile(win);
+              if (r) {
+                report("passwords", true, r.added + r.updated);
+                showCsvResult(detail, r);
+              } else {
+                report("passwords", false, t("No file chosen"));
+              }
+            } catch (_) {
+              report("passwords", false, t("This file could not be read."));
+            }
+          }
+          if (anyDone) Services.prefs.setBoolPref("hune.import.done", true);
         } finally {
           go.disabled = false;
           kindsBox.inert = false;
+          list.inert = false;
           go.textContent = t("Import again");
         }
       });

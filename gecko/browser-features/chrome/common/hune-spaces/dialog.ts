@@ -20,6 +20,10 @@ const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 export const DIALOG_ID = "hune-space-card";
 
+let closeOpenCard: (() => void) | null = null;
+
+const label = (key: string) => tr(key.charAt(0).toUpperCase() + key.slice(1));
+
 export interface SpaceCardResult {
   name: string;
   look: SpaceLook;
@@ -62,7 +66,9 @@ export function openSpaceCard(
   doc: Document,
   options: SpaceCardOptions,
 ): Promise<SpaceCardResult | null> {
-  doc.getElementById(DIALOG_ID)?.remove();
+  // One card at a time: an open one is cancelled.
+  closeOpenCard?.();
+  const opener = doc.activeElement as HTMLElement | null;
   return new Promise((resolve) => {
     let look: SpaceLook = { ...options.look };
     // Until the user picks an icon or a colour, the purpose chooses them.
@@ -203,7 +209,8 @@ export function openSpaceCard(
       const b = h(doc, "button", "hsc-icon");
       b.type = "button";
       b.setAttribute("role", "radio");
-      b.setAttribute("aria-label", key);
+      b.setAttribute("aria-label", label(key));
+      b.title = label(key);
       b.dataset.key = key;
       b.append(iconSvg(doc, key));
       b.addEventListener("click", () => {
@@ -217,7 +224,8 @@ export function openSpaceCard(
       const b = h(doc, "button", "hsc-color");
       b.type = "button";
       b.setAttribute("role", "radio");
-      b.setAttribute("aria-label", key);
+      b.setAttribute("aria-label", label(key));
+      b.title = label(key);
       b.dataset.key = key;
       b.style.setProperty("--swatch", value);
       b.addEventListener("click", () => {
@@ -231,17 +239,41 @@ export function openSpaceCard(
       nameInput.dataset.suggested = "false";
     });
 
+    let closed = false;
     const close = (result: SpaceCardResult | null) => {
+      if (closed) return;
+      closed = true;
+      closeOpenCard = null;
       doc.removeEventListener("keydown", onKey, true);
       overlay.classList.add("closing");
       doc.defaultView?.setTimeout(() => overlay.remove(), 160);
+      if (opener?.isConnected) opener.focus();
       resolve(result);
     };
+    closeOpenCard = () => close(null);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
         close(null);
+        return;
+      }
+      // The card is modal: Tab stays inside it.
+      if (e.key === "Tab") {
+        const items = [...card.querySelectorAll<HTMLElement>(
+          "input, button",
+        )].filter((x) => !x.hidden && x.getClientRects().length);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = doc.activeElement;
+        if (e.shiftKey && (active === first || !card.contains(active))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || !card.contains(active))) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     doc.addEventListener("keydown", onKey, true);

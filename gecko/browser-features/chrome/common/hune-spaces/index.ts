@@ -123,6 +123,39 @@ const CONTAINER_COLOR_OF: Record<string, string> = {
 };
 
 /** Creates a container for a new space and makes it the space's default. */
+/** Puts the new space's first, empty tab inside the space's container. */
+function reopenInContainer(id: string): void {
+  try {
+    const data = workspacesDataStore.data as unknown as Map<
+      string,
+      { userContextId?: number }
+    >;
+    const uc = data.get(id)?.userContextId ?? 0;
+    const gb = (globalThis as unknown as {
+      gBrowser: {
+        selectedTab: XULElement & {
+          userContextId: number;
+          linkedBrowser: { currentURI: { spec: string } };
+        };
+        addTab(url: string, opts: object): XULElement;
+        removeTab(tab: XULElement): void;
+      };
+    }).gBrowser;
+    const old = gb.selectedTab;
+    const spec = old.linkedBrowser.currentURI.spec;
+    if (!uc || old.userContextId === uc) return;
+    if (!["about:newtab", "about:home", "about:blank"].includes(spec)) return;
+    const tab = gb.addTab("about:newtab", {
+      userContextId: uc,
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    });
+    gb.selectedTab = tab as typeof old;
+    gb.removeTab(old);
+  } catch (e) {
+    console.error("[HuneSpaces] first tab", e);
+  }
+}
+
 function ownContainer(id: string, wanted?: boolean, color?: string): void {
   if (!(wanted ?? Services.prefs.getBoolPref(OWN_CONTAINER_PREF, true))) return;
   try {
@@ -323,12 +356,22 @@ export default class HuneSpaces extends NoraComponentBase {
       ownContainer(id, result.ownCookies, result.look.color);
       saveLook(id, result.look);
       service.changeWorkspace(id);
+      // The space's first tab opened before its container existed: open
+      // it again inside the container, so it does not share cookies.
+      reopenInContainer(id);
     });
     root.append(name, dots, add);
     container.append(root);
 
     const ctx = () => Workspaces.getCtx(window);
-    name.addEventListener("click", () => ctx()?.changeWorkspaceToNext());
+    // One click: the next space. A double click edits the current space,
+    // so the second click of a pair does not move on again.
+    let clickTimer = 0;
+    name.addEventListener("click", (e) => {
+      clearTimeout(clickTimer);
+      if (e.detail > 1) return;
+      clickTimer = setTimeout(() => ctx()?.changeWorkspaceToNext(), 250);
+    });
     const editCurrent = async () => {
       const id = selectedWorkspaceID();
       const current = spaces().find((s) => s.id === id);
@@ -345,6 +388,7 @@ export default class HuneSpaces extends NoraComponentBase {
     };
     name.addEventListener("dblclick", (e) => {
       e.preventDefault();
+      clearTimeout(clickTimer);
       void editCurrent();
     });
     const menu = spaceMenu(() => void editCurrent());

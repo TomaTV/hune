@@ -884,18 +884,18 @@
 /* The window in the colour of its space: a light tint of the frame, the
    sidebar's glow and a mark on the selected tab. Spaces without a chosen
    look keep the sand (day) or the night. */
-:root[hune-theme="day"][hune-space-tinted] {
+:root[hune-theme="day"][hune-space-tinted]:not([privatebrowsingmode]) {
   --hune-frame: color-mix(in srgb, var(--hune-space) 12%, #F1E4D1);
   --hune-glow: color-mix(in srgb, var(--hune-space) 26%, transparent);
 }
 
-:root[hune-theme="night"][hune-space-tinted] {
+:root[hune-theme="night"][hune-space-tinted]:not([privatebrowsingmode]) {
   --hune-space-night: color-mix(in srgb, var(--hune-space) 72%, #FFFFFF);
   --hune-frame: color-mix(in srgb, var(--hune-space) 9%, #121016);
   --hune-glow: color-mix(in srgb, var(--hune-space) 18%, transparent);
 }
 
-:root[hune-theme="night"][hune-space-tinted] #hune-spaces {
+:root[hune-theme="night"][hune-space-tinted]:not([privatebrowsingmode]) #hune-spaces {
   --hune-space: var(--hune-space-night);
 }
 

@@ -48,6 +48,7 @@ interface SiteWindow {
       scope: number,
     ): string | null;
     removeFromPrincipal(principal: unknown, id: string, browser: unknown): void;
+    SCOPE_POLICY: number;
   };
   PanelMultiView?: { hidePopup(panel: Element): void };
 }
@@ -163,7 +164,9 @@ export default class HuneSite extends NoraComponentBase {
           win.SitePermissions.getCurrentStateLabel(p.state, p.id, p.scope) ??
             "",
         );
+        const fixed = p.scope === win.SitePermissions.SCOPE_POLICY;
         const remove = h(doc, "button", "hune-site-remove");
+        remove.hidden = fixed;
         remove.title = tr("Remove");
         remove.setAttribute("aria-label", `${tr("Remove")}: ${label}`);
         remove.addEventListener("click", () => {
@@ -243,7 +246,7 @@ export default class HuneSite extends NoraComponentBase {
     onCleanup(() => {
       doc.removeEventListener("popupshowing", onShowing, true);
       section.remove();
-      applyReaderSheet(false);
+      // The reader sheet is shared by every window: it stays registered.
     });
   }
 }

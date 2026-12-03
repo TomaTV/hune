@@ -329,4 +329,102 @@ globalThis.HuneLocales.ja = {
   "Nothing to do. Enjoy the wind.": "やることはありません。風を楽しんで。",
   "Remove": "削除",
   "Magnifier": "ルーペ",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "背景",
+  "Dunes":
+    "砂丘",
+  "Plain":
+    "無地",
+  "Your image":
+    "自分の画像",
+  "Show":
+    "表示",
+  "Your image stays on this device.":
+    "画像はこのデバイスにのみ保存されます。",
+  "Your image stays on this device. Choose it again to change it.":
+    "画像はこのデバイスにのみ保存されます。変更するにはもう一度選んでください。",
+  "Pick an image under 20 MB.":
+    "20 MB 未満の画像を選んでください。",
+  "Search with {engine} or enter an address":
+    "{engine} で検索、またはアドレスを入力",
+  "Import":
+    "インポート",
+  "Bring your things from another browser":
+    "他のブラウザーから持ってくる",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "このコンピューターで読み取り、Hune に書き込みます。何もデバイスの外に出ません。",
+  "Import from":
+    "インポート元",
+  "Import from {name}":
+    "{name} からインポート",
+  "Import again":
+    "もう一度インポート",
+  "From {name}":
+    "{name} から",
+  "Profile":
+    "プロファイル",
+  "used today":
+    "今日使用",
+  "used yesterday":
+    "昨日使用",
+  "Open tabs":
+    "開いているタブ",
+  "Cookies (stay signed in)":
+    "Cookie（ログイン状態を保持）",
+  "Form data":
+    "フォームデータ",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "パスワードは先にエクスポートしたファイルから読み込みます。{steps} 残りのインポート後にファイルを選びます。",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "{name} で：パスワード（about:logins）、⋯ メニュー、パスワードをエクスポート。",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "{name} で：設定、パスワード、パスワードをエクスポート（.csv ファイル）。",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "Safari で：ファイル、書き出す、パスワード（.csv ファイル）。",
+  "Or from a file:":
+    "またはファイルから：",
+  "Passwords (.csv)":
+    "パスワード（.csv）",
+  "Bookmarks (.html)":
+    "ブックマーク（.html）",
+  "Choose a bookmarks file":
+    "ブックマークファイルを選択",
+  "Choose the exported passwords":
+    "エクスポートしたパスワードを選択",
+  "No file chosen":
+    "ファイルが選択されていません",
+  "Could not be read. Close the browser and try again.":
+    "読み取れませんでした。ブラウザーを閉じてもう一度お試しください。",
+  "Something went wrong.":
+    "問題が発生しました。",
+  "This file could not be read.":
+    "このファイルを読み取れませんでした。",
+  "The exported file still holds your passwords in clear text.":
+    "エクスポートしたファイルにはまだパスワードが平文で残っています。",
+  "Delete the file":
+    "ファイルを削除",
+  "File deleted.":
+    "ファイルを削除しました。",
+  "It could not be deleted; remove it yourself.":
+    "削除できませんでした。手動で削除してください。",
+  "Compact mode hides":
+    "コンパクトモードで隠すもの",
+  "Both bars":
+    "両方のバー",
+  "Top bar":
+    "上部バー",
+  "Tabs":
+    "タブ",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "ページをより広く：隠れた部分はウィンドウの端に戻ります。Ctrl+B。",
+  "Fold old sleeping tabs":
+    "古いスリープ中のタブをまとめる",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "今日より前からスリープ中でフォルダー外のタブは「以前」の下にまとまります。見出しをクリックすると表示されます。",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "一点をズーム（Esc：100% に戻す）",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "Hune のページ。ブラウザーのメニューは Hune と一緒にインストールされた言語に従います。",
 };

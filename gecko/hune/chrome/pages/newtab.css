@@ -75,7 +75,9 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 15px/1.5 "Red Hat Display", system-ui, sans-serif;
-  overflow: hidden;
+  /* Small windows and large zoom: the page scrolls rather than clips. */
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 [hidden] { display: none !important; }
@@ -281,14 +283,21 @@ main {
   color: var(--bg);
   cursor: pointer;
   opacity: 0;
+  visibility: hidden;
   transform: scale(.8);
   transition: opacity .18s var(--ease-soft), transform .18s var(--ease-soft);
 }
 
 .go svg { width: 18px; height: 18px; }
 
+.go:focus-visible {
+  outline: 2px solid var(--dusk);
+  outline-offset: 2px;
+}
+
 .search:has(input:not(:placeholder-shown)) .go {
   opacity: 1;
+  visibility: visible;
   transform: none;
 }
 
@@ -330,6 +339,8 @@ main {
   transform: translateY(-2px);
   outline: none;
 }
+
+.sites a:focus-visible { box-shadow: 0 0 0 2px var(--dusk); }
 
 .sites .badge {
   display: grid;
@@ -422,7 +433,8 @@ main {
   padding: 0 6px;
   border-radius: 10px;
   background: var(--dusk);
-  color: #FFF8F2;
+  /* Ink on dusk: 5.6:1 (white on dusk would be under 3:1). */
+  color: #2B2118;
   font-size: 12px;
   font-weight: 700;
   line-height: 20px;
@@ -638,6 +650,8 @@ main {
   background: color-mix(in srgb, var(--text) 6%, transparent);
   outline: none;
 }
+
+.rows a:focus-visible { box-shadow: inset 0 0 0 2px var(--dusk); }
 
 .rows img {
   flex: none;

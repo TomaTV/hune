@@ -329,4 +329,102 @@ globalThis.HuneLocales.ar = {
   "Nothing to do. Enjoy the wind.": "لا شيء لفعله. استمتع بالريح.",
   "Remove": "إزالة",
   "Magnifier": "العدسة المكبّرة",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "الخلفية",
+  "Dunes":
+    "كثبان",
+  "Plain":
+    "سادة",
+  "Your image":
+    "صورتك",
+  "Show":
+    "إظهار",
+  "Your image stays on this device.":
+    "تبقى صورتك على هذا الجهاز.",
+  "Your image stays on this device. Choose it again to change it.":
+    "تبقى صورتك على هذا الجهاز. اخترها مجددًا لتغييرها.",
+  "Pick an image under 20 MB.":
+    "اختر صورة أصغر من 20 ميغابايت.",
+  "Search with {engine} or enter an address":
+    "ابحث باستخدام {engine} أو أدخل عنوانًا",
+  "Import":
+    "استيراد",
+  "Bring your things from another browser":
+    "انقل أغراضك من متصفح آخر",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "تُقرأ على هذا الحاسوب وتُكتب في Hune. لا شيء يغادر جهازك.",
+  "Import from":
+    "استيراد من",
+  "Import from {name}":
+    "استيراد من {name}",
+  "Import again":
+    "استيراد مجددًا",
+  "From {name}":
+    "من {name}",
+  "Profile":
+    "الملف الشخصي",
+  "used today":
+    "استُخدم اليوم",
+  "used yesterday":
+    "استُخدم أمس",
+  "Open tabs":
+    "الألسنة المفتوحة",
+  "Cookies (stay signed in)":
+    "ملفات تعريف الارتباط (البقاء مسجّلًا)",
+  "Form data":
+    "بيانات النماذج",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "تأتي كلمات المرور من ملف تصدّره أولًا. {steps} تختار الملف بعد استيراد الباقي.",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "في {name}: كلمات المرور (about:logins)، القائمة ⋯، تصدير كلمات المرور.",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "في {name}: الإعدادات، كلمات المرور، تصدير كلمات المرور (ملف ‎.csv).",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "في Safari: ملف، تصدير، كلمات السر (ملف ‎.csv).",
+  "Or from a file:":
+    "أو من ملف:",
+  "Passwords (.csv)":
+    "كلمات المرور (‎.csv)",
+  "Bookmarks (.html)":
+    "العلامات (‎.html)",
+  "Choose a bookmarks file":
+    "اختر ملف علامات",
+  "Choose the exported passwords":
+    "اختر كلمات المرور المصدّرة",
+  "No file chosen":
+    "لم يُختر أي ملف",
+  "Could not be read. Close the browser and try again.":
+    "تعذّرت القراءة. أغلق المتصفح وحاول مجددًا.",
+  "Something went wrong.":
+    "حدث خطأ ما.",
+  "This file could not be read.":
+    "تعذّرت قراءة هذا الملف.",
+  "The exported file still holds your passwords in clear text.":
+    "ما زال الملف المصدَّر يحوي كلمات مرورك بنص واضح.",
+  "Delete the file":
+    "حذف الملف",
+  "File deleted.":
+    "حُذف الملف.",
+  "It could not be deleted; remove it yourself.":
+    "تعذّر حذفه؛ احذفه بنفسك.",
+  "Compact mode hides":
+    "يُخفي الوضع المضغوط",
+  "Both bars":
+    "الشريطين",
+  "Top bar":
+    "الشريط العلوي",
+  "Tabs":
+    "الألسنة",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "مساحة أكبر للصفحة: يعود المخفي عند حافة النافذة. Ctrl+B.",
+  "Fold old sleeping tabs":
+    "طيّ الألسنة النائمة القديمة",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "الألسنة النائمة منذ ما قبل اليوم وخارج المجلدات تتجمع تحت «سابقًا»؛ انقر العنوان لإظهارها.",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "تكبير نقطة (Esc: العودة إلى 100٪)",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "صفحات Hune الخاصة. تتبع قوائم المتصفح اللغة المثبتة مع Hune.",
 };

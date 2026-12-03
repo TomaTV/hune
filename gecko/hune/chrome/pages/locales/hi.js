@@ -328,4 +328,102 @@ globalThis.HuneLocales.hi = {
   "Nothing to do. Enjoy the wind.": "कुछ करने को नहीं। हवा का आनंद लें।",
   "Remove": "हटाएँ",
   "Magnifier": "आवर्धक",
+
+  // added: new tab background, import, compact modes, earlier fold
+  "Background":
+    "पृष्ठभूमि",
+  "Dunes":
+    "टीले",
+  "Plain":
+    "सादा",
+  "Your image":
+    "आपकी छवि",
+  "Show":
+    "दिखाएँ",
+  "Your image stays on this device.":
+    "आपकी छवि इसी डिवाइस पर रहती है।",
+  "Your image stays on this device. Choose it again to change it.":
+    "आपकी छवि इसी डिवाइस पर रहती है। बदलने के लिए फिर से चुनें।",
+  "Pick an image under 20 MB.":
+    "20 MB से छोटी छवि चुनें।",
+  "Search with {engine} or enter an address":
+    "{engine} से खोजें या पता लिखें",
+  "Import":
+    "आयात",
+  "Bring your things from another browser":
+    "दूसरे ब्राउज़र से अपनी चीज़ें लाएँ",
+  "Read on this computer, written into Hune. Nothing leaves your device.":
+    "इसी कंप्यूटर पर पढ़ा, Hune में लिखा गया। कुछ भी आपके डिवाइस से बाहर नहीं जाता।",
+  "Import from":
+    "यहाँ से आयात करें",
+  "Import from {name}":
+    "{name} से आयात करें",
+  "Import again":
+    "फिर से आयात करें",
+  "From {name}":
+    "{name} से",
+  "Profile":
+    "प्रोफ़ाइल",
+  "used today":
+    "आज उपयोग किया",
+  "used yesterday":
+    "कल उपयोग किया",
+  "Open tabs":
+    "खुले टैब",
+  "Cookies (stay signed in)":
+    "कुकीज़ (साइन इन रहें)",
+  "Form data":
+    "फ़ॉर्म डेटा",
+  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
+    "पासवर्ड उस फ़ाइल से आते हैं जिसे आप पहले निर्यात करते हैं। {steps} बाकी आयात होने के बाद आप फ़ाइल चुनेंगे।",
+  "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
+    "{name} में: पासवर्ड (about:logins), ⋯ मेनू, पासवर्ड निर्यात करें।",
+  "In {name}: Settings, Passwords, Export passwords (a .csv file).":
+    "{name} में: सेटिंग्स, पासवर्ड, पासवर्ड निर्यात करें (.csv फ़ाइल)।",
+  "In Safari: File, Export, Passwords (a .csv file).":
+    "Safari में: फ़ाइल, निर्यात, पासवर्ड (.csv फ़ाइल)।",
+  "Or from a file:":
+    "या किसी फ़ाइल से:",
+  "Passwords (.csv)":
+    "पासवर्ड (.csv)",
+  "Bookmarks (.html)":
+    "बुकमार्क (.html)",
+  "Choose a bookmarks file":
+    "बुकमार्क फ़ाइल चुनें",
+  "Choose the exported passwords":
+    "निर्यात किए गए पासवर्ड चुनें",
+  "No file chosen":
+    "कोई फ़ाइल नहीं चुनी",
+  "Could not be read. Close the browser and try again.":
+    "पढ़ा नहीं जा सका। ब्राउज़र बंद करके फिर कोशिश करें।",
+  "Something went wrong.":
+    "कुछ गलत हो गया।",
+  "This file could not be read.":
+    "यह फ़ाइल पढ़ी नहीं जा सकी।",
+  "The exported file still holds your passwords in clear text.":
+    "निर्यात की गई फ़ाइल में अभी भी आपके पासवर्ड सादे पाठ में हैं।",
+  "Delete the file":
+    "फ़ाइल हटाएँ",
+  "File deleted.":
+    "फ़ाइल हटाई गई।",
+  "It could not be deleted; remove it yourself.":
+    "इसे हटाया नहीं जा सका; इसे खुद हटाएँ।",
+  "Compact mode hides":
+    "कॉम्पैक्ट मोड छिपाता है",
+  "Both bars":
+    "दोनों बार",
+  "Top bar":
+    "ऊपर का बार",
+  "Tabs":
+    "टैब",
+  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
+    "पेज के लिए ज़्यादा जगह: छिपा हुआ हिस्सा खिड़की के किनारे पर लौटता है। Ctrl+B।",
+  "Fold old sleeping tabs":
+    "पुराने निष्क्रिय टैब समेटें",
+  "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
+    "आज से पहले से निष्क्रिय और फ़ोल्डर से बाहर के टैब 'पहले' के नीचे जमा होते हैं; दिखाने के लिए शीर्षक पर क्लिक करें।",
+  "Zoom on a spot (Escape: back to 100 %)":
+    "किसी जगह पर ज़ूम करें (Esc: 100% पर वापस)",
+  "Hune's own pages. The browser's menus follow the language installed with Hune.":
+    "Hune के अपने पेज। ब्राउज़र के मेनू Hune के साथ इंस्टॉल की गई भाषा का पालन करते हैं।",
 };

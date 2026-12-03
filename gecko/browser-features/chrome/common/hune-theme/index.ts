@@ -126,7 +126,7 @@ export default class HuneTheme extends NoraComponentBase {
     dark?.addEventListener("change", applyTheme);
 
     const onKey = (e: KeyboardEvent) => {
-      if (isPaletteShortcut(e)) {
+      if (isPaletteShortcut(e) && e.eventPhase !== Event.BUBBLING_PHASE) {
         // Floorp's command palette (also on F2); Firefox's Ctrl+K "web
         // search" is the address bar, which the palette covers.
         e.preventDefault();
@@ -135,6 +135,14 @@ export default class HuneTheme extends NoraComponentBase {
         return;
       }
       if (!isCompactShortcut(e)) return;
+      // A page in the browser's own process (Hune's and Floorp's pages)
+      // sends no reply: it gets the key first, and Hune acts as the event
+      // bubbles back, if the page did not use it. Everything else is
+      // handled while capturing.
+      const local = (e.target as Node | null)?.ownerDocument !== document &&
+        e.target !== win;
+      const bubbling = e.eventPhase === Event.BUBBLING_PHASE;
+      if (local !== bubbling) return;
       // Pressed in a page: the page has it first (Ctrl+B is bold in
       // editors); Hune acts on the reply, if the page did not use it.
       const reply = (e as KeyboardEvent & {
@@ -151,6 +159,7 @@ export default class HuneTheme extends NoraComponentBase {
       );
     };
     win.addEventListener("keydown", onKey, true);
+    win.addEventListener("keydown", onKey);
 
     // The manual switch: system → day → night. It lives in the main menu;
     // the toolbar button stays available in Customize toolbar.
@@ -269,6 +278,7 @@ export default class HuneTheme extends NoraComponentBase {
       Services.prefs.removeObserver(THEME_MODE_PREF, switchObserver);
       dark?.removeEventListener("change", applyTheme);
       win.removeEventListener("keydown", onKey, true);
+      win.removeEventListener("keydown", onKey);
       root.removeAttribute(THEME_ATTR);
       root.removeAttribute(COMPACT_ATTR);
       if (sheetLoaded) {

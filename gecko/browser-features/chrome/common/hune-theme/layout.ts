@@ -199,10 +199,13 @@ export function labelTabGroups(tabs: TabLike[], now = Date.now()): void {
     : visible.map(() => false);
   const count = sleepers.filter(Boolean).length;
   const folded = Services.prefs.getBoolPref(EARLIER_FOLDED_PREF, true);
+  // The list can switch between Today and Earlier more than once: the
+  // first Earlier heading carries the fold.
+  const foldAt = groups.indexOf("Earlier");
   visible.forEach((tab, i) => {
     const group = groups[i];
     let label = group && tr(group, lang);
-    if (group === "Earlier" && count > 0) {
+    if (i === foldAt && count > 0) {
       label = `${label} · ${
         tr(count === 1 ? "1 asleep" : "{n} asleep", lang).replace(
           "{n}",
@@ -247,8 +250,11 @@ export function earlierFoldToggle(
     );
     if (!head) return;
     const r = head.getBoundingClientRect();
+    // The heading is drawn in the tab's top margin (smaller when the
+    // sidebar shows favicons only).
+    const margin = parseFloat(getComputedStyle(head)?.marginTop ?? "") || 0;
     if (
-      e.clientY >= r.top - 24 && e.clientY < r.top &&
+      margin > 0 && e.clientY >= r.top - margin + 4 && e.clientY < r.top &&
       e.clientX >= r.left && e.clientX <= r.right
     ) {
       e.preventDefault();
