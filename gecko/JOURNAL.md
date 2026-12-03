@@ -801,3 +801,8 @@ missing, English by default with other languages.
   each file: to be reviewed by native speakers. Firefox's own menus stay
   English (needs Mozilla's language packs, later).
 - `hune/check.ts`: all checks passed.
+
+## 2026-12-03 03:10 — CI run 7/8
+
+- Requested: the final build of the polish pass and the 12 languages
+  (Korean and Hindi added in this commit). Runs left after this one: 1.

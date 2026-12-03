@@ -9,3 +9,5 @@ Run 4: G10 to G15, the build Thomas tests (2026-12-02 23:24).
 Run 5: same as run 4, with the line-ending fix (2026-12-02 23:26).
 
 Run 6: UI pass (sidebar, top bar, bookmarks bar, history and bookmarks pages) (2026-12-03 02:53).
+
+Run 7: polish pass and 12 languages, the final build (2026-12-03 03:10).

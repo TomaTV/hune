@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Hindi for Hune's own pages. Keys are the English text
+// (see ../i18n.js). Machine-drafted: to be reviewed by a native speaker.
+
+"use strict";
+
+globalThis.HuneLocales.hi = {
+  // new tab
+  "Good night": "शुभ रात्रि",
+  "Good morning": "सुप्रभात",
+  "Good afternoon": "नमस्कार",
+  "Good evening": "शुभ संध्या",
+  "Search or enter address": "खोजें या पता दर्ज करें",
+  "Most visited": "सबसे ज़्यादा देखी गई साइटें",
+  "Sites you visit often will gather here.":
+    "जिन साइटों पर आप अक्सर जाते हैं, वे यहाँ दिखेंगी।",
+
+  // welcome
+  "Welcome to Hune": "Hune में आपका स्वागत है",
+  "Steps": "चरण",
+  "A browser as light as the wind: fast, calm, and private by default.":
+    "हवा जितना हल्का ब्राउज़र: तेज़, शांत और डिफ़ॉल्ट रूप से निजी।",
+  "Appearance": "रूप-रंग",
+  "Follow the system": "सिस्टम के अनुसार",
+  "Day": "दिन",
+  "Night": "रात",
+  "Bring your things": "अपना डेटा साथ लाएँ",
+  "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
+    "बुकमार्क, इतिहास, पासवर्ड, कुकीज़ और खुले टैब, इस कंप्यूटर के ब्राउज़रों से पढ़े जाते हैं। कुछ भी आपके डिवाइस से बाहर नहीं जाता।",
+  "Looking for browsers…": "ब्राउज़र खोजे जा रहे हैं…",
+  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
+    "Chrome, Edge और अन्य Chromium ब्राउज़र: अगर पासवर्ड सीधे नहीं पढ़े जा सकते, तो वे CSV निर्यात के ज़रिए आते हैं।",
+  "Found on this computer": "इस कंप्यूटर पर मिले",
+  "Import…": "आयात करें…",
+  "Import opened in a new tab": "आयात एक नए टैब में खुला",
+  "No other browser found on this computer.":
+    "इस कंप्यूटर पर कोई अन्य ब्राउज़र नहीं मिला।",
+  "Import is not available here.": "आयात यहाँ उपलब्ध नहीं है।",
+  "Private by default": "डिफ़ॉल्ट रूप से निजी",
+  "Trackers and ads blocked": "ट्रैकर और विज्ञापन अवरुद्ध",
+  "by strict tracking protection and uBlock Origin.":
+    "— सख़्त ट्रैकिंग सुरक्षा और uBlock Origin द्वारा।",
+  "No telemetry": "कोई टेलीमेट्री नहीं",
+  ", no studies, no sponsored content.":
+    ", कोई अध्ययन नहीं, कोई प्रायोजित सामग्री नहीं।",
+  "HTTPS only": "केवल HTTPS",
+  ": Hune asks before opening a page without encryption.":
+    ": बिना एन्क्रिप्शन वाला पेज खोलने से पहले Hune आपसे पूछता है।",
+  "DRM off": "DRM बंद",
+  ": turn it on in settings if a streaming site needs it.":
+    ": अगर किसी स्ट्रीमिंग साइट को इसकी ज़रूरत हो, तो इसे सेटिंग्स में चालू करें।",
+  "Search engine": "खोज इंजन",
+  "Search suggestions are off: nothing you type is sent before you press Enter.":
+    "खोज सुझाव बंद हैं: Enter दबाने से पहले आपका लिखा कुछ भी नहीं भेजा जाता।",
+  "Your layout": "आपका लेआउट",
+  "Layout": "लेआउट",
+  "Sidebar": "साइडबार",
+  "Tabs on the left, address bar on top.": "टैब बाईं ओर, पता पट्टी ऊपर।",
+  "Compact": "कॉम्पैक्ट",
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
+    "केवल पेज। टैब और पता पट्टी विंडो के किनारे पर वापस आते हैं। Ctrl+Shift+S.",
+  "Spaces": "स्पेस",
+  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
+    "काम और बाकी चीज़ों को अलग रखें। हर स्पेस के अपने टैब होते हैं; नीचे बाईं ओर से बदलें।",
+  "First space": "पहला स्पेस",
+  "Second space": "दूसरा स्पेस",
+  "Work (optional)": "काम (वैकल्पिक)",
+  "Make Hune your browser?": "Hune को अपना ब्राउज़र बनाएँ?",
+  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
+    "दूसरे ऐप्स के लिंक यहाँ खुलेंगे। Windows अपना सेटिंग्स पेज दिखाता है; Hune यह सिर्फ़ एक बार पूछता है।",
+  "Make Hune the default": "Hune को डिफ़ॉल्ट बनाएँ",
+  "Hune is already your default browser.":
+    "Hune पहले से ही आपका डिफ़ॉल्ट ब्राउज़र है।",
+  "Windows' default apps page is open: pick Hune there.":
+    "Windows का डिफ़ॉल्ट ऐप्स पेज खुला है: वहाँ Hune चुनें।",
+  "This build cannot register itself; use the installed version.":
+    "यह बिल्ड खुद को पंजीकृत नहीं कर सकता; इंस्टॉल किया गया संस्करण उपयोग करें।",
+  "All set": "सब तैयार है",
+  "Run this again any time: type": "इसे कभी भी दोबारा चलाएँ: पता पट्टी में",
+  "in the address bar.": "टाइप करें।",
+  "Skip": "छोड़ें",
+  "Back": "पीछे",
+  "Continue": "जारी रखें",
+  "Get started": "शुरू करें",
+  "Start browsing": "ब्राउज़िंग शुरू करें",
+
+  // settings
+  "Settings": "सेटिंग्स",
+  "Sections": "अनुभाग",
+  "All settings": "सभी सेटिंग्स",
+  "Search settings": "सेटिंग्स में खोजें",
+  "No setting matches. Try": "कोई सेटिंग मेल नहीं खाती। आज़माएँ:",
+  "all settings": "सभी सेटिंग्स",
+  "or": "या",
+  "General": "सामान्य",
+  "When Hune starts": "Hune शुरू होने पर",
+  "Reopen my tabs": "मेरे टैब फिर से खोलें",
+  "New tab": "नया टैब",
+  "Only the active tab loads; the others wait until you open them.":
+    "केवल सक्रिय टैब लोड होता है; बाकी तब तक रुकते हैं जब तक आप उन्हें नहीं खोलते।",
+  "Default browser": "डिफ़ॉल्ट ब्राउज़र",
+  "Make default": "डिफ़ॉल्ट बनाएँ",
+  "Hune is your default browser": "Hune आपका डिफ़ॉल्ट ब्राउज़र है",
+  "Pick Hune in Windows' default apps.":
+    "Windows के डिफ़ॉल्ट ऐप्स में Hune चुनें।",
+  "Use the installed version for this.":
+    "इसके लिए इंस्टॉल किया गया संस्करण उपयोग करें।",
+  "Welcome tour": "स्वागत टूर",
+  "Theme, import, search engine, layout and spaces, again.":
+    "थीम, आयात, खोज इंजन, लेआउट और स्पेस, फिर से।",
+  "Run it again": "फिर से चलाएँ",
+  "Language": "भाषा",
+  "Hune's own pages. Firefox's menus follow the language of the build.":
+    "Hune के अपने पेजों की भाषा। मेनू इंस्टॉल किए गए संस्करण की भाषा में दिखते हैं।",
+  "Automatic": "स्वचालित",
+  "Theme": "थीम",
+  "System": "सिस्टम",
+  "Compact mode": "कॉम्पैक्ट मोड",
+  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
+    "टैब और पता पट्टी छिपाएँ; वे विंडो के किनारे पर वापस आते हैं। Ctrl+Shift+S.",
+  "Tabs in a sidebar": "साइडबार में टैब",
+  "Off puts the tabs back in a row at the top.":
+    "बंद करने पर टैब फिर से ऊपर एक पंक्ति में आ जाते हैं।",
+  "Search": "खोज",
+  "Search suggestions": "खोज सुझाव",
+  "Off: nothing you type is sent before you press Enter.":
+    "बंद: Enter दबाने से पहले आपका लिखा कुछ भी नहीं भेजा जाता।",
+  "Keyword shortcuts": "कीवर्ड शॉर्टकट",
+  "Type a keyword before your search to use another engine.":
+    "किसी दूसरे इंजन का उपयोग करने के लिए अपनी खोज से पहले एक कीवर्ड लिखें।",
+  "Edit": "संपादित करें",
+  "Privacy & security": "गोपनीयता और सुरक्षा",
+  "Tracking protection": "ट्रैकिंग सुरक्षा",
+  "Strict": "सख़्त",
+  "Standard": "मानक",
+  "Strict blocks trackers, fingerprinting and cross-site cookies. Use Standard if a site breaks.":
+    "सख़्त मोड ट्रैकर, फ़िंगरप्रिंटिंग और क्रॉस-साइट कुकीज़ को अवरुद्ध करता है। अगर कोई साइट ठीक से काम न करे, तो मानक चुनें।",
+  "Clear cookies, site data and history when Hune closes":
+    "Hune बंद होने पर कुकीज़, साइट डेटा और इतिहास साफ़ करें",
+  "You stay signed out of sites after a restart.":
+    "पुनः आरंभ के बाद आप साइटों से साइन आउट रहेंगे।",
+  "Hune asks before opening a page without encryption.":
+    "बिना एन्क्रिप्शन वाला पेज खोलने से पहले Hune आपसे पूछता है।",
+  "Secure DNS": "सुरक्षित DNS",
+  "DNS over HTTPS hides the sites you visit from your network.":
+    "HTTPS पर DNS आपकी देखी गई साइटों को आपके नेटवर्क से छिपाता है।",
+  "Off": "बंद",
+  "Play DRM-protected content": "DRM-संरक्षित सामग्री चलाएँ",
+  "Off by default. Some streaming sites need it.":
+    "डिफ़ॉल्ट रूप से बंद। कुछ स्ट्रीमिंग साइटों को इसकी ज़रूरत होती है।",
+  "Site permissions": "साइट अनुमतियाँ",
+  "Camera, microphone, location, notifications.":
+    "कैमरा, माइक्रोफ़ोन, स्थान, सूचनाएँ।",
+  "Manage": "प्रबंधित करें",
+  "Tabs & spaces": "टैब और स्पेस",
+  "Put inactive tabs to sleep": "निष्क्रिय टैब को स्लीप मोड में डालें",
+  "Sleeping tabs give their memory back and keep their scroll position.":
+    "स्लीप मोड वाले टैब अपनी मेमोरी लौटा देते हैं और अपनी स्क्रॉल स्थिति बनाए रखते हैं।",
+  "15 min": "15 मिनट",
+  "30 min": "30 मिनट",
+  "1 hour": "1 घंटा",
+  "Never": "कभी नहीं",
+  "Ctrl+Tab in recently used order": "Ctrl+Tab हाल में उपयोग के क्रम में",
+  "With previews of the tabs.": "टैब के पूर्वावलोकन के साथ।",
+  "Passwords": "पासवर्ड",
+  "Offer to save passwords": "पासवर्ड सहेजने के लिए पूछें",
+  "Stored on this device only.": "केवल इस डिवाइस पर संग्रहीत।",
+  "Saved passwords": "सहेजे गए पासवर्ड",
+  "Primary password, import and export as CSV.":
+    "प्राथमिक पासवर्ड, CSV के रूप में आयात और निर्यात।",
+  "Open": "खोलें",
+  "Downloads": "डाउनलोड",
+  "Ask where to save each file": "हर फ़ाइल को कहाँ सहेजना है, यह पूछें",
+  "Downloads folder": "डाउनलोड फ़ोल्डर",
+  "Change": "बदलें",
+  "Extensions & mods": "एक्सटेंशन और मॉड",
+  "Extensions": "एक्सटेंशन",
+  "uBlock Origin is installed on first start.":
+    "uBlock Origin पहली बार शुरू करने पर इंस्टॉल होता है।",
+  "Shortcuts": "शॉर्टकट",
+  "Keyboard shortcuts": "कीबोर्ड शॉर्टकट",
+  "Command palette": "कमांड पैलेट",
+  "Close tab": "टैब बंद करें",
+  "Reopen closed tab": "बंद किया गया टैब फिर से खोलें",
+  "Recent tabs": "हाल के टैब",
+  "Address bar": "पता पट्टी",
+  "Find in page": "पेज में ढूँढें",
+  "History": "इतिहास",
+  "Bookmarks": "बुकमार्क",
+  "Private window": "निजी विंडो",
+  "Mods": "मॉड",
+  "CSS files that change Hune's interface or the sites you visit. Yours live in the mods folder.":
+    "CSS फ़ाइलें जो Hune के इंटरफ़ेस या आपकी देखी जाने वाली साइटों को बदलती हैं। आपके मॉड, मॉड फ़ोल्डर में रहते हैं।",
+  "Open the mods folder": "मॉड फ़ोल्डर खोलें",
+  "No mod yet. Add one below or put a .css file in the mods folder.":
+    "अभी कोई मॉड नहीं है। नीचे एक जोड़ें या मॉड फ़ोल्डर में एक .css फ़ाइल रखें।",
+  "Interface": "इंटरफ़ेस",
+  "Sites": "साइटें",
+  "Quiet tabs": "शांत टैब",
+  "Close buttons only on the selected tab and the one under the pointer.":
+    "बंद करने का बटन केवल चुने गए टैब और पॉइंटर के नीचे वाले टैब पर।",
+  "No day headings": "दिन के शीर्षक नहीं",
+  "Hide “Today” and “Earlier” in the tab list.":
+    "टैब सूची में “आज” और “पहले” छिपाएँ।",
+  "Thin scrollbars": "पतले स्क्रॉलबार",
+  "Thin scrollbars on every site.": "हर साइट पर पतले स्क्रॉलबार।",
+  "Add": "जोड़ें",
+  "Added": "जोड़ा गया",
+  "About": "परिचय",
+  "Licences": "लाइसेंस",
+  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
+    "Mozilla Public License 2.0 के तहत मुक्त सॉफ़्टवेयर। Hune, Ablaze के Floorp और Mozilla Firefox पर आधारित है। ",
+  // History and bookmarks pages
+  "Search history": "इतिहास में खोजें",
+  "Search bookmarks": "बुकमार्क में खोजें",
+  "Clear recent history…": "हाल का इतिहास साफ़ करें…",
+  "Nothing here yet.": "यहाँ अभी कुछ नहीं है।",
+  "Show more": "और दिखाएँ",
+  "Today": "आज",
+  "Yesterday": "कल",
+  "Open in a new tab": "नए टैब में खोलें",
+  "Remove from history": "इतिहास से हटाएँ",
+  "No bookmarks here.": "यहाँ कोई बुकमार्क नहीं है।",
+  "New folder": "नया फ़ोल्डर",
+  "All bookmarks": "सभी बुकमार्क",
+  "Bookmarks bar": "बुकमार्क टूलबार",
+  "Bookmarks menu": "बुकमार्क मेनू",
+  "Other bookmarks": "अन्य बुकमार्क",
+  "Name": "नाम",
+  "Address": "पता",
+  "Delete": "मिटाएँ",
+  "Delete this folder and everything in it?":
+    "इस फ़ोल्डर और इसमें मौजूद सब कुछ मिटाएँ?",
+};

@@ -81,8 +81,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 G0 to G15 are done. Next: Thomas's Windows test (`TESTER.md`), then the
 "Broken or unverified" list, the first signed release
 (`docs/releases.md`: make the key, set `HUNE_RELEASE_KEY`, commit the public
-key) and the merge of `gecko`. CI: 2 of 8 runs left; run 6 is the last build, the polish pass and
-languages need one more (run 7).
+key) and the merge of `gecko`. CI: 1 of 8 runs left; run 7 is the build to test.
 
 ## Commands
 
