@@ -285,6 +285,54 @@ import test.
       Mode, More Troubleshooting Information, About Hune only. Spaces,
       split view, Ctrl+K and F2, tab sleep and mods still work.
 
+## 3m. Move your Zen session into Hune (15 min)
+
+Copies cookies (signed-in sites), saved passwords, site data, site
+permissions and certificate exceptions from Zen's profile into Hune's.
+Settings, add-ons, Zen's interface styles, bookmarks, history and tabs stay
+as they are in Hune (Settings, Import brings bookmarks, history and tabs).
+
+1. Start Hune once if you never have, then close it.
+2. Close Zen: every window, then `Ctrl+Shift+Q` if one is left. Close
+   Hune. In Task Manager (`Ctrl+Shift+Esc`), no `zen.exe` and no
+   `hune.exe` remain.
+3. In PowerShell:
+
+   ```powershell
+   cd C:\Users\devul\Desktop\PROJET\Hune\gecko
+   deno run -A hune/migrate-profile.ts
+   ```
+
+   It writes nothing. Check the two lines `From` (a folder under
+   `%APPDATA%\zen\Profiles`) and `To` (under `%APPDATA%\Hune\Profiles`),
+   then the list: cookies.sqlite, logins.json, key4.db, cert9.db,
+   permissions.sqlite, storage/default. "is running" or "looks open":
+   go back to step 2. "Primary password: Zen has one": Hune will ask for
+   that same password to show or fill the passwords.
+4. Same window:
+
+   ```powershell
+   deno run -A hune/migrate-profile.ts --apply
+   ```
+
+   It ends with "Done." and the two folder names to restore from. Keep
+   that window open.
+5. Start Hune and check:
+   - [ ] 2 or 3 sites you use signed in on Zen (mail, GitHub, a forum):
+         still signed in, no login page.
+   - [ ] A site that remembered something locally (a theme, a draft):
+         still there.
+   - [ ] `about:logins` in the address field: your Zen passwords are
+         listed.
+   - [ ] Hune's own settings, uBlock Origin and spaces are unchanged.
+6. To go back: close Hune; in Explorer, `%APPDATA%\Hune\Profiles`: rename
+   the profile folder (for example `xyz.default-release`) to
+   `xyz.default-release.migrated`, then rename
+   `xyz.default-release.backup-<date>` to `xyz.default-release`. The exact
+   names are the last two lines of step 4. Start Hune.
+7. Once everything works for a few days, delete the
+   `….backup-<date>` folder (it holds Hune's old cookies).
+
 ## 4. Memory (20 min, later)
 
 Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.

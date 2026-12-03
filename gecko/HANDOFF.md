@@ -132,6 +132,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 - PDF viewer shows a "PDFs just got easier" bar once.
 - G10 leftovers in PROGRESS.md (zoom indicator, reader/print, menus,
   profile switcher).
+- `hune/migrate-profile.ts` (Zen or Firefox session into Hune, TESTER.md
+  3m) tested on hand-made profiles only, not yet on a real Zen profile.
 
 ## Next step
 
@@ -154,6 +156,7 @@ deno run -A hune/strings.ts --check                    # also the last package's
 deno run -A hune/strings.ts --check --list --runtime _dist/hune-package/linux/Hune
 deno run -A hune/langpacks.ts _dist/hune-package/linux/Hune   # languages only
 deno run -A hune/prefcheck.ts                          # needs a running build
+deno run -A hune/migrate-profile.ts [--apply]          # Zen session into Hune
 ```
 
 Live inspection of the packaged build (Xvfb on `:99`):
