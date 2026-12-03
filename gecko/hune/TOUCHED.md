@@ -42,5 +42,9 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/apply.ts` `RUNTIME_FIXES` | Exact-text fix in the runtime's `modules/ServiceRequest.sys.mjs` (Firefox 161 policies bug) | G13 |
 | `hune/check.ts`, `hune/features_test.ts`, `hune/session-smoke.ts` | Checks of Hune's TypeScript; session smoke test | G13 |
 | `hune/upstream.ts`, `hune/upstream.json`, `docs/upstream.md` | Upstream tracking: pinned Floorp release, security check, three-way update | G14 |
-| `browser-features/modules/modules/NoranekoStartup.sys.mts` | Also registers `about:history` and `about:bookmarks` | UI pass |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | Also registers `about:history` and `about:bookmarks`; `about:usage` (memory page) | UI pass, daily features |
 | `hune/chrome/pages/{library,history,bookmarks}.*` | Hune's history and bookmarks pages | UI pass |
+| `browser-features/chrome/common/hune-{launcher,tabs,privacy,glance,split,menus}/`, `hune-theme/topbar.ts`, `hune-spaces/snapshots.ts` | Hune's features: Ctrl+T launcher, tabs, privacy tools, Glance, split pane buttons, menus, URL bar placement, space snapshots | Daily features |
+| `hune/chrome/actors/`, `hune/chrome/hune.manifest` (`resource hune-actors`) | Glance actor pair | Daily features |
+| `hune/chrome/theme/cookies.css` | Cookie banners hidden on web pages | Daily features |
+| `hune/chrome/pages/{newtab,usage}.*` | New tab page rewritten; memory page | Daily features |

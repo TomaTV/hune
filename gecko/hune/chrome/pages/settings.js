@@ -73,6 +73,53 @@
   ];
 
   // --- the settings ---------------------------------------------------------
+  // Menu items that can be hidden (Settings > Menus, pref hune.menus.hidden,
+  // applied by browser-features/chrome/common/hune-menus).
+  const MENUS_PREF = "hune.menus.hidden";
+  const PAGE_MENU = [
+    ["context-openlinkintab", "Open Link in New Tab"],
+    ["context-openlinkinsplitview", "Open Link in Split View"],
+    ["context-openlinkinusercontext-menu", "Open Link in New Container Tab"],
+    ["context_openInWorkspace", "Open Link in Another Space"],
+    ["context-openlink", "Open Link in New Window"],
+    ["context-openlinkprivate", "Open Link in New Private Window"],
+    ["context_openLinkInExternalBrowser", "Open Link in External Browser"],
+    ["open_in_private_container", "Open in Private Container"],
+    ["context-previewlink", "Preview Link"],
+    ["context-bookmarklink", "Bookmark Link…"],
+    ["context-savelink", "Save Link As…"],
+    ["context-stripOnShareLink", "Copy Clean Link"],
+    ["context-sendlinktodevice", "Send Link to Device"],
+    ["context-video-pictureinpicture", "Watch in Picture-in-Picture"],
+    ["context-imagetext", "Copy Text From Image"],
+    ["context-sendimage", "Email Image…"],
+    ["context-setDesktopBackground", "Set Image as Desktop Background…"],
+    ["context-take-screenshot", "Take Screenshot"],
+    ["context-use-mini-window", "Move Section to Mini Window"],
+    ["context-translate-selection", "Translate Selection…"],
+    ["context-print-selection", "Print Selection…"],
+    ["context-create-aitab", "Create Smart Page"],
+    ["context-savepage", "Save Page As…"],
+    ["context-sendpagetodevice", "Send to Device"],
+    ["context-viewsource", "View Page Source"],
+    ["context-inspect-a11y", "Inspect Accessibility Properties"],
+    ["context-inspect", "Inspect"],
+  ];
+  const TAB_MENU = [
+    ["context_moveTabToSplitView", "Add to Split View"],
+    ["context_unloadTab", "Put Tab to Sleep"],
+    ["context_duplicateTab", "Duplicate Tab"],
+    ["context_bookmarkTab", "Bookmark Tab"],
+    ["context_addNote", "Add Note"],
+    ["context_openInExternalBrowser", "Open Tab in External Browser"],
+    ["context_MoveTabToOtherWorkspace", "Move Tab to Another Space"],
+    ["context_reopenInContainer", "Open in New Container Tab"],
+    ["context_toggleToPrivateContainer", "Reopen in Private Container"],
+    ["context_createAITab", "Create Smart Page"],
+    ["context_selectAllTabs", "Select All Tabs"],
+    ["context_shareSelectedTabs", "Share"],
+  ];
+
   // kind: toggle | choice | action | custom. "invert" shows the opposite of
   // a bool pref. "get"/"set" replace plain pref access when one row writes
   // several prefs.
@@ -284,10 +331,74 @@
         },
         {
           kind: "toggle",
+          label: "Folded folders sleep",
+          hint: "Folding a tab folder puts its tabs to sleep; each wakes when you open it.",
+          pref: "hune.tabs.folderSleep",
+          fallback: true,
+          keywords: "groups folders memory",
+        },
+        {
+          kind: "action",
+          label: "Memory",
+          hint: "How much memory Hune and each tab use.",
+          button: "Open",
+          run: () => openTab("about:usage"),
+          keywords: "memory usage cpu hune://memory",
+        },
+        {
+          kind: "toggle",
+          label: "Ctrl+T opens a quick search",
+          hint: "The window blurs and the address field comes forward. The + button still opens the new tab page.",
+          pref: "hune.launcher.enabled",
+          fallback: true,
+          keywords: "new tab launcher command bar",
+        },
+        {
+          kind: "choice",
+          label: "Glance",
+          hint: "A link clicked with this key opens in a card over the page. Shift+click still opens a new window.",
+          pref: "hune.glance.modifier",
+          type: "string",
+          fallback: "alt",
+          options: [["alt", "Alt+click"], ["ctrl-alt", "Ctrl+Alt+click"], ["off", "Off"]],
+          keywords: "preview peek link",
+        },
+        {
+          kind: "toggle",
+          label: "Each new space has its own cookies",
+          hint: "Sign in to the same site with different accounts in different spaces.",
+          pref: "hune.spaces.ownContainer",
+          fallback: true,
+          keywords: "workspaces containers accounts cookies",
+        },
+        {
+          kind: "toggle",
           label: "Ctrl+Tab in recently used order",
           hint: "With previews of the tabs.",
           pref: "browser.ctrlTab.sortByRecentlyUsed",
           fallback: true,
+        },
+      ],
+    },
+    {
+      id: "menus",
+      title: "Menus",
+      rows: [
+        {
+          kind: "custom",
+          label: "Page menu",
+          hint: "The menu of a right click on a page, a link or an image.",
+          stack: true,
+          render: (box) => renderMenu(box, PAGE_MENU),
+          keywords: "context menu right click " + PAGE_MENU.map((i) => i[1]).join(" "),
+        },
+        {
+          kind: "custom",
+          label: "Tab menu",
+          hint: "The menu of a right click on a tab.",
+          stack: true,
+          render: (box) => renderMenu(box, TAB_MENU),
+          keywords: "context menu right click tab " + TAB_MENU.map((i) => i[1]).join(" "),
         },
       ],
     },
@@ -386,7 +497,8 @@
     return [
       ["Ctrl+K", "Command palette"],
       ["Ctrl+Shift+S", "Compact mode"],
-      ["Ctrl+T", "New tab"],
+      ["Ctrl+T", "Quick search in a new tab"],
+      ["Alt+click", "Glance at a link"],
       ["Ctrl+W", "Close tab"],
       ["Ctrl+Shift+T", "Reopen closed tab"],
       ["Ctrl+Tab", "Recent tabs"],
@@ -631,6 +743,32 @@
     }
 
     await refresh();
+  }
+
+  function renderMenu(box, items) {
+    const list = document.createElement("div");
+    list.className = "menu-items";
+    const hidden = () =>
+      new Set(prefs.getStringPref(MENUS_PREF, "").split(",").map((x) => x.trim()));
+    for (const [id, name] of items) {
+      const item = document.createElement("label");
+      item.className = "check";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = !hidden().has(id);
+      box.addEventListener("change", () => {
+        const now = hidden();
+        if (box.checked) now.delete(id);
+        else now.add(id);
+        now.delete("");
+        prefs.setStringPref(MENUS_PREF, [...now].join(","));
+      });
+      const text = document.createElement("span");
+      text.textContent = t(name);
+      item.append(box, text);
+      list.append(item);
+    }
+    box.append(list);
   }
 
   function renderShortcuts(box) {

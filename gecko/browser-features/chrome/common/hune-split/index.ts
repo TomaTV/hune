@@ -158,7 +158,9 @@ export default class HuneSplit extends NoraComponentBase {
       observer.disconnect();
       gb.tabContainer.removeEventListener("TabSelect", schedule);
       restore();
-      for (const box of panels.querySelectorAll(`.${TOOLS_CLASS}`)) box.remove();
+      for (const box of panels.querySelectorAll(`.${TOOLS_CLASS}`)) {
+        box.remove();
+      }
     });
   }
 }

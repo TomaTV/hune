@@ -6,7 +6,9 @@
 // Servo prototype: the current space's name and one dot per space. Spaces
 // are Floorp's workspaces; this only draws a Hune control on top of them.
 //   click a dot: switch to that space
-//   click the name: next space    right click the name: rename, icon, container
+//   click the name: next space
+//   right click the name: edit the space (name, icon, container), save a
+//   snapshot of its tabs, open a saved snapshot again (tabs come back asleep)
 //   "+": new space
 //   mouse wheel over the switcher: previous / next space
 
@@ -20,6 +22,13 @@ import {
 } from "../workspaces/data/data.ts";
 import { enabled } from "../workspaces/data/config.ts";
 import { tr } from "../hune-theme/locale.ts";
+import {
+  addSnapshot,
+  isRestorable,
+  parseStore,
+  type Snapshot,
+  SNAPSHOTS_PREF,
+} from "./snapshots.ts";
 
 const SWITCHER_ID = "hune-spaces";
 
@@ -126,6 +135,100 @@ function setupSpaces(names: string[], service: SpacesService | null): void {
   if (firstId && rest.length) service.changeWorkspace(firstId);
 }
 
+type Tab = XULElement & {
+  pinned: boolean;
+  label: string;
+  linkedBrowser: { currentURI: { spec: string } };
+};
+
+interface TabBrowser {
+  visibleTabs: Tab[];
+  addTrustedTab(
+    url: string,
+    options: {
+      createLazyBrowser: boolean;
+      lazyTabTitle: string;
+      inBackground: boolean;
+    },
+  ): Tab;
+}
+
+/**
+ * The menu of the space's name: edit, save a snapshot, open one again.
+ * Snapshots keep addresses and titles only, in the profile.
+ */
+function spaceMenu(ctx: () => ReturnType<typeof Workspaces.getCtx>) {
+  const popup = document.createXULElement("menupopup") as XULElement & {
+    openPopupAtScreen(x: number, y: number, isContext: boolean): void;
+  };
+  popup.id = "hune-spaces-menu";
+  document.getElementById("mainPopupSet")?.append(popup);
+  const gb = () => (globalThis as unknown as { gBrowser: TabBrowser }).gBrowser;
+
+  const item = (label: string, run: () => void, disabled = false) => {
+    const mi = document.createXULElement("menuitem");
+    mi.setAttribute("label", label);
+    if (disabled) mi.setAttribute("disabled", "true");
+    mi.addEventListener("command", run);
+    return mi;
+  };
+
+  const save = () => {
+    const id = selectedWorkspaceID();
+    if (!id) return;
+    const tabs = gb().visibleTabs
+      .filter((t) => !t.pinned)
+      .map((t) => ({ url: t.linkedBrowser.currentURI.spec, title: t.label }))
+      .filter((t) => isRestorable(t.url));
+    const store = parseStore(Services.prefs.getStringPref(SNAPSHOTS_PREF, ""));
+    Services.prefs.setStringPref(
+      SNAPSHOTS_PREF,
+      JSON.stringify(addSnapshot(store, id, { at: Date.now(), tabs })),
+    );
+  };
+
+  const restore = (snap: Snapshot) => {
+    for (const t of snap.tabs) {
+      gb().addTrustedTab(t.url, {
+        createLazyBrowser: true,
+        lazyTabTitle: t.title,
+        inBackground: true,
+      });
+    }
+  };
+
+  const fill = () => {
+    const id = selectedWorkspaceID();
+    const snaps = id
+      ? parseStore(Services.prefs.getStringPref(SNAPSHOTS_PREF, ""))[id] ?? []
+      : [];
+    const when = new Intl.DateTimeFormat(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    const savable = gb().visibleTabs.some((t) =>
+      !t.pinned && isRestorable(t.linkedBrowser.currentURI.spec)
+    );
+    popup.replaceChildren(
+      item(tr("Edit space…"), () => void ctx()?.manageWorkspaceFromDialog()),
+      document.createXULElement("menuseparator"),
+      item(tr("Save a snapshot of this space"), save, !savable),
+    );
+    if (snaps.length) {
+      const header = item(tr("Open a snapshot again"), () => {}, true);
+      popup.append(header);
+      for (const snap of snaps) {
+        popup.append(item(
+          `${when.format(snap.at)} · ${snap.tabs.length} ${tr("tabs")}`,
+          () => restore(snap),
+        ));
+      }
+    }
+  };
+
+  return { popup, fill };
+}
+
 @noraComponent(import.meta.hot)
 export default class HuneSpaces extends NoraComponentBase {
   init(): void {
@@ -161,10 +264,11 @@ export default class HuneSpaces extends NoraComponentBase {
 
     const ctx = () => Workspaces.getCtx(window);
     name.addEventListener("click", () => ctx()?.changeWorkspaceToNext());
+    const menu = spaceMenu(() => ctx());
     name.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      // Floorp's dialog: rename, icon, container of the current space.
-      void ctx()?.manageWorkspaceFromDialog();
+      menu.fill();
+      menu.popup.openPopupAtScreen(e.screenX, e.screenY, true);
     });
     root.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -225,6 +329,7 @@ export default class HuneSpaces extends NoraComponentBase {
       globalThis.removeEventListener(SPACES_SETUP_EVENT, onSetup);
       dispose();
       root.remove();
+      menu.popup.remove();
     });
   }
 }

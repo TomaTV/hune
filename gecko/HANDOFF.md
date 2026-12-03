@@ -25,6 +25,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Hune's TypeScript: format, lint, types, unit tests | `deno run -A hune/check.ts` → all checks passed |
 | Session smoke: page, settings, console, clean quit | `deno run -A hune/session-smoke.ts` → OK, 0 errors from Hune |
 | Upstream check and three-way update to a new Floorp release | `deno run -A hune/upstream.ts status`; `docs/upstream.md` |
+| Daily features (launcher, new tab, memory page, Glance, split buttons, spaces cookies and snapshots, menus, privacy tools) | Linux package, live checks in JOURNAL.md 2026-12-03 04:10; `hune/check.ts`; Windows: TESTER.md 3j |
+| Strict tracking protection kept on a new profile and after restart | `browser.contentblocking.category` = `strict`, `privacy.trackingprotection.enabled` = `true` read with `deno task dev-tool eval` after `launch fresh` and a restart |
 | Windows build of the UI pass (bookmarks bar, history and bookmarks pages) | CI run 6/8 https://github.com/TomaTV/hune/actions/runs/47023402653 (green) |
 | Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
@@ -72,6 +74,16 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 - Firefox's menus are English: other languages need Mozilla's language
   packs.
+- Glance "Open in a tab" reloads the page (Firefox 161 cannot move a live
+  page between browsers from chrome code).
+- Space snapshot menu: "3 tabs" uses one plural form; Russian and Arabic
+  need plural rules.
+- Two tab-menu entries show their access key in brackets ("Open Link in
+  Split View (M)", "Copy Clean Link (U)"): labels and access keys differ
+  in Floorp's strings.
+- Weather on the new tab page not tested here (no network to Open-Meteo
+  in the sandbox); uBlock Origin switch seen only in its "not installed"
+  state.
 - PDF viewer shows a "PDFs just got easier" bar once.
 - G10 leftovers in PROGRESS.md (zoom indicator, reader/print, menus,
   profile switcher).

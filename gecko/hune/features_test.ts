@@ -11,6 +11,8 @@
 import { runAllTests as hunePages } from "../browser-features/chrome/common/hune-pages/test/hunePages.test.ts";
 import { runAllTests as huneTheme } from "../browser-features/chrome/common/hune-theme/test/huneTheme.test.ts";
 import { runAllTests as huneTabs } from "../browser-features/chrome/common/hune-tabs/test/huneTabs.test.ts";
+import { runAllTests as huneMenus } from "../browser-features/chrome/common/hune-menus/test/huneMenus.test.ts";
+import { runAllTests as huneSpaces } from "../browser-features/chrome/common/hune-spaces/test/huneSpaces.test.ts";
 import { runAllTests as huneSplit } from "../browser-features/chrome/common/hune-split/test/huneSplit.test.ts";
 import { runAllTests as hunePrivacy } from "../browser-features/chrome/common/hune-privacy/test/hunePrivacy.test.ts";
 import { runAllTests as huneLauncher } from "../browser-features/chrome/common/hune-launcher/test/huneLauncher.test.ts";
@@ -20,4 +22,6 @@ Deno.test("hune-theme: day groups, modes, locale", huneTheme);
 Deno.test("hune-launcher: Ctrl+T, untouched tab", huneLauncher);
 Deno.test("hune-tabs: folders that sleep", huneTabs);
 Deno.test("hune-split: panes left after one leaves", huneSplit);
+Deno.test("hune-menus: hidden menu items", huneMenus);
+Deno.test("hune-spaces: snapshots", huneSpaces);
 Deno.test("hune-privacy: site to forget", hunePrivacy);

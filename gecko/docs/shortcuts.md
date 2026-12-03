@@ -16,7 +16,7 @@ prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+T / Ctrl+W | New tab / close tab |
+| Ctrl+T / Ctrl+W | Quick search in a new tab (the window blurs; Escape cancels, `hune.launcher.enabled`) / close tab |
 | Ctrl+Shift+T | Reopen the last closed tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Switch tabs in most recently used order, with previews (`browser.ctrlTab.sortByRecentlyUsed`) |
 | Ctrl+L | Focus the address bar |
@@ -40,4 +40,7 @@ prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
 | --- | --- |
 | Wheel over the spaces switcher (bottom left) | Previous / next space |
 | Click a dot in the switcher | Go to that space |
-| Click the space name / right click it | Next space / rename, icon, container |
+| Click the space name / right click it | Next space / edit the space, save or open a snapshot of its tabs |
+| Alt+click a link (setting: Ctrl+Alt+click or off) | Glance: the link in a card over the page |
+| Drag a tab onto the page | Split view, with a preview of where it goes (up to 4 panes) |
+| Fill / × on the selected pane of a split | Fill the split (again to go back) / take the tab out of the split |

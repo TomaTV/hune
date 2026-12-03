@@ -35,6 +35,11 @@ no longer does (`JOURNAL.md`, 21:28–21:40):
 
 ## Off by default, on when the user asks
 
+- **Weather on the new tab page:** off. When the user turns it on and
+  types a city, the page asks `geocoding-api.open-meteo.com` for the
+  city's position once, then `api.open-meteo.com` for the weather at most
+  every 30 minutes, and only while a new tab page is open. Only the city
+  name, then its coordinates, are sent; no key, no cookie.
 - **DRM (Widevine):** `media.eme.enabled` = `false`. When switched on in
   settings, Firefox downloads Google's Widevine module; Hune itself requests
   no licence.

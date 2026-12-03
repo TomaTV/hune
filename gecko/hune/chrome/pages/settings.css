@@ -445,3 +445,28 @@ kbd {
   opacity: .5;
   cursor: default;
 }
+
+/* Settings > Menus: one check per menu item, in columns. */
+.menu-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px 16px;
+  margin-top: 10px;
+}
+
+.menu-items .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.menu-items .check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--dusk);
+}

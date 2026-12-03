@@ -335,3 +335,13 @@ pref("hune.privacy.strictApplied", false);
 // the page. "alt" (default), "ctrl-alt" or "off". Not Shift, which already
 // opens links in a new window and is used for that.
 pref("hune.glance.modifier", "alt");
+
+// Menu items hidden in the page and tab menus (Settings > Menus): element
+// ids, comma separated. By default the ones most people never use: e-mail
+// a file, desktop background, send to device, the AI "smart" entries and
+// the mini window.
+pref("hune.menus.hidden", "context-sendimage,context-sendvideo,context-sendaudio,context-setDesktopBackground,context-sendlinktodevice,context-sendpagetodevice,context-openlinksmartwindow,context-create-aitab,context_createAITab,context-use-mini-window,context-inspect-a11y,use-relay-mask,context_askChat,context_askChatSummarize");
+
+// Space snapshots (right click the space's name): addresses and titles of a
+// space's tabs, at most five per space, kept in the profile. JSON.
+pref("hune.spaces.snapshots", "");

@@ -806,3 +806,80 @@ missing, English by default with other languages.
 
 - Requested: the final build of the polish pass and the 12 languages
   (Korean and Hindi added in this commit). Runs left after this one: 1.
+
+## 2026-12-03 04:10 — Launcher, new tab, Glance, split, memory, privacy
+
+Thomas's list of the day, in order. Each item checked live (Linux package,
+Xvfb, Marionette) unless said otherwise.
+
+- **URL bar and bookmarks bar.** The field is placed by script over the
+  page card (`hune-theme/topbar.ts`, `placeUrlbar`, unit tested): never
+  past the window's left edge or the buttons on its right, centred when
+  there is room, at most 720 px. The bookmarks bar starts at the field's
+  left edge. The striped background was Marionette's remote-control mark
+  (only in tests) and is removed anyway; the focus ring is now a hairline
+  and a soft shadow. The selected result and selected text no longer use
+  the system blue.
+- **Ctrl+T launcher** (`hune-launcher`): the window blurs and the field
+  floats in the middle. Found: `backdrop-filter` cannot blur a page (other
+  layer, often another process), so `#browser` itself gets `filter: blur`.
+  Found: the new tab page took the focus back ~1 s after opening; a focus
+  guard keeps it in the field while the tab is still empty. Escape, a
+  click outside or another tab closes the empty tab. The "+" button and
+  menus still open the plain new tab page (extensions that replace it keep
+  working). `hune.launcher.enabled`.
+- **New tab page** rewritten: greeting, clock, optional weather
+  (Open-Meteo, off by default, city typed by the user, cached 30 min),
+  frequent sites, recently closed tabs, recent pages, a panel to choose
+  the blocks. Found: SessionStore moved to `moz-src:///`; mozStorage
+  refuses `LIKE` without bound parameters.
+- **Memory page** `hune://memory` = `about:usage` (Firefox's technical
+  `about:memory` is left alone): total memory, each tab's share of its
+  process and CPU, put one or all other tabs to sleep. Pages that live in
+  the main process show "Built in".
+- **Tabs:** sleeping tabs show a timer; folding a tab folder unloads its
+  tabs (`hune.tabs.folderSleep`); pinned tabs are drawn as "Essentials"
+  tiles (Firefox never hides pinned tabs, so they are in every space);
+  the sound button shows on tabs that play or are muted.
+- **Spaces:** a new space gets its own container (cookies, sign-ins), so
+  two accounts of one site can live in two spaces
+  (`hune.spaces.ownContainer`). Right click on the space name: edit, save
+  a snapshot of the space's tabs, open one again (tabs come back asleep).
+  Snapshots are addresses and titles in a pref, five per space.
+- **Glance** (`hune-glance`, actors in `hune/chrome/actors/`): Alt+click a
+  link opens it in a card over the blurred page; "Open in a tab", Escape,
+  click outside. Shift+click (new window) is untouched, as asked; the key
+  is a setting (Alt, Ctrl+Alt, off). Found: Firefox 154+ refuses a window
+  actor in web processes unless it is declared
+  `safeForUntrustedWebProcess`; the child only sends an address, the
+  parent checks it and loads it with the principal it holds. Found: in the
+  actor parent `embedderElement.ownerGlobal` is empty, `topChromeWindow`
+  works. No way to move a live page into a tab in this Firefox
+  (`_swapBrowserDocShells` is gone), so "Open in a tab" reloads it.
+- **Split view:** Floorp already splits up to four panes, with a drop
+  preview when a tab is dragged onto the page, pane dragging and tab menu
+  entries. Hune adds, on the selected pane, "fill the split" and "take out
+  of the split" (`hune-split`). Found: Firefox caps a pane at
+  `calc(100% - 140px)`; lifted while a pane fills the split.
+- **Privacy:** cookie banners hidden by a style sheet (Firefox 161 has no
+  cookie banner service any more), switch in settings; uBlock Origin
+  switch in settings; "Forget this site…" in the site panel. Found: the
+  site panel of Firefox 161 shows Firefox's fox illustration on a violet
+  card; hidden and tinted. **Found and fixed:** a new profile ended up in
+  *standard* tracking protection: Firefox recomputes the category at
+  startup and calls it "standard" when the tracking prefs equal their
+  defaults (Hune's defaults). Hune now sets "strict" once per profile
+  through Firefox's own `ContentBlockingPrefs.setPrefsToCategory`; checked
+  on a new profile and after a restart.
+- **Menus:** Settings > Menus lists the page and tab menu items; each can
+  be hidden (`hune.menus.hidden`, a style sheet in the window). Hidden by
+  default: e-mail a file, desktop background, send to device, the AI
+  "smart" entries, mini window, accessibility inspector, Relay.
+- **Not done, on purpose:** picture-in-picture "mini window" (Thomas: not
+  needed), focus mode (Thomas: no). **Later:** full-text history search
+  (needs page text stored at visit, a privacy and disk question: an
+  opt-in setting if done), "zapper" (hide an element of a site, can be a
+  per-site mod).
+- Translations of every new string in the 11 other languages, drafted by
+  two agents, merged; French read over.
+- `hune/check.ts`: all checks passed; `deno task test:host`: 2311 passed.

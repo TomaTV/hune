@@ -219,3 +219,36 @@ Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.
 ## Known broken or incomplete
 
 See `gecko/HANDOFF.md`, section "Broken or unverified".
+
+## 3j. Daily features (20 min)
+
+- [ ] Ctrl+T: the window blurs, the address field floats in the middle
+      and has the cursor. Type an address, Enter: it loads, the blur goes.
+      Ctrl+T then Escape: back to the tab you were on, no empty tab left.
+- [ ] The "+" at the top of the tab list opens the normal new tab page
+      (with an extension that changes the new tab page, that page).
+- [ ] New tab page: clock, frequent sites, recently closed, recent pages.
+      The settings button bottom right: turn on Weather, type your city.
+- [ ] Alt+click a link: it opens in a card over the page. "Open in a
+      tab" keeps it; Escape closes it. Shift+click still opens a new
+      window. Settings > Tabs & spaces > Glance changes the key.
+- [ ] Drag a tab onto the page: the drop preview shows where it goes; make
+      a split of 3 or 4. On the selected pane, top right: the arrows fill
+      the split (again to go back), × takes the tab out of the split.
+- [ ] Fold a tab folder: its tabs show a small timer (asleep). Pinned
+      tabs show as tiles under "Essentials" in every space.
+- [ ] A tab playing sound shows a sound button.
+- [ ] `hune://memory`: total memory, tabs with their share; "Put the other
+      tabs to sleep" works.
+- [ ] Create a new space with "+": sign in to a site in it, then check the
+      same site in the first space is still signed out (own cookies).
+- [ ] Right click the space name: "Save a snapshot of this space", close
+      its tabs, then open the snapshot again: the tabs come back asleep.
+- [ ] The shield at the left of the address field: no fox picture, a
+      "Forget this site…" entry that asks before removing.
+- [ ] Settings > Privacy: Tracking protection says **Strict** on a new
+      profile, and still after a restart. "Block ads (uBlock Origin)" can
+      be switched off and on.
+- [ ] A site with a cookie banner (a news site): no banner. Switch "Hide
+      cookie banners" off: it comes back after a reload.
+- [ ] Settings > Menus: untick "Take Screenshot": gone from the page menu.
