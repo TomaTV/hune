@@ -425,12 +425,9 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
   };
 
   // Hune: its own onboarding (hune/chrome/pages/welcome.html) as
-  // about:welcome unless hune.welcome.page is set to "floorp".
+  // about:welcome. Floorp's is not packaged (dev server only).
   const huneWelcome = "chrome://hune-pages/content/welcome.html";
-  if (
-    Services.prefs.getStringPref("hune.welcome.page", "hune") === "hune" &&
-    (await isResourceAvailable(huneWelcome))
-  ) {
+  if (await isResourceAvailable(huneWelcome)) {
     customAboutPages.welcome = huneWelcome;
   }
 
@@ -458,13 +455,10 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
     customAboutPages.welcome = launchDevPort.httpOrigin("welcome", "/");
   }
 
-  // Hune: its own new tab page (hune/chrome/pages/newtab.html) unless
-  // hune.newtab.page is set to "floorp".
+  // Hune: its own new tab page (hune/chrome/pages/newtab.html).
+  // Floorp's new tab is not packaged (dev server only).
   const huneNewTab = "chrome://hune-pages/content/newtab.html";
-  if (
-    Services.prefs.getStringPref("hune.newtab.page", "hune") === "hune" &&
-    (await isResourceAvailable(huneNewTab))
-  ) {
+  if (await isResourceAvailable(huneNewTab)) {
     customAboutPages["newtab"] = huneNewTab;
     customAboutPages["home"] = huneNewTab;
   } else if (await checkNewtabUserPreference()) {

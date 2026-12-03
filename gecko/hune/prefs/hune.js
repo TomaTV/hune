@@ -282,7 +282,6 @@ pref("hune.theme.mode", "system");
 pref("hune.compact.enabled", false);
 // What compact mode hides: "full" (tabs and top bar), "top" or "left".
 pref("hune.compact.mode", "full");
-pref("hune.newtab.page", "hune");
 
 // ---------------------------------------------------------------------------
 // Layout (G5): vertical tabs in a left sidebar, the page as an inset card.
@@ -312,7 +311,6 @@ pref("browser.tabs.groups.smart.enabled", false);
 // ---------------------------------------------------------------------------
 pref("hune.onboarding.done", false);
 pref("hune.onboarding.shown", false);
-pref("hune.welcome.page", "hune");
 // Firefox's import wizard opens in a settings tab (not a standalone window).
 pref("browser.migrate.content-modal.about-welcome-behavior", "default");
 
