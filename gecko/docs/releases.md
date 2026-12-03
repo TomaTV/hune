@@ -211,7 +211,9 @@ The manifest fetched at each launch stays a few hundred bytes. The
 workflow adds the list to the manifest, attaches it to the draft release,
 copies the zip and the manifest next to it and keeps `_dist/hune-updates/`
 as the artifact `hune-updates` (30 days): that folder is the server's
-tree, to copy to the bucket as is (older `files/` objects can stay).
+tree, to copy to the bucket as is (older `files/` objects can stay):
+**`files/`, the list and the zip first, `hune-release.json` last**, so a
+manifest never names a file that is not there yet.
 `release.ts files` stops the release when the folder has an empty folder
 or a path the updater would refuse, so a list never ships that the
 browser cannot use. Measured on 0.1.0-gecko.1: 12,958 files, 174.8 MB if
@@ -236,23 +238,35 @@ all were downloaded one by one (the zip: 175.4 MB), 12,430 objects
    whose size matches the list is hashed (SHA-256, 4 MB chunks), others
    are changed without reading them. Files of the list missing or
    different are to download; files on disk the list does not have are to
-   remove, except the installer's `unins000.*`.
+   remove, except the installer's `unins000.*`. A symbolic link or
+   junction (`FILE_ATTRIBUTE_REPARSE_POINT` from `GetFileAttributesW`;
+   `nsIFile.isSymlink()` is false for a junction) is never followed.
 4. **Full zip instead** when more than 2,000 files change or the changed
    files weigh more than half the zip (a runtime update), or when a path
    on disk cannot be handled file by file (a name with a space, a folder
-   where the release has a file): the zip swap replaces everything.
+   where the release has a file, a link or junction anywhere in the
+   folder: following it could loop or copy a file outside the folder):
+   the zip swap replaces everything.
 5. Each changed file is downloaded from `files/<sha256>.gz`, 4 at a time,
    unpacked while it streams (`DecompressionStream`), never past its
    signed compressed size nor its signed size, hashed while written, and
    compared with the list: any difference deletes everything downloaded
    and the update is refused for this launch (one console line, no dot).
    Staged as `<profile>/hune-update/files/<sha256>`, with `changes.txt`
-   (`del - - <path>` lines first, then `put <sha256> <size> <path>`).
-6. Dot and "Update ready, restart to update" as before. At the next
-   launch, files staged for the same manifest are hashed again and reused.
-7. **Restart**: every staged file is hashed again just before Hune quits;
-   the install script gets the staging folder, the SHA-256 of
-   `changes.txt` and the mode `files` (8th argument). The script checks
+   (`del - - <path>` lines first, then `put <sha256> <size> <path>`),
+   written by `changesText`, which refuses any path `safeRelativePath`
+   refuses.
+6. Dot and "Update ready, restart to update" as before. Nothing on disk
+   is trusted at the next launch: the signed list is fetched again, the
+   folder compared again and `changes.txt` written again from that plan;
+   a staged file is reused only when the new plan needs its SHA-256 and
+   it still hashes to it, anything else in the staging folder is deleted.
+   The cost: the folder is hashed at each launch while an update waits.
+7. **Restart**: `changes.txt` is written again from memory and every
+   staged file hashed again against the plan in memory, just before Hune
+   quits; the install script gets the staging folder, the SHA-256 of
+   `changes.txt` (kept in memory since the plan) and the mode `files`
+   (8th argument). The script checks
    `changes.txt` with `certutil`, then that every staged file is there with
    its size; then, line by line, moves the installed file aside to
    `<folder>.old\<path>` (10 tries a second apart: a file in use) and
@@ -262,15 +276,23 @@ all were downloaded one by one (the zip: 175.4 MB), 12,430 objects
    "reinstall Hune". `unins000.*` is never listed, so it stays, and the
    version in Installed apps is set as for the zip. At the end, whatever
    happened, the staging folder is deleted; on success also `<folder>.old`
-   and folders left empty; then Hune starts. The next start reports the
-   result and, up to date, removes `hune-update/` entirely: nothing
-   downloaded is left.
+   and the folders that removed files left empty, up to the install
+   folder (on a rollback, the folders made for added files): no other
+   folder is touched, empty or not. Then Hune starts. The next start
+   reports the result and, up to date, removes `hune-update/` entirely:
+   nothing downloaded is left.
 
-Why the script does not hash each file itself: `certutil` takes about
+**Accepted limit: the script checks sizes, not SHA-256, of staged
+files.** It checks `changes.txt` against the SHA-256 Hune passes, then
+only that each staged file exists with its size. `certutil` takes about
 30 ms per file and cannot hash an empty file (74 in the package), so 500
-changed files would add 15 s to the restart. Hune hashes them a moment
-before, in the same profile folder the script reads; anything able to
-change them there could change the install folder directly.
+changed files would add 15 s to the restart. Hune hashes every staged
+file a moment before it quits. Between that and the swap, a process
+running as the same user could replace a staged file with one of the
+same size; such a process can already change `hune.exe` itself in a
+portable or per-user install (`%LOCALAPPDATA%\Programs\Hune`), so the
+check would not protect anything more. An install for all users never
+updates itself (see above).
 
 **Checked 2026-12-03** (Windows test build 0.1.0-gecko.1 from CI,
 headless, a local Deno server, throwaway keys made in memory and never

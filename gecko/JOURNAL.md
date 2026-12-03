@@ -1779,3 +1779,47 @@ below are mine, to review.
 - **Not done.** No update server (domain not bought): nothing hosted;
   the release workflow change has not run (no tag). Not seen with a real
   window. Linux: unchanged (updates are Windows only).
+
+## 2026-12-03 - Per-file updates: security review fixes
+
+An independent review of `work/per-file-updates` found four points.
+
+- **Staging trusted across launches.** A launch with files staged by an
+  earlier one reused `changes.txt` from disk and hashed it to pass to the
+  script: a same-user process rewriting it could redirect a staged file or
+  delete any file. Now nothing staged is trusted: the signed list is
+  fetched again, the folder compared again, `changes.txt` written from
+  the plan; staged files are kept only when the plan needs their SHA-256
+  and they still hash to it. At restart `changes.txt` is written again
+  from memory and staged files are checked against the plan in memory.
+  `changesText` refuses any path `safeRelativePath` refuses (test).
+- **Links.** The folder walk followed junctions and symbolic links.
+  `nsIFile.isSymlink()` turned out false for a junction on Firefox 161 (a
+  junction cycle was walked until the path was too long); the walk now
+  reads `FILE_ATTRIBUTE_REPARSE_POINT` with `GetFileAttributesW` (ctypes),
+  never enters a reparse point, and the plan takes the full zip (test).
+- **Pruning.** The script removed every empty folder of the install
+  folder. It now removes only the folders above each removed file (on a
+  rollback, above each added file) that became empty, up to the install
+  folder; the tests keep two unrelated empty folders.
+- **Docs.** Upload order (files, list and zip first, manifest last) and
+  the accepted limit (the script checks sizes; Hune hashes just before it
+  quits; a same-user process could change `hune.exe` anyway).
+- **Checks.** `check.ts` passes, `update_test.ts` 23 (new assertions in 4).
+  End to end, headless, on a scratch copy of the newer CI build (Hune's
+  modules now in `omni.ja`, repacked in the scratch copy with Python's
+  `zipfile`; a bsdtar zip is refused by Gecko at start), throwaway keys in
+  memory, local server: staged, quit, `changes.txt` given `del` lines for
+  `hune.exe` and `unins000.exe` and a planted file added; next launch:
+  2 requests, no file downloaded again, `changes.txt` rewritten without
+  them, planted file gone; the same lines added again after the plan:
+  the restart installed the release, `hune.exe` and `unins000.*` there,
+  folder equal to the list, no `.old`. A junction `browser\loop` to the
+  install folder: "full zip (a link in the folder: browser/loop)",
+  requests manifest, list, zip; the junction removed after, its target
+  intact.
+- **Seen on the way.** With the newer build (`omni.ja`), a change to
+  Hune's layer changes `omni.ja` as one file: a per-file update then
+  downloads that whole file, not just the module that changed. A plan with
+  nothing to change (files already as the release, version older) still
+  offers "restart to update".
