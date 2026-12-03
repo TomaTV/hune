@@ -18,6 +18,13 @@ profile and left idle for 120 s, hosts taken from Gecko's own network log
 | uBlock Origin's filter list hosts (`ublockorigin.github.io`, `cdn.jsdelivr.net`, `ublockorigin.pages.dev`, …) | uBlock Origin updates its lists (by itself, after install) | Filter lists. | uBlock Origin settings. Not seen in the sandbox run: AMO could not be reached there, so the add-on was not installed. |
 | `addons.mozilla.org`, `versioncheck.addons.mozilla.org` | Add-on update checks, once a day | Security fixes of installed add-ons. | `extensions.update.enabled` = `false`. |
 
+## Only when the user asks
+
+| Host | What triggers it | What is sent |
+| --- | --- | --- |
+| `firefox-settings-attachments.cdn.mozilla.net` | The first translation of a page into a language pair (site panel, Translate) | The translation engine and the model for that pair are downloaded once and kept in the profile. The page text is translated on the device and never leaves it. |
+| None | New tab backgrounds | The two dune pictures ship with Hune (`hune/chrome/pages/backgrounds/`, rendered by `hune/art/dunes.py`); a picture the user chooses is copied into the profile. No image service is contacted. |
+
 ## Removed
 
 What the stock Floorp/Firefox runtime contacted in the first run and Hune

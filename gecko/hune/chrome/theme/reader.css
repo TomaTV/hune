@@ -1,0 +1,56 @@
+/* Reader view in Hune's colours: sand paper by day, the desert night by
+   night, Red Hat Display for the sans-serif type. Registered for every
+   page by the hune-site feature; it only matches about:reader. */
+
+@-moz-document url-prefix("about:reader") {
+  @font-face {
+    font-family: "Red Hat Display";
+    src: url("chrome://hune-fonts/content/RedHatDisplay.ttf") format("truetype");
+    font-weight: 300 900;
+  }
+
+  :root {
+    --light-theme-background: #FBF6EE !important;
+    --light-theme-foreground: #2B2118 !important;
+    --dark-theme-background: #0E0C11 !important;
+    --dark-theme-foreground: #F3EADF !important;
+  }
+
+  body.light {
+    --primary-color: #B5531F !important;
+    --visited-link-foreground: #94506F !important;
+    --toolbar-border: rgba(43, 33, 24, .12) !important;
+    --popup-bgcolor: #FFFAF3 !important;
+  }
+
+  /* "Sepia" is Hune's surface: a deeper sand. */
+  body.sepia {
+    --main-background: #F1E4D1 !important;
+    --main-foreground: #3A2D20 !important;
+    --primary-color: #B5531F !important;
+  }
+
+  body.dark {
+    --primary-color: #B7AAF0 !important;
+    --visited-link-foreground: #D9A3C4 !important;
+    --toolbar-border: rgba(243, 234, 223, .12) !important;
+    --popup-bgcolor: #1A1720 !important;
+  }
+
+  /* The reader puts the chosen type in an inline style on the root. */
+  :root[style*="--font-family: sans-serif"] {
+    --font-family: "Red Hat Display", system-ui, sans-serif !important;
+  }
+
+  .reader-title {
+    letter-spacing: -.01em;
+  }
+
+  ::selection {
+    background: rgba(224, 118, 58, .25);
+  }
+
+  body.dark ::selection {
+    background: rgba(169, 155, 230, .3);
+  }
+}

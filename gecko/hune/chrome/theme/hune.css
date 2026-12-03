@@ -274,7 +274,7 @@
 }
 
 /* Fewer icons in the field: the site identity stays, the rest on hover. */
-:root[hune-theme] #urlbar:not(:hover, [focused]) :is(#star-button-box, #reader-mode-button, #picture-in-picture-button, #translations-button, #pageActionButton) {
+:root[hune-theme] #urlbar:not(:hover, [focused]) :is(#picture-in-picture-button, #pageActionButton) {
   opacity: 0;
   transition: opacity .2s var(--hune-ease-soft);
 }
@@ -880,6 +880,131 @@
 
 :root[hune-theme][hune-space-tinted] #vertical-tabs .tab-context-line {
   display: none !important;
+}
+
+/* ------------------------------------------------------------ site panel */
+
+/* Hune's section of the site panel (hune-site): zoom, reader view,
+   translation, then the site's permissions. */
+#hune-site-section {
+  display: grid;
+  gap: 8px;
+  margin: 4px 8px 8px;
+  font: 400 13px/1.3 var(--hune-font);
+  color: var(--hune-text);
+}
+
+#hune-site-section [hidden] { display: none !important; }
+
+#hune-site-section button {
+  appearance: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+#hune-site-section .hune-site-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#hune-site-section .hune-site-zoom {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--hune-hover);
+}
+
+#hune-site-section .hune-site-step {
+  width: 32px;
+  height: 34px;
+  border-radius: 12px;
+  background: none;
+  font-size: 16px;
+}
+
+#hune-site-section .hune-site-value {
+  min-width: 56px;
+  height: 26px;
+  border-radius: 8px;
+  background: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+#hune-site-section .hune-site-value[data-default="false"] { color: var(--hune-dusk); }
+
+#hune-site-section :is(.hune-site-step, .hune-site-value):hover { background: var(--hune-press); }
+
+#hune-site-section .hune-site-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border-radius: 12px;
+  background: var(--hune-hover);
+  font-weight: 500;
+}
+
+#hune-site-section .hune-site-tool:hover { background: var(--hune-press); }
+
+#hune-site-section svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#hune-site-section .hune-site-title {
+  margin: 6px 4px 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hune-muted);
+}
+
+#hune-site-section .hune-site-perms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#hune-site-section .hune-site-perms li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 4px;
+  border-radius: 10px;
+}
+
+#hune-site-section .hune-site-perms li:hover { background: var(--hune-hover); }
+
+#hune-site-section .hune-site-perm { flex: 1; font-weight: 500; }
+#hune-site-section .hune-site-state { color: var(--hune-muted); }
+
+#hune-site-section .hune-site-remove {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background:
+    linear-gradient(45deg, transparent 46%, var(--hune-muted) 46%, var(--hune-muted) 54%, transparent 54%) center / 10px 10px no-repeat,
+    linear-gradient(-45deg, transparent 46%, var(--hune-muted) 46%, var(--hune-muted) 54%, transparent 54%) center / 10px 10px no-repeat;
+}
+
+#hune-site-section .hune-site-remove:hover { background-color: var(--hune-press); }
+
+#hune-site-section button:focus-visible {
+  outline: 2px solid var(--hune-dusk);
+  outline-offset: 1px;
 }
 
 /* ------------------------------------------------------------ space card */
