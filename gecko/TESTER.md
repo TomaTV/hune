@@ -10,12 +10,16 @@ estimates. When a check fails, write the exact error in
 
 1. Open https://github.com/TomaTV/hune/actions and the workflow
    "Hune Gecko: Windows portable": the last successful run on the `gecko`
-   branch (run 5, https://github.com/TomaTV/hune/actions/runs/46994687954,
-   kept until 2026-12-05).
+   branch. Sign in to GitHub: artifacts download only for a signed-in
+   account. Artifacts are kept 14 days (3 before run 8).
 2. At the bottom, under *Artifacts*: download
-   `Hune-…-windows-x86_64-portable.zip` (about 170 MB, kept 3 days).
+   `Hune-…-windows-x86_64-portable.zip` (about 170 MB).
    GitHub wraps it in a second zip: unzip twice.
-3. You should get a `Hune\` folder with `hune.exe` in it.
+3. You should get a `Hune\` folder with `hune.exe` in it. Nothing is
+   installed: the folder runs from anywhere (a USB stick too), and the
+   profile goes to `%APPDATA%\Hune`. Windows may say "Windows protected
+   your PC" (the exe is not signed): *More info*, *Run anyway*. A school
+   computer that blocks unknown programs will refuse it; use your own.
 
 To start a new run (the workflow is not on `main` yet, so there is no
 "Run workflow" button): change `gecko/ci/RUN` on the `gecko` branch and
