@@ -12,8 +12,13 @@ const CANDIDATE_WORKFLOW = new URL(
 );
 const RUNNER = new URL("./fdh_trusted_review_runner.ts", import.meta.url);
 
+// Windows checkouts turn the workflow files into CRLF; the assertions match "\n".
+async function readLf(url: URL): Promise<string> {
+  return (await Deno.readTextFile(url)).replaceAll("\r\n", "\n");
+}
+
 Deno.test("FDH trusted receipt workflow is base-trusted and does not execute candidate code", async () => {
-  const workflow = await Deno.readTextFile(WORKFLOW);
+  const workflow = await readLf(WORKFLOW);
   assertStringIncludes(workflow, "pull_request_target:");
   assertStringIncludes(workflow, "issue_comment:");
   assertStringIncludes(
@@ -86,7 +91,7 @@ Deno.test("FDH trusted receipt workflow is base-trusted and does not execute can
 });
 
 Deno.test("FDH candidate workflow retains the required host test and build job", async () => {
-  const workflow = await Deno.readTextFile(CANDIDATE_WORKFLOW);
+  const workflow = await readLf(CANDIDATE_WORKFLOW);
   assertStringIncludes(workflow, "\n  pull_request:\n");
   assertStringIncludes(workflow, "\n  review-gate:\n");
   assertStringIncludes(workflow, "deno task test:host");

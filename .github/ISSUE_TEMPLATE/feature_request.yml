@@ -1,0 +1,45 @@
+name: Feature request
+description: Propose a change or an addition
+labels: [feature]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options: [Interface, Privacy, Performance, Import, Packaging, Docs, CI, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What exists today and why it falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: blocks
+    attributes:
+      label: What blocks it
+      description: A decision, a dependency, a missing tool. Write "Nothing" if none.
+  - type: textarea
+    id: todo
+    attributes:
+      label: To do
+      value: "- [ ] "
+  - type: textarea
+    id: depends
+    attributes:
+      label: Depends on
+      description: Issue numbers, or "None".
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A check someone can run or see.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Files, docs, links.
