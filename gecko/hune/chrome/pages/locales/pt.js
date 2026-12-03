@@ -59,8 +59,8 @@ globalThis.HuneLocales.pt = {
   "Tabs on the left, address bar on top.":
     "Abas à esquerda, barra de endereços no topo.",
   "Compact": "Compacto",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
-    "Só a página. Abas e barra de endereços voltam na borda da janela. Ctrl+Shift+S.",
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
+    "Só a página. Abas e barra de endereços voltam na borda da janela. Ctrl+B.",
   "Spaces": "Espaços",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "Separe o trabalho do resto. Cada espaço tem suas próprias abas; troque no canto inferior esquerdo.",
@@ -119,7 +119,7 @@ globalThis.HuneLocales.pt = {
   "System": "Sistema",
   "Compact mode": "Modo compacto",
   "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Oculta as abas e a barra de endereços; elas voltam na borda da janela. Ctrl+Shift+S.",
+    "Oculta as abas e a barra de endereços; elas voltam na borda da janela. Ctrl+B.",
   "Tabs in a sidebar": "Abas em um painel lateral",
   "Off puts the tabs back in a row at the top.":
     "Desativado, as abas voltam a ficar em linha no topo.",

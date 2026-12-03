@@ -53,8 +53,8 @@ function testLibraryShortcut(): void {
   );
   assertEquals(
     libraryShortcut(k("b", { metaKey: true })),
-    "about:bookmarks",
-    "Cmd+B",
+    null,
+    "Cmd+B is compact mode",
   );
   assertEquals(
     libraryShortcut(k("O", { ctrlKey: true, shiftKey: true })),

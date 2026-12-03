@@ -59,7 +59,7 @@ globalThis.HuneLocales.es = {
   "Tabs on the left, address bar on top.":
     "Las pestañas a la izquierda, la barra de direcciones arriba.",
   "Compact": "Compacto",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
     "Solo la página. Las pestañas y la barra de direcciones vuelven al borde de la ventana. Ctrl+Mayús+S.",
   "Spaces": "Espacios",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":

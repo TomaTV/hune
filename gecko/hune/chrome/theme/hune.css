@@ -8,7 +8,8 @@
  * (browser-features/chrome/common/hune-theme). The feature sets
  * hune-theme="day" | "night" on the root from the hune.theme.mode pref
  * (system | day | night) and the system colour scheme, and
- * hune-compact="true" when compact mode is on (Ctrl+Shift+S).
+ * hune-compact="true" when compact mode is on (Ctrl+B), and hune-compact-mode
+ * says what it hides: "full" (both bars), "top" or "left".
  */
 
 @font-face {
@@ -510,14 +511,65 @@
   background-color: var(--hune-hover) !important;
 }
 
-/* Address field: fewer things. Floorp's QR code action goes; the star shows
-   when the page is bookmarked, on hover or while typing. */
+/* Address field: fewer things. Floorp's QR code action goes; copy and the
+   star stay, quiet until hovered. */
 :root[hune-theme] #QRCodeGeneratePageAction {
   display: none !important;
 }
 
-:root[hune-theme] #urlbar:not(:hover, [focused]) #star-button-box:not([starred]) {
+:root[hune-theme] #hune-copy-button[hidden] {
   display: none !important;
+}
+
+:root[hune-theme] #hune-copy-button > .urlbar-icon {
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='context-fill' stroke-width='1.4' stroke-linejoin='round'%3E%3Crect x='5.2' y='5.2' width='8.6' height='8.6' rx='2'/%3E%3Cpath d='M10.8 5.2V4a1.8 1.8 0 0 0-1.8-1.8H4A1.8 1.8 0 0 0 2.2 4v5A1.8 1.8 0 0 0 4 10.8h1.2'/%3E%3C/svg%3E");
+}
+
+:root[hune-theme] #urlbar:not(:hover, [focused]) :is(#hune-copy-button, #star-button-box:not([starred])) {
+  opacity: .55;
+}
+
+/* The note under the address field after a copy. */
+#hune-copy-toast {
+  position: fixed;
+  z-index: 2147482500;
+  transform: translateX(-100%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: var(--hune-surface, #F3E7D6);
+  color: var(--hune-text);
+  border: 1px solid var(--hune-tab-active-ring);
+  box-shadow: 0 14px 36px var(--hune-card-shadow, rgba(40, 25, 10, .18));
+  font: 500 13px/1.3 var(--hune-font, sans-serif);
+  animation: hune-launcher-in .16s var(--hune-ease-soft);
+}
+
+#hune-copy-toast[hidden] {
+  display: none;
+}
+
+#hune-copy-toast > button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--hune-press);
+  color: var(--hune-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#hune-copy-toast > button[hidden] {
+  display: none;
+}
+
+#hune-copy-toast > button:hover {
+  background: color-mix(in srgb, var(--hune-dusk) 22%, transparent);
 }
 
 :root[hune-theme] .titlebar-close:hover {
@@ -527,9 +579,9 @@
 
 /* ------------------------------------------------------------ compact mode */
 
-/* Ctrl+Shift+S: the sidebar and the top bar hide and slide back on hover
+/* Ctrl+B: the sidebar and/or the top bar (hune-compact-mode) hide and slide back on hover
    at the window edge. */
-:root[hune-theme][hune-compact="true"] #sidebar-container {
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container {
   position: fixed !important;
   z-index: 10 !important;
   inset-block: 0 !important;
@@ -542,18 +594,18 @@
   transition: transform .28s var(--hune-ease-wind), opacity .2s var(--hune-ease-soft);
 }
 
-:root[hune-theme][hune-compact="true"] #sidebar-container:hover,
-:root[hune-theme][hune-compact="true"] #sidebar-container:focus-within {
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container:hover,
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container:focus-within {
   transform: none;
   opacity: 1;
 }
 
-:root[hune-theme][hune-compact="true"] #navigator-toolbox:not(:hover, :focus-within) {
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox:not(:hover, :focus-within) {
   margin-top: calc(-1 * var(--hune-bar) + 4px) !important;
   opacity: 0;
 }
 
-:root[hune-theme][hune-compact="true"] #navigator-toolbox {
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox {
   position: relative;
   z-index: 11;
   transition: margin-top .28s var(--hune-ease-wind), opacity .2s var(--hune-ease-soft);
@@ -658,12 +710,12 @@
   background: color-mix(in srgb, var(--hune-muted) 45%, transparent);
 }
 
-:root[hune-theme][hune-compact="true"] #sidebar-launcher-splitter {
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-launcher-splitter {
   display: none !important;
 }
 
 /* A thin strip at the left edge keeps the hidden sidebar reachable. */
-:root[hune-theme][hune-compact="true"] #sidebar-container {
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container {
   background-color: var(--hune-frame) !important;
 }
 
@@ -753,7 +805,7 @@
   color: var(--hune-text);
 }
 
-:root[hune-theme][hune-compact="true"] #hune-spaces {
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #hune-spaces {
   margin-bottom: 10px;
 }
 
@@ -965,7 +1017,7 @@
 }
 
 /* Compact mode hides the bookmarks bar with the top bar. */
-:root[hune-theme][hune-compact="true"] #navigator-toolbox:has(#PersonalToolbar:not([collapsed="true"])):not(:hover, :focus-within) {
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox:has(#PersonalToolbar:not([collapsed="true"])):not(:hover, :focus-within) {
   margin-top: calc(-1 * (var(--hune-bar) + 30px) + 4px) !important;
 }
 
@@ -1376,22 +1428,9 @@
   display: none !important;
 }
 
-/* ---- Main menu: Hune's one menu at the top right (hune-theme/appmenu.ts
-   adds the theme, Memory and Magnifier). Entries Hune has no use for. ---- */
-#appMenu-create-profile-button,
-#appMenu-profiles-button,
-#appMenu-new-ai-window-button,
-#appMenu-new-classic-window-button,
-#appMenu-ssb-button,
-#appMenu-chats-history-button,
-#appMenu-usercss-button,
-#appMenu-floorp-hub-button,
-#appMenu-referrals-separator,
-#appMenu-referrals-button,
-#appMenu-restart-button,
-#appMenu-fxa-status2,
-#appMenu-fxa-separator,
-#appMenu-proton-update-banner {
+/* ---- Main menu: Hune's settings menu (hune-theme/appmenu.ts puts the
+   entries it keeps in order; everything else in the menu is hidden). ---- */
+#appMenu-mainView > .panel-subview-body[hune-ordered] > :not(#appMenu-settings-button, #hune-appmenu-theme, #appMenu-history-button, #appMenu-bookmarks-button, #appMenu-downloads-button, #appMenu-passwords-button, #appMenu-extensions-themes-button, #hune-appmenu-memory, #hune-appmenu-import, #appMenu-zoom-controls, #appMenu-find-button2, #appMenu-translate-button, #appMenu-print-button2, #appMenu-help-button2, #appMenu-quit-button2, [id^="hune-appmenu-sep-"]) {
   display: none !important;
 }
 
@@ -1434,70 +1473,30 @@
   pointer-events: none;
 }
 
-/* ------------------------------------------------------------ magnifier */
+/* ------------------------------------------------------------ zoom on a spot */
 
-/* The lens (hune-magnifier): a round window on the page, drawn by Gecko at
-   the larger size. The layer over the pages catches the pointer while it
-   is on; the pointer itself is the lens's centre. */
-#hune-magnifier-layer {
-  display: none;
-}
-
-:root[hune-magnifier] #hune-magnifier-layer {
-  display: block;
+/* The level while a page is zoomed on a spot (hune-zoom); a click goes
+   back to 100 %. */
+#hune-zoom-pill {
   position: fixed;
   z-index: 2147482000;
-  cursor: none;
-  overflow: hidden;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, #1F1A17 78%, transparent);
+  color: #F3EADF;
+  font: 600 13px/1.4 var(--hune-font, sans-serif);
+  box-shadow: 0 10px 30px rgba(20, 12, 6, .3);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  animation: hune-launcher-in .16s var(--hune-ease-soft);
 }
 
-#hune-magnifier-layer .hune-lens {
-  position: absolute;
-  width: 280px;
-  height: 280px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: #fff;
-  box-shadow:
-    0 0 0 2px var(--hune-frame, #F1E4D1),
-    0 0 0 3.5px color-mix(in srgb, var(--hune-dusk, #E0763A) 70%, transparent),
-    0 22px 60px rgba(30, 20, 10, .35);
-  pointer-events: none;
-  animation: hune-lens-in .16s var(--hune-ease-soft, ease-out);
-}
-
-#hune-magnifier-layer .hune-lens[hidden] {
+#hune-zoom-pill[hidden] {
   display: none;
 }
 
-#hune-magnifier-layer canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-#hune-magnifier-layer .hune-lens-zoom {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, #1F1A17 72%, transparent);
-  color: #F3EADF;
-  font: 600 12px/1.5 var(--hune-font, sans-serif);
-  opacity: 0;
-  transition: opacity .2s var(--hune-ease-soft, ease-out);
-}
-
-#hune-magnifier-layer .hune-lens[show-zoom] .hune-lens-zoom {
-  opacity: 1;
-}
-
-@keyframes hune-lens-in {
-  from { opacity: 0; transform: scale(.92); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #hune-magnifier-layer .hune-lens { animation: none; }
+#hune-zoom-pill:hover {
+  background: color-mix(in srgb, #1F1A17 90%, transparent);
 }

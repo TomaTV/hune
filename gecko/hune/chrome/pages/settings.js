@@ -177,9 +177,18 @@
         {
           kind: "toggle",
           label: "Compact mode",
-          hint: "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.",
+          hint: "More room for the page: what is hidden comes back at the window edge. Ctrl+B.",
           pref: "hune.compact.enabled",
           fallback: false,
+        },
+        {
+          kind: "choice",
+          label: "Compact mode hides",
+          pref: "hune.compact.mode",
+          type: "string",
+          fallback: "full",
+          options: [["full", "Both bars"], ["top", "Top bar"], ["left", "Tabs"]],
+          keywords: "compact zen focus full screen hide",
         },
         {
           kind: "toggle",
@@ -496,10 +505,10 @@
   function SHORTCUTS() {
     return [
       ["Ctrl+K", "Command palette"],
-      ["Ctrl+Shift+S", "Compact mode"],
+      ["Ctrl+B", "Compact mode"],
       ["Ctrl+T", "Quick search in a new tab"],
       ["Alt+click", "Glance at a link"],
-      ["Ctrl+Alt+M", "Magnifier"],
+      ["Ctrl+Alt+wheel", "Zoom on a spot (Escape: back to 100 %)"],
       ["Ctrl+W", "Close tab"],
       ["Ctrl+Shift+T", "Reopen closed tab"],
       ["Ctrl+Tab", "Recent tabs"],

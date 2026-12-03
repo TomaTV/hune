@@ -59,8 +59,8 @@ globalThis.HuneLocales.ru = {
   "Tabs on the left, address bar on top.":
     "Вкладки слева, адресная строка сверху.",
   "Compact": "Компактно",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
-    "Только страница. Вкладки и адресная строка появляются у края окна. Ctrl+Shift+S.",
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
+    "Только страница. Вкладки и адресная строка появляются у края окна. Ctrl+B.",
   "Spaces": "Пространства",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "Отделите работу от остального. У каждого пространства свои вкладки; переключайтесь внизу слева.",
@@ -119,7 +119,7 @@ globalThis.HuneLocales.ru = {
   "System": "Системная",
   "Compact mode": "Компактный режим",
   "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Скрывает вкладки и адресную строку; они появляются у края окна. Ctrl+Shift+S.",
+    "Скрывает вкладки и адресную строку; они появляются у края окна. Ctrl+B.",
   "Tabs in a sidebar": "Вкладки на боковой панели",
   "Off puts the tabs back in a row at the top.":
     "Если выключено, вкладки возвращаются в ряд сверху.",

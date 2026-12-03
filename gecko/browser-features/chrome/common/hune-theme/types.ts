@@ -13,6 +13,9 @@ export const COMPACT_PREF = "hune.compact.enabled";
 export const THEME_SHEET = "chrome://hune/content/hune.css";
 export const THEME_ATTR = "hune-theme";
 export const COMPACT_ATTR = "hune-compact";
+/** What compact mode hides: "full" (tabs and top bar), "top" or "left". */
+export const COMPACT_MODE_PREF = "hune.compact.mode";
+export const COMPACT_MODE_ATTR = "hune-compact-mode";
 export const SWITCH_WIDGET = "hune-theme-button";
 export const CONTENT_SCHEME_PREF =
   "layout.css.prefers-color-scheme.content-override";

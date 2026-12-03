@@ -4,7 +4,9 @@
 
 // Hune's look: loads hune/chrome/theme/hune.css into the browser window,
 // sets hune-theme="day|night" from the hune.theme.mode pref and the system
-// colour scheme, and toggles compact mode (hune-compact) with Ctrl+Shift+S.
+// colour scheme, and toggles compact mode (hune-compact) with Ctrl+B:
+// the tabs and the top bar, the top bar only or the tabs only hide
+// (hune.compact.mode), and come back at the window edge.
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { BrowserActionUtils } from "#features-chrome/utils/browser-action.tsx";
@@ -24,11 +26,14 @@ import {
   isCompactShortcut,
   isPaletteShortcut,
   nextMode,
+  parseCompactMode,
   parseMode,
   resolveTheme,
 } from "./controller.ts";
 import {
   COMPACT_ATTR,
+  COMPACT_MODE_ATTR,
+  COMPACT_MODE_PREF,
   COMPACT_PREF,
   CONTENT_SCHEME_PREF,
   MODE_LABEL,
@@ -100,6 +105,12 @@ export default class HuneTheme extends NoraComponentBase {
         COMPACT_ATTR,
         String(Services.prefs.getBoolPref(COMPACT_PREF, false)),
       );
+      root.setAttribute(
+        COMPACT_MODE_ATTR,
+        parseCompactMode(
+          Services.prefs.getStringPref(COMPACT_MODE_PREF, "full"),
+        ),
+      );
     };
     applyTheme();
     applyCompact();
@@ -108,6 +119,7 @@ export default class HuneTheme extends NoraComponentBase {
     const compactObserver = { observe: applyCompact };
     Services.prefs.addObserver(THEME_MODE_PREF, themeObserver);
     Services.prefs.addObserver(COMPACT_PREF, compactObserver);
+    Services.prefs.addObserver(COMPACT_MODE_PREF, compactObserver);
     dark?.addEventListener("change", applyTheme);
 
     const onKey = (e: KeyboardEvent) => {
@@ -120,6 +132,14 @@ export default class HuneTheme extends NoraComponentBase {
         return;
       }
       if (!isCompactShortcut(e)) return;
+      // Pressed in a page: the page has it first (Ctrl+B is bold in
+      // editors); Hune acts on the reply, if the page did not use it.
+      const reply = (e as KeyboardEvent & {
+        isReplyEventFromRemoteContent?: boolean;
+      }).isReplyEventFromRemoteContent;
+      const inPage = (e.target as Element | null)?.localName === "browser";
+      if (inPage && !reply) return;
+      if (e.defaultPrevented) return;
       e.preventDefault();
       e.stopPropagation();
       Services.prefs.setBoolPref(
@@ -231,6 +251,7 @@ export default class HuneTheme extends NoraComponentBase {
       win.clearInterval(dayTimer);
       Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);
       Services.prefs.removeObserver(COMPACT_PREF, compactObserver);
+      Services.prefs.removeObserver(COMPACT_MODE_PREF, compactObserver);
       Services.prefs.removeObserver(THEME_MODE_PREF, switchObserver);
       dark?.removeEventListener("change", applyTheme);
       win.removeEventListener("keydown", onKey, true);

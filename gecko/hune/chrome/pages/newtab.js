@@ -8,6 +8,10 @@
 // typed by the user is sent to Open-Meteo (no key, no account), at most
 // every 30 minutes. What shows is chosen in the panel at the bottom right
 // (hune.newtab.* prefs).
+//
+// The background is Hune's dunes (hune/art/dunes.py), a plain sky, or an
+// image the user picks: that one is copied into the profile and read
+// back from there, never sent anywhere.
 
 "use strict";
 
@@ -39,7 +43,7 @@
     "hune.newtab.frequent": true,
     "hune.newtab.tasks": true,
     "hune.newtab.closed": true,
-    "hune.newtab.recent": true,
+    "hune.newtab.recent": false,
     "hune.newtab.weather": false,
   };
   const shows = (name) => pref.bool(name, SHOW[name]);
@@ -147,6 +151,34 @@
       return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
     }
   }
+  // The field says which engine it searches with, and shows its icon.
+  async function showEngine() {
+    if (!hasServices) return;
+    try {
+      const search = Services.search ?? ChromeUtils.importESModule(
+        "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+      ).SearchService;
+      await search.init?.();
+      const engine = await search.getDefault();
+      const label = t("Search with {engine} or enter an address")
+        .replace("{engine}", engine.name);
+      input.placeholder = label;
+      input.setAttribute("aria-label", label);
+      const url = await engine.getIconURL?.(32);
+      if (url) {
+        const img = $("engine-icon");
+        img.onload = () => {
+          img.hidden = false;
+          $("engine-glass").setAttribute("hidden", "");
+        };
+        img.src = url;
+      }
+    } catch (e) {
+      console.error("[HuneNewTab] engine", e);
+    }
+  }
+  showEngine();
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = input.value.trim();
@@ -246,8 +278,7 @@
   // Tabs closed in this window: a click brings the tab back with its
   // history (SessionStore), in place of this new tab.
   function drawClosed() {
-    const block = $("closed-block");
-    block.hidden = true;
+    $("closed").textContent = "";
     if (!shows("hune.newtab.closed") || !win || !hasServices) return;
     const { SessionStore } = ChromeUtils.importESModule(
       "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
@@ -271,13 +302,11 @@
         if (self) win.gBrowser.removeTab(self);
       }));
     });
-    block.hidden = list.children.length === 0;
   }
 
   // The last pages visited, one per address, newest first.
   async function drawRecent() {
-    const block = $("recent-block");
-    block.hidden = true;
+    $("recent").textContent = "";
     if (!shows("hune.newtab.recent") || !hasServices) return;
     const { PlacesUtils } = ChromeUtils.importESModule(
       "resource://gre/modules/PlacesUtils.sys.mjs",
@@ -295,7 +324,18 @@
     for (const r of rows) {
       list.append(row(r.getResultByName("url"), r.getResultByName("title")));
     }
-    block.hidden = list.children.length === 0;
+  }
+
+  // The "Recently closed" chip shows when its drawer has something.
+  function updateClosedChip() {
+    const closed = $("closed").children.length;
+    const recent = $("recent").children.length;
+    $("closed-title").hidden = closed === 0;
+    $("recent-title").hidden = recent === 0;
+    const chip = $("closed-chip");
+    chip.hidden = closed + recent === 0;
+    chip.querySelector("span").textContent = t(closed ? "Recently closed" : "Recent pages");
+    if (chip.hidden && !$("closed-block").hidden) openDrawer(null);
   }
 
   // ---------------------------------------------------------- weather
@@ -410,10 +450,18 @@
   }
 
   function drawTasks() {
-    const block = $("tasks-block");
-    block.hidden = !shows("hune.newtab.tasks");
-    if (block.hidden) return;
+    const chip = $("tasks-chip");
+    chip.hidden = !shows("hune.newtab.tasks");
+    if (chip.hidden) {
+      if (!$("tasks-block").hidden) openDrawer(null);
+      return;
+    }
     const tasks = readTasks();
+    const open = tasks.filter((x) => !x.done).length;
+    const count = $("tasks-count");
+    count.hidden = open === 0;
+    count.textContent = String(open);
+    chip.title = open ? `${t("Tasks")}: ${open}` : t("Tasks");
     const list = $("tasks");
     list.replaceChildren();
     const ordered = [...tasks.filter((x) => !x.done), ...tasks.filter((x) => x.done)];
@@ -469,6 +517,118 @@
 
   // ---------------------------------------------------------- what shows
 
+  // ---------------------------------------------------------- drawers
+
+  // One drawer open at a time, from the chips at the bottom left. The
+  // tasks drawer can stay open from one new tab to the next.
+  const DRAWERS = [["tasks-chip", "tasks-block"], ["closed-chip", "closed-block"]];
+  function openDrawer(id) {
+    for (const [chip, block] of DRAWERS) {
+      const open = block === id;
+      $(block).hidden = !open;
+      $(chip).setAttribute("aria-expanded", String(open));
+    }
+    if (hasServices) {
+      Services.prefs.setBoolPref("hune.newtab.tasks.open", id === "tasks-block");
+    }
+  }
+  for (const [chip, block] of DRAWERS) {
+    $(chip).addEventListener("click", () => {
+      const opening = $(block).hidden;
+      openDrawer(opening ? block : null);
+      if (opening && block === "tasks-block") $("task-input").focus();
+    });
+  }
+  document.addEventListener("mousedown", (e) => {
+    const inside = e.target.closest?.(".drawer, .corner");
+    if (!inside && DRAWERS.some(([, b]) => !$(b).hidden)) openDrawer(null);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && DRAWERS.some(([, b]) => !$(b).hidden)) {
+      const chip = DRAWERS.find(([, b]) => !$(b).hidden)[0];
+      openDrawer(null);
+      $(chip).focus();
+    }
+  });
+
+  // ---------------------------------------------------------- background
+
+  const BG_PREF = "hune.newtab.background";
+  const BG_FILE = "hune-newtab-background";
+  const MAX_BG = 20 * 1024 * 1024;
+  let customUrl = null;
+  function bgPath() {
+    return PathUtils.join(PathUtils.profileDir, BG_FILE);
+  }
+  async function loadCustom() {
+    if (customUrl || !hasServices) return customUrl;
+    try {
+      const bytes = await IOUtils.read(bgPath());
+      customUrl = URL.createObjectURL(new Blob([bytes]));
+    } catch (_) {
+      customUrl = null;
+    }
+    return customUrl;
+  }
+  async function applyBackground() {
+    let kind = pref.str(BG_PREF, "dunes");
+    const url = await loadCustom();
+    const swatch = $("custom-swatch");
+    if (url) {
+      root.style.setProperty("--custom", `url("${url}")`);
+      swatch.style.setProperty("--custom", `url("${url}")`);
+    }
+    if (kind === "custom" && !url) kind = "dunes";
+    if (!["dunes", "plain", "custom"].includes(kind)) kind = "dunes";
+    root.setAttribute("hune-background", kind);
+    for (const b of document.querySelectorAll(".bg-choice")) {
+      b.setAttribute("aria-checked", String(b.dataset.bg === kind));
+    }
+    $("bg-hint").textContent = t(url
+      ? "Your image stays on this device. Choose it again to change it."
+      : "Your image stays on this device.");
+  }
+  const file = $("bg-file");
+  for (const b of document.querySelectorAll(".bg-choice")) {
+    b.addEventListener("click", async () => {
+      const kind = b.dataset.bg;
+      if (kind === "custom" && (!(await loadCustom()) ||
+        pref.str(BG_PREF, "dunes") === "custom")) {
+        file.click();
+        return;
+      }
+      if (hasServices) Services.prefs.setStringPref(BG_PREF, kind);
+    });
+  }
+  file.addEventListener("change", async () => {
+    const picked = file.files?.[0];
+    file.value = "";
+    if (!picked || !hasServices) return;
+    if (picked.size > MAX_BG || !/^image\//.test(picked.type)) {
+      $("bg-hint").textContent = t("Pick an image under 20 MB.");
+      return;
+    }
+    try {
+      const bytes = new Uint8Array(await picked.arrayBuffer());
+      await IOUtils.write(bgPath(), bytes);
+      if (customUrl) URL.revokeObjectURL(customUrl);
+      customUrl = null;
+      Services.prefs.setStringPref(BG_PREF, "custom");
+      // The pref may already say "custom": redraw in any case.
+      applyBackground();
+    } catch (e) {
+      console.error("[HuneNewTab] background", e);
+    }
+  });
+  if (hasServices) {
+    const bgObserver = { observe: () => applyBackground() };
+    Services.prefs.addObserver(BG_PREF, bgObserver);
+    addEventListener("unload", () => Services.prefs.removeObserver(BG_PREF, bgObserver));
+  }
+  applyBackground();
+
+  // ---------------------------------------------------------- what shows
+
   function drawAll() {
     $("clock-block").hidden = !shows("hune.newtab.clock");
     drawTasks();
@@ -481,7 +641,9 @@
     } catch (e) {
       console.error("[HuneNewTab] closed tabs", e);
     }
-    drawRecent().catch((e) => console.error("[HuneNewTab] recent", e));
+    drawRecent()
+      .catch((e) => console.error("[HuneNewTab] recent", e))
+      .finally(updateClosedChip);
     drawWeather();
   }
 
@@ -527,4 +689,7 @@
   });
 
   drawAll();
+  if (shows("hune.newtab.tasks") && pref.bool("hune.newtab.tasks.open", false)) {
+    openDrawer("tasks-block");
+  }
 })();

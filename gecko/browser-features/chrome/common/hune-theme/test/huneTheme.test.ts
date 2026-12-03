@@ -6,6 +6,7 @@ import {
   isCompactShortcut,
   isPaletteShortcut,
   nextMode,
+  parseCompactMode,
   parseMode,
   resolveTheme,
 } from "../controller.ts";
@@ -46,10 +47,14 @@ function testCompactShortcut(): void {
     shiftKey: shift,
     altKey: alt,
   });
-  assertEquals(isCompactShortcut(key("S", true, true)), true, "Ctrl+Shift+S");
+  assertEquals(isCompactShortcut(key("b", true, false)), true, "Ctrl+B");
+  assertEquals(isCompactShortcut(key("B", true, true)), false, "Ctrl+Shift+B");
+  assertEquals(isCompactShortcut(key("b", true, false, true)), false, "+Alt");
+  assertEquals(isCompactShortcut(key("b", false, false)), false, "B alone");
   assertEquals(isCompactShortcut(key("s", true, false)), false, "Ctrl+S");
-  assertEquals(isCompactShortcut(key("S", true, true, true)), false, "+Alt");
-  assertEquals(isCompactShortcut(key("D", true, true)), false, "other key");
+  assertEquals(parseCompactMode("top"), "top", "top");
+  assertEquals(parseCompactMode("left"), "left", "left");
+  assertEquals(parseCompactMode("other"), "full", "unknown is full");
   assertEquals(isPaletteShortcut(key("k", true, false)), true, "Ctrl+K");
   assertEquals(isPaletteShortcut(key("K", true, true)), false, "Ctrl+Shift+K");
 }

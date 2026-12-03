@@ -23,7 +23,7 @@ export function nextMode(mode: HuneThemeMode): HuneThemeMode {
   return mode === "system" ? "day" : mode === "day" ? "night" : "system";
 }
 
-/** Whether a key event is the compact mode shortcut (Ctrl+Shift+S). */
+/** Whether a key event is the compact mode shortcut (Ctrl+B). */
 export function isCompactShortcut(e: {
   key: string;
   ctrlKey: boolean;
@@ -31,8 +31,8 @@ export function isCompactShortcut(e: {
   shiftKey: boolean;
   altKey: boolean;
 }): boolean {
-  return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey &&
-    e.key.toLowerCase() === "s";
+  return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey &&
+    e.key.toLowerCase() === "b";
 }
 
 /** Start of the local day containing `time`. */
@@ -68,4 +68,9 @@ export function isPaletteShortcut(e: {
 }): boolean {
   return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey &&
     e.key.toLowerCase() === "k";
+}
+
+/** The compact mode's kind; anything unknown is the full one. */
+export function parseCompactMode(value: unknown): "full" | "top" | "left" {
+  return value === "top" || value === "left" ? value : "full";
 }

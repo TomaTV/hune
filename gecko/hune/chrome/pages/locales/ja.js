@@ -59,7 +59,7 @@ globalThis.HuneLocales.ja = {
   "Tabs on the left, address bar on top.":
     "タブは左、アドレスバーは上に表示します。",
   "Compact": "コンパクト",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
     "ページだけを表示します。タブとアドレスバーはウィンドウの端で再び表示されます。Ctrl+Shift+S。",
   "Spaces": "スペース",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":

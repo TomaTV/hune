@@ -51,7 +51,7 @@ export default class HunePages extends NoraComponentBase {
     };
     globalThis.addEventListener("keydown", onKey, true);
 
-    // Ctrl+H, Ctrl+Shift+H, Ctrl+B, Ctrl+Shift+O: Hune's pages.
+    // Ctrl+H, Ctrl+Shift+H, Ctrl+Shift+O: Hune's pages.
     const onLibraryKey = (e: KeyboardEvent) => {
       const page = libraryShortcut(e);
       if (!page) return;

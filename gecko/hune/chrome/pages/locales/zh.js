@@ -59,7 +59,7 @@ globalThis.HuneLocales.zh = {
   "Tabs on the left, address bar on top.":
     "标签页在左侧，地址栏在顶部。",
   "Compact": "紧凑",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
     "只显示页面。将指针移到窗口边缘时，标签页和地址栏会重新出现。Ctrl+Shift+S。",
   "Spaces": "空间",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":

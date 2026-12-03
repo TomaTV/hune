@@ -59,7 +59,7 @@ globalThis.HuneLocales.it = {
   "Tabs on the left, address bar on top.":
     "Le schede a sinistra, la barra degli indirizzi in alto.",
   "Compact": "Compatta",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
     "Solo la pagina. Schede e barra degli indirizzi riappaiono al bordo della finestra. Ctrl+Maiusc+S.",
   "Spaces": "Spazi",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":

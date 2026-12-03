@@ -59,7 +59,7 @@ globalThis.HuneLocales.de = {
   "Tabs on the left, address bar on top.":
     "Tabs links, Adressleiste oben.",
   "Compact": "Kompakt",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
     "Nur die Seite. Tabs und Adressleiste erscheinen am Fensterrand wieder. Strg+Umschalt+S.",
   "Spaces": "Bereiche",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":

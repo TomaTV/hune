@@ -16,7 +16,8 @@ import { runAllTests as huneSpaces } from "../browser-features/chrome/common/hun
 import { runAllTests as huneSplit } from "../browser-features/chrome/common/hune-split/test/huneSplit.test.ts";
 import { runAllTests as hunePrivacy } from "../browser-features/chrome/common/hune-privacy/test/hunePrivacy.test.ts";
 import { runAllTests as huneLauncher } from "../browser-features/chrome/common/hune-launcher/test/huneLauncher.test.ts";
-import { runAllTests as huneMagnifier } from "../browser-features/chrome/common/hune-magnifier/test/huneMagnifier.test.ts";
+import { runAllTests as huneCopy } from "../browser-features/chrome/common/hune-copy/test/huneCopy.test.ts";
+import { runAllTests as huneZoom } from "../browser-features/chrome/common/hune-zoom/test/huneZoom.test.ts";
 
 Deno.test("hune-pages: hune:// to about:", hunePages);
 Deno.test("hune-theme: day groups, modes, locale", huneTheme);
@@ -26,4 +27,5 @@ Deno.test("hune-split: panes left after one leaves", huneSplit);
 Deno.test("hune-menus: hidden menu items", huneMenus);
 Deno.test("hune-spaces: snapshots", huneSpaces);
 Deno.test("hune-privacy: site to forget", hunePrivacy);
-Deno.test("hune-magnifier: zoom steps, lens region", huneMagnifier);
+Deno.test("hune-zoom: levels, point kept under the pointer", huneZoom);
+Deno.test("hune-copy: copyable, cleaner link", huneCopy);

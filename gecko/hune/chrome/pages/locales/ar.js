@@ -59,8 +59,8 @@ globalThis.HuneLocales.ar = {
   "Tabs on the left, address bar on top.":
     "الألسنة على اليسار، وشريط العناوين في الأعلى.",
   "Compact": "مضغوط",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
-    "الصفحة فقط. تعود الألسنة وشريط العناوين عند حافة النافذة. Ctrl+Shift+S.",
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
+    "الصفحة فقط. تعود الألسنة وشريط العناوين عند حافة النافذة. Ctrl+B.",
   "Spaces": "المساحات",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "افصل العمل عن الباقي. لكل مساحة ألسنتها؛ بدّل بينها من أسفل اليسار.",
@@ -119,7 +119,7 @@ globalThis.HuneLocales.ar = {
   "System": "النظام",
   "Compact mode": "الوضع المضغوط",
   "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "يُخفي الألسنة وشريط العناوين؛ وتعود عند حافة النافذة. Ctrl+Shift+S.",
+    "يُخفي الألسنة وشريط العناوين؛ وتعود عند حافة النافذة. Ctrl+B.",
   "Tabs in a sidebar": "الألسنة في شريط جانبي",
   "Off puts the tabs back in a row at the top.":
     "عند التعطيل تعود الألسنة صفًّا في الأعلى.",

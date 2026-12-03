@@ -263,6 +263,8 @@ pref("browser.theme.content-theme", 2);
 pref("intl.locale.requested", "");
 pref("hune.theme.mode", "system");
 pref("hune.compact.enabled", false);
+// What compact mode hides: "full" (tabs and top bar), "top" or "left".
+pref("hune.compact.mode", "full");
 pref("hune.newtab.page", "hune");
 
 // ---------------------------------------------------------------------------
@@ -318,7 +320,13 @@ pref("hune.newtab.tasks", true);
 // The tasks themselves (JSON list), kept on this device only.
 pref("hune.newtab.tasks.items", "[]");
 pref("hune.newtab.closed", true);
-pref("hune.newtab.recent", true);
+pref("hune.newtab.recent", false);
+// Background: "dunes" (Hune's pictures, day and night), "plain" or
+// "custom" (an image the user picked, copied into the profile as
+// hune-newtab-background; it never leaves the device).
+pref("hune.newtab.background", "dunes");
+// Whether the tasks drawer stays open from one new tab to the next.
+pref("hune.newtab.tasks.open", false);
 pref("hune.newtab.weather", false);
 pref("hune.newtab.weather.city", "");
 // New spaces get their own container (own cookies and sign-ins); the space
@@ -348,5 +356,3 @@ pref("hune.menus.hidden", "context-sendimage,context-sendvideo,context-sendaudio
 // Space snapshots (right click the space's name): addresses and titles of a
 // space's tabs, at most five per space, kept in the profile. JSON.
 pref("hune.spaces.snapshots", "");
-// Magnifier (Ctrl+Alt+M): the last zoom chosen with the wheel.
-pref("hune.magnifier.zoom", "2.5");

@@ -41,14 +41,14 @@ export interface KeyLike {
 
 /**
  * Firefox's history and bookmarks shortcuts, sent to Hune's pages instead:
- * Ctrl+H and Ctrl+Shift+H (history), Ctrl+B and Ctrl+Shift+O (bookmarks).
+ * Ctrl+H and Ctrl+Shift+H (history), Ctrl+Shift+O (bookmarks); Ctrl+B is
+ * compact mode (hune-theme).
  * Cmd on macOS.
  */
 export function libraryShortcut(e: KeyLike): string | null {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
   const key = e.key.toLowerCase();
   if (key === "h") return "about:history";
-  if (key === "b" && !e.shiftKey) return "about:bookmarks";
   if (key === "o" && e.shiftKey) return "about:bookmarks";
   return null;
 }

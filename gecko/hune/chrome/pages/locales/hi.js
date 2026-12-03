@@ -58,8 +58,8 @@ globalThis.HuneLocales.hi = {
   "Sidebar": "साइडबार",
   "Tabs on the left, address bar on top.": "टैब बाईं ओर, पता पट्टी ऊपर।",
   "Compact": "कॉम्पैक्ट",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
-    "केवल पेज। टैब और पता पट्टी विंडो के किनारे पर वापस आते हैं। Ctrl+Shift+S.",
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
+    "केवल पेज। टैब और पता पट्टी विंडो के किनारे पर वापस आते हैं। Ctrl+B.",
   "Spaces": "स्पेस",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "काम और बाकी चीज़ों को अलग रखें। हर स्पेस के अपने टैब होते हैं; नीचे बाईं ओर से बदलें।",
@@ -118,7 +118,7 @@ globalThis.HuneLocales.hi = {
   "System": "सिस्टम",
   "Compact mode": "कॉम्पैक्ट मोड",
   "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "टैब और पता पट्टी छिपाएँ; वे विंडो के किनारे पर वापस आते हैं। Ctrl+Shift+S.",
+    "टैब और पता पट्टी छिपाएँ; वे विंडो के किनारे पर वापस आते हैं। Ctrl+B.",
   "Tabs in a sidebar": "साइडबार में टैब",
   "Off puts the tabs back in a row at the top.":
     "बंद करने पर टैब फिर से ऊपर एक पंक्ति में आ जाते हैं।",

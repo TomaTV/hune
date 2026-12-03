@@ -192,7 +192,7 @@ import test.
       with the top bar.
 - [ ] Ctrl+H opens Hune's History page: days, search, the × on a row
       removes it, "Clear recent history…" opens the dialog.
-- [ ] Ctrl+B (or Ctrl+Shift+O) opens Hune's Bookmarks page: open a folder,
+- [ ] Ctrl+Shift+O opens Hune's Bookmarks page: open a folder,
       rename a bookmark (✎, Enter), delete one, "New folder", "Import…".
 - [ ] Menu ☰ > History > Manage history opens the same History page.
 

@@ -2,11 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The main menu is Hune's one menu at the top right: the theme, the memory
-// page and the magnifier join Firefox's entries (the entries Hune has no
-// use for are hidden in hune.css, "main menu"). The menu's content is
-// built from a template the first time it opens, so the entries are added
-// then.
+// The menu at the top right is Hune's settings menu: Settings and the
+// theme first, then the places (history, bookmarks, downloads, passwords,
+// extensions, memory, import), then what acts on the page (zoom, find,
+// translate, print), then help and quit. Firefox's main menu is reused: its
+// entries are put in that order and the others are hidden (hune.css, "main
+// menu"), so Firefox's code keeps working. The menu is built from a
+// template the first time it opens, so this is done then.
 
 import { nextMode, parseMode } from "./controller.ts";
 import { tr } from "./locale.ts";
@@ -15,9 +17,29 @@ import { MODE_LABEL, THEME_MODE_PREF } from "./types.ts";
 const MAIN_VIEW = "appMenu-mainView";
 const THEME_ITEM = "hune-appmenu-theme";
 const MEMORY_ITEM = "hune-appmenu-memory";
-const MAGNIFIER_ITEM = "hune-appmenu-magnifier";
-/** Asks hune-magnifier to start (see that feature). */
-export const MAGNIFIER_EVENT = "HuneMagnifier";
+const IMPORT_ITEM = "hune-appmenu-import";
+
+/** The order of the menu; "-" is a separator. Ids not listed are hidden. */
+export const MENU_ORDER = [
+  "appMenu-settings-button",
+  THEME_ITEM,
+  "-",
+  "appMenu-history-button",
+  "appMenu-bookmarks-button",
+  "appMenu-downloads-button",
+  "appMenu-passwords-button",
+  "appMenu-extensions-themes-button",
+  MEMORY_ITEM,
+  IMPORT_ITEM,
+  "-",
+  "appMenu-zoom-controls",
+  "appMenu-find-button2",
+  "appMenu-translate-button",
+  "appMenu-print-button2",
+  "-",
+  "appMenu-help-button2",
+  "appMenu-quit-button2",
+];
 
 type OpenTab = (url: string) => void;
 
@@ -29,10 +51,8 @@ function button(doc: Document, id: string, label: string): Element {
   return b;
 }
 
-/** Adds Hune's entries to the main menu; returns the function that undoes it. */
+/** Puts the main menu in Hune's order; returns the function that undoes it. */
 export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
-  const win = doc.defaultView as Window;
-
   const themeLabel = () => {
     const mode = parseMode(
       Services.prefs.getStringPref(THEME_MODE_PREF, "system"),
@@ -40,13 +60,8 @@ export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
     return tr(MODE_LABEL[mode]);
   };
 
-  const fill = () => {
-    const view = doc.getElementById(MAIN_VIEW);
-    if (!view) return;
-    const existing = doc.getElementById(THEME_ITEM);
-    if (existing) {
-      existing.setAttribute("label", themeLabel());
-    } else {
+  const make = (id: string): Element | null => {
+    if (id === THEME_ITEM) {
       const theme = button(doc, THEME_ITEM, themeLabel());
       // Stays open: the change is seen at once and can be clicked again.
       theme.setAttribute("closemenu", "none");
@@ -57,28 +72,42 @@ export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
         Services.prefs.setStringPref(THEME_MODE_PREF, nextMode(mode));
         theme.setAttribute("label", themeLabel());
       });
-      doc.getElementById("appMenu-settings-button")?.before(theme);
+      return theme;
     }
-    if (!doc.getElementById(MEMORY_ITEM)) {
+    if (id === MEMORY_ITEM) {
       const memory = button(doc, MEMORY_ITEM, tr("Memory"));
       memory.addEventListener("command", () => openTab("about:usage"));
-      doc.getElementById("appMenu-passwords-button")?.after(memory);
+      return memory;
     }
-    if (!doc.getElementById(MAGNIFIER_ITEM)) {
-      const lens = button(doc, MAGNIFIER_ITEM, tr("Magnifier"));
-      lens.setAttribute(
-        "shortcut",
-        Services.appinfo.OS === "Darwin" ? "⌥⌘M" : "Ctrl+Alt+M",
-      );
-      lens.addEventListener("command", () => {
-        // After the menu has closed, so the lens sees the page.
-        win.setTimeout(
-          () => win.dispatchEvent(new Event(MAGNIFIER_EVENT)),
-          150,
-        );
-      });
-      doc.getElementById("appMenu-find-button2")?.after(lens);
+    if (id === IMPORT_ITEM) {
+      const item = button(doc, IMPORT_ITEM, tr("Import from another browser…"));
+      item.addEventListener("command", () => openTab("about:settings#import"));
+      return item;
     }
+    return null;
+  };
+
+  const fill = () => {
+    const view = doc.getElementById(MAIN_VIEW);
+    const body = view?.querySelector(".panel-subview-body");
+    if (!body) return;
+    body.setAttribute("hune-ordered", "true");
+    let sep = 0;
+    for (const id of MENU_ORDER) {
+      let node: Element | null;
+      if (id === "-") {
+        const sepId = `hune-appmenu-sep-${sep++}`;
+        node = doc.getElementById(sepId);
+        if (!node) {
+          node = doc.createXULElement("toolbarseparator");
+          node.id = sepId;
+        }
+      } else {
+        node = doc.getElementById(id) ?? make(id);
+      }
+      if (node) body.append(node);
+    }
+    doc.getElementById(THEME_ITEM)?.setAttribute("label", themeLabel());
   };
 
   const onShowing = (e: Event) => {
@@ -89,7 +118,7 @@ export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
 
   return () => {
     doc.removeEventListener("ViewShowing", onShowing, true);
-    for (const id of [THEME_ITEM, MEMORY_ITEM, MAGNIFIER_ITEM]) {
+    for (const id of [THEME_ITEM, MEMORY_ITEM, IMPORT_ITEM]) {
       doc.getElementById(id)?.remove();
     }
   };

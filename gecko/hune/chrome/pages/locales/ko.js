@@ -57,8 +57,8 @@ globalThis.HuneLocales.ko = {
   "Sidebar": "사이드바",
   "Tabs on the left, address bar on top.": "탭은 왼쪽에, 주소 표시줄은 위쪽에.",
   "Compact": "컴팩트",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
-    "페이지만 보여 줍니다. 탭과 주소 표시줄은 창 가장자리에서 다시 나타납니다. Ctrl+Shift+S.",
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
+    "페이지만 보여 줍니다. 탭과 주소 표시줄은 창 가장자리에서 다시 나타납니다. Ctrl+B.",
   "Spaces": "공간",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "업무와 나머지를 분리하세요. 공간마다 탭이 따로 있으며, 왼쪽 아래에서 전환합니다.",
@@ -117,7 +117,7 @@ globalThis.HuneLocales.ko = {
   "System": "시스템",
   "Compact mode": "컴팩트 모드",
   "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "탭과 주소 표시줄을 숨깁니다. 창 가장자리에서 다시 나타납니다. Ctrl+Shift+S.",
+    "탭과 주소 표시줄을 숨깁니다. 창 가장자리에서 다시 나타납니다. Ctrl+B.",
   "Tabs in a sidebar": "사이드바에 탭 표시",
   "Off puts the tabs back in a row at the top.":
     "끄면 탭이 위쪽에 한 줄로 다시 표시됩니다.",

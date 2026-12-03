@@ -58,7 +58,7 @@ globalThis.HuneLocales.fr = {
   "Tabs on the left, address bar on top.":
     "Les onglets à gauche, la barre d'adresse en haut.",
   "Compact": "Compact",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
     "Seulement la page. Onglets et barre d'adresse reviennent au bord de la fenêtre. Ctrl+Maj+S.",
   "Spaces": "Espaces",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
