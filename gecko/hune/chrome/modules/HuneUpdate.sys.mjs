@@ -348,6 +348,7 @@ export const HuneUpdate = {
       state.sha256,
       PathUtils.profileDir,
       PathUtils.join(dir, "install.log"),
+      state.version,
     ];
     if (!args.every(safeScriptArgument)) {
       fail("a folder name holds % or a quote: install the update by hand");

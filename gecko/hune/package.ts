@@ -12,6 +12,8 @@
 //   7. apply Hune's layer (hune/apply.ts): branding, prefs, policies, theme,
 //      install folder cleaned; no file name says Firefox or Floorp
 //   8. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
+//      (the Windows installer is built from the same folder by
+//      hune/installer.ts)
 //
 // The target can differ from the host: the Windows zip can be assembled on
 // Linux (only the launcher icon needs rcedit, run when --rcedit is given).
@@ -333,6 +335,8 @@ async function main(): Promise<void> {
   applyHune(binDir, { target, rebrandLauncher: true, log: (m) => log(m) });
   assertFileNames(binDir);
 
+  // rcedit runs after hune/apply.ts: the same values as huneVersionValue,
+  // or Explorer would show "Hune" as hune.exe's company.
   const rcedit = arg("--rcedit");
   if (target === "windows" && rcedit) {
     run(rcedit, [
@@ -347,7 +351,7 @@ async function main(): Promise<void> {
       "Hune",
       "--set-version-string",
       "CompanyName",
-      "Hune",
+      "Flukx Studio",
       "--set-version-string",
       "InternalName",
       "hune",
@@ -356,7 +360,7 @@ async function main(): Promise<void> {
       "hune.exe",
       "--set-version-string",
       "LegalCopyright",
-      "MPL-2.0. Built on Floorp and Mozilla Firefox.",
+      "Flukx Studio. MPL 2.0.",
     ]);
   }
 

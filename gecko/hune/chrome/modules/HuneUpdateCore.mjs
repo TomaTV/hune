@@ -193,6 +193,12 @@ export function safeScriptArgument(text) {
 }
 
 /**
+ * The installer's AppId (hune/installer/hune.iss, HuneAppId): its uninstall
+ * key is `<AppId>_is1`.
+ */
+export const INSTALLER_APP_ID = "B4E19A20-D627-4B9B-AA4E-DCB279E2A1D9";
+
+/**
  * The install script, run by Hune when the user restarts to update
  * (HuneUpdate.restartToUpdate). A running program's folder cannot be
  * replaced on Windows, so it waits for Hune to exit, checks the zip's
@@ -203,8 +209,13 @@ export function safeScriptArgument(text) {
  * fixed messages only (no path), which Hune shows in its console at the
  * next start.
  *
+ * A folder the installer made (hune/installer/hune.iss) holds its
+ * uninstaller (unins000.*), which the zip does not have: it is copied into the
+ * new folder, and the version Windows shows in Installed apps is updated
+ * when the per-user uninstall key points at this folder.
+ *
  *   %1 pid of the Hune that asked   %2 install folder   %3 verified zip
- *   %4 its sha256   %5 profile folder   %6 log file
+ *   %4 its sha256   %5 profile folder   %6 log file   %7 new version
  */
 export const INSTALL_SCRIPT = [
   "@echo off",
@@ -220,6 +231,7 @@ export const INSTALL_SCRIPT = [
   'set "SHA=%~4"',
   'set "PROFILE=%~5"',
   'set "LOG=%~6"',
+  'set "VER=%~7"',
   'set "NEW=%~2.update"',
   'set "OLD=%~2.old"',
   'call :log "start"',
@@ -259,6 +271,7 @@ export const INSTALL_SCRIPT = [
   "goto bad_swap",
   ":installed",
   'call :log "installed"',
+  'if exist "%OLD%\\unins000.exe" call :installer',
   'rd /s /q "%NEW%" 2>nul',
   'del /q "%ZIP%" 2>nul',
   'start "" "%APP%\\hune.exe" -profile "%PROFILE%"',
@@ -283,6 +296,13 @@ export const INSTALL_SCRIPT = [
   ":relaunch",
   'start "" "%APP%\\hune.exe" -profile "%PROFILE%"',
   "exit /b 1",
+  ":installer",
+  'copy /y "%OLD%\\unins???.*" "%APP%\\" >nul 2>&1',
+  `set "KEY=HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{${INSTALLER_APP_ID}}_is1"`,
+  'set "LOC="',
+  `for /f "tokens=1,2,*" %%a in ('%SYS%\\reg.exe query "%KEY%" /v InstallLocation 2^>nul') do if /i "%%a"=="InstallLocation" set "LOC=%%c"`,
+  'if /i "%LOC%"=="%APP%\\" %SYS%\\reg.exe add "%KEY%" /v DisplayVersion /d "%VER%" /f >nul 2>&1',
+  "exit /b 0",
   ":log",
   '>>"%LOG%" echo %~1',
   "exit /b 0",

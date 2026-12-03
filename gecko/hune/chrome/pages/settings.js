@@ -660,7 +660,9 @@
     };
     button.addEventListener("click", () => {
       try {
-        chromeWindow().getShellService().setDefaultBrowser(false);
+        ChromeUtils.importESModule(
+          "resource://hune-modules/HuneDefaultBrowser.sys.mjs",
+        ).HuneDefaultBrowser.openSettings();
         state.textContent = t("Pick Hune in Windows' default apps.");
       } catch (e) {
         console.error("[HuneSettings] default browser", e);

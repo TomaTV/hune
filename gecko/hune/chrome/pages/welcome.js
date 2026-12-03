@@ -174,7 +174,9 @@
     const state = document.getElementById("default-state");
     Services.prefs.setBoolPref(DEFAULT_ASKED_PREF, true);
     try {
-      chromeWindow().getShellService().setDefaultBrowser(false);
+      ChromeUtils.importESModule(
+        "resource://hune-modules/HuneDefaultBrowser.sys.mjs",
+      ).HuneDefaultBrowser.openSettings();
       state.textContent = t("Windows' default apps page is open: pick Hune there.");
     } catch (e) {
       console.error("[HuneWelcome] default browser", e);

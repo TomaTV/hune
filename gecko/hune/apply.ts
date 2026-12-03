@@ -577,6 +577,8 @@ export const UNUSED_FILES: Record<string, string> = {
   "pingsender": "Linux build of the same",
   "default-browser-agent.exe":
     "proxy run by a scheduled task to start <app>.exe --backgroundtask defaultagent (toolkit/mozapps/defaultagent/proxy); off by the DisableDefaultBrowserAgent policy, and it would look for floorp.exe. Setting Hune as default browser uses nsIDefaultAgent inside xul.dll, not this file",
+  "uninstall/helper.exe":
+    "the runtime's NSIS helper: nsWindowsShellService::SetDefaultBrowser runs it with /SetAsDefaultAppUser, and it would register the runtime's names for an executable Hune does not have (floorp.exe); Hune's installer registers hune.exe and the welcome and settings pages open Windows' default apps page (HuneDefaultBrowser.sys.mjs)",
   "browser/confused_fox.pdf":
     "only for the 'Open with' fallback of ShellService._setAsDefaultPDFHandlerWin, turned off by browser.shell.setDefaultPDFHandler.useOpenWith = false (hune.js)",
 };
@@ -621,6 +623,12 @@ function cleanInstallFolder(binDir: string, options: ApplyOptions): void {
       Deno.removeSync(file);
       removed++;
     }
+  }
+  const uninstallDir = path.join(binDir, "uninstall");
+  if (
+    existsSync(uninstallDir) && ![...Deno.readDirSync(uninstallDir)].length
+  ) {
+    Deno.removeSync(uninstallDir);
   }
   // Not read when Hune starts (only with -app <file>), but it is the file
   // people open to see what the program is.
