@@ -12,10 +12,14 @@
       "-send-brand-name": "Send",
       "-monitor-brand-name": "Monitor",
       "-relay-brand-name": "Relay",
-      "-firefox-enterprise-brand-name": "Enterprise"
+      "-firefox-enterprise-brand-name": "Enterprise",
+      "-mozmonitor-brand-name": "Monitor",
+      "-mozilla-vpn-brand-name": "VPN",
+      "-thunderbird-brand-name": "Thunderbird",
+      "-fakespot-brand-full-name": "Fakespot"
     },
     "fr": {
-      "trademarkInfo": "Hune est construit sur Floorp et Mozilla Firefox. Floorp est une marque d’Ablaze ; Firefox est une marque de la Fondation Mozilla.",
+      "trademarkInfo": "Hune, par Flukx Studio. Construit sur Floorp et Mozilla Firefox, sans affiliation ni approbation de leur part.",
       "-firefox-suggest-brand-name": "Suggestions",
       "-firefox-home-brand-name": "Accueil",
       "-firefoxview-brand-name": "Vue des onglets",

@@ -9,6 +9,7 @@
     "DisableDefaultBrowserAgent": true,
     "DisableSetDesktopBackground": true,
     "DontCheckDefaultBrowser": true,
+    "NoDefaultBookmarks": true,
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": "",
     "CaptivePortal": false,

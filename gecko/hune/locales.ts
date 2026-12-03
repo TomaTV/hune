@@ -26,6 +26,7 @@ import {
   type Entry,
   FluentParser,
   type Pattern,
+  type Placeable,
   StringLiteral,
   TextElement,
   Visitor,
@@ -33,6 +34,290 @@ import {
 
 const HUNE_DIR = path.dirname(path.fromFileUrl(import.meta.url));
 const BRAND_WORDS = /Firefox|Mozilla/g;
+
+/** "Firefox" and "Mozilla" as the built-in languages spell them. */
+const SPELLINGS: Record<string, string[]> = {
+  Firefox: ["Firefox", "فايرفوكس", "فَيَرفُكس", "फ़ायरफ़ॉक्स", "फायरफॉक्स"],
+  Mozilla: ["Mozilla", "موزيلا", "मोज़िला"],
+  Floorp: ["Floorp"],
+  Ablaze: ["Ablaze"],
+};
+
+/** Every spelling of the four names Hune does not show, longest first. */
+export const NAME_RE = new RegExp(
+  Object.values(SPELLINGS).flat().sort((a, b) => b.length - a.length).join(
+    "|",
+  ),
+);
+const NAMES_G = new RegExp(NAME_RE.source, "g");
+
+/** The name a spelling stands for ("موزيلا" → "Mozilla"). */
+export function nameOf(spelling: string): string {
+  return Object.keys(SPELLINGS).find((k) => SPELLINGS[k].includes(spelling)) ??
+    spelling;
+}
+
+/**
+ * What Hune does with each message or property of Mozilla's language files
+ * that still names Firefox or Mozilla once the brand terms are Hune's, by
+ * Fluent id or .properties key, the same in every language:
+ *   brand   the word means this browser: { -brand-short-name } (Hune);
+ *   vendor  Mozilla as the browser's maker: { -vendor-short-name };
+ *   drop    the word goes, the rest of the name stays ("Alpenglow");
+ *   empty   the message would say something false of Hune: shown empty;
+ *   mdn     "Mozilla Developer Network" in an example → "MDN Web Docs";
+ *   keep    the real Firefox or Mozilla, needed to understand (whitelist);
+ *   hidden  Hune never shows it.
+ * hune/strings.ts --check fails on any other "Firefox", "Mozilla",
+ * "Floorp" or "Ablaze" left in the built-in languages.
+ */
+export const NAMED: Record<string, [Treatment, string?]> = {
+  // Fluent
+  "extension-firefox-alpenglow-name": ["drop"],
+  "policy-DisableFirefoxScreenshots": ["brand"],
+  "manifest-loaded-devtools-error": ["brand"],
+  "about-debugging-browser-version-too-recent": ["brand"],
+  "addon-badge-recommended4": ["brand"],
+  "discopane-intro3": ["brand"],
+  "crashed-send-report-2": ["vendor"],
+  "cert-error-mitm-mozilla": [
+    "empty",
+    "says Hune is backed by Mozilla; the next paragraph (Mozilla's certificate store) stays",
+  ],
+  "add-engine-name-placeholder": ["mdn"],
+  "app-basics-key-mozilla": [
+    "keep",
+    "key of Mozilla's location service, in about:support",
+  ],
+  "addon-install-error-hard-blocked": ["keep", "Mozilla's add-on blocklist"],
+  "unified-extensions-mb-blocklist-error-single": [
+    "keep",
+    "Mozilla's add-on blocklist",
+  ],
+  "unified-extensions-mb-blocklist-error-multiple": [
+    "keep",
+    "Mozilla's add-on blocklist",
+  ],
+  "details-notification-hard-blocked-extension": [
+    "keep",
+    "Mozilla's add-on blocklist",
+  ],
+  "details-notification-hard-blocked-other": [
+    "keep",
+    "Mozilla's add-on blocklist",
+  ],
+  "addon-badge-line4": ["keep", "extensions made by Mozilla"],
+  // Arabic names who signs add-ons, English does not.
+  "disabled-unsigned-description": ["keep", "Mozilla signs add-ons"],
+  "disabled-unsigned-devinfo": ["keep", "Mozilla signs add-ons"],
+  "plugins-openh264-description": [
+    "keep",
+    "OpenH264 comes through Mozilla's plugin updates (docs/connections.md)",
+  ],
+  "process-type-privilegedmozilla": [
+    "keep",
+    "Mozilla's own sites (addons.mozilla.org) in about:processes",
+  ],
+  "identity-custom-root": ["keep", "Mozilla's certificate store"],
+  "identity-description-custom-root2": ["keep", "Mozilla's certificate store"],
+  "cert-error-mitm-connection": ["keep", "Mozilla's certificate store"],
+  "about-debugging-setup-usb-step-enable-debug-firefox2": [
+    "keep",
+    "debugging Firefox for Android",
+  ],
+  "about-debugging-browser-version-too-old-fennec": [
+    "keep",
+    "debugging Firefox for Android",
+  ],
+  "about-telemetry-firefox-data-doc": ["keep", "titles of Mozilla's docs"],
+  "about-telemetry-telemetry-client-doc": ["keep", "titles of Mozilla's docs"],
+  "about-telemetry-telemetry-dashboard": ["keep", "titles of Mozilla's docs"],
+  "about-mozilla-title-6-27": ["keep", "about:mozilla, Mozilla's credits"],
+  "about-mozilla-from-6-27": ["keep", "about:mozilla, Mozilla's credits"],
+  "mr2022-onboarding-gratitude-subtitle": [
+    "hidden",
+    "Firefox's onboarding: about:welcome is Hune's",
+  ],
+  "onboarding-gratitude-security-and-privacy-subtitle": [
+    "hidden",
+    "Firefox's onboarding: about:welcome is Hune's",
+  ],
+  "addressbar-firefox-suggest-online": [
+    "hidden",
+    "browser.urlbar.quicksuggest.enabled = false",
+  ],
+  "sync-mobile-promo": ["hidden", "policy DisableFirefoxAccounts"],
+  "recommended-theme-1": [
+    "hidden",
+    "extensions.htmlaboutaddons.recommendations.enabled = false",
+  ],
+  // .properties
+  "jsonViewer.sizeProfilerButton": ["drop"],
+  "jsonViewer.sizeProfilerButtonDisabled": ["drop"],
+  "snapshot.io.filter": ["drop"],
+  "responsive.remoteOnly": ["brand"],
+  "certErrorMitM2": ["empty", "same as cert-error-mitm-mozilla"],
+  "certErrorMitM3": ["keep", "Mozilla's certificate store"],
+  "ManufacturerID": ["keep", "name of Mozilla's built-in certificate module"],
+  "netmonitor.security.state.secure-custom-root": [
+    "keep",
+    "Mozilla's certificate store",
+  ],
+};
+
+export type Treatment =
+  | "brand"
+  | "vendor"
+  | "drop"
+  | "empty"
+  | "mdn"
+  | "keep"
+  | "hidden";
+
+/** Language files Hune never shows, with the reason. */
+export const HIDDEN_FILES: Array<[RegExp, string]> = [
+  [
+    /\/browser\/preferences\/browserIcon\.ftl$/,
+    "browser.shell.customIcon.enabled = false",
+  ],
+  [
+    /\/browser\/aboutDialog\.ftl$/,
+    "Firefox's About dialog: Hune's replaces it (chrome.manifest override)",
+  ],
+  [
+    /\/browser\/profile\/default-bookmarks\.ftl$/,
+    "policy NoDefaultBookmarks",
+  ],
+];
+
+/** Credits: the only place that names Floorp, Firefox and Mozilla. */
+export const CREDIT_IDS = new Set(["trademarkInfo"]);
+
+function treatedText(
+  treatment: Treatment,
+  word: string,
+): string | undefined {
+  switch (treatment) {
+    case "brand":
+      return word === "Mozilla"
+        ? "{ -vendor-short-name }"
+        : "{ -brand-short-name }";
+    case "vendor":
+      return "{ -vendor-short-name }";
+    case "drop":
+      return "";
+  }
+  return undefined;
+}
+
+/**
+ * Applies NAMED to a Fluent file: every spelling of Firefox or Mozilla in
+ * the text of a treated message, plain or as a { "Firefox" } literal.
+ * Idempotent.
+ */
+export function treatNamedMessages(
+  src: string,
+): { text: string; count: number } {
+  if (!NAME_RE.test(src)) return { text: src, count: 0 };
+  const edits: Array<[number, number, string]> = [];
+  const empties: Record<string, string> = {};
+  for (const entry of parse(src).body) {
+    const id = entryId(entry);
+    const treatment = id ? NAMED[id]?.[0] : undefined;
+    if (!id || !treatment) continue;
+    if (treatment === "empty") {
+      empties[id] = '{ "" }';
+      continue;
+    }
+    if (treatment === "mdn") {
+      const span = entry.span!;
+      const slice = src.slice(span.start, span.end);
+      const out = slice.replace(
+        /(?:شبكة مطوري )?\{ "Mozilla" \}(?: Developer Network| 开发者网络)?/g,
+        "MDN Web Docs",
+      );
+      if (out !== slice) edits.push([span.start, span.end, out]);
+      continue;
+    }
+    const ranges: Array<[number, number, string]> = [];
+    class Words extends Visitor {
+      override visitTextElement(node: TextElement) {
+        if (!node.span) return;
+        const text = src.slice(node.span.start, node.span.end);
+        for (const m of text.matchAll(NAMES_G)) {
+          const start = node.span.start + m.index!;
+          ranges.push([start, start + m[0].length, nameOf(m[0])]);
+        }
+      }
+      override visitPlaceable(node: Placeable) {
+        const e = node.expression;
+        if (
+          e instanceof StringLiteral && node.span &&
+          /^(Firefox|Mozilla)$/.test(e.value)
+        ) {
+          ranges.push([node.span.start, node.span.end, e.value]);
+        } else {
+          this.genericVisit(node);
+        }
+      }
+    }
+    new Words().visit(entry);
+    for (const [start, end, word] of ranges) {
+      const by = treatedText(treatment, word);
+      if (by === undefined) continue;
+      if (by === "") {
+        // The word and one space next to it.
+        if (src[end] === " ") edits.push([start, end + 1, ""]);
+        else if (src[start - 1] === " ") edits.push([start - 1, end, ""]);
+        else edits.push([start, end, ""]);
+      } else {
+        edits.push([start, end, by]);
+      }
+    }
+  }
+  let text = src;
+  for (const [start, end, by] of edits.sort((a, b) => b[0] - a[0])) {
+    text = text.slice(0, start) + by + text.slice(end);
+  }
+  let count = edits.length;
+  if (Object.keys(empties).length) {
+    const out = setValues(text, empties);
+    if (out.text !== text) count += out.count;
+    text = out.text;
+  }
+  return { text, count };
+}
+
+/** Same for a .properties file (key = value lines). Idempotent. */
+export function treatNamedProperties(
+  src: string,
+): { text: string; count: number } {
+  let count = 0;
+  const text = src.split("\n").map((line) => {
+    const m = line.match(/^(\s*([^#!\s=:][^=:]*?)\s*[=:]\s*)(.*)$/);
+    const treatment = m ? NAMED[m[2]]?.[0] : undefined;
+    if (!m || !treatment || ["keep", "hidden"].includes(treatment)) {
+      return line;
+    }
+    let value = m[3];
+    if (treatment === "empty") value = "";
+    for (let w = value.match(NAME_RE); w; w = value.match(NAME_RE)) {
+      let start = w.index!;
+      let end = start + w[0].length;
+      let by = nameOf(w[0]) === "Mozilla" ? "Flukx Studio" : "Hune";
+      if (treatment === "drop") {
+        by = "";
+        if (value[end] === " ") end++;
+        else if (value[start - 1] === " ") start--;
+      }
+      value = value.slice(0, start) + by + value.slice(end);
+    }
+    if (value === m[3]) return line;
+    count++;
+    return m[1] + value;
+  }).join("\n");
+  return { text, count };
+}
 
 /** The languages a runtime ships, en-US first (res/multilocale.txt). */
 export function packagedLocales(binDir: string): string[] {
@@ -177,9 +462,13 @@ export interface BrandWord {
   text: string;
 }
 
-/** Every "Firefox", "Mozilla" and "Floorp" a Fluent file would show. */
+/**
+ * Every Firefox, Mozilla, Floorp and Ablaze a Fluent file would show, in
+ * any spelling (`word` is the name). A spelling the runtime does not
+ * rewrite counts as literal.
+ */
 export function brandWords(src: string): BrandWord[] {
-  if (!/Firefox|Mozilla|Floorp/.test(src)) return [];
+  if (!NAME_RE.test(src)) return [];
   const found: BrandWord[] = [];
   for (const entry of parse(src).body) {
     const id = entryId(entry);
@@ -189,14 +478,14 @@ export function brandWords(src: string): BrandWord[] {
     class Words extends Visitor {
       override visitTextElement(node: TextElement) {
         text += node.value;
-        for (const m of node.value.matchAll(/Firefox|Mozilla|Floorp/g)) {
-          words.push([m[0], false]);
+        for (const m of node.value.matchAll(NAMES_G)) {
+          words.push([nameOf(m[0]), !/^(Firefox|Mozilla)$/.test(m[0])]);
         }
       }
       override visitStringLiteral(node: StringLiteral) {
         text += node.value;
-        for (const m of node.value.matchAll(/Firefox|Mozilla|Floorp/g)) {
-          words.push([m[0], true]);
+        for (const m of node.value.matchAll(NAMES_G)) {
+          words.push([nameOf(m[0]), true]);
         }
       }
     }
@@ -259,6 +548,7 @@ export function applyLocaleBranding(
   let escaped = 0;
   let renamed = 0;
   let selfNamed = 0;
+  let treated = 0;
   for (const locale of locales) {
     const values = { ...terms.locales["en-US"], ...terms.locales[locale] };
     if (locale !== "en-US") {
@@ -300,6 +590,7 @@ export function applyLocaleBranding(
           const english = idsNamingFirefox(Deno.readTextFileSync(en));
           selfNamed += editFile(e.path, (t) => nameSelfReferences(t, english));
         }
+        treated += editFile(e.path, treatNamedMessages);
         escaped += editFile(e.path, escapeBrandWords);
       }
     }
@@ -309,15 +600,26 @@ export function applyLocaleBranding(
         path.join(binDir, "chrome", locale, "locale", locale, "global"),
       ]
     ) {
-      renamed += editFile(path.join(file, "appstrings.properties"), (text) => ({
-        text: text.replaceAll("Firefox", "Hune"),
-        count: (text.match(/Firefox/g) ?? []).length,
-      }));
+      renamed += editFile(path.join(file, "appstrings.properties"), (text) => {
+        const spellings = new RegExp(SPELLINGS.Firefox.join("|"), "g");
+        return {
+          text: text.replace(spellings, "Hune"),
+          count: (text.match(spellings) ?? []).length,
+        };
+      });
+    }
+    for (const dir of chromeLocaleDirs(binDir, locale)) {
+      for (
+        const e of walkSync(dir, { exts: [".properties"], includeDirs: false })
+      ) {
+        treated += editFile(e.path, treatNamedProperties);
+      }
     }
   }
   log(
     `[hune] languages: ${locales.join(", ")}; ${selfNamed} translated ` +
-      `"Firefox" meaning the browser → Hune; ${escaped} Firefox/Mozilla ` +
+      `"Firefox" meaning the browser → Hune; ${treated} message(s) ` +
+      `renamed, emptied or trimmed (NAMED); ${escaped} Firefox/Mozilla ` +
       `word(s) kept as written; ${renamed} in error messages → Hune`,
   );
 }

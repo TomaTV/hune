@@ -1218,3 +1218,91 @@ language pack, then showed "Firefox" (brand.ftl, "Firefox suggère",
   `language-tools` request in the network log, 0 console errors.
   about:preferences > Language lists the 12 languages.
 - Size: +24 MB unpacked, +5.7 MB in the zip.
+
+## 2026-12-03 — Names, one language, no default bookmarks
+
+Thomas: Hune's pages in the language chosen at onboarding (and the menus
+with them), no Mozilla bookmarks in new profiles, no Firefox, Floorp,
+Mozilla or Ablaze in the interface; Flukx Studio as the publisher.
+
+- **One language.** `hune.locale` is gone. Hune's pages (`i18n.js`) and
+  window words (`hune-theme/locale.ts`) take the language Firefox settled
+  on for the menus (`Services.locale.appLocaleAsBCP47`), English if Hune
+  does not speak it. `intl.locale.requested` stays the only setting:
+  empty (the default) follows the system. The welcome page's first step
+  has a Language menu, preselected on that language; Settings > Language
+  writes the same pref ("Automatic" = empty), and so does Firefox's
+  about:preferences. `HuneLanguages.sys.mjs` holds the switch:
+  `requestLanguage` sets `Services.locale.requestedLocales` at once, as
+  Firefox's own onboarding does (Fluent text, so the menus and the pages,
+  switch live); what is not Fluent (Hune's tab headings until relabelled,
+  text direction for Arabic) waits for a restart, so the welcome page's
+  last step and the settings row offer "Restart Hune" while the language
+  differs from the one Hune started in (Firefox's `applyAndRestart`,
+  `preferences/config/languages.mjs`).
+- **Bookmarks.** Policy `NoDefaultBookmarks`: Firefox then skips
+  `default-bookmarks.html` (`PlacesBrowserStartup.sys.mjs`,
+  `MigratorBase.sys.mjs`); the Places roots (menu, bookmarks bar, other,
+  mobile) are created by Places itself and stay, distribution bookmarks
+  would still apply. Hune adds no bookmarks of its own.
+- **Names.** `-vendor-short-name` and `vendorShortName` = Flukx Studio;
+  `trademarkInfo` and the About dialog's credits line: "Hune by Flukx
+  Studio. Built on Floorp and Mozilla Firefox, not affiliated with or
+  endorsed by them." (the only visible place naming them; English and
+  French written, nine other drafts). Settings > About: "Hune by Flukx
+  Studio. Free software under the Mozilla Public License 2.0." and Hune's
+  build line only (the runtime line named Firefox and Floorp).
+  `hune/locales.ts` `NAMED` treats every message or property of Mozilla's
+  language files that still names Firefox or Mozilla, by id, in all 12
+  languages and their spellings (فايرفوكس, मोज़िला…): this browser →
+  `{ -brand-short-name }` (devtools error, policy description, "only
+  recommends extensions"), name trimmed ("Alpenglow", "Profiler",
+  "Snapshots"), "e.g., MDN Web Docs" as the search engine example,
+  emptied where it would be false ("Hune is backed by the non-profit
+  Mozilla" on the certificate error page), kept with a reason (Mozilla's
+  add-on blocklist and signing, certificate store, OpenH264, debugging
+  Firefox for Android, Mozilla's docs, about:mozilla) or hidden with the
+  pref or policy that hides it. Mozilla's other product terms said
+  plainly (`terms.json`: Monitor, VPN, Thunderbird, Fakespot).
+- **Floorp's pages.** `hune/strings.ts` now also renames "Firefox" (the
+  browser these pages run in) to Hune in Floorp's locale files, every
+  language ("Follow Hune's behavior", "Hune sidebar"; "Firefox UI Fix" →
+  "UI Fix"; "Firefox settings" in the hub search → about:preferences).
+  Strings of pages Hune does not show stay as written (`HIDDEN_JSON`:
+  Floorp's welcome and new tab, notes, IP protection, removed features).
+  The hub loses Floorp's About page ("a browser developed in Japan…"),
+  its Updates page (Floorp's blog) and the Mozilla account card
+  (`App.tsx`, `app-sidebar.tsx`, `lib/search/index.tsx`,
+  `accounts/page.tsx`).
+- **Check.** `strings.ts --check` fails on a visible Firefox, Mozilla,
+  Floorp or Ablaze in Floorp's locale files, Hune's pages
+  (`hune/chrome/pages`, `locale.ts`) and the runtime's 12 languages,
+  outside the credits, licence names, URLs and `NAMED` keep/hidden;
+  `--list` prints the kept ones with their reason. 202 on the build
+  before this pass, 0 after.
+- **Windows properties.** `apply.ts` `editVersionInfo` rewrites the
+  VERSIONINFO resource of every `.exe` in place (parsed, edited,
+  serialised, refused if it would grow): CompanyName Flukx Studio,
+  ProductName Hune, LegalCopyright "Flukx Studio. MPL 2.0.", no
+  LegalTrademarks, Floorp/Firefox → Hune in FileDescription
+  ("Plugin Container for Hune", "Hune Software Updater"). DLLs untouched.
+- **Verified** on a copy of the Windows build (UI rebuilt with
+  `feles-build build --phase before-mach`, injected as `package.ts` does,
+  then `apply.ts`, twice: second run changes nothing), headless, one
+  throwaway profile per run, French system: welcome in French with
+  Français selected; Deutsch → "Willkommen bei Hune", "Datei",
+  "Neuer Tab" at once, last step "Einige Menüs wechseln die Sprache nach
+  einem Neustart." + "Hune neu starten"; the button restarts (new
+  process, `wasRestarted`), `appLocale` `de`, "HEUTE"; Settings >
+  Language "Automatic" → French live with "Redémarrer Hune"; Dutch
+  requested → pages English. Bookmarks of a new profile: the four roots
+  only. About dialog, about:preferences (general, home, search, privacy,
+  sync), about:addons (themes: "Alpenglow"; uBlock's badge "Hune ne
+  recommande que…"), the connection error page, about:support,
+  about:policies, about:processes, Hune's pages and every hub page, in
+  French and German: no Firefox, Mozilla, Floorp or Ablaze but the
+  credits line, the licence name, the user agent, add-on ids, policy
+  names, mozilla.org domains and the location service key. Shots in the
+  session scratchpad (welcome fr, de, last step, after restart; About
+  dialog). `hune/check.ts` passes; `deno task test:host` 2307 passed,
+  the 5 known failures.

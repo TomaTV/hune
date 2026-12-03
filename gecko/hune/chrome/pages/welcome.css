@@ -147,6 +147,53 @@ button {
   box-shadow: 0 0 0 3px var(--glow);
 }
 
+.language {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.picker {
+  height: 36px;
+  min-width: 160px;
+  padding-block: 0;
+  padding-inline: 14px 34px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  appearance: none;
+  background: var(--field) no-repeat;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-size: 5px 5px;
+  background-position: right 18px center, right 13px center;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+:root[dir="rtl"] .picker {
+  background-position: left 13px center, left 18px center;
+}
+
+.picker:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  box-shadow: 0 0 0 3px var(--glow);
+}
+
+#restart-box {
+  align-items: center;
+}
+
+#restart-box .note {
+  margin: 0;
+}
+
 .cards {
   list-style: none;
   margin: 0;

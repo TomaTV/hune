@@ -44,3 +44,55 @@ if (locales.some((l) => !packaged.has(l))) {
 }
 
 export const builtInLocales = locales;
+
+// One language for the menus and Hune's own pages: Firefox's
+// intl.locale.requested (Services.locale.requestedLocales), empty for the
+// system's. Hune's pages and window words read the language Firefox
+// settled on (hune/chrome/pages/i18n.js, hune-theme/locale.ts).
+
+/** The language the menus were built in at startup. */
+export const startupLocale = Services.locale.appLocaleAsBCP47;
+
+/** The built-in locale ("pt-BR") of a page language code ("pt"). */
+export function localeOf(code) {
+  return Services.locale.availableLocales.find(
+    (l) => l.toLowerCase().split("-")[0] === code,
+  );
+}
+
+/**
+ * Asks for a language now, as Firefox's onboarding does: Fluent text
+ * (menus, pages) switches at once; what is not Fluent switches at the
+ * next start. A falsy code follows the system's language.
+ */
+export function requestLanguage(code) {
+  const locale = code ? localeOf(code) : undefined;
+  if (code && !locale) throw new Error(`language not built in: ${code}`);
+  Services.locale.requestedLocales = locale ? [locale] : [];
+}
+
+/**
+ * True when the language differs from the one Hune started in: what is
+ * not Fluent (Hune's tab headings, Arabic's text direction) still shows
+ * the old one until a restart.
+ */
+export function restartNeeded() {
+  return Services.locale.appLocaleAsBCP47 !== startupLocale;
+}
+
+/** Restarts the browser, as Firefox does after a language change. */
+export function restart() {
+  const cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
+    Ci.nsISupportsPRBool,
+  );
+  Services.obs.notifyObservers(
+    cancelQuit,
+    "quit-application-requested",
+    "restart",
+  );
+  if (!cancelQuit.data) {
+    Services.startup.quit(
+      Services.startup.eAttemptQuit | Services.startup.eRestart,
+    );
+  }
+}

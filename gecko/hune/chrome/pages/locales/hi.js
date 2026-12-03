@@ -111,8 +111,6 @@ globalThis.HuneLocales.hi = {
     "थीम, आयात, खोज इंजन, लेआउट और स्पेस, फिर से।",
   "Run it again": "फिर से चलाएँ",
   "Language": "भाषा",
-  "Hune's own pages. Firefox's menus follow the language of the build.":
-    "Hune के अपने पेजों की भाषा। मेनू इंस्टॉल किए गए संस्करण की भाषा में दिखते हैं।",
   "Automatic": "स्वचालित",
   "Theme": "थीम",
   "System": "सिस्टम",
@@ -209,8 +207,8 @@ globalThis.HuneLocales.hi = {
   "Added": "जोड़ा गया",
   "About": "परिचय",
   "Licences": "लाइसेंस",
-  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
-    "Mozilla Public License 2.0 के तहत मुक्त सॉफ़्टवेयर। Hune, Ablaze के Floorp और Mozilla Firefox पर आधारित है। ",
+  "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ":
+    "Hune, Flukx Studio द्वारा। Mozilla Public License 2.0 के तहत मुक्त सॉफ़्टवेयर। ",
   // History and bookmarks pages
   "Search history": "इतिहास में खोजें",
   "Search bookmarks": "बुकमार्क में खोजें",
@@ -423,6 +421,10 @@ globalThis.HuneLocales.hi = {
     "आज से पहले से निष्क्रिय और फ़ोल्डर से बाहर के टैब 'पहले' के नीचे जमा होते हैं; दिखाने के लिए शीर्षक पर क्लिक करें।",
   "Zoom on a spot (Escape: back to 100 %)":
     "किसी जगह पर ज़ूम करें (Esc: 100% पर वापस)",
-  "Hune's own pages. The browser's menus follow the language installed with Hune.":
-    "Hune के अपने पेज। ब्राउज़र के मेनू Hune के साथ इंस्टॉल की गई भाषा का पालन करते हैं।",
+  "Hune's pages and the browser's menus.":
+    "Hune के पेज और ब्राउज़र के मेनू।",
+  "Some menus switch language after a restart.":
+    "कुछ मेनू रीस्टार्ट के बाद भाषा बदलते हैं।",
+  "Restart Hune":
+    "Hune रीस्टार्ट करें",
 };

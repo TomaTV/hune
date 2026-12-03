@@ -112,8 +112,6 @@ globalThis.HuneLocales.ru = {
     "Тема, импорт, поисковая система, компоновка и пространства — ещё раз.",
   "Run it again": "Пройти снова",
   "Language": "Язык",
-  "Hune's own pages. Firefox's menus follow the language of the build.":
-    "Собственные страницы Hune. Меню следуют языку сборки.",
   "Automatic": "Автоматически",
   "Theme": "Тема",
   "System": "Системная",
@@ -210,8 +208,8 @@ globalThis.HuneLocales.ru = {
   "Added": "Добавлено",
   "About": "О программе",
   "Licences": "Лицензии",
-  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
-    "Свободное программное обеспечение под лицензией Mozilla Public License 2.0. Hune основан на Floorp от Ablaze и на Mozilla Firefox. ",
+  "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ":
+    "Hune от Flukx Studio. Свободное программное обеспечение под лицензией Mozilla Public License 2.0. ",
   // History and bookmarks pages
   "Search history": "Поиск в журнале",
   "Search bookmarks": "Поиск в закладках",
@@ -424,6 +422,10 @@ globalThis.HuneLocales.ru = {
     "Вкладки, спящие с прошлых дней и не в папках, собираются под «Раньше»; нажмите на заголовок, чтобы показать их.",
   "Zoom on a spot (Escape: back to 100 %)":
     "Увеличить точку (Esc: вернуть 100 %)",
-  "Hune's own pages. The browser's menus follow the language installed with Hune.":
-    "Страницы Hune. Меню браузера следуют языку, установленному с Hune.",
+  "Hune's pages and the browser's menus.":
+    "Страницы Hune и меню браузера.",
+  "Some menus switch language after a restart.":
+    "Некоторые меню сменят язык после перезапуска.",
+  "Restart Hune":
+    "Перезапустить Hune",
 };

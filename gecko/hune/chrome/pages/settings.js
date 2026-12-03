@@ -142,7 +142,7 @@
         {
           kind: "custom",
           label: "Language",
-          hint: "Hune's own pages. The browser's menus follow the language installed with Hune.",
+          hint: "Hune's pages and the browser's menus.",
           render: renderLanguage,
           keywords:
             "langue idioma sprache lingua língua язык 语言 言語 언어 भाषा لغة french français english",
@@ -519,7 +519,7 @@
           label: "Hune",
           stack: true,
           render: renderAbout,
-          keywords: "version licence license credits floorp firefox mozilla",
+          keywords: "version licence license credits flukx studio",
         },
       ],
     },
@@ -586,24 +586,47 @@
     refresh().catch((e) => console.error("[HuneSettings] uBlock", e));
   }
 
-  /** A menu of the languages Hune's pages speak; the page reloads in it. */
+  /**
+   * The language of the menus and of Hune's pages, one setting with
+   * about:preferences (intl.locale.requested, empty: the system's; see
+   * HuneLanguages.sys.mjs). The page reloads in it; a restart button stays
+   * while some menus still show the language Hune started in.
+   */
   function renderLanguage(box) {
+    const languages = ChromeUtils.importESModule(
+      "resource://hune-modules/HuneLanguages.sys.mjs",
+    );
     const select = document.createElement("select");
     select.className = "picker";
     select.setAttribute("aria-label", t("Language"));
-    const langs = [["auto", t("Automatic")], ...globalThis.HuneI18n.LANGS];
+    const langs = [
+      ["", t("Automatic")],
+      ...globalThis.HuneI18n.LANGS.filter(([code]) => languages.localeOf(code)),
+    ];
     for (const [code, name] of langs) {
       const option = document.createElement("option");
       option.value = code;
       option.textContent = name;
       select.append(option);
     }
-    select.value = Services.prefs.getStringPref("hune.locale", "en");
+    select.value = prefs.getStringPref("intl.locale.requested", "")
+      ? globalThis.HuneI18n.lang
+      : "";
     select.addEventListener("change", () => {
-      Services.prefs.setStringPref("hune.locale", select.value);
+      languages.requestLanguage(select.value);
       location.reload();
     });
     box.append(select);
+    if (!languages.restartNeeded()) return;
+    const state = document.createElement("span");
+    state.className = "state";
+    state.textContent = t("Some menus switch language after a restart.");
+    const restart = document.createElement("button");
+    restart.className = "action";
+    restart.textContent = t("Restart Hune");
+    restart.addEventListener("click", () => languages.restart());
+    box.prepend(state);
+    box.append(restart);
   }
 
   function renderDefaultBrowser(box) {
@@ -825,17 +848,20 @@
   async function renderAbout(box) {
     const line = document.createElement("p");
     line.className = "about-line";
-    line.textContent = `Engine ${Services.appinfo.platformVersion}`;
+    const engine = `Gecko ${Services.appinfo.platformVersion}`;
+    line.textContent = engine;
     try {
       const dir = Services.dirsvc.get("GreD", Ci.nsIFile).path;
       const text = await IOUtils.readUTF8(PathUtils.join(dir, "HUNE-BUILD.txt"));
-      line.textContent = text.split("\n").slice(0, 2).join(" · ");
+      // Hune's build line only: the runtime's line names the projects Hune
+      // is built on, which only the About dialog shows.
+      line.textContent = `${text.split("\n")[0]} · ${engine}`;
     } catch (_) { /* dev build: no build file */ }
     const credits = document.createElement("p");
     credits.className = "hint";
     credits.append(
       t(
-        "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ",
+        "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ",
       ),
     );
     const lic = document.createElement("a");

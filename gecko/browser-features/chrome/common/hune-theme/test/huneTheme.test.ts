@@ -78,14 +78,14 @@ function testDayGroups(): void {
 }
 
 function testLocale(): void {
-  assertEquals(pickLang("fr", ["en-US"]), "fr", "pref fr wins");
-  assertEquals(pickLang("en", ["fr-FR"]), "en", "pref en wins");
-  assertEquals(pickLang("auto", ["en-US", "fr-FR"]), "fr", "system French");
-  assertEquals(pickLang("auto", ["en-US", "de-DE"]), "de", "system German");
-  assertEquals(pickLang("auto", ["en-US", "sv-SE"]), "en", "English otherwise");
-  assertEquals(pickLang("ja", ["fr-FR"]), "ja", "pref ja wins");
+  assertEquals(pickLang("fr"), "fr", "French menus");
+  assertEquals(pickLang("de"), "de", "German menus");
+  assertEquals(pickLang("pt-BR"), "pt", "region dropped");
+  assertEquals(pickLang("zh-CN"), "zh", "Chinese");
+  assertEquals(pickLang("en-US"), "en", "English menus");
+  assertEquals(pickLang("sv-SE"), "en", "English otherwise");
+  assertEquals(pickLang(undefined), "en", "nothing known");
   assertEquals(tr("Today", "ar"), "اليوم", "Arabic");
-  assertEquals(pickLang("auto", [undefined]), "en", "nothing known");
   assertEquals(tr("Today", "fr"), "Aujourd'hui", "translated");
   assertEquals(tr("Today", "en"), "Today", "English kept");
   assertEquals(tr("Unknown words", "fr"), "Unknown words", "falls back");

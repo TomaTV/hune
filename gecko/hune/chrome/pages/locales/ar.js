@@ -112,8 +112,6 @@ globalThis.HuneLocales.ar = {
     "السمة والاستيراد ومحرك البحث والتخطيط والمساحات، من جديد.",
   "Run it again": "أعد الجولة",
   "Language": "اللغة",
-  "Hune's own pages. Firefox's menus follow the language of the build.":
-    "صفحات Hune الخاصة. تتبع القوائم لغة النسخة المثبّتة.",
   "Automatic": "تلقائي",
   "Theme": "السمة",
   "System": "النظام",
@@ -210,8 +208,8 @@ globalThis.HuneLocales.ar = {
   "Added": "أُضيف",
   "About": "عن Hune",
   "Licences": "الرخص",
-  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
-    "برمجية حرة بموجب رخصة Mozilla Public License 2.0. بُني Hune على Floorp من Ablaze وعلى Mozilla Firefox. ",
+  "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ":
+    "Hune من Flukx Studio. برمجية حرة بموجب رخصة Mozilla Public License 2.0. ",
   // History and bookmarks pages
   "Search history": "ابحث في التأريخ",
   "Search bookmarks": "ابحث في العلامات",
@@ -424,6 +422,10 @@ globalThis.HuneLocales.ar = {
     "الألسنة النائمة منذ ما قبل اليوم وخارج المجلدات تتجمع تحت «سابقًا»؛ انقر العنوان لإظهارها.",
   "Zoom on a spot (Escape: back to 100 %)":
     "تكبير نقطة (Esc: العودة إلى 100٪)",
-  "Hune's own pages. The browser's menus follow the language installed with Hune.":
-    "صفحات Hune الخاصة. تتبع قوائم المتصفح اللغة المثبتة مع Hune.",
+  "Hune's pages and the browser's menus.":
+    "صفحات Hune وقوائم المتصفح.",
+  "Some menus switch language after a restart.":
+    "تتغير لغة بعض القوائم بعد إعادة التشغيل.",
+  "Restart Hune":
+    "إعادة تشغيل Hune",
 };

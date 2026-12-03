@@ -172,9 +172,20 @@ import test.
 - [ ] Windows in French: the menus (☰, right click, Settings) are in
       French on the first start and say "Hune", never "Firefox" or
       "Floorp" ("À propos de Hune", "Paramètres de Hune"). Hune's own
-      pages follow Settings > General > Language (English by default).
+      pages (welcome, new tab, settings) are in French too.
+- [ ] Welcome page (new profile): "Langue" shows Français; pick Deutsch:
+      the page and the menus switch to German at once; the last step
+      offers "Hune neu starten"; after it everything is German (also
+      "HEUTE" in the tab list).
 - [ ] Firefox's settings (about:preferences) > Language: the 12 built-in
-      languages are listed; pick Deutsch, restart: menus in German.
+      languages are listed, the one picked in Hune's settings is selected;
+      pick another, restart: menus and Hune's pages in that language.
+- [ ] Bookmarks of a new profile: no "Mozilla Firefox" folder, nothing in
+      the bookmarks bar.
+- [ ] Menu ☰ > About: "Hune, par Flukx Studio" and the not-affiliated
+      line; no other Firefox, Floorp, Mozilla or Ablaze in the window.
+- [ ] Explorer > hune.exe > Properties > Details: company "Flukx Studio",
+      product "Hune"; Task Manager shows Hune, not Floorp.
 - [ ] Menu ☰ > About: Hune's starry night background, no jellyfish.
 
 ## 3g. Mods (5 min)
@@ -216,9 +227,12 @@ import test.
       Tab", icons and "TODAY" on one column; × only on the selected or
       hovered tab.
 - [ ] Settings > General > Language: pick Español, then 日本語, then
-      العربية (the page is right to left). New tab, settings, history follow.
-      Back to English. Tell me any translation that reads wrong.
-- [ ] Language "Automatic" with Windows in French: Hune's pages in French.
+      العربية (the page is right to left). New tab, settings, history and
+      the menus follow; "Restart Hune" finishes the switch (Arabic: the
+      window turns right to left after it). Back to English. Tell me any
+      translation that reads wrong.
+- [ ] Language "Automatic" with Windows in French: pages and menus in
+      French.
 
 ## 3l. Big pass (25 min)
 

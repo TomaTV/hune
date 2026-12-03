@@ -112,8 +112,6 @@ globalThis.HuneLocales.es = {
     "Tema, importación, buscador, diseño y espacios, otra vez.",
   "Run it again": "Volver a abrirlo",
   "Language": "Idioma",
-  "Hune's own pages. Firefox's menus follow the language of the build.":
-    "Las páginas propias de Hune. Los menús siguen el idioma de la versión instalada.",
   "Automatic": "Automático",
   "Theme": "Tema",
   "System": "Sistema",
@@ -211,8 +209,8 @@ globalThis.HuneLocales.es = {
   "Added": "Añadido",
   "About": "Acerca de",
   "Licences": "Licencias",
-  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
-    "Software libre bajo la Mozilla Public License 2.0. Hune está construido sobre Floorp, de Ablaze, y sobre Mozilla Firefox. ",
+  "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ":
+    "Hune, de Flukx Studio. Software libre bajo la Mozilla Public License 2.0. ",
   // History and bookmarks pages
   "Search history": "Buscar en el historial",
   "Search bookmarks": "Buscar en los marcadores",
@@ -425,6 +423,10 @@ globalThis.HuneLocales.es = {
     "Las pestañas en reposo desde antes de hoy, fuera de carpetas, se agrupan bajo Antes; haz clic en el título para verlas.",
   "Zoom on a spot (Escape: back to 100 %)":
     "Ampliar un punto (Esc: volver al 100 %)",
-  "Hune's own pages. The browser's menus follow the language installed with Hune.":
-    "Las páginas de Hune. Los menús del navegador siguen el idioma instalado con Hune.",
+  "Hune's pages and the browser's menus.":
+    "Las páginas de Hune y los menús del navegador.",
+  "Some menus switch language after a restart.":
+    "Algunos menús cambian de idioma tras reiniciar.",
+  "Restart Hune":
+    "Reiniciar Hune",
 };

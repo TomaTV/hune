@@ -2,7 +2,6 @@ import type * as React from "react";
 import type {} from "@/types/settings_format.d.ts";
 import { useTranslation } from "react-i18next";
 import {
-  BadgeInfo,
   Briefcase,
   Command,
   Cpu,
@@ -15,7 +14,6 @@ import {
   Option,
   PanelLeft,
   PencilRuler,
-  RefreshCw,
   Settings,
   UserRoundPen,
 } from "lucide-react";
@@ -143,8 +141,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       onClick: () =>
         (globalThis as unknown as Window).NRAddTab("about:preferences"),
     },
-    { title: t("pages.aboutBrowser"), url: "/about/browser", icon: BadgeInfo },
-    { title: t("pages.updates"), url: "/about/updates", icon: RefreshCw },
   ];
 
   return (

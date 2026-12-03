@@ -112,8 +112,6 @@ globalThis.HuneLocales.zh = {
     "重新设置主题、导入、搜索引擎、布局和空间。",
   "Run it again": "再次运行",
   "Language": "语言",
-  "Hune's own pages. Firefox's menus follow the language of the build.":
-    "Hune 自身的页面。菜单语言与所安装版本的语言一致。",
   "Automatic": "自动",
   "Theme": "主题",
   "System": "系统",
@@ -210,8 +208,8 @@ globalThis.HuneLocales.zh = {
   "Added": "已添加",
   "About": "关于",
   "Licences": "许可协议",
-  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
-    "依据 Mozilla Public License 2.0 发布的自由软件。Hune 基于 Ablaze 的 Floorp 和 Mozilla Firefox 构建。",
+  "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ":
+    "Hune，由 Flukx Studio 出品。依据 Mozilla Public License 2.0 发布的自由软件。",
   // History and bookmarks pages
   "Search history": "搜索历史记录",
   "Search bookmarks": "搜索书签",
@@ -424,6 +422,10 @@ globalThis.HuneLocales.zh = {
     "今天之前就已休眠且不在文件夹中的标签页收在“更早”下；点击标题即可显示。",
   "Zoom on a spot (Escape: back to 100 %)":
     "放大某一点（Esc：恢复 100%）",
-  "Hune's own pages. The browser's menus follow the language installed with Hune.":
-    "Hune 自己的页面。浏览器菜单使用随 Hune 安装的语言。",
+  "Hune's pages and the browser's menus.":
+    "Hune 的页面和浏览器菜单。",
+  "Some menus switch language after a restart.":
+    "部分菜单将在重启后切换语言。",
+  "Restart Hune":
+    "重启 Hune",
 };

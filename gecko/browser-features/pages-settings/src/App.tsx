@@ -24,12 +24,10 @@ const Backup = lazy(() => import("@/app/backup/page.tsx"));
 const Workspaces = lazy(() => import("@/app/workspaces/page.tsx"));
 const ProgressiveWebApp = lazy(() => import("@/app/pwa/page.tsx"));
 const FloorpOS = lazy(() => import("@/app/floorp-os/page.tsx"));
-const About = lazy(() => import("./app/about/noraneko.tsx"));
 const ProfileAndAccount = lazy(() => import("@/app/accounts/page.tsx"));
 const MouseGesture = lazy(() => import("@/app/gesture/page.tsx"));
 const KeyboardShortcut = lazy(() => import("@/app/keyboard-shortcut/page.tsx"));
 const ContextMenuSettings = lazy(() => import("@/app/context-menu/page.tsx"));
-const Updates = lazy(() => import("@/app/updates/page.tsx"));
 const Performance = lazy(() => import("@/app/performance/page.tsx"));
 const ChromeExtrasSettings = lazy(() =>
   import("@/app/design/components/ChromeExtrasSettings.tsx").then((module) => ({
@@ -136,8 +134,11 @@ function SettingsApp() {
                     path="/features/performance"
                     element={<Performance />}
                   />
-                  <Route path="/about/browser" element={<About />} />
-                  <Route path="/about/updates" element={<Updates />} />
+                  {/* Hune: Floorp's About and Updates pages are not shown (Hune's About is in about:settings and the About dialog; updates are Hune's own). */}
+                  <Route
+                    path="/about/*"
+                    element={<Navigate to="/overview/home" replace />}
+                  />
                 </Routes>
               </Suspense>
             </main>

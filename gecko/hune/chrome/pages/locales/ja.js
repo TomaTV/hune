@@ -112,8 +112,6 @@ globalThis.HuneLocales.ja = {
     "テーマ、インポート、検索エンジン、レイアウト、スペースをもう一度設定します。",
   "Run it again": "もう一度実行",
   "Language": "言語",
-  "Hune's own pages. Firefox's menus follow the language of the build.":
-    "Hune 独自のページの言語です。メニューはインストールしたビルドの言語で表示されます。",
   "Automatic": "自動",
   "Theme": "テーマ",
   "System": "システム",
@@ -210,8 +208,8 @@ globalThis.HuneLocales.ja = {
   "Added": "追加済み",
   "About": "Hune について",
   "Licences": "ライセンス",
-  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
-    "Mozilla Public License 2.0 のもとで提供される自由ソフトウェアです。Hune は Ablaze の Floorp と Mozilla Firefox をもとに作られています。",
+  "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ":
+    "Hune（Flukx Studio）。Mozilla Public License 2.0 のもとで提供される自由ソフトウェアです。",
   // History and bookmarks pages
   "Search history": "履歴を検索",
   "Search bookmarks": "ブックマークを検索",
@@ -424,6 +422,10 @@ globalThis.HuneLocales.ja = {
     "今日より前からスリープ中でフォルダー外のタブは「以前」の下にまとまります。見出しをクリックすると表示されます。",
   "Zoom on a spot (Escape: back to 100 %)":
     "一点をズーム（Esc：100% に戻す）",
-  "Hune's own pages. The browser's menus follow the language installed with Hune.":
-    "Hune のページ。ブラウザーのメニューは Hune と一緒にインストールされた言語に従います。",
+  "Hune's pages and the browser's menus.":
+    "Hune のページとブラウザーのメニュー。",
+  "Some menus switch language after a restart.":
+    "一部のメニューは再起動後に言語が切り替わります。",
+  "Restart Hune":
+    "Hune を再起動",
 };

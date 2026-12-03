@@ -82,46 +82,167 @@ export function patchWideString(
   return count;
 }
 
-/** Same for UTF-16LE strings inside the Windows VERSIONINFO resource. */
-export function patchVersionInfo(
-  bytes: Uint8Array,
-  old: string,
-  replacement: string,
-): number {
-  const u16 = (s: string) => {
-    const out = new Uint8Array(s.length * 2);
-    for (let i = 0; i < s.length; i++) out[i * 2] = s.charCodeAt(i);
-    return out;
-  };
-  const marker = u16("VS_VERSION_INFO");
-  const find = (needle: Uint8Array, from: number) => {
-    outer: for (let i = from; i <= bytes.length - needle.length; i++) {
-      for (let j = 0; j < needle.length; j++) {
-        if (bytes[i + j] !== needle[j]) continue outer;
-      }
-      return i;
-    }
-    return -1;
-  };
-  // The resource is the last VS_VERSION_INFO in the file (code may quote it).
+/** A node of a Windows VERSIONINFO resource (VS_VERSIONINFO, String...). */
+interface VersionNode {
+  key: string;
+  /** 1: text (value length in UTF-16 units), 0: binary (in bytes). */
+  type: number;
+  value: Uint8Array;
+  children: VersionNode[];
+}
+
+/** Where the VERSIONINFO resource starts: the last VS_VERSION_INFO key. */
+function versionInfoStart(bytes: Uint8Array): number {
+  const key = "VS_VERSION_INFO";
   let start = -1;
-  for (let k = find(marker, 0); k >= 0; k = find(marker, k + 2)) start = k;
-  if (start < 0) return 0;
-  const needle = new Uint8Array([...u16(old), 0, 0]);
-  const value = u16(replacement);
-  let count = 0;
-  let i = find(needle, start);
-  while (i >= 0 && i < start + 4096) {
-    // Only whole values: the previous UTF-16 unit is NUL (end of the key).
-    if (bytes[i - 2] === 0 && bytes[i - 1] === 0) {
-      for (let j = 0; j < old.length * 2; j++) {
-        bytes[i + j] = j < value.length ? value[j] : 0;
+  outer: for (let i = 6; i <= bytes.length - key.length * 2; i++) {
+    for (let j = 0; j < key.length; j++) {
+      if (bytes[i + j * 2] !== key.charCodeAt(j) || bytes[i + j * 2 + 1]) {
+        continue outer;
       }
-      count++;
     }
-    i = find(needle, i + 2);
+    start = i - 6;
   }
+  return start;
+}
+
+function readVersionNode(
+  view: DataView,
+  root: number,
+  off: number,
+): VersionNode {
+  const align = (p: number) => root + ((p - root + 3) & ~3);
+  const length = view.getUint16(off, true);
+  const valueLength = view.getUint16(off + 2, true);
+  const type = view.getUint16(off + 4, true);
+  let p = off + 6;
+  let key = "";
+  for (let c = view.getUint16(p, true); c; c = view.getUint16(p, true)) {
+    key += String.fromCharCode(c);
+    p += 2;
+  }
+  p = align(p + 2);
+  const size = type === 1 ? valueLength * 2 : valueLength;
+  const value = new Uint8Array(view.buffer, view.byteOffset + p, size).slice();
+  p = align(p + size);
+  const children: VersionNode[] = [];
+  while (p < off + length) {
+    const child = readVersionNode(view, root, p);
+    children.push(child);
+    p = align(p + view.getUint16(p, true));
+  }
+  return { key, type, value, children };
+}
+
+function writeVersionNode(node: VersionNode, out: number[]): void {
+  const pad = () => {
+    while (out.length % 4) out.push(0);
+  };
+  const start = out.length;
+  const u16 = (n: number) => out.push(n & 0xff, n >> 8);
+  u16(0);
+  u16(node.type === 1 ? node.value.length / 2 : node.value.length);
+  u16(node.type);
+  for (const c of node.key) u16(c.charCodeAt(0));
+  u16(0);
+  pad();
+  out.push(...node.value);
+  for (const child of node.children) {
+    pad();
+    writeVersionNode(child, out);
+  }
+  const length = out.length - start;
+  out[start] = length & 0xff;
+  out[start + 1] = length >> 8;
+}
+
+/**
+ * Sets string values of the VERSIONINFO resource (CompanyName,
+ * ProductName...) for every language table, rewriting the resource in
+ * place: it may not grow past its original size. `edit` gets each key and
+ * value and returns the new value. Returns the number of values changed.
+ */
+export function editVersionInfo(
+  bytes: Uint8Array,
+  edit: (key: string, value: string) => string,
+): number {
+  const start = versionInfoStart(bytes);
+  if (start < 0) return 0;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const oldLength = view.getUint16(start, true);
+  const root = readVersionNode(view, start, start);
+  if (root.key !== "VS_VERSION_INFO") {
+    throw new Error("VERSIONINFO resource not understood");
+  }
+  let count = 0;
+  for (const info of root.children.filter((c) => c.key === "StringFileInfo")) {
+    for (const table of info.children) {
+      for (const string of table.children) {
+        const units = new Uint16Array(
+          string.value.buffer,
+          string.value.byteOffset,
+          string.value.length / 2,
+        );
+        const old = String.fromCharCode(...units).replace(/\0.*$/s, "");
+        const value = edit(string.key, old);
+        if (value === old) continue;
+        const encoded = new Uint8Array((value.length + 1) * 2);
+        for (let i = 0; i < value.length; i++) {
+          encoded[i * 2] = value.charCodeAt(i) & 0xff;
+          encoded[i * 2 + 1] = value.charCodeAt(i) >> 8;
+        }
+        string.value = encoded;
+        count++;
+      }
+    }
+  }
+  if (!count) return 0;
+  const out: number[] = [];
+  writeVersionNode(root, out);
+  if (out.length > oldLength) {
+    throw new Error(
+      `VERSIONINFO would grow from ${oldLength} to ${out.length} bytes`,
+    );
+  }
+  bytes.set(out, start);
+  bytes.fill(0, start + out.length, start + oldLength);
   return count;
+}
+
+/**
+ * Hune's names in the Windows properties of an executable (Details tab,
+ * Task Manager): Flukx Studio as the company, Hune as the product, no
+ * Firefox or Floorp trademark line. FileVersion and the rest are kept.
+ */
+export function huneVersionValue(key: string, value: string): string {
+  switch (key) {
+    case "CompanyName":
+      return "Flukx Studio";
+    case "ProductName":
+      return "Hune";
+    case "LegalCopyright":
+      return "Flukx Studio. MPL 2.0.";
+    case "LegalTrademarks":
+      return "";
+    case "FileDescription":
+    case "InternalName":
+      return value.replace(/Mozilla Firefox|Firefox|Floorp/g, "Hune");
+  }
+  return value;
+}
+
+/** Every executable of a Windows runtime gets Hune's names. */
+function brandExecutables(binDir: string, log: (m: string) => void): void {
+  let count = 0;
+  for (const e of Deno.readDirSync(binDir)) {
+    if (!e.isFile || !e.name.endsWith(".exe")) continue;
+    const file = path.join(binDir, e.name);
+    const bytes = Deno.readFileSync(file);
+    const n = editVersionInfo(bytes, huneVersionValue);
+    if (n) Deno.writeFileSync(file, bytes);
+    count += n;
+  }
+  log(`[hune] executables: ${count} version value(s) set to Hune's`);
 }
 
 function applyBranding(binDir: string, options: ApplyOptions): void {
@@ -269,6 +390,7 @@ function applyBranding(binDir: string, options: ApplyOptions): void {
     rebrandLauncher(binDir, options);
     if (options.target === "windows") rebrandPrivateBrowsing(binDir, log);
   }
+  if (options.target === "windows") brandExecutables(binDir, log);
 }
 
 /**
@@ -303,10 +425,6 @@ function rebrandLauncher(binDir: string, options: ApplyOptions): void {
       );
     }
   }
-  if (options.target === "windows") {
-    const n = patchVersionInfo(bytes, "Floorp", "Hune");
-    log(`[hune] launcher version info: ${n} value(s) renamed`);
-  }
   Deno.writeFileSync(dst, bytes, { mode: 0o755 });
   Deno.removeSync(src);
   if (options.target === "linux" && existsSync(path.join(binDir, "floorp"))) {
@@ -339,9 +457,8 @@ function rebrandPrivateBrowsing(
       `private_browsing.exe: expected 1 "floorp.exe", found ${n}`,
     );
   }
-  const v = patchVersionInfo(bytes, "Floorp", "Hune");
   Deno.writeFileSync(file, bytes);
-  log(`[hune] private_browsing.exe starts hune.exe, ${v} version value(s)`);
+  log("[hune] private_browsing.exe starts hune.exe");
 }
 
 function applyPrefs(binDir: string, options: ApplyOptions): void {

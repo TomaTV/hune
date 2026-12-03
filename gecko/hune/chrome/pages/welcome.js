@@ -54,6 +54,32 @@
       Services.prefs.setStringPref("hune.theme.mode", b.dataset.themeChoice));
   }
 
+  // --- language ---------------------------------------------------------
+  // The menus' language and Hune's pages' (HuneLanguages.sys.mjs). Before
+  // any choice it is the system's when Hune has it, English otherwise.
+  // Switched at once, as Firefox's own onboarding does; the last step
+  // offers a restart for what is not Fluent.
+  const languages = ChromeUtils.importESModule(
+    "resource://hune-modules/HuneLanguages.sys.mjs",
+  );
+  const languageSelect = document.getElementById("language");
+  for (const [code, name] of globalThis.HuneI18n?.LANGS ?? []) {
+    if (!languages.localeOf(code)) continue;
+    const option = document.createElement("option");
+    option.value = code;
+    option.textContent = name;
+    languageSelect.append(option);
+  }
+  languageSelect.value = globalThis.HuneI18n?.lang ?? "en";
+  languageSelect.addEventListener("change", () => {
+    languages.requestLanguage(languageSelect.value);
+    location.reload();
+  });
+  document.getElementById("restart").addEventListener("click", () => {
+    Services.prefs.setBoolPref(DONE_PREF, true);
+    languages.restart();
+  });
+
   // --- import -----------------------------------------------------------
   // Hune's importer (import.js): the browsers on this computer, a profile,
   // what to bring, progress.
@@ -177,6 +203,10 @@
       case "default":
         Services.prefs.setBoolPref(DEFAULT_ASKED_PREF, true);
         showDefault();
+        break;
+      case "done":
+        document.getElementById("restart-box").hidden = !languages
+          .restartNeeded();
         break;
     }
   }

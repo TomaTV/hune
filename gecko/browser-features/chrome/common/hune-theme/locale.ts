@@ -3,12 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // The few words Hune adds to the browser window, in the languages of
-// Hune's pages (hune/chrome/pages/i18n.js, same rule): pref hune.locale =
-// auto | a language code; auto picks the first language other than
-// English, among the interface's and the system's, that Hune has.
+// Hune's pages (hune/chrome/pages/i18n.js, same rule): the language of the
+// menus (intl.locale.requested), English if Hune does not speak it.
 // Everything but English and French is machine-drafted, to be reviewed.
-
-export const LOCALE_PREF = "hune.locale";
 
 type Dict = Record<string, string>;
 
@@ -805,25 +802,15 @@ const DICTS: Record<string, Dict> = {
 /** Language codes Hune speaks, English included. */
 export const LANG_CODES: readonly string[] = ["en", ...Object.keys(DICTS)];
 
-/** A language code, from the pref and, for "auto", the given locales. */
-export function pickLang(
-  pref: string,
-  locales: (string | undefined)[],
-): string {
-  if (LANG_CODES.includes(pref)) return pref;
-  for (const l of locales) {
-    const base = (l ?? "").toLowerCase().split("-")[0];
-    if (base !== "en" && base in DICTS) return base;
-  }
-  return "en";
+/** Hune's language code for an interface locale ("pt-BR" → "pt"). */
+export function pickLang(locale: string | undefined): string {
+  const base = (locale ?? "").toLowerCase().split("-")[0];
+  return LANG_CODES.includes(base) ? base : "en";
 }
 
 /** Hune's language for the browser window, read now. */
 export function huneLang(): string {
-  return pickLang(Services.prefs.getStringPref(LOCALE_PREF, "en"), [
-    Services.locale.appLocaleAsBCP47,
-    ...(Services.locale.regionalPrefsLocales ?? []),
-  ]);
+  return pickLang(Services.locale.appLocaleAsBCP47);
 }
 
 /** English text in Hune's language. */

@@ -12,7 +12,10 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Portable package on the prebuilt Firefox 161 runtime, no Gecko compile | `deno run -A hune/package.ts --target linux` (≈80 s) → `_dist/hune-package/Hune-<version>-linux-x86_64-portable.zip` |
 | Windows package and smoke test in CI | run 1/8 https://github.com/TomaTV/hune/actions/runs/46974191733 (green, 3 min) |
 | Branding: `hune.exe`, profile in `%APPDATA%\Hune` / `~/.hune`, icons, names | `deno run -A hune/smoke.ts --target linux --url about:blank` → `"huneProfile": true, "noFloorpProfile": true` |
-| No "Floorp" left in visible strings (credits kept) | `deno run -A hune/strings.ts --check` → `0 visible "Floorp" string(s) left` |
+| No Firefox, Mozilla, Floorp or Ablaze shown outside the About dialog's credits line, the licences and a short whitelist (`NAMED` "keep" in `hune/locales.ts`) | `deno run -A hune/strings.ts --check --runtime <unpacked Windows build>` → `0 visible Firefox/Mozilla/Floorp/Ablaze string(s) left` (202 on the build before); `--list` prints what is kept and why |
+| One language for menus and Hune's pages (`intl.locale.requested`), chosen in the onboarding, system's by default | Headless Windows run, French system: welcome preselects Français; Deutsch → page, "Datei", "Neuer Tab" at once, last step offers "Hune neu starten", after it `appLocale` `de` and "HEUTE"; settings "Automatic" → French live with a restart button; Dutch requested → pages English (JOURNAL.md 2026-12-03 Names) |
+| No Mozilla default bookmarks in a new profile (`NoDefaultBookmarks`) | New profile: only the four Places roots; same build without the policy: "Mozilla Firefox" folder with "Personnaliser Firefox" |
+| Windows properties of the 8 `.exe`: company Flukx Studio, product Hune | `[Diagnostics.FileVersionInfo]::GetVersionInfo` on the patched build; the browser starts and restarts with them |
 | 12 built-in languages (Mozilla's language packs of Firefox 161.0, no download at run time), Hune's names in each, system language on first start | `deno run -A hune/strings.ts --check --runtime <unpacked package>` → 0 left in 12 languages; headless Windows run: `appLocalesAsBCP47` = `fr` (French system), `de` and `ja` when requested; "À propos de Hune", "Paramètres de Hune"; no `language-tools` request (JOURNAL.md 2026-12-03 Languages) |
 | Privacy: 6 hosts at idle, all explained | `DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120` → see `docs/connections.md` |
 | Theme day/night/system (switch in the menu), new tab, pages colours | `docs/shots/g4-*.png`; live: `hune.theme.mode` pref |
@@ -41,18 +44,33 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   menus opened by hand, Arabic right to left in Hune's window, the
   language switch from about:preferences and its restart (TESTER.md 3f).
   Not yet built by CI.
-- Hune's own words (`hune.locale`, default `en`) and Firefox's menus
-  (system language) are two settings: on a French Windows the menus are
-  French and Hune's pages English until Settings > Language is changed.
-  Thomas to decide whether `hune.locale` should default to `auto`.
-- "Firefox" still shown as Mozilla wrote it, by design (`strings.ts
-  --check --list`): Firefox for Android/iOS (Sync promo), Firefox Color,
-  Firefox Profiler, Firefox Nightly, Firefox DevTools, telemetry docs.
-  Also, worth a decision: the add-ons badge "Firefox only recommends
-  extensions…" (Mozilla's programme), the "Firefox Alpenglow" theme name,
-  about:debugging and devtools lines ("this version of Firefox"), and
-  Mozilla's default bookmarks ("Mozilla Firefox" folder, "Customize
-  Firefox"): the `NoDefaultBookmarks` policy would drop the latter.
+- Firefox and Mozilla still shown on purpose (`strings.ts --check
+  --list`): Mozilla's add-on blocklist and signing messages, "Official
+  extension built by Mozilla", Mozilla's certificate store (certificate
+  errors, site identity), OpenH264 "installed by Mozilla", about:processes
+  "Privileged Mozilla content" (addons.mozilla.org), debugging Firefox for
+  Android (about:debugging), the titles of Mozilla's telemetry docs,
+  about:mozilla, the location service key in about:support, the import
+  from Firefox (Hune's importer). Also not text Hune can change: the user
+  agent ("Mozilla/5.0 … Firefox/161.0", needed by websites), add-on ids
+  (`…@mozilla.org`), policy names in about:policies (`DisableFirefoxAccounts`),
+  domains (addons.mozilla.org, support.mozilla.org) and the licences.
+- `-vendor-short-name` is now "Flukx Studio" (Thomas, 2026-12-03). Firefox
+  uses it where it means Mozilla: some lines turn false if they show
+  ("sites restricted by Flukx Studio" for Mozilla's quarantined domains,
+  "Flukx Studio sites" in about:processes, "Report this extension to
+  Flukx Studio"). Not seen in the pages checked; telemetry and the
+  surfaces that send data to Mozilla are off.
+- Windows properties: only the `.exe` files are renamed; the DLLs
+  (`xul.dll`, `mozglue.dll`…) still say Mozilla Foundation and Floorp in
+  Explorer > Properties > Details. `application.ini` (unused by the
+  launcher) still says Floorp.
+- The onboarding's space names: the "Personal" field is an `<input
+  value>`, which `i18n.js` does not translate, so finishing the
+  onboarding renames the first space to English "Personal" in every
+  language (found 2026-12-03, not fixed).
+- After a language switch, sleeping tabs keep their old title until they
+  load, and Hune's tab headings switch at the next relabel or restart.
 - Menu entries were run with `doCommand` (Xvfb clicks do not reach
   popups); click them on Windows (TESTER.md 3k).
 - Import tested only with hand-made fixtures (a Firefox profile, a Chrome
@@ -93,8 +111,10 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   Xvfb.
 - Floorp's workspace edit dialog keeps its own look (blue button) and the
   word "Workspace": G10 (restyle) and localisation.
-- The settings hub keeps Floorp's layout (only colours and font are Hune's)
-  and still shows a "Firefox Settings" entry: G9.
+- The settings hub keeps Floorp's layout (only colours and font are
+  Hune's): G9. Its strings now say Hune where Floorp said Firefox,
+  machine-replaced in every language (`hune/strings.ts`), and its About,
+  Updates and Mozilla account sections are out.
 
 - Import from other browsers not run here (none installed in the sandbox);
   default-browser call not testable on Linux. TESTER.md 3 quinquies.

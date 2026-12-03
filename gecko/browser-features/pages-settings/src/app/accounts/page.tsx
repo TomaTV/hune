@@ -1,7 +1,6 @@
 import styles from "@/components/common/settings-sections.module.css";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Accounts } from "./components/Accounts.tsx";
 import { Profile } from "./components/Profile.tsx";
 import { FormProvider, useForm } from "react-hook-form";
 import { useAccountAndProfileData } from "./dataManager.ts";
@@ -36,7 +35,6 @@ export default function Page() {
 
       <div className={styles.sections}>
         <FormProvider {...methods}>
-          <Accounts accountAndProfileData={accountAndProfileData} />
           <Profile accountAndProfileData={accountAndProfileData} />
         </FormProvider>
       </div>

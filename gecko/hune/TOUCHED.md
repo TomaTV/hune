@@ -10,6 +10,8 @@ Floorp release, these are the only files that can conflict.
 | `i18n/{en-US,en-GB,fr-FR}/browser-chrome.json`, hub locales | "Workspace" → "Space" / "espace" in values | G10 |
 | `browser-features/modules/modules/BrowserGlue.sys.mts` | `NRAboutPreferences` actor matches `about:preferences*` only, not Hune's about:settings | G9 |
 | `browser-features/pages-settings/src/lib/i18n/locales/{en-US,en-GB,fr-FR}.json` | Hub entry "Firefox Settings" renamed "All settings" / "Tous les paramètres" | G9 |
+| `browser-features/pages-settings/src/App.tsx`, `components/app-sidebar.tsx`, `lib/search/index.tsx` | Floorp's About and Updates pages out of the hub (sidebar, search, routes → home): they described Floorp; Hune's About is in about:settings and the About dialog | Names |
+| `browser-features/pages-settings/src/app/accounts/page.tsx` | Mozilla account card out of the hub (Firefox accounts are off by policy); `components/Accounts.tsx` left unused | Names |
 | `browser-features/modules/modules/NoranekoStartup.sys.mts` | No Floorp release notes tab (G2); Hune new tab page as about:newtab and about:home unless `hune.newtab.page` = `floorp` (G4); Hune onboarding as about:welcome (G8); Hune settings as about:settings (G9) | G2, G4, G8, G9 |
 | `browser-features/modules/modules/i18n/I18n-Utils.sys.mts` | No language pack download and install at startup (languages are built in); the getter it used removed | Languages |
 | `browser-features/modules/modules/NoranekoStartup.sys.mts` | Imports `resource://hune-modules/HuneLanguages.sys.mjs` first, so the built-in languages are registered before the first window | Languages |
@@ -17,7 +19,7 @@ Floorp release, these are the only files that can conflict.
 | `browser-features/chrome/common/panel-sidebar/utils/favicon-getter.ts` | Favicons from the local cache, not Google | G2 |
 | `browser-features/chrome/common/panel-sidebar/utils/default-prerf.ts` | No Google Translate / Floorp docs default panels | G2 |
 | `browser-features/pages-newtab/src/components/TopSites/TopSiteTile.tsx` | Favicons from the local cache, not Google | G2 |
-| All locale JSON under `i18n/*/` and `browser-features/pages-*/src/lib/i18n/locales/` | "Floorp" → "Hune" in visible strings; rewritten only by `hune/strings.ts` (rerun after an upstream update instead of merging) | G1 |
+| All locale JSON under `i18n/*/` and `browser-features/pages-*/src/lib/i18n/locales/` | "Floorp" and "Firefox" (the browser itself) → "Hune" in visible strings, About dialog credits line; rewritten only by `hune/strings.ts` (rerun after an upstream update instead of merging) | G1, Names |
 | `browser-features/pages-*/src/lib/i18n/i18n.ts`, `browser-features/pages-*/index.html` | `productName` default and page titles; also rewritten by `hune/strings.ts` | G1 |
 | `browser-features/pages-aboutDialog/src/AboutDialog.tsx` | Name, Hune links, Floorp community/sponsor/terms links removed | G1 |
 | `browser-features/pages-welcome/src/app/whatsnew/page.tsx` | Default title | G1 |
@@ -36,7 +38,7 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/chrome/pages/settings.*` | Settings (about:settings) | G9 |
 | `browser-features/chrome/common/hune-spaces/` | Spaces switcher at the bottom of the sidebar, onboarding spaces setup | G6, G8 |
 | `browser-features/chrome/common/hune-pages/` | `hune://name` in the address bar → `about:name`; Menu > Settings → about:settings | G9 |
-| `hune/chrome/pages/i18n.js`, `hune-theme/locale.ts` | French for Hune's own words (`hune.locale`) | G10 |
+| `hune/chrome/pages/i18n.js`, `hune-theme/locale.ts` | Hune's own words in the menus' language (`intl.locale.requested`; `hune.locale` removed) | G10, Languages |
 | `hune/branding/illustration.svg`, `about-background.*` | Replace Firefox's mascot drawings and Floorp's About photo | G10 |
 | `hune/prefcheck.ts` | Checks every `hune.js` default in the running browser | G9 |
 | `hune/chrome/fonts/` | Red Hat Display, Instrument Serif italic (OFL) | G4 |
@@ -55,7 +57,9 @@ Added by Hune (new files, no merge conflict possible):
 | `hune/branding/locale/brand.ftl` | Hune's names; the Firefox feature names said plainly ("Suggestions"…) moved to `terms.json` | Review fixes, Languages |
 | `hune/langpacks.ts`, `hune/langpacks.lock.json` | 11 Mozilla language packs of Firefox 161.0 (sha256-pinned) unpacked into the package as built-in languages | Languages |
 | `hune/locales.ts`, `hune/locales_test.ts`, `hune/branding/locale/terms.json` | Hune's names in every built-in language; "Firefox"/"Mozilla" kept as written despite the runtime's Fluent rewrite; error messages say Hune | Languages |
-| `hune/chrome/modules/HuneLanguages.sys.mjs`, `hune/chrome/hune.manifest` (`resource hune-modules`) | Registers the built-in languages on Windows, where the runtime cannot read `res/multilocale.txt` | Languages |
+| `hune/chrome/modules/HuneLanguages.sys.mjs`, `hune/chrome/hune.manifest` (`resource hune-modules`) | Registers the built-in languages on Windows, where the runtime cannot read `res/multilocale.txt`; the language switch shared by the onboarding and settings (request, restart) | Languages |
+| `hune/locales.ts` (`NAMED`, `HIDDEN_FILES`), `hune/strings.ts` | Each Firefox/Mozilla left in Mozilla's language files renamed, emptied, kept (short whitelist with reasons) or marked hidden; `--check` fails on any other visible Firefox, Mozilla, Floorp or Ablaze | Names |
+| `hune/apply.ts` `editVersionInfo` | Windows properties of every `.exe`: company Flukx Studio, product Hune, no trademark line (resource rewritten in place, never grown) | Names |
 | `browser-features/chrome/common/hune-{zoom,copy,site}/`, `hune-spaces/{looks,dialog}.ts`, `hune-theme/layout.ts` (Earlier fold) | Zoom at the pointer, copy button, site panel section, space looks and card, Earlier fold | Big pass |
 | `hune/chrome/pages/{import.js,import.css,base.css}`, `newtab.*` rewritten, `backgrounds/dunes-{day,night}.webp`, `hune/art/dunes.py` | Importer, shared page styles, new tab with Hune's own dune pictures (rendered by a dev script) | Big pass |
 | `hune/chrome/theme/reader.css` | Reader view in Hune's colours | Big pass |

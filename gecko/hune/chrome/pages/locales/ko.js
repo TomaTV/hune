@@ -110,8 +110,6 @@ globalThis.HuneLocales.ko = {
     "테마, 가져오기, 검색 엔진, 레이아웃, 공간을 다시 설정합니다.",
   "Run it again": "다시 실행",
   "Language": "언어",
-  "Hune's own pages. Firefox's menus follow the language of the build.":
-    "Hune 자체 페이지의 언어입니다. 메뉴는 설치된 빌드의 언어를 따릅니다.",
   "Automatic": "자동",
   "Theme": "테마",
   "System": "시스템",
@@ -207,8 +205,8 @@ globalThis.HuneLocales.ko = {
   "Added": "추가됨",
   "About": "정보",
   "Licences": "라이선스",
-  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
-    "Mozilla Public License 2.0에 따른 자유 소프트웨어입니다. Hune은 Ablaze의 Floorp와 Mozilla Firefox를 기반으로 합니다. ",
+  "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ":
+    "Hune, Flukx Studio 제작. Mozilla Public License 2.0에 따른 자유 소프트웨어입니다. ",
   // History and bookmarks pages
   "Search history": "기록 검색",
   "Search bookmarks": "북마크 검색",
@@ -421,6 +419,10 @@ globalThis.HuneLocales.ko = {
     "오늘 이전부터 잠자고 있고 폴더 밖에 있는 탭은 '이전' 아래에 모입니다. 제목을 클릭하면 보입니다.",
   "Zoom on a spot (Escape: back to 100 %)":
     "한 지점 확대 (Esc: 100%로)",
-  "Hune's own pages. The browser's menus follow the language installed with Hune.":
-    "Hune의 페이지. 브라우저 메뉴는 Hune과 함께 설치된 언어를 따릅니다.",
+  "Hune's pages and the browser's menus.":
+    "Hune의 페이지와 브라우저 메뉴.",
+  "Some menus switch language after a restart.":
+    "일부 메뉴는 다시 시작한 후 언어가 바뀝니다.",
+  "Restart Hune":
+    "Hune 다시 시작",
 };

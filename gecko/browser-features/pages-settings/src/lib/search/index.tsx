@@ -4,7 +4,6 @@ import { SETTING_FIELDS } from "./fields.ts";
 export type { SettingsSearchDocument } from "./types.ts";
 import {
   AppWindow,
-  BadgeInfo,
   Briefcase,
   Command,
   DatabaseBackup,
@@ -148,23 +147,6 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
     icon: UserRoundPen,
     priority: 60,
     textKey: "accounts",
-  },
-  {
-    id: "about-browser",
-    route: "/about/browser",
-    titleKey: "pages.aboutBrowser",
-    descriptionKey: "about.browserDescription",
-    icon: BadgeInfo,
-    priority: 50,
-    textKey: "about",
-  },
-  {
-    id: "updates",
-    route: "/about/updates",
-    titleKey: "pages.updates",
-    icon: Sparkles,
-    priority: 50,
-    textKey: "updates",
   },
   {
     id: "floorp-os",

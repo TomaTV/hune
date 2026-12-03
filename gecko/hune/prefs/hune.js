@@ -261,7 +261,8 @@ pref("layout.css.prefers-color-scheme.content-override", 2);
 pref("browser.theme.toolbar-theme", 2);
 pref("browser.theme.content-theme", 2);
 // Empty: Firefox uses the system's language when it is built in
-// (hune/langpacks.ts), English otherwise.
+// (hune/langpacks.ts), English otherwise. Also the language of Hune's own
+// pages; chosen in the onboarding or in Settings > Language.
 pref("intl.locale.requested", "");
 // The taskbar icon picker (Windows) offers Floorp's and Firefox's icons.
 pref("browser.shell.customIcon.enabled", false);
@@ -307,9 +308,6 @@ pref("browser.migrate.content-modal.about-welcome-behavior", "default");
 // remember them); passwords stay on, local only.
 pref("extensions.formautofill.addresses.enabled", false);
 pref("extensions.formautofill.creditCards.enabled", false);
-// Language of Hune's own words (pages and window): en, fr, es, de, it, pt,
-// ru, zh, ja, ko, hi, ar or auto. English by default (Thomas, 2026-12-03).
-pref("hune.locale", "en");
 // PDF viewer: no "PDFs just got easier" promo bar.
 pref("pdfjs.featuresNotificationDismissed", true);
 

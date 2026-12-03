@@ -6,11 +6,12 @@
 // the one in use. At load, text nodes and a few attributes are translated
 // in place; scripts call HuneI18n.t("English text") for what they build.
 //
-// Language: pref hune.locale = "auto" or one of LANGS. "auto" takes the
-// first language other than English, among the interface's and the
-// system's, that Hune has; English otherwise. Arabic pages are laid out
-// right to left. Every language but English and French is machine-drafted
-// and waits for a native speaker's review.
+// Language: the one Firefox settled on for the menus
+// (intl.locale.requested, empty for the system's: see
+// hune/chrome/modules/HuneLanguages.sys.mjs), English if Hune's pages do
+// not speak it. Arabic pages are laid out right to left. Every language
+// but English and French is machine-drafted and waits for a native
+// speaker's review.
 
 "use strict";
 
@@ -34,19 +35,8 @@
   const RTL = new Set(["ar"]);
 
   function lang() {
-    const pref = Services.prefs.getStringPref("hune.locale", "en");
-    if (CODES.has(pref)) return pref;
-    const candidates = [
-      Services.locale.appLocaleAsBCP47,
-      ...(Services.locale.regionalPrefsLocales ?? []),
-    ];
-    // The build's own language is English, so the first other language
-    // Hune has wins.
-    for (const l of candidates) {
-      const base = (l ?? "").toLowerCase().split("-")[0];
-      if (base !== "en" && CODES.has(base)) return base;
-    }
-    return "en";
+    const base = Services.locale.appLocaleAsBCP47.toLowerCase().split("-")[0];
+    return CODES.has(base) ? base : "en";
   }
 
   const current = lang();
