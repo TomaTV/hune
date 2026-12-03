@@ -1628,3 +1628,35 @@ per-user installs built in, compiled in a minute on a Windows runner.
   Windows' UserChoice for them; and creates a `.html` key with another
   default value when missing (removed at the end): still there with its
   value after each uninstall.
+
+## 2026-12-03 Default reminder (issue #46, task C)
+
+- `hune/chrome/modules/HuneDefaultReminder.sys.mjs`, started from
+  `hune.manifest` (browser-idle-startup). It counts launches in
+  `hune.defaultReminder.launches`; on the 3rd, if Hune is not the default
+  (`getShellService().isDefaultBrowser`) and the copy is registered
+  (`HuneDefaultBrowser.registration()`), a card shows bottom right: "Make
+  default" (opens Settings > Default apps on Hune's entry) and "Not now".
+  Prefs: `enabled` (off switch), `launches`, `done`. CSS at the end of
+  `hune.css`, day and night from the theme tokens. en and fr written, ten
+  languages machine-drafted (comment in the module); "Make default" is the
+  settings page's word per language.
+- Decisions (Thomas asleep): the card is for the 3rd launch only, so `done`
+  is stored when it is shown, answered or not; Hune already the default
+  stores `done` without showing; a portable copy (not registered, nothing to
+  pick in Default apps) shows nothing and does not use the reminder up;
+  both buttons end the reminder. No settings switch added: the pref is the
+  off switch, as asked.
+- Tests: `hune/default_reminder_test.ts` (7, in `check.ts`): launch 1 to 10,
+  stored `done`, pref off, already default, unregistered copy, texts.
+- Headless on the Windows package (profile in the session scratchpad, 4
+  launches): the real decision gave no card on any launch (portable copy,
+  launches 1 to 4 counted, `done` stayed false in the real flow; the
+  stubbed run below set it). With `registration()` and `openSettings()`
+  stubbed from Marionette (nothing touched in the registry, no Settings
+  window): launches 1 and 2 no card, launch 3 card, "Not now" removed it,
+  launch 4 no card (`done` true). "Make default" called `openSettings` once
+  and removed the card. `enabled` false at launch 3: no card. Screenshots
+  `scratchpad/shots/reminder-day.png` and `reminder-night.png`.
+- Not seen: a real installed copy (needs the installer and HKCU), the card
+  by eye on a real window, other languages' wording.

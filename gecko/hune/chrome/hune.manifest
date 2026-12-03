@@ -6,3 +6,4 @@ resource hune-actors actors/
 resource hune-modules modules/
 category browser-idle-startup resource://hune-modules/HuneUpdate.sys.mjs HuneUpdate.startup
 category browser-window-delayed-startup resource://hune-modules/HuneUpdate.sys.mjs HuneUpdate.initWindow
+category browser-idle-startup resource://hune-modules/HuneDefaultReminder.sys.mjs HuneDefaultReminder.startup

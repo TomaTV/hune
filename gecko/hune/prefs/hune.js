@@ -388,3 +388,10 @@ pref("hune.menus.hidden", "context_reopenInContainer,context-openlinkinuserconte
 // Space snapshots (right click the space's name): addresses and titles of a
 // space's tabs, at most five per space, kept in the profile. JSON.
 pref("hune.spaces.snapshots", "");
+
+// Default browser reminder (hune/chrome/modules/HuneDefaultReminder.sys.mjs):
+// one card on the 3rd launch when Hune is not the default. "enabled" false
+// turns it off; "launches" and "done" are the module's own state.
+pref("hune.defaultReminder.enabled", true);
+pref("hune.defaultReminder.launches", 0);
+pref("hune.defaultReminder.done", false);

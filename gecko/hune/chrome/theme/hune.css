@@ -2271,3 +2271,58 @@
     transform: none;
   }
 }
+
+/* ------------------------------------------- default browser reminder */
+
+/* One card, bottom right, on the 3rd launch (HuneDefaultReminder.sys.mjs). */
+:root[hune-theme] #hune-default-reminder {
+  position: fixed;
+  z-index: 2147482000;
+  inset-block-end: 20px;
+  inset-inline-end: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(520px, calc(100% - 40px));
+  padding: 10px 10px 10px 18px;
+  border-radius: var(--hune-r-tile, 16px);
+  background: var(--hune-panel);
+  color: var(--hune-text);
+  box-shadow: 0 18px 48px var(--hune-card-shadow), 0 0 0 1px var(--hune-card-ring);
+  font: 500 13px/1.3 var(--hune-font, "Red Hat Display"), sans-serif;
+  animation: hune-glance-in .22s var(--hune-ease-soft);
+}
+
+:root[hune-theme] .hune-default-reminder-text {
+  flex: 1;
+  min-width: 0;
+  margin-inline-end: 6px;
+}
+
+:root[hune-theme] #hune-default-reminder > button {
+  appearance: none;
+  height: 30px;
+  margin: 0;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: var(--hune-r-control, 12px);
+  background: transparent;
+  color: var(--hune-text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+:root[hune-theme] #hune-default-reminder > .hune-default-reminder-yes {
+  background: var(--hune-accent);
+  color: var(--hune-on-accent);
+}
+
+:root[hune-theme] #hune-default-reminder > .hune-default-reminder-no:hover {
+  background: var(--hune-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[hune-theme] #hune-default-reminder {
+    animation: none;
+  }
+}

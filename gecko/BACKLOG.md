@@ -63,7 +63,7 @@ green. Report numbers before/after each step.
       scratch install (one changed file downloads only that file,
       tampered file refused, rollback). Update `docs/releases.md` and
       `docs/connections.md`.
-- [ ] **C. Default browser reminder.** On the 3rd launch, if Hune is not
+- [x] **C. Default browser reminder.** On the 3rd launch, if Hune is not
       the default, one discreet Hune-styled prompt (Make default / Not
       now); "Not now" hides it forever; a pref turns it off; en/fr
       written, other languages machine-drafted and marked. Uses

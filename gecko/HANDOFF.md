@@ -39,6 +39,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Windows installer (Inno Setup 6.7.4, `hune/installer/hune.iss`, `hune/installer.ts`): per user in `%LOCALAPPDATA%\Programs\Hune` without admin, registered in Settings > Default apps (HKCU, never the default), Start menu shortcut, publisher Flukx Studio, English and French; upgrade empties the old folder except the uninstaller; uninstall leaves no key, shortcut or folder and keeps the profile | `deno test -A hune/installer_test.ts` (8, in `check.ts`); silent install, registry diff, upgrade and uninstall on this PC in the session scratchpad (`hune/installer/smoke.ps1`: all checks passed; HKCU snapshot identical before and after); CI run https://github.com/TomaTV/hune/actions/runs/47131986237 (a187e9a, green; its installer installed, smoke-tested and uninstalled silently here, HKCU identical before and after) |
 | Automatic update inside an installed folder: the zip swap keeps `unins000.*` and sets the version in Installed apps | Install script run on a silently installed copy with a hand-made 0.1.0-gecko.2 zip: folder replaced, uninstaller kept, `DisplayVersion` 0.1.0-gecko.2, new Hune started (headless), no `.old`/`.update` left |
 | "Make default" opens Settings > Default apps on Hune's entry, only for the registered `hune.exe`; the runtime's NSIS `uninstall\helper.exe` (which would register `floorp.exe`) is no longer packaged | Headless run of the installed copy: `HuneDefaultBrowser.registration()` = `user`, `isDefaultBrowser` false, taskbar id `FlukxStudio.Hune` (with the folder written in long form; JOURNAL.md 2026-12-03 Installer) |
+| Default browser reminder (`HuneDefaultReminder.sys.mjs`): 3rd launch, once, Make default / Not now, pref off | `deno test -A hune/default_reminder_test.ts` (7, in `check.ts`); headless Windows build, 4 launches of one profile, session scratchpad `shots/reminder-day.png`, `reminder-night.png`; JOURNAL.md 2026-12-03 Default reminder |
 | Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
@@ -171,11 +172,12 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Next step
 
+Default browser reminder (issue #46, task C) is done on `work/default-reminder`.
 Installer session stopped here (2026-12-03, PC shut down): issue #1
 work and the review fixes are pushed and green (cde10a8: checks
 https://github.com/TomaTV/hune/actions/runs/47139667357, Windows
 https://github.com/TomaTV/hune/actions/runs/47139667650). Tasks A (size),
-B (per-file updates) and C (default browser reminder) are not started:
+B (per-file updates) is not started (C is done, see above):
 BACKLOG.md "Tonight: optimised, light, fast" holds the brief and the size
 measurements already taken. Nothing half done is left uncommitted.
 

@@ -16,6 +16,9 @@ Linux package; Windows checks are pending (TESTER.md).
   this site"; DRM off until the user turns it on.
 - Mozilla account, Sync, referrals, Firefox Suggest and Mozilla's
   recommendations hidden from All settings.
+- Default browser reminder: one small card on the 3rd launch if Hune is not
+  the default (Make default / Not now), never again after, off with
+  `hune.defaultReminder.enabled` (`HuneDefaultReminder.sys.mjs`).
 - Signed releases (Ed25519 manifests, `docs/releases.md`) instead of
   Firefox's updater; upstream tracking of Floorp and Firefox security
   releases (`hune/upstream.ts`).
