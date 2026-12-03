@@ -248,7 +248,8 @@ info@heindewilde.com). Ask for a listing once v1 is public and signed.
       and partner offers before building anything; a VPN run by Hune
       needs servers paid per user (bandwidth), and free VPNs usually pay
       with data or ads, which Hune refuses.
-- [ ] Domain: choose it (Cloudflare for DNS), then site, update
+- [ ] Domain: hunebrowser.app chosen (Cloudflare, $8.20 first year,
+      renews $14.20); Thomas buys it this weekend (Cloudflare for DNS), then site, update
       manifest, wallpaper pack and photos can live there (Pages,
       Workers, R2).
 - [ ] Turn this backlog into GitHub issues with labels (bug, feature,
