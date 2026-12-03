@@ -120,6 +120,12 @@ const state = {
   page: "",
   /** files mode: the staging folder and the SHA-256 of its changes.txt */
   stage: "",
+  /**
+   * files mode: changes.txt and the staged files ({ sha256, size }), kept
+   * in memory from the plan made with the signed list
+   */
+  changes: "",
+  put: [],
   /** files mode: what was planned, for the console and tests */
   changed: 0,
   removed: 0,
@@ -317,12 +323,45 @@ async function fetchIndex(url, file, version) {
   return parseIndex(text, version);
 }
 
-/** Every file of the install folder: lowercase relative path → path, size. */
+let getFileAttributes = null;
+
+/**
+ * Whether `path` is a reparse point: a symbolic link, a junction, or
+ * anything else Windows redirects. nsIFile.isSymlink() is false for a
+ * junction (checked on Firefox 161), hence Windows' own attributes. A path
+ * whose attributes cannot be read counts as one.
+ */
+function reparsePoint(path) {
+  if (!getFileAttributes) {
+    const { ctypes } = ChromeUtils.importESModule(
+      "resource://gre/modules/ctypes.sys.mjs",
+    );
+    getFileAttributes = ctypes.open("kernel32.dll").declare(
+      "GetFileAttributesW",
+      ctypes.winapi_abi,
+      ctypes.uint32_t,
+      ctypes.char16_t.ptr,
+    );
+  }
+  const attributes = getFileAttributes(path);
+  return attributes === 0xffffffff || (attributes & 0x400) !== 0; // FILE_ATTRIBUTE_REPARSE_POINT
+}
+
+/**
+ * Every file of the install folder: lowercase relative path → path, size.
+ * A symbolic link or junction is listed as `link` and never followed (a
+ * cycle would never end; a copy through it would write elsewhere): the
+ * plan then takes the full zip.
+ */
 async function listInstalled(root) {
   const out = new Map();
   const walk = async (dir, prefix) => {
     for (const child of await IOUtils.getChildren(dir)) {
       const rel = `${prefix}${PathUtils.filename(child)}`;
+      if (reparsePoint(child)) {
+        out.set(rel.toLowerCase(), { path: rel, size: 0, link: true });
+        continue;
+      }
       const info = await IOUtils.stat(child);
       if (info.type === "directory") await walk(child, `${rel}/`);
       else out.set(rel.toLowerCase(), { path: rel, size: info.size });
@@ -350,24 +389,21 @@ async function eachParallel(items, n, fn) {
 }
 
 /**
- * The staged files of changes.txt still have their size and SHA-256.
- * Returns the reason they do not, or "".
+ * The staged files still have the size and SHA-256 of the signed list.
+ * `put` comes from memory (the plan made from the signed list), never from
+ * a file on disk. Returns the reason they do not, or "".
  */
-async function checkStaged(stage) {
-  const lines = (await IOUtils.readUTF8(PathUtils.join(stage, "changes.txt")))
-    .split("\r\n").filter(Boolean);
-  for (const line of lines) {
-    const [op, sha256, size] = line.split(" ");
-    if (op !== "put") continue;
-    const file = PathUtils.join(stage, sha256);
-    if (!(await IOUtils.exists(file))) return `${sha256} missing`;
+async function checkStaged(stage, put) {
+  for (const f of put) {
+    const file = PathUtils.join(stage, f.sha256);
+    if (!(await IOUtils.exists(file))) return `${f.sha256} missing`;
     const h = await hashFile(file);
     const reason = checkDownload(
-      { name: sha256, size: Number(size), sha256 },
+      { name: f.sha256, size: f.size, sha256: f.sha256 },
       h.size,
       h.sha256,
     );
-    if (reason) return `${sha256}: ${reason}`;
+    if (reason) return `${f.sha256}: ${reason}`;
   }
   return "";
 }
@@ -566,7 +602,7 @@ export const HuneUpdate = {
     if (reason && index) {
       let staged;
       try {
-        staged = await this.stageFiles(body, text, index, file, urls);
+        staged = await this.stageFiles(body, index, file, urls);
       } catch (e) {
         await clearDownloads(dir);
         fail(`update ${body.version} refused: ${e.message ?? e}`);
@@ -577,7 +613,7 @@ export const HuneUpdate = {
         return;
       }
     }
-    Object.assign(state, { mode: "zip", stage: "" });
+    Object.assign(state, { mode: "zip", stage: "", changes: "", put: [] });
     if (reason) {
       await clearDownloads(dir);
       state.status = "downloading";
@@ -613,42 +649,12 @@ export const HuneUpdate = {
    * the better download (plan "zip"); throws when something does not match
    * the signed manifest or a download fails.
    */
-  async stageFiles(body, text, index, zipFile, urls) {
+  async stageFiles(body, index, zipFile, urls) {
     const dir = updateDir();
     const stage = PathUtils.join(dir, "files");
-    const ready = (listSha, plan) => {
-      Object.assign(state, {
-        status: "ready",
-        mode: "files",
-        version: body.version,
-        stage,
-        sha256: listSha,
-        zip: "",
-        changed: plan.changed,
-        removed: plan.removed,
-        bytes: plan.bytes,
-      });
-      console.info(
-        `${TAG} Hune ${body.version}: ${plan.changed} changed file(s) downloaded and checked (${plan.bytes} bytes), ${plan.removed} to remove`,
-      );
-      return true;
-    };
-    // Staged by an earlier launch for this same manifest: check, reuse.
-    const list = PathUtils.join(stage, "changes.txt");
-    const kept = PathUtils.join(stage, "hune-release.json");
-    if (
-      (await IOUtils.exists(list)) && (await IOUtils.exists(kept)) &&
-      (await IOUtils.readUTF8(kept)) === text &&
-      !(await checkStaged(stage))
-    ) {
-      const lines = (await IOUtils.readUTF8(list)).split("\r\n");
-      return ready(await sha256Hex(await IOUtils.read(list)), {
-        changed: lines.filter((l) => l.startsWith("put ")).length,
-        removed: lines.filter((l) => l.startsWith("del ")).length,
-        bytes: 0,
-      });
-    }
-    await IOUtils.remove(stage, { recursive: true, ignoreAbsent: true });
+    // Nothing staged on disk is trusted: the list, the comparison and
+    // changes.txt are made again from the signed manifest at every launch.
+    // Only staged files whose SHA-256 the new plan needs are kept.
     state.status = "downloading";
     const files = await fetchIndex(
       new URL(index.name, urls.manifest).href,
@@ -673,11 +679,30 @@ export const HuneUpdate = {
       console.info(`${TAG} Hune ${body.version}: full zip (${plan.reason})`);
       return false;
     }
-    await clearDownloads(dir);
-    await IOUtils.makeDirectory(stage);
+    // Throws on any path that is not safeRelativePath (planUpdate already
+    // refused them; checked again where the script's input is written).
+    const listText = changesText(plan);
     const unique = [...new Map(plan.put.map((f) => [f.sha256, f])).values()];
+    const needed = new Set(unique.map((f) => f.sha256));
+    for (const child of await IOUtils.getChildren(dir)) {
+      const name = PathUtils.filename(child);
+      if (name !== "install.log" && name !== "files") {
+        await IOUtils.remove(child, { recursive: true });
+      }
+    }
+    await IOUtils.makeDirectory(stage, { ignoreExisting: true });
+    for (const child of await IOUtils.getChildren(stage)) {
+      if (!needed.has(PathUtils.filename(child))) {
+        await IOUtils.remove(child, { recursive: true });
+      }
+    }
     await eachParallel(unique, PARALLEL, async (f) => {
       const target = PathUtils.join(stage, f.sha256);
+      if (
+        (await IOUtils.exists(target)) && !(await checkStaged(stage, [f]))
+      ) {
+        return; // staged by an earlier launch, still the signed bytes
+      }
       let reason;
       try {
         const h = await downloadGzip(
@@ -696,14 +721,24 @@ export const HuneUpdate = {
       }
       if (reason) throw new Error(`${f.path}: ${reason}`);
     });
-    const listText = changesText(plan);
-    await IOUtils.writeUTF8(list, listText);
-    await IOUtils.writeUTF8(kept, text);
-    return ready(await sha256Hex(new TextEncoder().encode(listText)), {
+    await IOUtils.writeUTF8(PathUtils.join(stage, "changes.txt"), listText);
+    Object.assign(state, {
+      status: "ready",
+      mode: "files",
+      version: body.version,
+      stage,
+      sha256: await sha256Hex(new TextEncoder().encode(listText)),
+      zip: "",
+      changes: listText,
+      put: unique.map((f) => ({ sha256: f.sha256, size: f.size })),
       changed: plan.put.length,
       removed: plan.remove.length,
       bytes: plan.bytes,
     });
+    console.info(
+      `${TAG} Hune ${body.version}: ${plan.put.length} changed file(s) downloaded and checked (${plan.bytes} bytes), ${plan.remove.length} to remove`,
+    );
+    return true;
   },
 
   /** The menu entry: quit, and let the install script do the rest. */
@@ -716,8 +751,14 @@ export const HuneUpdate = {
     }
     const dir = updateDir();
     if (state.mode === "files") {
-      // Each staged file is hashed again right before the swap.
-      const reason = await checkStaged(state.stage);
+      // changes.txt is written again from memory (whatever is on disk now)
+      // and each staged file hashed again, right before the swap; the
+      // script checks changes.txt against the SHA-256 kept in memory.
+      await IOUtils.writeUTF8(
+        PathUtils.join(state.stage, "changes.txt"),
+        state.changes,
+      );
+      const reason = await checkStaged(state.stage, state.put);
       if (reason) {
         await clearDownloads(dir);
         fail(`staged update refused: ${reason}`);

@@ -512,6 +512,17 @@ Deno.test("plan: only what differs is downloaded, extra files removed", () => {
       "",
     ].join("\r\n"),
   );
+  // The script's input never holds a path the list would refuse, even
+  // from a plan made some other way.
+  for (
+    const bad of [
+      { ...plan, remove: ["..\\..\\Windows\\x.dll"] },
+      { ...plan, remove: ["C:/x"] },
+      { ...plan, put: [entry("../evil.dll")] },
+      { ...plan, put: [entry("a b")] },
+      { ...plan, put: [entry("ok.txt", "abc")] },
+    ]
+  ) assertThrows(() => changesText(bad));
   // Case differs on disk: same file.
   const same = planUpdate(
     index([entry("hune.exe")]),
@@ -543,6 +554,14 @@ Deno.test("plan: the full zip when too much changed", () => {
       installed([["hune.exe", 10, SHA_A], ["my notes.txt", 3]]),
       1000,
     ).mode,
+    "zip",
+  );
+  // A symbolic link or junction anywhere in the folder: never followed,
+  // the zip replaces the whole folder.
+  const linked = installed([["hune.exe", 10, SHA_A], ["browser", 0]]);
+  linked.get("browser")!.link = true;
+  assertEquals(
+    planUpdate(index([entry("hune.exe")]), linked, 1000).mode,
     "zip",
   );
   // A folder on disk where the release has a file, and the reverse.
@@ -644,6 +663,9 @@ async function filesFixture(putOrder?: string[]) {
   Deno.writeTextFileSync(`${app}\\sub\\old.txt`, "x");
   Deno.copyFileSync(`${sys}\\systray.exe`, `${app}\\unins000.exe`);
   Deno.writeTextFileSync(`${app}\\unins000.dat`, "uninstall log");
+  // Empty folders the update has nothing to do with: never removed.
+  Deno.mkdirSync(`${app}\\keep-empty`);
+  Deno.mkdirSync(`${app}\\added\\keep-too`, { recursive: true });
   const before = snapshot(app);
   // The release: version.txt changed, two files added, two removed.
   const files: Record<string, string> = {
@@ -772,6 +794,8 @@ Deno.test({
       // The folder the removed file left is gone too; nothing downloaded
       // or set aside is left.
       assertEquals(exists(`${f.app}\\sub`), false);
+      assert(exists(`${f.app}\\keep-empty`));
+      assert(exists(`${f.app}\\added\\keep-too`));
       assertEquals(exists(`${f.app}.old`), false);
       assertEquals(exists(f.stage), false);
     } finally {
@@ -831,7 +855,11 @@ Deno.test({
     }
     try {
       assertEquals(snapshot(f.app), f.before);
-      assertEquals(exists(`${f.app}\\added`), false);
+      // The folder the added file needed is gone again; the empty folders
+      // that were there before stay.
+      assertEquals(exists(`${f.app}\\added\\deep`), false);
+      assert(exists(`${f.app}\\added\\keep-too`));
+      assert(exists(`${f.app}\\keep-empty`));
       assertEquals(exists(`${f.app}.old`), false);
       assertEquals(exists(f.stage), false);
     } finally {

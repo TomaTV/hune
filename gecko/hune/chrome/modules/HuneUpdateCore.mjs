@@ -286,7 +286,9 @@ export function parseIndex(text, version) {
 }
 
 /**
- * @typedef {{ path: string, size: number, sha256?: string }} InstalledFile
+ * @typedef {{ path: string, size: number, sha256?: string,
+ *   link?: boolean }} InstalledFile `link`: a symbolic link or junction
+ *   (any reparse point), never followed
  * @typedef {{ mode: "files" | "zip", reason: string, put: IndexFile[],
  *   remove: string[], bytes: number }} UpdatePlan
  */
@@ -310,6 +312,14 @@ export function planUpdate(index, installed, zipSize) {
   const listed = new Set(index.files.map((f) => f.path.toLowerCase()));
   const folders = new Set();
   for (const [key, file] of installed) {
+    // Copying a file in through a link would write outside the folder.
+    if (file.link) {
+      return {
+        ...plan,
+        mode: "zip",
+        reason: `a link in the folder: ${file.path}`,
+      };
+    }
     const parts = key.split("/");
     for (let i = 1; i < parts.length; i++) {
       folders.add(parts.slice(0, i).join("/"));
@@ -364,6 +374,17 @@ export function planUpdate(index, installed, zipSize) {
  * @param {UpdatePlan} plan
  */
 export function changesText(plan) {
+  for (const path of plan.remove) {
+    if (!safeRelativePath(path)) throw new Error(`unsafe path ${path}`);
+  }
+  for (const f of plan.put) {
+    if (
+      !safeRelativePath(f.path) || !SHA256.test(f.sha256) ||
+      !Number.isSafeInteger(f.size) || f.size < 0
+    ) {
+      throw new Error(`unsafe entry ${f.path}`);
+    }
+  }
   const win = (/** @type {string} */ p) => p.replaceAll("/", "\\");
   return [
     ...plan.remove.map((p) => `del - - ${win(p)}`),
@@ -576,9 +597,12 @@ export const INSTALL_SCRIPT = [
   'if not exist "%APP%\\hune.exe" goto files_rollback',
   'call :log "installed"',
   'if exist "%APP%\\unins000.exe" call :version',
+  'for /f "usebackq tokens=1-3,* delims= " %%a in ("%LIST%") do if "%%a"=="del" (',
+  '  set "P=%APP%\\%%d"',
+  "  call :prune",
+  ")",
   'rd /s /q "%STAGE%" 2>nul',
   'rd /s /q "%OLD%" 2>nul',
-  "call :prune",
   'start "" "%APP%\\hune.exe" -profile "%PROFILE%"',
   "exit /b 0",
   ":files_rollback",
@@ -594,7 +618,6 @@ export const INSTALL_SCRIPT = [
   '  set "REL=%%r"',
   "  call :unadd",
   ")",
-  "call :prune",
   "if defined RB goto bad_rollback",
   'rd /s /q "%OLD%" 2>nul',
   'call :log "failed: could not replace the install files, nothing changed"',
@@ -652,13 +675,21 @@ export const INSTALL_SCRIPT = [
   'move /y "%OLD%\\%REL%" "%APP%\\%REL%" >nul 2>&1',
   'if exist "%OLD%\\%REL%" set "RB=1"',
   "exit /b 0",
-  "rem Folders that removed or added files left empty (the package has none).",
+  "rem The folders above %P% that it left empty, up to the install folder;",
+  "rem any other folder, empty or not, is left alone.",
   ":prune",
-  'for /f "delims=" %%d in (\'dir /ad /b /s "%APP%" 2^>nul ^| %SYS%\\sort.exe /r\') do rd "%%d" 2>nul',
-  "exit /b 0",
+  'for %%f in ("%P%") do set "P=%%~dpf"',
+  'set "P=%P:~0,-1%"',
+  'if /i "%P%"=="%APP%" exit /b 0',
+  'rd "%P%" >nul 2>&1',
+  'for %%f in ("%P%") do set "ATTR=%%~af-"',
+  'if "%ATTR:~0,1%"=="d" exit /b 0',
+  "goto prune",
   ":unadd",
   'del /f /q "%APP%\\%REL%" >nul 2>&1',
   'if exist "%APP%\\%REL%" set "RB=1"',
+  'set "P=%APP%\\%REL%"',
+  "call :prune",
   "exit /b 0",
   ":installer",
   'copy /y "%OLD%\\unins???.*" "%APP%\\" >nul 2>&1',
