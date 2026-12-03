@@ -1578,6 +1578,14 @@ per-user installs built in, compiled in a minute on a Windows runner.
   checks passed). Its installer, downloaded and installed silently here:
   hune.exe and setup.exe say Flukx Studio / Hune, no `uninstall` folder,
   `session-smoke.ts --bin` OK; its uninstall left the empty keys above.
+  Run 2 (a187e9a, parents first):
+  https://github.com/TomaTV/hune/actions/runs/47131986237, green in 8 min
+  (installer 126.4 MB; smoke.ps1 all checks passed, both cycles). Its
+  installer here, silent: install exit 0 (20 entries added: shortcut,
+  keys, values), `session-smoke.ts --bin` OK (0 errors), uninstall exit
+  0, folder gone, HKCU snapshot identical to the one before, `%APPDATA%\Hune`
+  kept. Inno Setup removed from this PC afterwards (HKCU as at the start of
+  the session).
 - **Not done.** No install for all users here (admin); nothing seen on
   screen (TESTER.md 3o); not signed; Hune does not detect a Program Files
   install it cannot update (BACKLOG.md).
