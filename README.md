@@ -66,7 +66,7 @@ Windows checks are still being done (see Status). The complete list is in
   measured.
 - **Private by default.** Strict tracking protection, no telemetry, no
   Google or Microsoft services. uBlock Origin is installed on first start.
-  An empty profile contacts 6 hosts, every one explained in
+  An empty profile contacted 6 hosts at idle (measured on Linux), every one explained in
   [`gecko/docs/connections.md`](gecko/docs/connections.md).
 - **Switching costs little.** Import bookmarks, history, passwords and open
   tabs from Firefox-family and Chromium browsers.
