@@ -97,15 +97,12 @@
           keywords: "default browser windows",
         },
         {
-          kind: "choice",
+          kind: "custom",
           label: "Language",
           hint: "Hune's own pages. Firefox's menus follow the language of the build.",
-          pref: "hune.locale",
-          type: "string",
-          fallback: "en",
-          options: [["en", "English"], ["fr", "Français"], ["auto", "Automatic"]],
-          after: () => location.reload(),
-          keywords: "langue french français english",
+          render: renderLanguage,
+          keywords:
+            "langue idioma sprache lingua língua язык 语言 言語 언어 भाषा لغة french français english",
         },
         {
           kind: "action",
@@ -388,6 +385,26 @@
   }
 
   // --- custom rows ------------------------------------------------------------
+  /** A menu of the languages Hune's pages speak; the page reloads in it. */
+  function renderLanguage(box) {
+    const select = document.createElement("select");
+    select.className = "picker";
+    select.setAttribute("aria-label", t("Language"));
+    const langs = [["auto", t("Automatic")], ...globalThis.HuneI18n.LANGS];
+    for (const [code, name] of langs) {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = name;
+      select.append(option);
+    }
+    select.value = Services.prefs.getStringPref("hune.locale", "en");
+    select.addEventListener("change", () => {
+      Services.prefs.setStringPref("hune.locale", select.value);
+      location.reload();
+    });
+    box.append(select);
+  }
+
   function renderDefaultBrowser(box) {
     const state = document.createElement("span");
     state.className = "state";

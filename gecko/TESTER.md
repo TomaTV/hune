@@ -196,6 +196,22 @@ import test.
       rename a bookmark (✎, Enter), delete one, "New folder", "Import…".
 - [ ] Menu ☰ > History > Manage history opens the same History page.
 
+## 3i. Polish and languages (10 min)
+
+- [ ] Top right: minimise / maximise / close in Hune's style (no grey
+      squares), close turns red on hover; double click on the empty top bar
+      maximises.
+- [ ] Address field at rest: the shield, the address, the extensions
+      button, nothing else. The star appears on hover or when typing, and
+      stays when the page is bookmarked.
+- [ ] Tab list: even rows, the selected tab's pill lines up with "New
+      Tab", icons and "TODAY" on one column; × only on the selected or
+      hovered tab.
+- [ ] Settings > General > Language: pick Español, then 日本語, then
+      العربية (the page is right to left). New tab, settings, history follow.
+      Back to English. Tell me any translation that reads wrong.
+- [ ] Language "Automatic" with Windows in French: Hune's pages in French.
+
 ## 4. Memory (20 min, later)
 
 Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.

@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Italian for Hune's own pages. Keys are the English text
+// (see ../i18n.js). Machine-drafted: to be reviewed by a native speaker.
+
+"use strict";
+
+globalThis.HuneLocales.it = {
+  // new tab
+  "Good night": "Buonanotte",
+  "Good morning": "Buongiorno",
+  "Good afternoon": "Buon pomeriggio",
+  "Good evening": "Buonasera",
+  "Search or enter address": "Cerca o inserisci un indirizzo",
+  "Most visited": "I più visitati",
+  "Sites you visit often will gather here.":
+    "I siti che visiti spesso si raccoglieranno qui.",
+
+  // welcome
+  "Welcome to Hune": "Benvenuto in Hune",
+  "Steps": "Passaggi",
+  "A browser as light as the wind: fast, calm, and private by default.":
+    "Un browser leggero come il vento: veloce, calmo e privato per impostazione predefinita.",
+  "Appearance": "Aspetto",
+  "Follow the system": "Come il sistema",
+  "Day": "Giorno",
+  "Night": "Notte",
+  "Bring your things": "Porta le tue cose",
+  "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
+    "Segnalibri, cronologia, password, cookie e schede aperte, letti dai browser di questo computer. Nulla lascia il tuo dispositivo.",
+  "Looking for browsers…": "Ricerca dei browser…",
+  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
+    "Chrome, Edge e gli altri browser Chromium: le password passano da un’esportazione CSV se non possono essere lette direttamente.",
+  "Found on this computer": "Trovati su questo computer",
+  "Import…": "Importa…",
+  "Import opened in a new tab": "Importazione aperta in una nuova scheda",
+  "No other browser found on this computer.":
+    "Nessun altro browser trovato su questo computer.",
+  "Import is not available here.": "L’importazione non è disponibile qui.",
+  "Private by default": "Privato per impostazione predefinita",
+  "Trackers and ads blocked": "Traccianti e pubblicità bloccati",
+  "by strict tracking protection and uBlock Origin.":
+    "dalla protezione antitracciamento rigida e da uBlock Origin.",
+  "No telemetry": "Nessuna telemetria",
+  ", no studies, no sponsored content.":
+    ", nessuno studio, nessun contenuto sponsorizzato.",
+  "HTTPS only": "Solo HTTPS",
+  ": Hune asks before opening a page without encryption.":
+    ": Hune chiede prima di aprire una pagina non cifrata.",
+  "DRM off": "DRM disattivati",
+  ": turn it on in settings if a streaming site needs it.":
+    ": attivali nelle impostazioni se un sito di streaming ne ha bisogno.",
+  "Search engine": "Motore di ricerca",
+  "Search suggestions are off: nothing you type is sent before you press Enter.":
+    "Suggerimenti di ricerca disattivati: nulla di ciò che scrivi viene inviato prima di premere Invio.",
+  "Your layout": "La tua disposizione",
+  "Layout": "Disposizione",
+  "Sidebar": "Barra laterale",
+  "Tabs on the left, address bar on top.":
+    "Le schede a sinistra, la barra degli indirizzi in alto.",
+  "Compact": "Compatta",
+  "Only the page. Tabs and address bar come back at the window edge. Ctrl+Shift+S.":
+    "Solo la pagina. Schede e barra degli indirizzi riappaiono al bordo della finestra. Ctrl+Maiusc+S.",
+  "Spaces": "Spazi",
+  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
+    "Tieni separato il lavoro dal resto. Ogni spazio ha le sue schede; cambia spazio in basso a sinistra.",
+  "First space": "Primo spazio",
+  "Second space": "Secondo spazio",
+  "Work (optional)": "Lavoro (facoltativo)",
+  "Make Hune your browser?": "Vuoi rendere Hune il tuo browser?",
+  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
+    "I link delle altre app si apriranno qui. Windows mostra la sua pagina delle impostazioni; Hune lo chiede solo questa volta.",
+  "Make Hune the default": "Imposta Hune come predefinito",
+  "Hune is already your default browser.":
+    "Hune è già il tuo browser predefinito.",
+  "Windows' default apps page is open: pick Hune there.":
+    "La pagina App predefinite di Windows è aperta: scegli Hune lì.",
+  "This build cannot register itself; use the installed version.":
+    "Questa versione non può registrarsi; usa la versione installata.",
+  "All set": "Tutto pronto",
+  "Run this again any time: type": "Riavvia questa guida quando vuoi: digita",
+  "in the address bar.": "nella barra degli indirizzi.",
+  "Skip": "Salta",
+  "Back": "Indietro",
+  "Continue": "Continua",
+  "Get started": "Inizia",
+  "Start browsing": "Inizia a navigare",
+
+  // settings
+  "Settings": "Impostazioni",
+  "Sections": "Sezioni",
+  "All settings": "Tutte le impostazioni",
+  "Search settings": "Cerca nelle impostazioni",
+  "No setting matches. Try": "Nessuna impostazione corrisponde. Prova",
+  "all settings": "tutte le impostazioni",
+  "or": "o",
+  "General": "Generale",
+  "When Hune starts": "All’avvio di Hune",
+  "Reopen my tabs": "Riapri le mie schede",
+  "New tab": "Nuova scheda",
+  "Only the active tab loads; the others wait until you open them.":
+    "Si carica solo la scheda attiva; le altre aspettano che tu le apra.",
+  "Default browser": "Browser predefinito",
+  "Make default": "Imposta come predefinito",
+  "Hune is your default browser": "Hune è il tuo browser predefinito",
+  "Pick Hune in Windows' default apps.":
+    "Scegli Hune nelle app predefinite di Windows.",
+  "Use the installed version for this.":
+    "Per questo usa la versione installata.",
+  "Welcome tour": "Guida di benvenuto",
+  "Theme, import, search engine, layout and spaces, again.":
+    "Tema, importazione, motore di ricerca, disposizione e spazi, di nuovo.",
+  "Run it again": "Riavviala",
+  "Language": "Lingua",
+  "Hune's own pages. Firefox's menus follow the language of the build.":
+    "Le pagine proprie di Hune. I menu seguono la lingua della versione installata.",
+  "Automatic": "Automatica",
+  "Theme": "Tema",
+  "System": "Sistema",
+  "Compact mode": "Modalità compatta",
+  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
+    "Nasconde le schede e la barra degli indirizzi; riappaiono al bordo della finestra. Ctrl+Maiusc+S.",
+  "Tabs in a sidebar": "Schede in una barra laterale",
+  "Off puts the tabs back in a row at the top.":
+    "Se disattivato, le schede tornano in fila in alto.",
+  "Search": "Ricerca",
+  "Search suggestions": "Suggerimenti di ricerca",
+  "Off: nothing you type is sent before you press Enter.":
+    "Disattivati: nulla di ciò che scrivi viene inviato prima di premere Invio.",
+  "Keyword shortcuts": "Scorciatoie con parola chiave",
+  "Type a keyword before your search to use another engine.":
+    "Digita una parola chiave prima della ricerca per usare un altro motore.",
+  "Edit": "Modifica",
+  "Privacy & security": "Privacy e sicurezza",
+  "Tracking protection": "Protezione antitracciamento",
+  "Strict": "Rigida",
+  "Standard": "Normale",
+  "Strict blocks trackers, fingerprinting and cross-site cookies. Use Standard if a site breaks.":
+    "Rigida blocca traccianti, fingerprinting e cookie tra siti. Usa Normale se un sito non funziona.",
+  "Clear cookies, site data and history when Hune closes":
+    "Elimina cookie, dati dei siti e cronologia alla chiusura di Hune",
+  "You stay signed out of sites after a restart.":
+    "Dopo un riavvio dovrai accedere di nuovo ai siti.",
+  "Hune asks before opening a page without encryption.":
+    "Hune chiede prima di aprire una pagina non cifrata.",
+  "Secure DNS": "DNS sicuro",
+  "DNS over HTTPS hides the sites you visit from your network.":
+    "Il DNS over HTTPS nasconde alla tua rete i siti che visiti.",
+  "Off": "Disattivato",
+  "Play DRM-protected content": "Riproduci contenuti protetti da DRM",
+  "Off by default. Some streaming sites need it.":
+    "Disattivato per impostazione predefinita. Alcuni siti di streaming ne hanno bisogno.",
+  "Site permissions": "Permessi dei siti",
+  "Camera, microphone, location, notifications.":
+    "Fotocamera, microfono, posizione, notifiche.",
+  "Manage": "Gestisci",
+  "Tabs & spaces": "Schede e spazi",
+  "Put inactive tabs to sleep": "Sospendi le schede inattive",
+  "Sleeping tabs give their memory back and keep their scroll position.":
+    "Le schede sospese liberano memoria e mantengono la posizione di scorrimento.",
+  "15 min": "15 min",
+  "30 min": "30 min",
+  "1 hour": "1 ora",
+  "Never": "Mai",
+  "Ctrl+Tab in recently used order": "Ctrl+Tab in ordine di utilizzo recente",
+  "With previews of the tabs.": "Con l’anteprima delle schede.",
+  "Passwords": "Password",
+  "Offer to save passwords": "Proponi di salvare le password",
+  "Stored on this device only.": "Conservate solo su questo dispositivo.",
+  "Saved passwords": "Password salvate",
+  "Primary password, import and export as CSV.":
+    "Password principale, importazione ed esportazione in CSV.",
+  "Open": "Apri",
+  "Downloads": "Download",
+  "Ask where to save each file": "Chiedi dove salvare ogni file",
+  "Downloads folder": "Cartella dei download",
+  "Change": "Cambia",
+  "Extensions & mods": "Estensioni e mod",
+  "Extensions": "Estensioni",
+  "uBlock Origin is installed on first start.":
+    "uBlock Origin viene installato al primo avvio.",
+  "Shortcuts": "Scorciatoie",
+  "Keyboard shortcuts": "Scorciatoie da tastiera",
+  "Command palette": "Tavolozza dei comandi",
+  "Close tab": "Chiudi scheda",
+  "Reopen closed tab": "Riapri scheda chiusa",
+  "Recent tabs": "Schede recenti",
+  "Address bar": "Barra degli indirizzi",
+  "Find in page": "Trova nella pagina",
+  "History": "Cronologia",
+  "Bookmarks": "Segnalibri",
+  "Private window": "Finestra anonima",
+  "Mods": "Mod",
+  "CSS files that change Hune's interface or the sites you visit. Yours live in the mods folder.":
+    "File CSS che cambiano l’interfaccia di Hune o i siti che visiti. I tuoi si trovano nella cartella dei mod.",
+  "Open the mods folder": "Apri la cartella dei mod",
+  "No mod yet. Add one below or put a .css file in the mods folder.":
+    "Ancora nessun mod. Aggiungine uno qui sotto o metti un file .css nella cartella dei mod.",
+  "Interface": "Interfaccia",
+  "Sites": "Siti",
+  "Quiet tabs": "Schede discrete",
+  "Close buttons only on the selected tab and the one under the pointer.":
+    "Pulsante di chiusura solo sulla scheda selezionata e su quella sotto il puntatore.",
+  "No day headings": "Senza intestazioni dei giorni",
+  "Hide “Today” and “Earlier” in the tab list.":
+    "Nasconde “Oggi” e “Prima” nell’elenco delle schede.",
+  "Thin scrollbars": "Barre di scorrimento sottili",
+  "Thin scrollbars on every site.": "Barre di scorrimento sottili su tutti i siti.",
+  "Add": "Aggiungi",
+  "Added": "Aggiunto",
+  "About": "Informazioni",
+  "Licences": "Licenze",
+  "Free software under the Mozilla Public License 2.0. Hune is built on Floorp by Ablaze and on Mozilla Firefox. ":
+    "Software libero distribuito con licenza Mozilla Public License 2.0. Hune è basato su Floorp, di Ablaze, e su Mozilla Firefox. ",
+  // History and bookmarks pages
+  "Search history": "Cerca nella cronologia",
+  "Search bookmarks": "Cerca nei segnalibri",
+  "Clear recent history…": "Cancella la cronologia recente…",
+  "Nothing here yet.": "Ancora niente qui.",
+  "Show more": "Mostra altro",
+  "Today": "Oggi",
+  "Yesterday": "Ieri",
+  "Open in a new tab": "Apri in una nuova scheda",
+  "Remove from history": "Rimuovi dalla cronologia",
+  "No bookmarks here.": "Nessun segnalibro qui.",
+  "New folder": "Nuova cartella",
+  "All bookmarks": "Tutti i segnalibri",
+  "Bookmarks bar": "Barra dei segnalibri",
+  "Bookmarks menu": "Menu segnalibri",
+  "Other bookmarks": "Altri segnalibri",
+  "Name": "Nome",
+  "Address": "Indirizzo",
+  "Delete": "Elimina",
+  "Delete this folder and everything in it?":
+    "Eliminare questa cartella e tutto il suo contenuto?",
+};

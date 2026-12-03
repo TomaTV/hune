@@ -25,6 +25,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Hune's TypeScript: format, lint, types, unit tests | `deno run -A hune/check.ts` → all checks passed |
 | Session smoke: page, settings, console, clean quit | `deno run -A hune/session-smoke.ts` → OK, 0 errors from Hune |
 | Upstream check and three-way update to a new Floorp release | `deno run -A hune/upstream.ts status`; `docs/upstream.md` |
+| Windows build of the UI pass (bookmarks bar, history and bookmarks pages) | CI run 6/8 https://github.com/TomaTV/hune/actions/runs/47023402653 (green) |
 | Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
@@ -48,8 +49,13 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   testing on Windows). Listed in TESTER.md.
 - `deno check` on any feature fails on `#features-chrome/utils/base`
   (extensionless import that only Vite resolves); not Hune-specific.
-- Window controls (min/max/close) not visible under Xvfb (no window
-  manager); expected at the right of the top bar on Windows.
+- Window controls (min/max/close): checked under Xvfb only by forcing
+  `CustomTitlebar.systemSupported`; on Windows they should show by
+  themselves at the right of the top bar (TESTER.md 3b).
+- Languages other than English and French are machine-drafted: native
+  review needed (`hune/chrome/pages/locales/*.js`,
+  `hune-theme/locale.ts`). Arabic right-to-left layout of the pages seen
+  once only.
 - Ctrl+Tab panel: one blue native focus ring left on the selected preview
   (`hune/chrome/theme/hune.css`, Ctrl+Tab section); thumbnails black under
   Xvfb.
@@ -64,7 +70,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 - `hune://` works only typed in the address bar or the new tab search, not
   as a link inside a page (no protocol handler without C++).
 
-- Firefox's menus are English: French needs Mozilla's language pack.
+- Firefox's menus are English: other languages need Mozilla's language
+  packs.
 - PDF viewer shows a "PDFs just got easier" bar once.
 - G10 leftovers in PROGRESS.md (zoom indicator, reader/print, menus,
   profile switcher).
@@ -74,7 +81,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 G0 to G15 are done. Next: Thomas's Windows test (`TESTER.md`), then the
 "Broken or unverified" list, the first signed release
 (`docs/releases.md`: make the key, set `HUNE_RELEASE_KEY`, commit the public
-key) and the merge of `gecko`. CI: 3 of 8 runs left; run 5 is the build to test.
+key) and the merge of `gecko`. CI: 2 of 8 runs left; run 6 is the last build, the polish pass and
+languages need one more (run 7).
 
 ## Commands
 

@@ -274,6 +274,33 @@
 
 :root[hune-theme] #vertical-tabs .tabbrowser-tab {
   padding-inline: 4px !important;
+  padding-block: 1px !important;
+  min-height: 0 !important;
+}
+
+/* One rhythm in the tab list: rows of 34px, 2px apart; the selected pill
+   and "New tab" share their edges, icons and day headings one column. */
+:root[hune-theme] #vertical-tabs .tab-stack,
+:root[hune-theme] #vertical-tabs .tab-background {
+  min-height: 34px !important;
+}
+
+:root[hune-theme] #vertical-tabs .tab-background {
+  margin-inline: 0 !important;
+  margin-block: 0 !important;
+}
+
+:root[hune-theme] #vertical-tabs .tab-content {
+  padding-inline: 14px 6px !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:not([selected], [multiselected]):hover .tab-background {
+  background-color: var(--hune-hover) !important;
+}
+
+/* The close button only on the selected or hovered tab. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:not([selected], :hover) .tab-close-button {
+  visibility: hidden !important;
 }
 
 :root[hune-theme] .tabbrowser-tab .tab-background {
@@ -325,6 +352,9 @@
 }
 
 :root[hune-theme] #vertical-tabs #tabs-newtab-button {
+  margin-inline: 4px !important;
+  padding-inline: 14px !important;
+  min-height: 34px !important;
   border-radius: var(--hune-r-control) !important;
   color: var(--hune-text-2) !important;
   font-weight: 500 !important;
@@ -407,12 +437,50 @@
 }
 
 :root[hune-theme] .titlebar-buttonbox-container {
-  margin-inline-start: 6px;
+  margin-inline-start: 10px;
+}
+
+/* Window controls: quiet until hovered, on Hune's radius. */
+:root[hune-theme] .titlebar-buttonbox {
+  gap: 2px;
 }
 
 :root[hune-theme] .titlebar-button {
+  appearance: none !important;
   border-radius: 10px !important;
   margin-block: 6px !important;
+  padding: 7px 12px !important;
+  background-color: transparent !important;
+  color: var(--hune-text-2) !important;
+}
+
+:root[hune-theme] .titlebar-button > .toolbarbutton-icon {
+  background-color: transparent !important;
+  fill: currentColor !important;
+}
+
+:root[hune-theme] .titlebar-button:hover {
+  background-color: var(--hune-hover) !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .titlebar-button:hover:active {
+  background-color: var(--hune-press) !important;
+}
+
+/* A pressed toolbar button (the sidebar toggle) is a tint, not a block. */
+:root[hune-theme] #nav-bar toolbarbutton[checked] > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background-color: var(--hune-hover) !important;
+}
+
+/* Address field: fewer things. Floorp's QR code action goes; the star shows
+   when the page is bookmarked, on hover or while typing. */
+:root[hune-theme] #QRCodeGeneratePageAction {
+  display: none !important;
+}
+
+:root[hune-theme] #urlbar:not(:hover, [focused]) #star-button-box:not([starred]) {
+  display: none !important;
 }
 
 :root[hune-theme] .titlebar-close:hover {
@@ -529,7 +597,7 @@
 :root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group]::before {
   content: attr(hune-group);
   position: absolute;
-  inset-inline-start: 10px;
+  inset-inline-start: 18px;
   top: -20px;
   font: 600 10.5px/1 var(--hune-font);
   letter-spacing: .08em;
@@ -826,4 +894,10 @@
 /* Compact mode hides the bookmarks bar with the top bar. */
 :root[hune-theme][hune-compact="true"] #navigator-toolbox:has(#PersonalToolbar:not([collapsed="true"])):not(:hover, :focus-within) {
   margin-top: calc(-1 * (var(--hune-bar) + 30px) + 4px) !important;
+}
+
+/* On Hune's own pages the identity chip is the logo alone: the name next to
+   it repeats what the window already says. */
+:root[hune-theme] #identity-box.chromeUI #identity-icon-label {
+  display: none !important;
 }

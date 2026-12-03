@@ -74,7 +74,10 @@ function testLocale(): void {
   assertEquals(pickLang("fr", ["en-US"]), "fr", "pref fr wins");
   assertEquals(pickLang("en", ["fr-FR"]), "en", "pref en wins");
   assertEquals(pickLang("auto", ["en-US", "fr-FR"]), "fr", "system French");
-  assertEquals(pickLang("auto", ["en-US", "de-DE"]), "en", "English otherwise");
+  assertEquals(pickLang("auto", ["en-US", "de-DE"]), "de", "system German");
+  assertEquals(pickLang("auto", ["en-US", "sv-SE"]), "en", "English otherwise");
+  assertEquals(pickLang("ja", ["fr-FR"]), "ja", "pref ja wins");
+  assertEquals(tr("Today", "ar"), "اليوم", "Arabic");
   assertEquals(pickLang("auto", [undefined]), "en", "nothing known");
   assertEquals(tr("Today", "fr"), "Aujourd'hui", "translated");
   assertEquals(tr("Today", "en"), "Today", "English kept");

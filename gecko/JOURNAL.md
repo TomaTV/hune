@@ -768,3 +768,36 @@ Xvfb available, no Windows.
 
 - Requested: the final build of the UI pass, the one Thomas asked for at
   the end. Runs left after this one: 2.
+- Result: green, https://github.com/TomaTV/hune/actions/runs/47023402653
+  (portable zip 171 MB and the session smoke log, kept until 2026-12-06).
+
+## 2026-12-03 — Polish pass and languages
+
+Thomas: "dans l'URL bar c'est le bordel", tabs spacing, window controls
+missing, English by default with other languages.
+
+- **Window controls:** they were hidden only because Xvfb has no client-side
+  decorations (`CustomTitlebar.systemSupported` is false under GTK without
+  CSD); on Windows `customtitlebar` is always set. Checked by forcing
+  `systemSupported` from Marionette: minimise / maximise / close show at
+  the far right of the top bar. Restyled: transparent, Hune's radius, a
+  tint on hover, the close button red on hover.
+- **Address field:** Floorp's QR code page action hidden; the star shows
+  only when the page is bookmarked, on hover or while typing; on Hune's
+  pages the identity chip is the logo without the word "Hune". What is
+  left at rest: the site's shield, the address, extensions.
+- **Tab list:** rows of 34 px, 2 px apart (were 41 px); the selected pill,
+  "New tab" and the day headings share one left edge and one icon column;
+  the close button only on the selected or hovered tab; a tint on hover.
+  The pressed sidebar button is a tint, not a grey block.
+- **Languages:** Hune's pages and window words in 12 languages: English
+  (default), French, Spanish, German, Italian, Portuguese, Russian,
+  Chinese (simplified), Japanese, Korean, Hindi, Arabic (pages right to
+  left). One file per language in `hune/chrome/pages/locales/`, loaded only
+  for the language in use; window words in `hune-theme/locale.ts`. Settings
+  > General > Language is now a menu. "Automatic" takes the first
+  non-English system language Hune has (the build itself is English).
+  Every language but English and French is machine-drafted, marked so in
+  each file: to be reviewed by native speakers. Firefox's own menus stay
+  English (needs Mozilla's language packs, later).
+- `hune/check.ts`: all checks passed.
