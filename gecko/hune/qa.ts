@@ -638,7 +638,7 @@ async function checkOnboarding(
   // tour (Skip keeps the defaults) installs it from AMO, signed, allowed in
   // private windows.
   await m.setContext("chrome");
-  const UBLOCK_STATE = `
+  const UBLOCK_STATE = `return (async () => {
     const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
     const { ExtensionPermissions } = ChromeUtils.importESModule("resource://gre/modules/ExtensionPermissions.sys.mjs");
     const a = await AddonManager.getAddonByID("uBlock0@raymondhill.net");
@@ -646,7 +646,7 @@ async function checkOnboarding(
     const p = await ExtensionPermissions.get(a.id);
     return { version: a.version, active: a.isActive, signed: a.signedState,
       privateWindows: p.permissions.includes("internal:privateBrowsingAllowed") };
-  `;
+  })();`;
   const before = await m.executeScript(UBLOCK_STATE);
   await m.executeScript(
     "gBrowser.selectedBrowser.loadURI(Services.io.newURI('about:welcome?step=privacy'), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });",
@@ -1155,6 +1155,11 @@ async function checkPrefs(
 // the developer tools, what happens when a page or the user needs them,
 // and do they work again once the files are back (without and with a
 // restart)? Runs on a copy of the build, never on the build itself.
+//
+// Marionette itself needs the developer tools (first run, 2026-12-04:
+// "NewSession timed out" without browser/chrome/devtools), so the DLLs are
+// probed through Marionette with DevTools in place, and DevTools through a
+// probe script the copy runs at startup (Firefox's autoconfig file).
 
 /** Files and folders a pack would hold, relative to the install folder. */
 export const PACK_PIECES: Record<string, string[]> = {
@@ -1163,7 +1168,10 @@ export const PACK_PIECES: Record<string, string[]> = {
   devtools: ["browser/chrome/devtools"],
 };
 
-const PROBE_WEBGPU = `
+/** Marionette awaits a returned promise; the body itself is not async. */
+const asyncBody = (body: string) => `return (async () => {${body}})();`;
+
+const PROBE_WEBGPU = asyncBody(`
   const out = { gpu: !!navigator.gpu, secure: isSecureContext };
   if (!navigator.gpu) return out;
   try {
@@ -1200,30 +1208,9 @@ const PROBE_WEBGPU = `
     out.error = String(e);
   }
   return out;
-`;
+`);
 
-const PROBE_DEVTOOLS = `
-  const out = {};
-  try {
-    const { require } = ChromeUtils.importESModule(
-      "resource://devtools/shared/loader/Loader.sys.mjs");
-    const { gDevTools } = require("devtools/client/framework/devtools");
-    const toolbox = await Promise.race([
-      gDevTools.showToolboxForTab(gBrowser.selectedTab, { toolId: "webconsole" }),
-      new Promise((_, no) => setTimeout(
-        () => no(new Error("toolbox: no answer in 60 s")), 60000)),
-    ]);
-    out.toolbox = !!toolbox;
-    out.panel = toolbox?.currentToolId ?? null;
-    await toolbox?.destroy();
-  } catch (e) {
-    out.error = String(e?.message ?? e).slice(0, 400);
-  }
-  out.keyF12 = !!document.getElementById("key_toggleToolbox");
-  return out;
-`;
-
-const PROBE_AI = `
+const PROBE_AI = asyncBody(`
   const out = {};
   Services.prefs.setBoolPref("browser.ml.enable", true);
   try {
@@ -1251,6 +1238,66 @@ const PROBE_AI = `
     out.error = String(e?.message ?? e).slice(0, 400);
   }
   return out;
+`);
+
+/**
+ * Startup probe for DevTools (autoconfig, runs with the system principal
+ * before any window): after the first window, opens the toolbox, puts the
+ * files back when told to and opens it again, writes what it saw to
+ * HUNE_PROBE_OUT and quits. The first line of an autoconfig file is skipped.
+ */
+const DEVTOOLS_PROBE_CFG = `// Hune QA probe (qa.ts, packs)
+(() => {
+  const env = Services.env;
+  const out = env.get("HUNE_PROBE_OUT");
+  if (!out) return;
+  const stash = env.get("HUNE_PROBE_STASH");
+  const dest = env.get("HUNE_PROBE_DEST");
+  const result = { started: false, errors: [] };
+  Services.console.registerListener({ observe(m) {
+    if (!(m instanceof Ci.nsIScriptError) || (m.flags & Ci.nsIScriptError.warningFlag)) return;
+    if (result.errors.length < 15) result.errors.push((m.sourceName || "") + ": " + m.errorMessage);
+  } });
+  const toolbox = async (win) => {
+    const r = {};
+    try {
+      const { require } = ChromeUtils.importESModule(
+        "resource://devtools/shared/loader/Loader.sys.mjs");
+      const { gDevTools } = require("devtools/client/framework/devtools");
+      const tb = await Promise.race([
+        gDevTools.showToolboxForTab(win.gBrowser.selectedTab, { toolId: "webconsole" }),
+        new Promise((_, no) => win.setTimeout(
+          () => no(new Error("toolbox: no answer in 60 s")), 60000)),
+      ]);
+      r.toolbox = !!tb;
+      r.panel = tb?.currentToolId ?? null;
+      await tb?.destroy();
+    } catch (e) {
+      r.error = String(e?.message ?? e).slice(0, 400);
+    }
+    // What F12 runs: DevToolsStartup's key, then the toolbox.
+    r.keyF12 = !!win.document.getElementById("key_toggleToolbox");
+    return r;
+  };
+  const done = async (win) => {
+    result.started = true;
+    result.first = await toolbox(win);
+    if (stash && dest) {
+      await IOUtils.copy(stash, dest, { recursive: true });
+      result.afterRestore = await toolbox(win);
+    }
+    await IOUtils.writeUTF8(out, JSON.stringify(result));
+    Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
+  };
+  Services.obs.addObserver(function obs(win) {
+    Services.obs.removeObserver(obs, "browser-delayed-startup-finished");
+    win.setTimeout(() => done(win).catch(async (e) => {
+      result.probeError = String(e);
+      await IOUtils.writeUTF8(out, JSON.stringify(result));
+      Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
+    }), 3000);
+  }, "browser-delayed-startup-finished");
+})();
 `;
 
 /** Pack DLLs loaded by any running hune.exe (Windows only). */
@@ -1283,7 +1330,7 @@ async function longScript(
   return r?.value;
 }
 
-async function probeRound(
+async function probeDlls(
   m: MarionetteClient,
   label: string,
   gpuUrl: string,
@@ -1308,7 +1355,6 @@ async function probeRound(
     return v;
   });
   await m.setContext("chrome");
-  await safe("devtools", () => longScript(m, PROBE_DEVTOOLS, [], 90));
   await safe(
     "aiNative",
     () => longScript(m, PROBE_AI, [label, "onnx-native"], 170),
@@ -1346,7 +1392,27 @@ async function checkPacks(
     for (const e of Deno.readDirSync(p)) n += size(path.join(p, e.name));
     return n;
   };
-  const round = async (
+  const bytes: Record<string, number> = {};
+  const takeOut = (pack: string) => {
+    for (const piece of PACK_PIECES[pack]) {
+      const from = path.join(copyDir, piece);
+      bytes[piece] = size(from);
+      const to = path.join(stash, pack, piece);
+      Deno.mkdirSync(path.dirname(to), { recursive: true });
+      Deno.renameSync(from, to);
+    }
+  };
+  const putBack = async (pack: string) => {
+    for (const piece of PACK_PIECES[pack]) {
+      await copy(path.join(stash, pack, piece), path.join(copyDir, piece), {
+        overwrite: true,
+      });
+    }
+  };
+
+  // A. The DLLs, through Marionette: whole build, then without them on a
+  //    new profile, the files put back while it runs, then a restart.
+  const dllRound = async (
     label: string,
     profile: string | undefined,
     between?: () => Promise<void>,
@@ -1366,56 +1432,127 @@ async function checkPacks(
       startSeconds,
       consoleErrorsAtStart: errors.length,
       packErrorsAtStart: errors.filter((e) =>
-        /devtools|dxcompiler|onnx|inference|webgpu/i.test(
-          e.source + e.message,
-        )
+        /dxcompiler|onnx|inference|webgpu/i.test(e.source + e.message)
       ).slice(0, 10),
-      ...(await probeRound(s.m, label, gpuUrl)),
+      ...(await probeDlls(s.m, label, gpuUrl)),
     };
     if (between) {
       await between();
-      r.afterRestore = await probeRound(s.m, `${label}-restored`, gpuUrl);
+      r.afterRestore = await probeDlls(s.m, `${label}-restored`, gpuUrl);
     }
     d[label] = r;
     await quit(s);
     return s.profile;
   };
-
-  // 1. The whole build, for reference.
-  await round("withPieces", undefined);
-
-  // 2. Without the pieces on a new profile; then the files put back while
-  //    the browser runs; then a restart of the same profile.
-  const bytes: Record<string, number> = {};
-  for (const [pack, pieces] of Object.entries(PACK_PIECES)) {
-    for (const piece of pieces) {
-      const from = path.join(copyDir, piece);
-      bytes[piece] = size(from);
-      const to = path.join(stash, pack, piece);
-      Deno.mkdirSync(path.dirname(to), { recursive: true });
-      Deno.renameSync(from, to);
-    }
-  }
-  d.bytes = bytes;
-  const restore = async () => {
-    for (const [pack, pieces] of Object.entries(PACK_PIECES)) {
-      for (const piece of pieces) {
-        await copy(path.join(stash, pack, piece), path.join(copyDir, piece));
-      }
-    }
-  };
-  const profile = await round("withoutPieces", undefined, restore);
-  if (!profile) {
+  await dllRound("withPieces", undefined);
+  takeOut("webgpu");
+  takeOut("ai");
+  const dllProfile = await dllRound("withoutDlls", undefined, async () => {
+    await putBack("webgpu");
+    await putBack("ai");
+  });
+  if (!dllProfile) {
     f.push(finding(
       "packs",
-      "the build does not start without the pack files",
-      JSON.stringify(d.withoutPieces).slice(0, 1500),
+      "the build does not start without the WebGPU and AI DLLs",
+      JSON.stringify(d.withoutDlls).slice(0, 1500),
       "blocks daily use",
       "docs/light.md",
     ));
   } else {
-    await round("restarted", profile);
+    await dllRound("dllsRestarted", dllProfile);
   }
+
+  // B. DevTools, through the startup probe (no Marionette): without them on
+  //    a new profile, put back while it runs, then a restart.
+  Deno.mkdirSync(path.join(copyDir, "defaults", "pref"), { recursive: true });
+  Deno.writeTextFileSync(
+    path.join(copyDir, "defaults", "pref", "hune-qa-probe.js"),
+    [
+      'pref("general.config.filename", "hune-qa-probe.cfg");',
+      'pref("general.config.obscure_value", 0);',
+      'pref("general.config.sandbox_enabled", false);',
+      "",
+    ].join("\n"),
+  );
+  Deno.writeTextFileSync(
+    path.join(copyDir, "hune-qa-probe.cfg"),
+    DEVTOOLS_PROBE_CFG,
+  );
+  const devRound = async (
+    label: string,
+    restore: boolean,
+    devProfile: string,
+  ) => {
+    const outFile = path.join(work, `${label}.json`);
+    const env: Record<string, string> = {
+      MOZ_CRASHREPORTER_DISABLE: "1",
+      MOZ_HEADLESS: "1",
+      HUNE_PROBE_OUT: outFile,
+      ...(restore
+        ? {
+          HUNE_PROBE_STASH: path.join(
+            stash,
+            "devtools",
+            ...PACK_PIECES
+              .devtools[0].split("/"),
+          ),
+          HUNE_PROBE_DEST: path.join(
+            copyDir,
+            ...PACK_PIECES.devtools[0].split("/"),
+          ),
+        }
+        : {}),
+    };
+    if (!IS_WINDOWS) env.HOME = Deno.makeTempDirSync();
+    Deno.writeTextFileSync(
+      path.join(devProfile, "user.js"),
+      prefLine("browser.aboutwelcome.enabled", false) + "\n",
+    );
+    const t0 = Date.now();
+    const child = new Deno.Command(exeOf(copyDir), {
+      args: ["--headless", "--no-remote", "-profile", devProfile],
+      env,
+      stdout: "null",
+      stderr: "null",
+    }).spawn();
+    const timer = setTimeout(() => {
+      try {
+        child.kill();
+      } catch { /* gone */ }
+    }, 240_000);
+    const status = await child.status;
+    clearTimeout(timer);
+    let result: unknown = null;
+    try {
+      result = JSON.parse(Deno.readTextFileSync(outFile));
+    } catch { /* the probe wrote nothing */ }
+    d[label] = {
+      exitCode: status.code,
+      seconds: (Date.now() - t0) / 1000,
+      result,
+    };
+    return result;
+  };
+  const newProfile = () =>
+    Deno.makeTempDirSync({ prefix: "hune-qa-packs-dev-" });
+  // The probe itself, with DevTools in place.
+  await devRound("devtoolsBaseline", false, newProfile());
+  takeOut("devtools");
+  const devProfile = newProfile();
+  const withoutDev = await devRound("withoutDevtools", true, devProfile);
+  if (!(withoutDev as { started?: boolean } | null)?.started) {
+    f.push(finding(
+      "packs",
+      "the build does not reach its first window without DevTools",
+      JSON.stringify(d.withoutDevtools).slice(0, 1500),
+      "blocks daily use",
+      "docs/light.md",
+    ));
+  } else {
+    await devRound("devtoolsRestarted", false, devProfile);
+  }
+  d.bytes = bytes;
   try {
     Deno.removeSync(work, { recursive: true });
   } catch { /* best effort */ }
