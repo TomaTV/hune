@@ -224,6 +224,14 @@ Thomas's decisions, 2026-12-04 (laptop session):
   Firefox's. Served from the GitHub release until there is a domain.
 - uBlock Origin: offered in the welcome tour, ticked by default, instead
   of always installed (it costs about 260 to 300 MB with 10 pages).
+- Search: Google and Bing back in the list (Amazon, eBay stay out);
+  DuckDuckGo stays the default with a "Recommended" badge in the welcome
+  tour.
+- Servo: remove the code (`crates/`, `xtask/`, `vendor/`, Cargo files);
+  keep the story (README, site, research notes) that Hune started on it.
+- Merge `gecko` into `main` once Thomas's evening test passes.
+- New tab photos (#6): look for CC0 photos that fit `.da/`, Thomas picks
+  from a contact sheet.
 - Release key: not yet. Domain hunebrowser.app: not bought yet; updates
   stay on the GitHub release (full zip).
 
