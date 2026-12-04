@@ -528,7 +528,11 @@ async function checkPages(
         let error = "";
         try {
           await openTab(m, p.url);
-          loaded = Boolean(await poll(() => m.executeScript(p.ready), Boolean));
+          // pdf.js on a busy runner once took longer than 20 s (QA-LAPTOP.md 5).
+          const wait = p.name === "pdf" ? 40 : 20;
+          loaded = Boolean(
+            await poll(() => m.executeScript(p.ready), Boolean, wait),
+          );
           title = await m.getTitle();
           await sleep(1500); // late errors and fonts
           shot = path.join("shots", `${p.name}-${label}.png`);
@@ -557,7 +561,7 @@ async function checkPages(
           f.push(finding(
             "pages",
             `${p.name} (${label}) did not load`,
-            error || "page not drawn after 20 s",
+            error || `page not drawn after ${p.name === "pdf" ? 40 : 20} s`,
             p.name === "pdf" || p.name === "certerror"
               ? "visible bug"
               : "blocks daily use",
@@ -997,9 +1001,11 @@ async function checkNetwork(
       "docs/connections.md",
     ));
   }
-  try {
-    Deno.removeSync(logDir, { recursive: true });
-  } catch { /* best effort */ }
+  for (const dir of [logDir, profile]) {
+    try {
+      Deno.removeSync(dir, { recursive: true });
+    } catch { /* best effort */ }
+  }
 }
 
 async function checkPrefs(

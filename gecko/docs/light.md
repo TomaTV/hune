@@ -106,9 +106,27 @@ machine, real sites whose ads and content change from run to run.
 | 10 pages, background tabs asleep | 852 MB | 852, 858, 851 |
 
 The first start right after unpacking took 14.5 s (probably files read
-for the first time, or scanned by Defender); the four next first starts are under 2 s. Sleeping tabs give back
-1.3 GB of 2.2 GB with 10 pages. No comparison yet: Firefox is not
-installed on this PC; the same command works with `--exe firefox.exe`.
+for the first time, or scanned by Defender); the four next first starts
+are under 2 s. Sleeping tabs give back 1.3 GB of 2.2 GB with 10 pages.
+
+Same command, same session, same pages, other browsers: Firefox 161.0
+(official installer, signature checked, unpacked with `/ExtractDir`, not
+installed), Zen 1.24.3b (installed, Firefox 160.0.1), and Hune again with
+uBlock Origin removed from `distribution/policies.json`. Medians:
+
+| Browser | First start | Next start | 3 pages | 10 pages | 10 pages, background asleep |
+| --- | --- | --- | --- | --- | --- |
+| Hune | 1.80 s | 1.63 s | 1432 MB | 2177 MB | 852 MB |
+| Hune without uBlock Origin | 1.57 s | 1.47 s | 1171 MB | 1879 MB | 728 MB |
+| Firefox 161.0 | 1.36 s | 0.75 s | 1220 MB | 1994 MB | 738 MB |
+| Zen 1.24.3b | 1.72 s | 0.76 s | 1234 MB | 2133 MB | 912 MB |
+
+- Next start: Hune takes about twice as long as Firefox and Zen
+  (1.47 to 1.63 s against 0.75 s), with or without uBlock Origin. To find
+  in Hune's or Floorp's startup work (issue #34).
+- Memory: without uBlock Origin, Hune uses a little less than Firefox
+  with 10 pages. uBlock Origin costs about 260 to 300 MB here (its process
+  and filter lists), while blocking the ads of these sites.
 
 ## Package size
 

@@ -26,7 +26,7 @@ failures:
 | # | Finding | Severity | State |
 | --- | --- | --- | --- |
 | 4 | `hkcu`: `Software\Mozilla\Firefox\Default Browser Agent` and `DllPrefetchExperiment` (`C:\Program Files\Mozilla Firefox\firefox.exe`) appear between the snapshots | none (runner noise) | The runner image's own Firefox wrote them (its default browser agent task); Hune ships no agent and its path is not in them. `hune/installer/hkcu-snapshot.ps1` skips `Software\Mozilla\Firefox` and writes an emptied root as missing. Tested here with a throwaway `HKCU\Software\Flukx Studio` key |
-| 5 | `pages`: PDF, French, night, "page not drawn after 20 s" | to watch | Passed in the first pass and in the 5 other PDF cases of this one: likely timing on the runner. Not changed |
+| 5 | `pages`: PDF, French, night, "page not drawn after 20 s" | to watch | Passed in the first pass and in the 5 other PDF cases of this one: likely timing on the runner. `hune/qa.ts` now waits 40 s for the PDF page |
 
 ## Installer on a real machine
 
@@ -60,3 +60,13 @@ headless into a throwaway profile, deleted after. Counts only.
   (`tools/src/setup.test.ts:249`, `:272`, `runtime_archive.test.ts:544`,
   `initializer.test.ts:668`): symlink copies, which need a Windows
   privilege. Not touched by this session's changes.
+
+## Third pass and comparison
+
+- Windows test pass on baf18eb:
+  https://github.com/TomaTV/hune/actions/runs/47316555543, all 16
+  checks passed.
+- `hune/qa.ts` network check now deletes its profile (one was left in
+  `%TEMP%` at every run).
+- Firefox 161.0 and Zen measured with `hune/measure.ts`: table in
+  `docs/light.md`. Hune's next start is about twice Firefox's (#34).
