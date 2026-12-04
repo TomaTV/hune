@@ -1172,26 +1172,35 @@ export const PACK_PIECES: Record<string, string[]> = {
 const asyncBody = (body: string) => `return (async () => {${body}})();`;
 
 const PROBE_WEBGPU = asyncBody(`
-  const out = { gpu: !!navigator.gpu, secure: isSecureContext };
-  if (!navigator.gpu) return out;
+  const out = { href: location.href, gpu: !!navigator.gpu,
+    secure: isSecureContext };
+  if (!navigator.gpu) return JSON.stringify(out);
   try {
-    const adapter = await navigator.gpu.requestAdapter();
+    const timed = (p, what) => Promise.race([p, new Promise((_, no) =>
+      setTimeout(() => no(new Error(what + ": no answer in 20 s")), 20000))]);
+    let adapter = await timed(navigator.gpu.requestAdapter(), "adapter");
     out.adapter = !!adapter;
-    if (!adapter) return out;
+    if (!adapter) {
+      // A runner without a GPU may only have Windows' software adapter.
+      adapter = await timed(navigator.gpu.requestAdapter(
+        { forceFallbackAdapter: true }), "fallback adapter");
+      out.fallbackAdapter = !!adapter;
+    }
+    if (!adapter) return JSON.stringify(out);
     out.info = adapter.info ? { vendor: adapter.info.vendor,
       architecture: adapter.info.architecture,
       description: adapter.info.description } : null;
-    const device = await adapter.requestDevice();
+    const device = await timed(adapter.requestDevice(), "device");
     device.pushErrorScope("validation");
     device.pushErrorScope("internal");
     const module = device.createShaderModule({ code:
       "@group(0) @binding(0) var<storage, read_write> v: array<f32>;" +
       "@compute @workgroup_size(1) fn main() { v[0] = v[0] * 2.0; }" });
-    const info = await module.getCompilationInfo();
+    const info = await timed(module.getCompilationInfo(), "compilation");
     out.compilationMessages = info.messages.map(m => m.type + ": " + m.message);
     try {
-      await device.createComputePipelineAsync({ layout: "auto",
-        compute: { module, entryPoint: "main" } });
+      await timed(device.createComputePipelineAsync({ layout: "auto",
+        compute: { module, entryPoint: "main" } }), "pipeline");
       out.pipeline = "ok";
     } catch (e) { out.pipeline = String(e); }
     out.errors = [];
@@ -1207,7 +1216,7 @@ const PROBE_WEBGPU = asyncBody(`
   } catch (e) {
     out.error = String(e);
   }
-  return out;
+  return JSON.stringify(out);
 `);
 
 const PROBE_AI = asyncBody(`
@@ -1248,55 +1257,101 @@ const PROBE_AI = asyncBody(`
  */
 const DEVTOOLS_PROBE_CFG = `// Hune QA probe (qa.ts, packs)
 (() => {
-  const env = Services.env;
+  const Cc = Components.classes;
+  const Ci = Components.interfaces;
+  const env = Cc["@mozilla.org/process/environment;1"]
+    .getService(Ci.nsIEnvironment);
   const out = env.get("HUNE_PROBE_OUT");
   if (!out) return;
-  const stash = env.get("HUNE_PROBE_STASH");
-  const dest = env.get("HUNE_PROBE_DEST");
-  const result = { started: false, errors: [] };
-  Services.console.registerListener({ observe(m) {
-    if (!(m instanceof Ci.nsIScriptError) || (m.flags & Ci.nsIScriptError.warningFlag)) return;
-    if (result.errors.length < 15) result.errors.push((m.sourceName || "") + ": " + m.errorMessage);
-  } });
-  const toolbox = async (win) => {
-    const r = {};
-    try {
-      const { require } = ChromeUtils.importESModule(
-        "resource://devtools/shared/loader/Loader.sys.mjs");
-      const { gDevTools } = require("devtools/client/framework/devtools");
-      const tb = await Promise.race([
-        gDevTools.showToolboxForTab(win.gBrowser.selectedTab, { toolId: "webconsole" }),
-        new Promise((_, no) => win.setTimeout(
-          () => no(new Error("toolbox: no answer in 60 s")), 60000)),
-      ]);
-      r.toolbox = !!tb;
-      r.panel = tb?.currentToolId ?? null;
-      await tb?.destroy();
-    } catch (e) {
-      r.error = String(e?.message ?? e).slice(0, 400);
-    }
-    // What F12 runs: DevToolsStartup's key, then the toolbox.
-    r.keyF12 = !!win.document.getElementById("key_toggleToolbox");
-    return r;
+  const file = (p) => {
+    const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    f.initWithPath(p);
+    return f;
   };
-  const done = async (win) => {
-    result.started = true;
-    result.first = await toolbox(win);
-    if (stash && dest) {
-      await IOUtils.copy(stash, dest, { recursive: true });
-      result.afterRestore = await toolbox(win);
-    }
-    await IOUtils.writeUTF8(out, JSON.stringify(result));
-    Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
+  const result = { loaded: true, started: false, errors: [] };
+  const write = () => {
+    const s = Cc["@mozilla.org/network/file-output-stream;1"]
+      .createInstance(Ci.nsIFileOutputStream);
+    s.init(file(out), 0x02 | 0x08 | 0x20, 0o644, 0);
+    const c = Cc["@mozilla.org/intl/converter-output-stream;1"]
+      .createInstance(Ci.nsIConverterOutputStream);
+    c.init(s, "UTF-8");
+    c.writeString(JSON.stringify(result));
+    c.close();
   };
-  Services.obs.addObserver(function obs(win) {
-    Services.obs.removeObserver(obs, "browser-delayed-startup-finished");
-    win.setTimeout(() => done(win).catch(async (e) => {
-      result.probeError = String(e);
-      await IOUtils.writeUTF8(out, JSON.stringify(result));
-      Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
-    }), 3000);
-  }, "browser-delayed-startup-finished");
+  write();
+  try {
+    const S = globalThis.Services ?? ChromeUtils.importESModule(
+      "resource://gre/modules/Services.sys.mjs").Services;
+    const quit = () => S.startup.quit(Ci.nsIAppStartup.eForceQuit);
+    S.console.registerListener({ observe(m) {
+      if (!(m instanceof Ci.nsIScriptError) ||
+        (m.flags & Ci.nsIScriptError.warningFlag)) return;
+      if (result.errors.length < 15) {
+        result.errors.push((m.sourceName || "") + ": " + m.errorMessage);
+      }
+    } });
+    const toolbox = async (win) => {
+      const r = {};
+      try {
+        const { require } = ChromeUtils.importESModule(
+          "resource://devtools/shared/loader/Loader.sys.mjs");
+        const { gDevTools } = require("devtools/client/framework/devtools");
+        const tb = await Promise.race([
+          gDevTools.showToolboxForTab(win.gBrowser.selectedTab,
+            { toolId: "webconsole" }),
+          new Promise((_, no) => win.setTimeout(
+            () => no(new Error("toolbox: no answer in 60 s")), 60000)),
+        ]);
+        r.toolbox = !!tb;
+        r.panel = tb?.currentToolId ?? null;
+        await tb?.destroy();
+      } catch (e) {
+        r.error = String(e?.message ?? e).slice(0, 400);
+      }
+      // What F12 runs: DevToolsStartup's key, then the toolbox.
+      r.keyF12 = !!win.document.getElementById("key_toggleToolbox");
+      return r;
+    };
+    // A JSON file: Firefox's JSON viewer lives in the DevTools folder.
+    const jsonView = async (win) => {
+      const url = env.get("HUNE_PROBE_JSON");
+      if (!url) return null;
+      const tab = win.gBrowser.addTrustedTab(url);
+      await new Promise((r) => win.setTimeout(r, 4000));
+      const b = tab.linkedBrowser;
+      const r = { title: b.contentTitle, uri: b.documentURI?.spec,
+        contentType: b.documentContentType };
+      win.gBrowser.removeTab(tab);
+      return r;
+    };
+    const done = async (win) => {
+      result.started = true;
+      result.first = await toolbox(win);
+      result.firstJson = await jsonView(win);
+      write();
+      const stash = env.get("HUNE_PROBE_STASH");
+      const dest = env.get("HUNE_PROBE_DEST");
+      if (stash && dest) {
+        const d = file(dest);
+        file(stash).copyTo(d.parent, d.leafName);
+        result.afterRestore = await toolbox(win);
+        result.afterRestoreJson = await jsonView(win);
+      }
+    };
+    S.obs.addObserver(function obs(win) {
+      S.obs.removeObserver(obs, "browser-delayed-startup-finished");
+      win.setTimeout(() => done(win).catch((e) => {
+        result.probeError = String(e);
+      }).finally(() => {
+        write();
+        quit();
+      }), 3000);
+    }, "browser-delayed-startup-finished");
+  } catch (e) {
+    result.setupError = String(e);
+    write();
+  }
 })();
 `;
 
@@ -1350,9 +1405,9 @@ async function probeDlls(
       () => m.executeScript("return document.readyState;"),
       (v: string) => v === "complete",
     );
-    const v = await longScript(m, PROBE_WEBGPU, [], 60);
+    const v = await longScript(m, PROBE_WEBGPU, [], 120);
     await closeOtherTabs(m);
-    return v;
+    return typeof v === "string" ? JSON.parse(v) : { returned: v ?? null };
   });
   await m.setContext("chrome");
   await safe(
@@ -1379,6 +1434,9 @@ async function checkPacks(
     `<!doctype html><meta charset="utf-8"><title>gpu</title>`,
   );
   const gpuUrl = path.toFileUrl(gpuFile).href;
+  const jsonFile = path.join(work, "probe.json");
+  Deno.writeTextFileSync(jsonFile, JSON.stringify({ hune: [1, 2, 3] }));
+  const jsonUrl = path.toFileUrl(jsonFile).href;
   const prefs = {
     "browser.aboutwelcome.enabled": false,
     // Headless runs have no GPU process; WebGPU is otherwise turned off.
@@ -1460,21 +1518,28 @@ async function checkPacks(
       "docs/light.md",
     ));
   } else {
-    await dllRound("dllsRestarted", dllProfile);
+    // A new start of the same files; a new profile, because a second
+    // Marionette session on that profile timed out (run 47331109330).
+    await dllRound("dllsRestarted", undefined);
   }
 
   // B. DevTools, through the startup probe (no Marionette): without them on
-  //    a new profile, put back while it runs, then a restart.
-  Deno.mkdirSync(path.join(copyDir, "defaults", "pref"), { recursive: true });
-  Deno.writeTextFileSync(
-    path.join(copyDir, "defaults", "pref", "hune-qa-probe.js"),
-    [
-      'pref("general.config.filename", "hune-qa-probe.cfg");',
-      'pref("general.config.obscure_value", 0);',
-      'pref("general.config.sandbox_enabled", false);',
-      "",
-    ].join("\n"),
-  );
+  //    a new profile, put back while it runs, then a restart. The autoconfig
+  //    prefs go in both default pref folders Gecko reads.
+  for (
+    const dir of [["defaults", "pref"], ["browser", "defaults", "preferences"]]
+  ) {
+    Deno.mkdirSync(path.join(copyDir, ...dir), { recursive: true });
+    Deno.writeTextFileSync(
+      path.join(copyDir, ...dir, "hune-qa-probe.js"),
+      [
+        'pref("general.config.filename", "hune-qa-probe.cfg");',
+        'pref("general.config.obscure_value", 0);',
+        'pref("general.config.sandbox_enabled", false);',
+        "",
+      ].join("\n"),
+    );
+  }
   Deno.writeTextFileSync(
     path.join(copyDir, "hune-qa-probe.cfg"),
     DEVTOOLS_PROBE_CFG,
@@ -1489,6 +1554,7 @@ async function checkPacks(
       MOZ_CRASHREPORTER_DISABLE: "1",
       MOZ_HEADLESS: "1",
       HUNE_PROBE_OUT: outFile,
+      HUNE_PROBE_JSON: jsonUrl,
       ...(restore
         ? {
           HUNE_PROBE_STASH: path.join(
@@ -1539,6 +1605,15 @@ async function checkPacks(
   // The probe itself, with DevTools in place.
   await devRound("devtoolsBaseline", false, newProfile());
   takeOut("devtools");
+  // Does Marionette (the QA's own driver) start without DevTools?
+  try {
+    const s = await start(copyDir, { prefs });
+    d.marionetteWithoutDevtools = { session: true };
+    await quit(s);
+  } catch (e) {
+    // start() has already ended that browser.
+    d.marionetteWithoutDevtools = { session: false, error: String(e) };
+  }
   const devProfile = newProfile();
   const withoutDev = await devRound("withoutDevtools", true, devProfile);
   if (!(withoutDev as { started?: boolean } | null)?.started) {
