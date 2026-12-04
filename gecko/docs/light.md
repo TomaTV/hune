@@ -152,6 +152,7 @@ item costs in the installer. Last CI numbers, for reference (run
 | Start (gecko fe5dd7f, no language packs) | 386.3 MB | 9,086 | 152.2 MB | CI: 108.0 MB with languages |
 | Floorp's notes and profile manager pages, module tests removed | 385.1 MB | 9,076 | 151.9 MB | |
 | LZMA settings (xz estimate on the same files) | | | | -2.2 MB (106.1 to 103.9 MB in xz) |
+| Windows CI build with both (run 47280807395, a59dcb6, with languages) | | | 158.4 MB (CI zip) | **106.2 MB** (was 108.0 MB) |
 
 - **Dead files (step 2).** `noraneko/pages-notes` and
   `noraneko/pages-profile-manager`: only the panel sidebar and the profile
@@ -166,8 +167,8 @@ item costs in the installer. Last CI numbers, for reference (run
   LZMA stream, 273 fast bytes and a 256 MB dictionary (was 64 MB): -2.1 %
   with xz. In `hune.iss` (`sortfilesbyextension`, `LZMADictionarySize`,
   `LZMANumFastBytes`, `LZMAUseSeparateProcess`). Setup then needs about
-  256 MB of memory to unpack. Real installer size: first Windows build
-  after this change (JOURNAL.md).
+  256 MB of memory to unpack. Real installer: 108.0 to 106.2 MB (CI run
+  47280807395), against Firefox 161's 96.5 MB: 9.7 MB above.
 
 #### Kept big items, and how to keep them out of the first download
 

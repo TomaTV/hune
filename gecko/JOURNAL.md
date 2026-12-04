@@ -1922,3 +1922,11 @@ review.
   from here, so the runtime stays at `daily-1188`. Sleeping tabs' titles
   after a language change (#27): not fixed. Parts 4 (#33, #32, #31): not
   started.
+- **End.** `gecko-day` pushed onto `gecko` (fast-forward fe5dd7f..a59dcb6).
+  The Windows build it started, the only Windows run of the day:
+  https://github.com/TomaTV/hune/actions/runs/47280807395 (a59dcb6, green:
+  package, installer, smoke, session smoke, strings, installer smoke,
+  checks). Installer 106,197,344 bytes = **106.2 MB** (was 108.0 MB in run
+  47190537485: -1.8 MB, the dead pages and the LZMA settings together);
+  zip 158.4 MB (was 158.7 MB). Checks run 47280807322 green. Issues
+  commented: #27, #43, #44.

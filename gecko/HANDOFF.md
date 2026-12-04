@@ -61,9 +61,9 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   `gh workflow run hune-gecko-windows.yml --ref gecko -f test=true`.
   Expect a first-run fix or two (paths, PowerShell quoting).
 - **Installer LZMA settings** (256 MB dictionary, files sorted by
-  extension): measured with xz only; the real size is the first CI
-  installer after 2026-12-04 (JOURNAL.md); setup now needs about 256 MB
-  of memory to unpack.
+  extension): installer 106.2 MB in CI run 47280807395 (green, silent
+  install smoke passed); setup now needs about 256 MB of memory to
+  unpack, not tried on a small machine.
 - Floorp's logo and design previews still shipped in the settings hub
   (QA-REPORT.md finding 4).
 - Tracking protection category reads "standard" for a few seconds on a
@@ -199,8 +199,8 @@ size work, the Windows test workflow, QA fixes. Read JOURNAL.md
    `gh workflow run hune-gecko-windows.yml --ref gecko -f test=true`
    (the cloud session could not), fix what it finds, then move
    `hune-gecko-test.yml`'s dispatch onto `main` with the merge.
-2. Read the installer size of the Windows build started by today's push
-   onto `gecko` (JOURNAL.md has it if the session saw it finish).
+2. Installer now 106.2 MB (CI run 47280807395, green), 9.7 MB above
+   Firefox's 96.5 MB.
 3. Size: the optional packs (docs/light.md, about -15 MB, under Firefox's
    installer) are Thomas's call; no own Gecko runtime (recommendation).
 4. Then the rest of PLAN-2026-12-04: issue #4 (runtime daily-1189), the
