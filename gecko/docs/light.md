@@ -154,13 +154,14 @@ item costs in the installer. Last CI numbers, for reference (run
 | LZMA settings (xz estimate on the same files) | | | | -2.2 MB (106.1 to 103.9 MB in xz) |
 | Windows CI build with both (run 47280807395, a59dcb6, with languages) | | | 158.4 MB (CI zip) | **106.2 MB** (was 108.0 MB) |
 | Firefox's scripts without comments and indentation (`hune/minify.ts`, d7c2f36) | 355.2 MB* | | 144.3 MB (was 151.9 MB) | -4.2 MB in xz (103.9 to 99.7 MB): about 102 MB expected |
+| Windows CI build with the scripts (run 47287411909, ffd52d4, with languages) | | | 150.8 MB (CI zip, was 158.4) | **101.9 MB** (was 106.2 MB) |
 
 - **Scripts (step 5).** 4,484 `.js`/`.mjs` of the runtime printed again by
   esbuild with whitespace minification only (no renaming): 69.2 to 39.4
   MB. xz estimate with the installer's settings (256 MB dictionary, nice
   273, files sorted by extension, whole package as one stream):
   103,898,805 to 99,669,545 bytes. *Unpacked: `du -sb` of the minified
-  Windows package (no language packs). Not yet measured by a Windows CI build.
+  Windows package (no language packs). Windows CI: 101,946,196 bytes (run 47287411909), as estimated.
   CSS without comments was measured too: -0.16 MB LZMA for 786 files with
   `-moz-` syntax to keep intact: not done.
 - **Dead files (step 2).** `noraneko/pages-notes` and

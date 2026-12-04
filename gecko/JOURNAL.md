@@ -1992,4 +1992,8 @@ things". Same rules: no feature removed, no Gecko compile, `gecko-day`.
   "standard" to "strict" in those seconds. `qa.ts prefs`: ok (the package
   was patched by hand with the four lines, as `package.ts` would write
   them).
+- **Windows CI (run 47287411909, ffd52d4, fast-forward of `gecko-day`
+  onto `gecko`).** Success, smoke test included. Installer 106,197,344 to
+  101,946,196 bytes (-4.25 MB, the xz estimate was -4.23), portable zip
+  158.4 to 150.8 MB. Firefox 161's own installer: 96.5 MB, 5.4 MB below.
 

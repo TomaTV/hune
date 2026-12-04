@@ -64,10 +64,15 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   extension): installer 106.2 MB in CI run 47280807395 (green, silent
   install smoke passed); setup now needs about 256 MB of memory to
   unpack, not tried on a small machine.
-- Floorp's logo and design previews still shipped in the settings hub
-  (QA-REPORT.md finding 4).
-- Tracking protection category reads "standard" for a few seconds on a
-  new profile before Hune sets "strict" (QA-REPORT.md finding 5).
+- **Firefox's scripts stored without comments and indentation**
+  (`hune/minify.ts`, esbuild whitespace only, `package.ts --no-minify`
+  skips it): installer 101.9 MB, zip 150.8 MB in CI run 47287411909
+  (green). Checked on Linux (session smoke, `qa.ts`, DevTools panels);
+  not yet clicked through on Windows. Errors inside Firefox's own files
+  now point at line 1 (DevTools can pretty-print).
+- Tracking protection category label reads "standard" for a few seconds
+  on a new profile before Hune sets "strict"; the protections themselves
+  are strict from the first page (QA-REPORT.md finding 5).
 
 - Wallpaper: no photo is chosen (the pack is empty until Thomas picks
   photos and licences), and the weekly pack download has only been tested
@@ -200,7 +205,7 @@ size work, the Windows test workflow, QA fixes. Read JOURNAL.md
    `gh workflow run hune-gecko-windows.yml --ref gecko -f test=true`
    (the cloud session could not), fix what it finds, then move
    `hune-gecko-test.yml`'s dispatch onto `main` with the merge.
-2. Installer now 106.2 MB (CI run 47280807395, green), 9.7 MB above
+2. Installer now 101.9 MB (CI run 47287411909, green), 5.4 MB above
    Firefox's 96.5 MB.
 3. Size: the optional packs (docs/light.md, about -15 MB, under Firefox's
    installer) are Thomas's call; no own Gecko runtime (recommendation).
