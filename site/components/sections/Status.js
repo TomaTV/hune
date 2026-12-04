@@ -7,7 +7,7 @@ export function Status() {
       <p className="m-kicker">Where it stands</p>
       <h2 className="m-title" id="status-title">Early, and in the open.</h2>
       <p className="m-lede m-status-lede">
-        Hune already runs on Gecko with its own interface. A Windows build is made and checked automatically; what comes before the first public build is testing it by hand.
+        Hune already runs on Gecko with its own interface. A Windows build and installer are made and tested automatically; no signed release is out yet, and what comes before it is testing by hand.
       </p>
       <p className="m-note m-status-note">Pre-alpha. Built in the open.</p>
 

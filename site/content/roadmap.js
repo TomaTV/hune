@@ -23,7 +23,7 @@ export const phases = [
     outcome: 'Hune on Gecko, the engine behind Firefox, with its own interface.',
     done: ['Gecko with Hune’s interface', 'Day and night themes, vertical tabs, spaces', 'Onboarding and settings', 'Mods', 'Signed releases and security-update tracking'],
     progress: 100,
-    summary: 'Hune’s theme, layout, spaces, onboarding, settings and mods on Gecko. Built and checked by machine; hand tests on Windows still to come.',
+    summary: 'Hune’s theme, layout, spaces, onboarding, settings and mods on Gecko. Built and checked by machine on Windows, and the installer tried on a real Windows 11 PC; hand tests of the interface still to come.',
     status: 'done',
     items: ['Gecko with Hune’s interface', 'Day and night themes, vertical tabs, spaces', 'Onboarding and settings', 'Mods', 'Signed releases and security-update tracking'],
   },
@@ -33,7 +33,7 @@ export const phases = [
     outcome: 'Windows tests passed, a signed release, and this site pointing at it.',
     done: [],
     progress: 0,
-    summary: 'Windows tests, a signed release, the landing page updated.',
+    summary: 'The automatic Windows tests pass; hand tests, a signed release and the landing page update remain.',
     status: 'now',
     items: ['Windows tests passed', 'The Gecko branch merged', 'A signed release', 'The landing page updated'],
   },
@@ -62,7 +62,7 @@ export const phases = [
 ];
 
 // What is being worked on right now, shown at the top of the roadmap
-export const focus = 'Testing the Gecko build on Windows, then the first signed public release.';
+export const focus = 'Hand-testing the Gecko build on Windows, then the first signed public release.';
 
 export const statusLabel = { done: 'Done', now: 'Started', next: 'Up next', later: 'Planned' };
 
@@ -80,10 +80,18 @@ export const today = [
 export const releases = [
   {
     milestone: 'Gecko',
+    date: '2026-12-04',
+    title: 'A Windows installer and a full test pass',
+    summary: 'Hune now has a Windows installer that needs no administrator rights, and the whole Windows test pass runs green. No signed release is published yet, so there is nothing to download for now.',
+    points: ['A per-user installer: Start menu shortcut, listed in Default apps, never set as the default on its own, and a clean uninstall that keeps your profile', 'The installer is not signed yet, so Windows SmartScreen warns', 'Updates that download only the files that changed, built and tested, with no update server live yet', 'Every connection Hune makes by itself is listed in the repository, with how to turn it off'],
+    sha: '2798738',
+  },
+  {
+    milestone: 'Gecko',
     date: '2026-12-03',
     title: 'Hune moves to Gecko',
     summary: 'Hune now runs on Gecko, the engine behind Firefox, with Hune’s own interface on top. Servo could not yet play adaptive video, hold calls or play DRM, so the engine changed. The Servo prototype stays only until nothing needs it.',
-    points: ['Vertical tabs, spaces, Glance and split view, day and night themes', 'Strict tracking protection by default, uBlock Origin set to install on first start', 'Tabs that sleep and give their memory back', 'Twelve languages built in, picked at first start', 'Import from Firefox and Chromium browsers, checked on hand-made profiles so far', 'A Windows build made and checked automatically; hand tests on Windows come next'],
+    points: ['Vertical tabs, spaces, Glance and split view, day and night themes', 'Strict tracking protection by default, uBlock Origin set to install on first start', 'Tabs that sleep and give their memory back', 'Twelve languages built in, picked at first start', 'Import from Firefox and Chromium browsers, tried on a real Zen profile and hand-made ones; real Firefox and Chrome profiles still to try', 'A Windows build made and checked automatically; hand tests on Windows come next'],
     sha: '417492f',
   },
   {
