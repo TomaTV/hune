@@ -534,7 +534,7 @@ function applyChrome(binDir: string, options: ApplyOptions): void {
  * only (G13). Each one is skipped with a note when its text is not found,
  * which means upstream changed or fixed it.
  */
-const RUNTIME_FIXES = [
+export const RUNTIME_FIXES = [
   {
     // Firefox 161: getActivePolicies() returns an object, not an array, so
     // every background request throws while any enterprise policy is active

@@ -63,6 +63,7 @@
     "npm:cmdk@^1.1.1": "1.1.1_react@19.2.6_react-dom@19.2.6_@types+react@19.2.15_@types+react-dom@19.2.3",
     "npm:daisyui@^5.5.14": "5.5.20",
     "npm:es-toolkit@^1.43.0": "1.47.0",
+    "npm:esbuild@0.27.7": "0.27.7",
     "npm:eslint-plugin-react-hooks@^7.0.1": "7.1.1_eslint@10.4.0_zod@3.25.76",
     "npm:eslint-plugin-react-refresh@~0.4.26": "0.4.26_eslint@10.4.0",
     "npm:fast-glob@^3.3.3": "3.3.3",
@@ -96,7 +97,7 @@
     "npm:react-router-dom@^7.11.0": "7.15.1_react@19.2.6_react-dom@19.2.6",
     "npm:react@^19.2.3": "19.2.6",
     "npm:recharts@^3.6.0": "3.8.1_react@19.2.6_react-dom@19.2.6_react-is@19.2.6_react-redux@9.3.0_@types+react@19.2.15",
-    "npm:rolldown-vite@^7.3.0": "7.3.1_@types+node@25.9.1_picomatch@4.0.4",
+    "npm:rolldown-vite@^7.3.0": "7.3.1_@types+node@25.9.1_esbuild@0.27.7",
     "npm:rolldown@^1.0.0-beta.57": "1.0.3",
     "npm:rolldown@^1.0.0-beta.9-commit.d91dfb5": "1.0.3",
     "npm:solid-js@^1.9.10": "1.9.13_seroval@1.5.4",
@@ -5487,11 +5488,12 @@
         "typescript"
       ]
     },
-    "rolldown-vite@7.3.1_@types+node@25.9.1_picomatch@4.0.4": {
+    "rolldown-vite@7.3.1_@types+node@25.9.1_esbuild@0.27.7": {
       "integrity": "sha512-LYzdNAjRHhF2yA4JUQm/QyARyi216N2rpJ0lJZb8E9FU2y5v6Vk+xq/U4XBOxMefpWixT5H3TslmAHm1rqIq2w==",
       "dependencies": [
         "@oxc-project/runtime",
         "@types/node",
+        "esbuild",
         "fdir",
         "lightningcss",
         "picomatch@4.0.4",
@@ -5503,7 +5505,8 @@
         "fsevents"
       ],
       "optionalPeers": [
-        "@types/node"
+        "@types/node",
+        "esbuild"
       ],
       "deprecated": true,
       "bin": true
@@ -6347,6 +6350,7 @@
       "npm:@fluent/syntax@0.19.0",
       "npm:@jsr/std__toml@^1.0.11",
       "npm:@modelcontextprotocol/sdk@1.32.2",
+      "npm:esbuild@0.27.7",
       "npm:fflate@~0.8.3",
       "npm:jose@6.1.3",
       "npm:openid-client@6.8.4",

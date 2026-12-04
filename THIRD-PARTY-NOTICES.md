@@ -38,6 +38,12 @@ pinned in `gecko/floorp-runtime.lock.json` (sha256 checked).
 | Dictionaries and hyphenation tables (`dictionaries/`, `hyphenation/`) | the install folder | various open licences, each named in `about:license` (the en-US dictionary is built from Hunspell and SCOWL data) |
 | Mozilla's built-in add-ons and web compatibility fixes | `browser/` | MPL-2.0 |
 
+Firefox's JavaScript files in the package are stored without comments and
+indentation (`gecko/hune/minify.ts`), so their MPL-2.0 headers are not in
+those copies; the same code, with its notices, is Mozilla's published
+source (<https://github.com/mozilla-firefox/firefox>, release 161.0) and
+Floorp-Runtime's.
+
 ## The interface and the tree Hune builds on
 
 Hune's interface is a fork of Floorp, an open-source browser by Ablaze

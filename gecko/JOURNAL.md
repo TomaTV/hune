@@ -1930,3 +1930,37 @@ review.
   47190537485: -1.8 MB, the dead pages and the LZMA settings together);
   zip 158.4 MB (was 158.7 MB). Checks run 47280807322 green. Issues
   commented: #27, #43, #44.
+
+## 2026-12-04 - Afternoon (cloud): installer and package smaller again
+
+Thomas: "try to optimise the installer and the exe further, and do other
+things". Same rules: no feature removed, no Gecko compile, `gecko-day`.
+
+- **Measured and dropped.** Minifying Hune's and Floorp's own bundles
+  (`noraneko/`, Vite `minify: false`): -0.24 MB LZMA only, and their
+  source maps would no longer match: not done. JSON files of the runtime
+  without whitespace: -0.03 MB LZMA: not done.
+- **Firefox's scripts without comments and indentation**
+  (`hune/minify.ts`, run by `package.ts`, `--no-minify` skips it).
+  esbuild 0.27.7 (already in the tree through Vite; now declared in
+  `deno.json` so the import is a bare specifier, `deno.lock` gains the
+  entry) parses each `.js`/`.mjs` of the runtime and prints it again with
+  `minifyWhitespace` only: no renaming, no syntax rewriting, legal
+  comments kept. Not touched: pref files (`defaults/`, `greprefs.js`),
+  `hune/`, `noraneko/` (source maps), `distribution/`, the files
+  `apply.ts` edits by text (RUNTIME_FIXES). xz on the same files:
+  `.mjs` 6.96 to 4.10 MB, `.js` 4.40 to 2.89 MB. Package: 4,484 Windows
+  scripts, 69.2 to 39.4 MB; Windows zip (Linux-assembled, no language
+  packs) 151.9 to 144.3 MB; unpacked Linux 353.4 to 323.7 MB.
+  Checks on the minified Linux package: `session-smoke.ts` OK; `qa.ts`
+  (13 pages day and night, onboarding, bookmarks, prefs 0 differ, idle
+  network 60 s) all ok, console errors per page the same as before the
+  change; DevTools: console, inspector, debugger, network, style editor,
+  performance and storage panels open with 0 errors (scratch script
+  driving `gDevTools` through Marionette). Start (session smoke
+  `startSeconds`, 3 runs each, `--settle 2`): 1.92 to 2.28 s without,
+  1.85 to 1.93 s with: no difference beyond noise, none claimed.
+  Cost: errors inside Firefox's own files point at line 1 and a column
+  (DevTools can pretty-print); MPL licence headers are comments and go
+  (the source and its notices stay Mozilla's; `THIRD-PARTY-NOTICES.md`
+  says so). Decision mine: on by default.
