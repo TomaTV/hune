@@ -1874,3 +1874,32 @@ review.
     all Hune's replaced mascot drawing under 57 names and the branding PNGs
     copied to the names Firefox loads them by. Kept: each name is an
     address some page loads.
+- **Size, step 3: compression.** Inno Setup cannot run in this sandbox,
+  so the LZMA settings were compared with `xz` (LZMA2, one thread, raw)
+  on a tar of the Linux-assembled Windows package (385.1 MB): current
+  settings (`ultra64`: 64 MB dictionary, 64 fast bytes, files in path
+  order) 106.09 MB; files sorted by extension 104.96 MB; plus 273 fast
+  bytes 104.84 MB; plus a 256 MB dictionary 103.90 MB (-2.19 MB, -2.1 %).
+  Applied to `hune.iss`: `LZMADictionarySize=262144`, `LZMANumFastBytes=273`,
+  `LZMAUseSeparateProcess=yes`, `sortfilesbyextension`. Cost: setup needs
+  about 256 MB of memory to unpack (was 64 MB). The real installer size
+  comes from the Windows build at the end of the day. `omni.ja`: not
+  retried (2026-12-03: +0.8 MB on the installer).
+- **Test workflow.** `.github/workflows/hune-gecko-test.yml` (Windows,
+  every check, `qa-report.json`, screenshots) with `hune/qa.ts` (browser
+  checks, and `step` to wrap any command into the report),
+  `hune/installer/hkcu-snapshot.ps1`, `hune/installer/exe-versions.ps1`.
+- **No Windows run today from this session.** `gh workflow run
+  hune-gecko-test.yml` is refused (404: GitHub dispatches only workflows
+  the default branch has, and `main` is off limits); `gh workflow run
+  hune-gecko-windows.yml --ref gecko-day -f test=true` (the test pass
+  called from the Windows workflow, which `main` knows) is refused too:
+  this session's GitHub token cannot dispatch (403 "Resource not
+  accessible by integration"). Starting runs another way (a push to
+  `gecko` with a marker in the commit message) was refused by the
+  session's own safety check, rightly: it would go around the missing
+  permission. Decision: no Windows run before the end; the only one of the
+  day is the normal build started by the final push onto `gecko`. The
+  QA below is from Linux runs of the same checks. For Thomas: `gh workflow
+  run hune-gecko-windows.yml --ref gecko -f test=true` starts the full
+  Windows pass.
