@@ -1,0 +1,195 @@
+# Hune on Gecko: full headless test pass on Windows (PLAN-2026-12-04,
+# part 2). Manual only: `gh workflow run hune-gecko-test.yml --ref <branch>`.
+#
+# Builds the package and the installer the same way as
+# hune-gecko-windows.yml, then runs every check headless. A failing check
+# does not stop the others (continue-on-error); each one writes a JSON
+# result into gecko/_dist/hune-qa, merged at the end into qa-report.json
+# by hune/qa.ts report. The job fails at the very end if any check failed.
+# Artifacts: hune-qa (report, screenshots, sizes; 14 days), the portable
+# zip and the installer (14 days). Runs are logged in gecko/JOURNAL.md and
+# their findings in gecko/QA-REPORT.md.
+
+name: "Hune Gecko: Windows test"
+
+on:
+  workflow_dispatch:
+    inputs:
+      network_seconds:
+        description: "Seconds of idle network log (docs/connections.md)"
+        type: string
+        default: "120"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hune-gecko-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    env:
+      QA: _dist/hune-qa
+    steps:
+      - name: Keep line endings as committed
+        working-directory: .
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x
+          cache: true
+          cache-hash: ${{ hashFiles('gecko/deno.lock') }}
+
+      - name: Cache Firefox runtime and rcedit
+        uses: actions/cache@v4
+        with:
+          path: |
+            gecko/_dist/hune-cache
+            gecko/_tools
+          key: hune-runtime-${{ hashFiles('gecko/floorp-runtime.lock.json') }}-rcedit-2.0.0
+
+      - name: Fetch rcedit
+        run: |
+          mkdir -p _tools "$QA"
+          if [ ! -f _tools/rcedit-x64.exe ]; then
+            curl -fsSL -o _tools/rcedit-x64.exe \
+              https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe
+          fi
+          sha256sum _tools/rcedit-x64.exe
+
+      - name: Install UI dependencies
+        run: deno install
+
+      - name: Build UI and package
+        run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")"
+
+      - name: Fetch Inno Setup
+        run: |
+          curl -fsSL -o _tools/innosetup-6.7.4.exe https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe
+          echo "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c  _tools/innosetup-6.7.4.exe" | sha256sum -c -
+          pwsh -NoProfile -Command "Start-Process -Wait -FilePath _tools/innosetup-6.7.4.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/NOICONS','/DIR=\"$(cygpath -w "$PWD/_tools/inno")\"'"
+          test -f _tools/inno/ISCC.exe
+
+      - name: Build installer
+        id: setup
+        run: |
+          start=$(date +%s)
+          deno run -A hune/installer.ts --iscc "$(cygpath -w "$PWD/_tools/inno/ISCC.exe")"
+          echo "installer build: $(( $(date +%s) - start )) s" | tee "$QA/installer-build.txt"
+          echo "exe=$(cat _dist/hune-package/installer-name.txt)" >> "$GITHUB_OUTPUT"
+          echo "zip=$(cat _dist/hune-package/package-name.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.setup.outputs.exe }}
+          path: gecko/_dist/hune-package/${{ steps.setup.outputs.exe }}
+          retention-days: 14
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.setup.outputs.zip }}
+          path: gecko/_dist/hune-package/${{ steps.setup.outputs.zip }}
+          retention-days: 14
+          compression-level: 0
+
+      - name: Sizes (hune/sizes.ts, zip, installer)
+        continue-on-error: true
+        run: |
+          deno run -A hune/sizes.ts _dist/hune-package/windows/Hune --top 40 --depth 3 --dupes --json "$QA/sizes.json" > "$QA/sizes.txt"
+          ls -l _dist/hune-package/*.zip _dist/hune-package/*.exe | tee -a "$QA/sizes.txt"
+          head -3 "$QA/sizes.txt"
+
+      - name: Checks of Hune's TypeScript
+        continue-on-error: true
+        run: deno run -A hune/qa.ts step check "visible bug" -- deno run -A hune/check.ts
+
+      - name: HKCU snapshot before the installer smoke test
+        continue-on-error: true
+        shell: pwsh
+        run: ./hune/installer/hkcu-snapshot.ps1 -Out "$env:QA/hkcu-before.txt"
+
+      - name: Installer smoke test (install, registration, upgrade, uninstall)
+        continue-on-error: true
+        run: deno run -A hune/qa.ts step installer "blocks daily use" -- pwsh -NoProfile -File hune/installer/smoke.ps1 -Setup "_dist/hune-package/${{ steps.setup.outputs.exe }}"
+
+      - name: HKCU identical after install, upgrade and uninstall
+        continue-on-error: true
+        run: |
+          pwsh -NoProfile -File hune/installer/hkcu-snapshot.ps1 -Out "$QA/hkcu-after.txt"
+          deno run -A hune/qa.ts step hkcu "visible bug" -- git diff --no-index --stat --exit-code "$QA/hkcu-before.txt" "$QA/hkcu-after.txt"
+          git diff --no-index "$QA/hkcu-before.txt" "$QA/hkcu-after.txt" > "$QA/hkcu-diff.txt" || true
+
+      - name: Install for the checks below (silent, per user)
+        id: install
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Hune"
+          $p = Start-Process -FilePath "_dist/hune-package/${{ steps.setup.outputs.exe }}" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\hune.exe")) { throw "install failed: $($p.ExitCode)" }
+          "dir=$dir" >> $env:GITHUB_OUTPUT
+
+      - name: Version information of every .exe
+        continue-on-error: true
+        run: deno run -A hune/qa.ts step exe-versions "cosmetic" -- pwsh -NoProfile -File hune/installer/exe-versions.ps1 -Dir "${{ steps.install.outputs.dir }}"
+
+      - name: No Firefox, Mozilla or Floorp text (12 languages)
+        continue-on-error: true
+        run: deno run -A hune/qa.ts step strings "visible bug" -- deno run -A hune/strings.ts --check --runtime "${{ steps.install.outputs.dir }}"
+
+      - name: No Firefox or Floorp file name
+        continue-on-error: true
+        run: deno run -A hune/qa.ts step file-names "cosmetic" -- deno run -A hune/package.ts --check-names "${{ steps.install.outputs.dir }}"
+
+      - name: Session smoke on the installed copy
+        continue-on-error: true
+        run: deno run -A hune/qa.ts step session-smoke "blocks daily use" -- deno run -A hune/session-smoke.ts --target windows --bin "${{ steps.install.outputs.dir }}"
+
+      - name: Updater tests (signature, SHA-256, zip and per-file plans)
+        continue-on-error: true
+        run: deno run -A hune/qa.ts step update-tests "blocks daily use" -- deno test -A hune/update_test.ts
+
+      - name: Pages, onboarding, bookmarks, offline start, reminder, prefs, idle network
+        continue-on-error: true
+        run: deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA" --network-seconds "${{ inputs.network_seconds }}"
+
+      - name: Uninstall
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        shell: pwsh
+        run: Start-Process -FilePath "${{ steps.install.outputs.dir }}\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+
+      - name: Report
+        id: report
+        if: ${{ always() }}
+        continue-on-error: true
+        run: |
+          cp -r _dist/hune-session-smoke "$QA/" 2>/dev/null || true
+          deno run -A hune/qa.ts report --out "$QA"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: hune-qa
+          path: gecko/_dist/hune-qa
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Fail when a check failed
+        if: ${{ always() && steps.report.outcome != 'success' }}
+        run: |
+          echo "at least one check failed: see qa-report.json in the hune-qa artifact"
+          exit 1

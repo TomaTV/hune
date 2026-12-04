@@ -61,6 +61,13 @@ UninstallDisplayIcon={app}\hune.exe
 UninstallDisplayName=Hune
 Compression=lzma2/ultra64
 SolidCompression=yes
+; 2026-12-04 (docs/light.md, "Package size"): a 256 MB dictionary (the
+; package is about 400 MB, ultra64 has 64 MB) and the longest match length,
+; with files sorted by extension below, measured -2.2 MB with xz on the
+; same files. Setup needs about the dictionary's size in memory to unpack.
+LZMADictionarySize=262144
+LZMANumFastBytes=273
+LZMAUseSeparateProcess=yes
 ChangesAssociations=yes
 CloseApplications=yes
 RestartApplications=no
@@ -84,7 +91,7 @@ fr.DeleteData=Supprimer aussi vos données Hune sur cet ordinateur (favoris, his
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#HuneSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#HuneSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs sortfilesbyextension
 
 [Icons]
 Name: "{autoprograms}\Hune"; Filename: "{app}\hune.exe"; AppUserModelID: "{#HuneAumid}"

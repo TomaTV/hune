@@ -9,6 +9,7 @@
 //       [--only pages,onboarding,bookmarks,offline,reminder,network]
 //       [--langs en-US,fr,de] [--themes day,night] [--network-seconds 120]
 //   deno run -A hune/qa.ts report [--out _dist/hune-qa]
+//   deno run -A hune/qa.ts step <name> <severity> [--out dir] -- <command...>
 //
 // `report` merges every qa-*.json (and the step-*.json the CI workflow
 // writes for its other steps) into <out>/qa-report.json.
@@ -24,6 +25,12 @@
 //   reminder    default browser reminder on the 3rd launch only (needs a
 //               copy registered by the installer, else "skipped").
 //   network     hosts contacted in N idle seconds against docs/connections.md.
+//   prefs       hune/prefcheck.ts against the running build (0 differ) and
+//               strict tracking protection on a new profile.
+//
+// `step` runs any other command (installer smoke, string check...) and
+// writes step-<name>.json with its exit code and the end of its output, so
+// one report holds every step of the CI workflow.
 
 import * as path from "@std/path";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
@@ -916,6 +923,119 @@ async function checkNetwork(
   } catch { /* best effort */ }
 }
 
+async function checkPrefs(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const s = await start(bin, {
+    prefs: {
+      "browser.aboutwelcome.enabled": false,
+      // Marionette otherwise writes its own values over tracking
+      // protection and a few others (RecommendedPreferences.sys.mjs).
+      "remote.prefs.recommended": false,
+    },
+  });
+  const port = nextPort - 1;
+  const portFile = path.join(ROOT, "_dist", "marionette-port.txt");
+  Deno.mkdirSync(path.dirname(portFile), { recursive: true });
+  Deno.writeTextFileSync(portFile, String(port));
+  const { m } = s;
+  // Hune applies the strict category a few seconds after startup
+  // (hune.privacy.strictApplied); before that Firefox reports "standard".
+  const tp = await poll(
+    () =>
+      m.executeScript(`
+        return { category: Services.prefs.getStringPref("browser.contentblocking.category", ""),
+          cookieBehavior: Services.prefs.getIntPref("network.cookie.cookieBehavior", -1) };
+      `),
+    (v: { category: string }) => v?.category === "strict",
+    20,
+  );
+  d.trackingProtection = tp;
+  if (tp.category !== "strict") {
+    f.push(finding(
+      "prefs",
+      "tracking protection is not strict on a new profile",
+      JSON.stringify(tp),
+      "blocks daily use",
+      "hune/prefs/hune.js",
+    ));
+  }
+  // Marionette holds one session: prefcheck's own client needs it free.
+  try {
+    await m.close();
+  } catch { /* closed */ }
+  const out = await new Deno.Command(Deno.execPath(), {
+    args: ["run", "-A", path.join(ROOT, "hune", "prefcheck.ts")],
+    cwd: ROOT,
+    stdout: "piped",
+    stderr: "piped",
+  }).output();
+  const text = new TextDecoder().decode(out.stdout) +
+    new TextDecoder().decode(out.stderr);
+  d.prefcheck = text.split("\n").filter((l) => l.trim()).slice(-40);
+  if (!out.success) {
+    f.push(finding(
+      "prefs",
+      "hune/prefcheck.ts: a Hune default is not applied",
+      text.split("\n").filter((l) => /differs|syntax|could not/.test(l))
+        .join("\n") || text.slice(-2000),
+      "visible bug",
+      "hune/prefs/hune.js",
+    ));
+  }
+  try {
+    s.child.kill();
+  } catch { /* gone */ }
+  await s.child.status;
+}
+
+/** Runs a command and writes step-<name>.json (CI steps in the report). */
+async function runStep(
+  name: string,
+  severity: Severity,
+  cmd: string[],
+): Promise<number> {
+  const t0 = Date.now();
+  let code = 1;
+  let text = "";
+  try {
+    const out = await new Deno.Command(cmd[0], {
+      args: cmd.slice(1),
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+    code = out.code;
+    text = new TextDecoder().decode(out.stdout) +
+      new TextDecoder().decode(out.stderr);
+  } catch (e) {
+    text = String(e);
+  }
+  console.log(text);
+  const tail = text.split(/\r?\n/).filter((l) => l.trim()).slice(-60);
+  const result: CheckResult = {
+    check: name,
+    ok: code === 0,
+    seconds: (Date.now() - t0) / 1000,
+    details: { command: cmd.join(" "), exitCode: code, output: tail },
+    findings: code === 0 ? [] : [{
+      check: name,
+      what: `${name} failed (exit ${code})`,
+      error: tail.filter((l) =>
+        /FAIL|ERROR|error|differ|left|Exception/i.test(l)
+      )
+        .slice(-15).join("\n") || tail.slice(-15).join("\n"),
+      severity,
+    }],
+  };
+  Deno.writeTextFileSync(
+    path.join(OUT, `step-${name}.json`),
+    JSON.stringify(result, null, 2),
+  );
+  return code;
+}
+
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
@@ -938,13 +1058,21 @@ async function main(): Promise<void> {
         }`,
       );
     }
-    return;
+    Deno.exit(report.ok ? 0 : 1);
+  }
+  if (Deno.args[0] === "step") {
+    const dash = Deno.args.indexOf("--");
+    const cmd = Deno.args.slice(dash + 1);
+    if (dash < 0 || !cmd.length) {
+      throw new Error("step <name> <severity> -- <command...>");
+    }
+    Deno.exit(await runStep(Deno.args[1], Deno.args[2] as Severity, cmd));
   }
   const bin = path.resolve(arg("--bin", ""));
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
   const only = arg(
     "--only",
-    "pages,onboarding,bookmarks,offline,reminder,network",
+    "pages,onboarding,bookmarks,offline,reminder,network,prefs",
   ).split(",");
   const langs = arg("--langs", "en-US,fr,de").split(",");
   const themes = arg("--themes", "day,night").split(",");
@@ -963,6 +1091,7 @@ async function main(): Promise<void> {
   await go("bookmarks", (d, f) => checkBookmarks(bin, d, f));
   await go("offline", (d, f) => checkOffline(bin, d, f));
   await go("reminder", (d, f) => checkReminder(bin, d, f));
+  await go("prefs", (d, f) => checkPrefs(bin, d, f));
   await go(
     "network",
     (d, f) => checkNetwork(bin, Number(arg("--network-seconds", "120")), d, f),
