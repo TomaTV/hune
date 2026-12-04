@@ -217,6 +217,16 @@ size work, the Windows test workflow, QA fixes. Read JOURNAL.md
 4. Then the rest of PLAN-2026-12-04: issue #4 (runtime daily-1189), the
    #33, #32, #31.
 
+Thomas's decisions, 2026-12-04 (laptop session):
+
+- Size: yes to optional packs downloaded on first use (local AI, WebGPU,
+  DevTools, about -15 MB, docs/light.md), to get the installer under
+  Firefox's. Served from the GitHub release until there is a domain.
+- uBlock Origin: offered in the welcome tour, ticked by default, instead
+  of always installed (it costs about 260 to 300 MB with 10 pages).
+- Release key: not yet. Domain hunebrowser.app: not bought yet; updates
+  stay on the GitHub release (full zip).
+
 Earlier: G0 to G15 are done. Thomas's Windows test (`TESTER.md`), the
 first signed release (`docs/releases.md`) and the merge of `gecko`.
 
