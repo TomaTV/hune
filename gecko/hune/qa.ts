@@ -91,7 +91,7 @@ export const EXPECTED_HOSTS: Array<[RegExp, string]> = [
   ],
   [
     /^(addons\.cdn\.mozilla\.net|services\.addons\.mozilla\.org)$/,
-    "uBlock Origin download",
+    "add-on metadata cache, uBlock Origin download",
   ],
   [
     /^(ublockorigin\.github\.io|cdn\.jsdelivr\.net|ublockorigin\.pages\.dev|raw\.githubusercontent\.com|cdn\.statically\.io|filters\.adtidy\.org|easylist\.to|secure\.fanboy\.co\.nz|pgl\.yoyo\.org|malware-filter\.gitlab\.io|curbengh\.github\.io|publicsuffix\.org|gitlab\.com|github\.com)$/,

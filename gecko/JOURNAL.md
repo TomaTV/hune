@@ -1903,3 +1903,22 @@ review.
   QA below is from Linux runs of the same checks. For Thomas: `gh workflow
   run hune-gecko-windows.yml --ref gecko -f test=true` starts the full
   Windows pass.
+- **QA and fixes.** `QA-REPORT.md` (Linux runs of `hune/qa.ts`; the
+  Windows pass waits for a dispatch by Thomas). Fixed: about:logins font
+  refused by its CSP, PDF features bar (Firefox 161 counts impressions,
+  `pdfjs.featuresNotificationImpressionLimit` = 0), Ctrl+Tab blue border,
+  space dialog colours and word "space" in 11 languages (machine drafts),
+  stray access keys of two Firefox menu entries (`locales.ts`,
+  `dropStrayAccessKeys`, tested). `services.addons.mozilla.org` at idle is
+  the add-on metadata cache: documented in `docs/connections.md`, kept
+  (decision; Thomas may turn it off). `THIRD-PARTY-NOTICES.md` checked
+  against the package file list: Inter and Noto Sans JP (hub fonts),
+  `gkcodecs.dll`, NSS, ClearKey, runtime helpers added; Floorp's pictures
+  still in the hub named (QA-REPORT finding 4).
+- **Not done today, decisions.** Issue #4 (runtime `daily-1189`): not
+  tried. This session cannot read Floorp's repositories through GitHub's
+  API (out of the session's scope) to see which runtime Floorp's release
+  uses, and the full Windows test pass the plan asks for cannot be started
+  from here, so the runtime stays at `daily-1188`. Sleeping tabs' titles
+  after a language change (#27): not fixed. Parts 4 (#33, #32, #31): not
+  started.
