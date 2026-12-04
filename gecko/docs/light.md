@@ -67,7 +67,8 @@ Gecko build:
      `minInactiveMinutes` to 1 in `floorp.tabs.autoUnload` for the test),
      check `about:unloads`, measure again; then click each tab and check
      scroll position and a half-filled form come back.
-   - **uBlock Origin on/off** on Reddit and YouTube (Hune ships it).
+   - **uBlock Origin on/off** on Reddit and YouTube (offered in the
+     welcome tour, ticked by default).
 5. Results as JSON lines outside the repository (note 17); a summary table
    in this file with the date, the build and the medians.
 

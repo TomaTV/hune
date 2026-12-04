@@ -38,9 +38,6 @@ globalThis.HuneLocales.es = {
     "No se ha encontrado ningún otro navegador en este equipo.",
   "Import is not available here.": "La importación no está disponible aquí.",
   "Private by default": "Privado por defecto",
-  "Trackers and ads blocked": "Rastreadores y anuncios bloqueados",
-  "by strict tracking protection and uBlock Origin.":
-    "por la protección estricta contra rastreo y uBlock Origin.",
   "No telemetry": "Sin telemetría",
   ", no studies, no sponsored content.":
     ", sin estudios, sin contenido patrocinado.",
@@ -176,8 +173,6 @@ globalThis.HuneLocales.es = {
   "Change": "Cambiar",
   "Extensions & mods": "Extensiones y mods",
   "Extensions": "Extensiones",
-  "uBlock Origin is installed on first start.":
-    "uBlock Origin se instala en el primer inicio.",
   "Shortcuts": "Atajos",
   "Keyboard shortcuts": "Atajos de teclado",
   "Command palette": "Paleta de comandos",
@@ -244,7 +239,6 @@ globalThis.HuneLocales.es = {
   "Bookmark Link…": "Añadir enlace a marcadores…",
   "Bookmark Tab": "Añadir pestaña a marcadores",
   "Built in": "Integrado",
-  "Built in and on by default. Off lets ads through on every site.": "Integrado y activado por defecto. Si lo desactivas, se muestran anuncios en todos los sitios.",
   "City": "Ciudad",
   "Clear": "Despejado",
   "Clock and date": "Hora y fecha",
@@ -276,7 +270,6 @@ globalThis.HuneLocales.es = {
   "Menus": "Menús",
   "Move Section to Mini Window": "Mover sección a una miniventana",
   "Move Tab to Another Space": "Mover pestaña a otro espacio",
-  "Not installed yet": "Aún no instalado",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "Solo se envía la ciudad que escribes, a Open-Meteo, como mucho cada 30 minutos.",
   "Open Link in Another Space": "Abrir enlace en otro espacio",
   "Open Link in External Browser": "Abrir enlace en un navegador externo",
@@ -506,4 +499,22 @@ globalThis.HuneLocales.es = {
     "Pulsa las nuevas teclas, o Esc para cancelar.",
   "Pages that use a key themselves keep it (a link in an editor, bold).":
     "Las páginas que usan una tecla la conservan (un enlace en un editor, negrita).",
+
+  // uBlock Origin on demand, recommended search engine (2026-12-04)
+  "Trackers blocked":
+    "Rastreadores bloqueados",
+  "by strict tracking protection.":
+    "por la protección estricta contra rastreo.",
+  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
+    "Se descarga de addons.mozilla.org al terminar. Puedes cambiarlo cuando quieras en Ajustes.",
+  "Recommended":
+    "Recomendado",
+  "Installing…":
+    "Instalando…",
+  "Could not install. Check the connection and try again.":
+    "No se pudo instalar. Comprueba la conexión e inténtalo de nuevo.",
+  "On downloads it from addons.mozilla.org. Off lets ads through on every site.":
+    "Activado, se descarga de addons.mozilla.org. Desactivado, los anuncios aparecen en todos los sitios.",
+  "uBlock Origin is turned on or off in Privacy & security.":
+    "uBlock Origin se activa o desactiva en Privacidad y seguridad.",
 };

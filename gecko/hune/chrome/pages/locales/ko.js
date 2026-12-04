@@ -38,9 +38,6 @@ globalThis.HuneLocales.ko = {
     "이 컴퓨터에서 다른 브라우저를 찾지 못했습니다.",
   "Import is not available here.": "여기서는 가져오기를 사용할 수 없습니다.",
   "Private by default": "기본으로 지키는 개인 정보",
-  "Trackers and ads blocked": "추적기와 광고 차단",
-  "by strict tracking protection and uBlock Origin.":
-    "(엄격한 추적 방지와 uBlock Origin 사용).",
   "No telemetry": "원격 측정 없음",
   ", no studies, no sponsored content.": ", 연구 없음, 스폰서 콘텐츠 없음.",
   "HTTPS only": "HTTPS 전용",
@@ -173,8 +170,6 @@ globalThis.HuneLocales.ko = {
   "Change": "변경",
   "Extensions & mods": "확장 기능 및 모드",
   "Extensions": "확장 기능",
-  "uBlock Origin is installed on first start.":
-    "uBlock Origin은 처음 시작할 때 설치됩니다.",
   "Shortcuts": "단축키",
   "Keyboard shortcuts": "키보드 단축키",
   "Command palette": "명령 팔레트",
@@ -240,7 +235,6 @@ globalThis.HuneLocales.ko = {
   "Bookmark Link…": "링크 북마크…",
   "Bookmark Tab": "탭 북마크",
   "Built in": "기본 제공",
-  "Built in and on by default. Off lets ads through on every site.": "기본 제공되며 기본적으로 켜져 있습니다. 끄면 모든 사이트에서 광고가 표시됩니다.",
   "City": "도시",
   "Clear": "맑음",
   "Clock and date": "시계 및 날짜",
@@ -272,7 +266,6 @@ globalThis.HuneLocales.ko = {
   "Menus": "메뉴",
   "Move Section to Mini Window": "섹션을 미니 창으로 이동",
   "Move Tab to Another Space": "탭을 다른 공간으로 이동",
-  "Not installed yet": "아직 설치되지 않음",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "입력한 도시만 Open-Meteo로 전송되며, 최대 30분에 한 번입니다.",
   "Open Link in Another Space": "다른 공간에서 링크 열기",
   "Open Link in External Browser": "외부 브라우저에서 링크 열기",
@@ -502,4 +495,22 @@ globalThis.HuneLocales.ko = {
     "새 키를 누르거나 Esc로 취소하세요.",
   "Pages that use a key themselves keep it (a link in an editor, bold).":
     "키를 직접 쓰는 페이지는 그 키를 유지합니다(편집기의 링크, 굵게).",
+
+  // uBlock Origin on demand, recommended search engine (2026-12-04)
+  "Trackers blocked":
+    "추적기 차단",
+  "by strict tracking protection.":
+    "(엄격한 추적 방지 사용).",
+  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
+    "완료할 때 addons.mozilla.org에서 다운로드합니다. 설정에서 언제든지 바꿀 수 있습니다.",
+  "Recommended":
+    "추천",
+  "Installing…":
+    "설치 중…",
+  "Could not install. Check the connection and try again.":
+    "설치할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+  "On downloads it from addons.mozilla.org. Off lets ads through on every site.":
+    "켜면 addons.mozilla.org에서 다운로드합니다. 끄면 모든 사이트에 광고가 표시됩니다.",
+  "uBlock Origin is turned on or off in Privacy & security.":
+    "uBlock Origin은 개인 정보 및 보안에서 켜고 끕니다.",
 };

@@ -51,9 +51,9 @@ the unpacked folder `gecko\_dist\hune-package\windows\Hune\`. Without
          in Explorer) and **no** `%APPDATA%\Floorp` folder appears.
    - [ ] The default search is DuckDuckGo (address bar: "Search with
          DuckDuckGo").
-   - [ ] uBlock Origin installs itself in under a minute (icon in the
-         toolbar, or `about:addons`). Not checkable in the cloud: AMO is
-         blocked there.
+   - [ ] uBlock Origin is **not** installed before the welcome tour ends
+         (`about:addons`): it is offered in the tour (section 3,
+         step 3).
    - [ ] `about:policies`: status "Active", no error.
    - [ ] Taskbar icon: Hune's night tile (if the build comes from the CI).
 3. Close and start again: the tabs come back (only the active tab loads).
@@ -133,8 +133,13 @@ import test.
       Import from Chrome **and** from Firefox: bookmarks, history,
       passwords. Tell me what is missing. (No other browser is installed in
       the cloud: I only saw "No other browser found".)
-- [ ] Step 3: search engines as pills, DuckDuckGo selected; picking
-      another one changes the address bar.
+- [ ] Step 3: search engines as pills, DuckDuckGo selected with a
+      "Recommended" badge, Google and Bing listed too; picking another one
+      changes the address bar.
+- [ ] Step 3: "Block ads (uBlock Origin)" is ticked. Finish the tour:
+      uBlock Origin is in `about:addons` within a minute, allowed in
+      private windows. On another new profile, untick it and finish: no
+      uBlock Origin.
 - [ ] Step 4: Sidebar / Compact; Compact hides the bars at once.
 - [ ] Step 5: type two space names (e.g. Work, Home), continue: bottom
       left, the first space has the first name and the second exists.
@@ -507,7 +512,8 @@ See `gecko/HANDOFF.md`, section "Broken or unverified".
       "Forget this site…" entry that asks before removing.
 - [ ] Settings > Privacy: Tracking protection says **Strict** on a new
       profile, and still after a restart. "Block ads (uBlock Origin)" can
-      be switched off and on.
+      be switched off and on; on a profile without it, on shows
+      "Installing…" and then installs it.
 - [ ] A site with a cookie banner (a news site): no banner. Switch "Hide
       cookie banners" off: it comes back after a reload.
 - [ ] Settings > Menus: untick "Take Screenshot": gone from the page menu.

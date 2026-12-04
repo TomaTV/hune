@@ -38,9 +38,6 @@ globalThis.HuneLocales.ru = {
     "Других браузеров на этом компьютере не найдено.",
   "Import is not available here.": "Импорт здесь недоступен.",
   "Private by default": "Приватность по умолчанию",
-  "Trackers and ads blocked": "Трекеры и реклама блокируются",
-  "by strict tracking protection and uBlock Origin.":
-    "строгой защитой от отслеживания и uBlock Origin.",
   "No telemetry": "Никакой телеметрии",
   ", no studies, no sponsored content.":
     ", никаких исследований, никакого спонсорского контента.",
@@ -176,8 +173,6 @@ globalThis.HuneLocales.ru = {
   "Change": "Изменить",
   "Extensions & mods": "Расширения и моды",
   "Extensions": "Расширения",
-  "uBlock Origin is installed on first start.":
-    "uBlock Origin устанавливается при первом запуске.",
   "Shortcuts": "Сочетания клавиш",
   "Keyboard shortcuts": "Сочетания клавиш",
   "Command palette": "Палитра команд",
@@ -243,7 +238,6 @@ globalThis.HuneLocales.ru = {
   "Bookmark Link…": "Добавить ссылку в закладки…",
   "Bookmark Tab": "Добавить вкладку в закладки",
   "Built in": "Встроенное",
-  "Built in and on by default. Off lets ads through on every site.": "Встроено и включено по умолчанию. Если выключить, реклама будет показываться на всех сайтах.",
   "City": "Город",
   "Clear": "Ясно",
   "Clock and date": "Часы и дата",
@@ -275,7 +269,6 @@ globalThis.HuneLocales.ru = {
   "Menus": "Меню",
   "Move Section to Mini Window": "Переместить раздел в мини-окно",
   "Move Tab to Another Space": "Переместить вкладку в другое пространство",
-  "Not installed yet": "Ещё не установлено",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "Отправляется только введённый вами город, в Open-Meteo, не чаще раза в 30 минут.",
   "Open Link in Another Space": "Открыть ссылку в другом пространстве",
   "Open Link in External Browser": "Открыть ссылку во внешнем браузере",
@@ -505,4 +498,22 @@ globalThis.HuneLocales.ru = {
     "Нажмите новые клавиши или Esc для отмены.",
   "Pages that use a key themselves keep it (a link in an editor, bold).":
     "Страницы, которые сами используют клавишу, сохраняют её (ссылка в редакторе, жирный).",
+
+  // uBlock Origin on demand, recommended search engine (2026-12-04)
+  "Trackers blocked":
+    "Трекеры блокируются",
+  "by strict tracking protection.":
+    "строгой защитой от отслеживания.",
+  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
+    "Загружается с addons.mozilla.org в конце. Это можно изменить в любой момент в настройках.",
+  "Recommended":
+    "Рекомендуется",
+  "Installing…":
+    "Установка…",
+  "Could not install. Check the connection and try again.":
+    "Не удалось установить. Проверьте подключение и попробуйте снова.",
+  "On downloads it from addons.mozilla.org. Off lets ads through on every site.":
+    "Если включено, загружается с addons.mozilla.org. Если выключено, реклама показывается на всех сайтах.",
+  "uBlock Origin is turned on or off in Privacy & security.":
+    "uBlock Origin включается и выключается в разделе «Приватность и защита».",
 };

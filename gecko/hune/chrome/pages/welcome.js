@@ -75,8 +75,12 @@
     languages.requestLanguage(languageSelect.value);
     location.reload();
   });
-  document.getElementById("restart").addEventListener("click", () => {
+  document.getElementById("restart").addEventListener("click", async (e) => {
+    e.currentTarget.disabled = true;
     Services.prefs.setBoolPref(DONE_PREF, true);
+    // The ad blocker's download would stop with the restart: wait for it.
+    await adblockReady;
+    await HuneAdblock.set(adblockBox.checked).catch(() => {});
     languages.restart();
   });
 
@@ -91,7 +95,30 @@
   }
 
 
+  // --- ad blocker -------------------------------------------------------
+  // uBlock Origin, ticked by default on a new profile; when the tour is run
+  // again the box shows what is installed. The choice is applied when the
+  // tour ends (Start browsing or Skip), by HuneAdblock.sys.mjs, so the
+  // download goes on after this page is gone.
+  const { HuneAdblock, CHOICE_PREF } = ChromeUtils.importESModule(
+    "resource://hune-modules/HuneAdblock.sys.mjs",
+  );
+  const adblockBox = document.getElementById("adblock");
+  const adblockReady = HuneAdblock.state().then((state) => {
+    adblockBox.checked = state === "on" || state === "installing" ||
+      (state === "missing" &&
+        Services.prefs.getStringPref(CHOICE_PREF, "") !== "off");
+  }).catch((e) => console.error("[HuneWelcome] ad blocker", e));
+  async function applyAdblock() {
+    await adblockReady;
+    HuneAdblock.set(adblockBox.checked).catch(() => {
+      /* logged by the module; settings show the switch off */
+    });
+  }
+
   // --- search engine ----------------------------------------------------
+  // Hune's default (policies.json), the one shown as recommended.
+  const RECOMMENDED_ENGINE = "DuckDuckGo";
   let enginesListed = false;
   async function listEngines() {
     if (enginesListed) return;
@@ -110,6 +137,12 @@
         b.className = "chip";
         b.setAttribute("role", "radio");
         b.textContent = engine.name;
+        if (engine.name === RECOMMENDED_ENGINE) {
+          const badge = document.createElement("span");
+          badge.className = "recommended";
+          badge.textContent = t("Recommended");
+          b.append(" ", badge);
+        }
         b.setAttribute("aria-checked", String(engine.name === current.name));
         b.addEventListener("click", async () => {
           await search.setDefault(
@@ -239,9 +272,10 @@
     steps[index].querySelector("h1")?.focus?.();
   }
 
-  function finish() {
+  async function finish() {
     leave(steps[index]);
     Services.prefs.setBoolPref(DONE_PREF, true);
+    await applyAdblock();
     location.href = "about:newtab";
   }
 

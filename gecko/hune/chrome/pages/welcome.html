@@ -34,11 +34,15 @@
   <section class="step" data-step="privacy" aria-labelledby="t-privacy" hidden>
     <h1 id="t-privacy">Private by default</h1>
     <ul class="facts">
-      <li><strong>Trackers and ads blocked</strong> by strict tracking protection and uBlock Origin.</li>
+      <li><strong>Trackers blocked</strong> by strict tracking protection.</li>
       <li><strong>No telemetry</strong>, no studies, no sponsored content.</li>
       <li><strong>HTTPS only</strong>: Hune asks before opening a page without encryption.</li>
       <li><strong>DRM off</strong>: turn it on in settings if a streaming site needs it.</li>
     </ul>
+    <div class="choice-row adblock">
+      <label class="imp-kind"><input type="checkbox" id="adblock" checked><span>Block ads (uBlock Origin)</span></label>
+    </div>
+    <p class="note">Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.</p>
     <h2>Search engine</h2>
     <div id="engines" class="choice-row" role="radiogroup" aria-label="Search engine"></div>
     <p class="note">Search suggestions are off: nothing you type is sent before you press Enter.</p>

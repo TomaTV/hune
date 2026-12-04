@@ -38,9 +38,6 @@ globalThis.HuneLocales.ja = {
     "このコンピューターには他のブラウザーが見つかりません。",
   "Import is not available here.": "ここではインポートを利用できません。",
   "Private by default": "最初からプライベート",
-  "Trackers and ads blocked": "トラッカーと広告をブロック",
-  "by strict tracking protection and uBlock Origin.":
-    "（厳格なトラッキング防止機能と uBlock Origin による）。",
   "No telemetry": "テレメトリーなし",
   ", no studies, no sponsored content.":
     "。調査もスポンサーコンテンツもありません。",
@@ -176,8 +173,6 @@ globalThis.HuneLocales.ja = {
   "Change": "変更",
   "Extensions & mods": "拡張機能と Mod",
   "Extensions": "拡張機能",
-  "uBlock Origin is installed on first start.":
-    "uBlock Origin は初回起動時にインストールされます。",
   "Shortcuts": "ショートカット",
   "Keyboard shortcuts": "キーボードショートカット",
   "Command palette": "コマンドパレット",
@@ -243,7 +238,6 @@ globalThis.HuneLocales.ja = {
   "Bookmark Link…": "リンクをブックマーク…",
   "Bookmark Tab": "タブをブックマーク",
   "Built in": "組み込み",
-  "Built in and on by default. Off lets ads through on every site.": "組み込みで、既定で有効です。オフにするとすべてのサイトで広告が表示されます。",
   "City": "都市",
   "Clear": "晴れ",
   "Clock and date": "時計と日付",
@@ -275,7 +269,6 @@ globalThis.HuneLocales.ja = {
   "Menus": "メニュー",
   "Move Section to Mini Window": "セクションをミニウィンドウに移動",
   "Move Tab to Another Space": "タブを別のスペースに移動",
-  "Not installed yet": "未インストール",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "入力した都市名のみが Open-Meteo に送信されます (最大 30 分に 1 回)。",
   "Open Link in Another Space": "リンクを別のスペースで開く",
   "Open Link in External Browser": "リンクを外部ブラウザーで開く",
@@ -505,4 +498,22 @@ globalThis.HuneLocales.ja = {
     "新しいキーを押してください。Esc でキャンセル。",
   "Pages that use a key themselves keep it (a link in an editor, bold).":
     "キーを自分で使うページはそのキーを優先します (エディタのリンク、太字)。",
+
+  // uBlock Origin on demand, recommended search engine (2026-12-04)
+  "Trackers blocked":
+    "トラッカーをブロック",
+  "by strict tracking protection.":
+    "（厳格なトラッキング防止機能による）。",
+  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
+    "完了時に addons.mozilla.org からダウンロードされます。設定でいつでも変更できます。",
+  "Recommended":
+    "おすすめ",
+  "Installing…":
+    "インストール中…",
+  "Could not install. Check the connection and try again.":
+    "インストールできませんでした。接続を確認して、もう一度お試しください。",
+  "On downloads it from addons.mozilla.org. Off lets ads through on every site.":
+    "オンにすると addons.mozilla.org からダウンロードされます。オフにするとすべてのサイトで広告が表示されます。",
+  "uBlock Origin is turned on or off in Privacy & security.":
+    "uBlock Origin は「プライバシーとセキュリティ」でオン・オフできます。",
 };

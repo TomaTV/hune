@@ -88,18 +88,10 @@ export const EXPECTED_HOSTS: Array<[RegExp, string]> = [
   [/^push\.services\.mozilla\.com$/, "web push"],
   [/^aus5\.mozilla\.org$/, "media plugin list"],
   [/^ciscobinary\.openh264\.org$/, "OpenH264"],
-  [
-    /^(versioncheck(-bg)?\.)?addons\.mozilla\.org$/,
-    "uBlock Origin install, add-on updates",
-  ],
-  [
-    /^(addons\.cdn\.mozilla\.net|services\.addons\.mozilla\.org)$/,
-    "uBlock Origin download",
-  ],
-  [
-    /^(ublockorigin\.github\.io|cdn\.jsdelivr\.net|ublockorigin\.pages\.dev|raw\.githubusercontent\.com|cdn\.statically\.io|filters\.adtidy\.org|easylist\.to|secure\.fanboy\.co\.nz|pgl\.yoyo\.org|malware-filter\.gitlab\.io|curbengh\.github\.io|publicsuffix\.org|gitlab\.com|github\.com)$/,
-    "uBlock Origin filter lists",
-  ],
+  // uBlock Origin is no longer installed at first start (it is offered in
+  // the welcome tour, which an idle run never ends), so neither AMO's
+  // download nor its filter lists belong here.
+  [/^(versioncheck(-bg)?\.)?addons\.mozilla\.org$/, "add-on updates"],
   [
     /^(github\.com|release-assets\.githubusercontent\.com|objects\.githubusercontent\.com)$/,
     "Hune's update check (builds with a release key)",
@@ -638,6 +630,84 @@ async function checkOnboarding(
       }, welcome preselects "${selected}", want "${want}"`,
       "visible bug",
       "hune/chrome/pages/welcome.js:73",
+    ));
+  }
+
+  // uBlock Origin is offered, not installed by policy: nothing before the
+  // tour ends, the box ticked, DuckDuckGo marked as recommended; ending the
+  // tour (Skip keeps the defaults) installs it from AMO, signed, allowed in
+  // private windows.
+  await m.setContext("chrome");
+  const UBLOCK_STATE = `
+    const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+    const { ExtensionPermissions } = ChromeUtils.importESModule("resource://gre/modules/ExtensionPermissions.sys.mjs");
+    const a = await AddonManager.getAddonByID("uBlock0@raymondhill.net");
+    if (!a) return null;
+    const p = await ExtensionPermissions.get(a.id);
+    return { version: a.version, active: a.isActive, signed: a.signedState,
+      privateWindows: p.permissions.includes("internal:privateBrowsingAllowed") };
+  `;
+  const before = await m.executeScript(UBLOCK_STATE);
+  await m.executeScript(
+    "gBrowser.selectedBrowser.loadURI(Services.io.newURI('about:welcome?step=privacy'), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });",
+  );
+  await m.setContext("content");
+  const privacy = await poll(
+    () =>
+      m.executeScript(`
+        const chips = [...document.querySelectorAll("#engines .chip")];
+        if (!chips.length) return null;
+        return { adblockTicked: document.getElementById("adblock")?.checked ?? null,
+          recommended: chips.filter(c => c.querySelector(".recommended")).map(c => c.firstChild.textContent),
+          engines: chips.map(c => c.firstChild.textContent) };
+      `),
+    (v: { adblockTicked: boolean | null; recommended: string[] } | null) =>
+      Boolean(v),
+  );
+  d.adblock = { before, privacy };
+  if (before) {
+    f.push(finding(
+      "onboarding",
+      "uBlock Origin installed before the welcome tour's choice",
+      JSON.stringify(before),
+      "visible bug",
+      "hune/policies/policies.json",
+    ));
+  }
+  if (privacy?.adblockTicked !== true) {
+    f.push(finding(
+      "onboarding",
+      "welcome: the ad blocker box is not ticked by default",
+      JSON.stringify(privacy),
+      "visible bug",
+      "hune/chrome/pages/welcome.html",
+    ));
+  }
+  if (JSON.stringify(privacy?.recommended) !== '["DuckDuckGo"]') {
+    f.push(finding(
+      "onboarding",
+      "welcome: DuckDuckGo is not the one engine marked recommended",
+      JSON.stringify(privacy),
+      "cosmetic",
+      "hune/chrome/pages/welcome.js",
+    ));
+  }
+  await m.executeScript("document.getElementById('skip').click();");
+  await m.setContext("chrome");
+  const after = await poll(
+    () => m.executeScript(UBLOCK_STATE),
+    (v: { active?: boolean; privateWindows?: boolean } | null) =>
+      Boolean(v?.active && v.privateWindows),
+    90,
+  );
+  d.adblock = { before, privacy, afterTour: after };
+  if (!after?.active || !after.privateWindows) {
+    f.push(finding(
+      "onboarding",
+      "uBlock Origin not installed, active and allowed in private windows after the tour",
+      JSON.stringify(after),
+      "blocks daily use",
+      "hune/chrome/modules/HuneAdblock.sys.mjs",
     ));
   }
   await quit(s);

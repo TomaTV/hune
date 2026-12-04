@@ -38,9 +38,6 @@ globalThis.HuneLocales.hi = {
     "इस कंप्यूटर पर कोई अन्य ब्राउज़र नहीं मिला।",
   "Import is not available here.": "आयात यहाँ उपलब्ध नहीं है।",
   "Private by default": "डिफ़ॉल्ट रूप से निजी",
-  "Trackers and ads blocked": "ट्रैकर और विज्ञापन अवरुद्ध",
-  "by strict tracking protection and uBlock Origin.":
-    "— सख़्त ट्रैकिंग सुरक्षा और uBlock Origin द्वारा।",
   "No telemetry": "कोई टेलीमेट्री नहीं",
   ", no studies, no sponsored content.":
     ", कोई अध्ययन नहीं, कोई प्रायोजित सामग्री नहीं।",
@@ -175,8 +172,6 @@ globalThis.HuneLocales.hi = {
   "Change": "बदलें",
   "Extensions & mods": "एक्सटेंशन और मॉड",
   "Extensions": "एक्सटेंशन",
-  "uBlock Origin is installed on first start.":
-    "uBlock Origin पहली बार शुरू करने पर इंस्टॉल होता है।",
   "Shortcuts": "शॉर्टकट",
   "Keyboard shortcuts": "कीबोर्ड शॉर्टकट",
   "Command palette": "कमांड पैलेट",
@@ -242,7 +237,6 @@ globalThis.HuneLocales.hi = {
   "Bookmark Link…": "लिंक बुकमार्क करें…",
   "Bookmark Tab": "टैब बुकमार्क करें",
   "Built in": "अंतर्निहित",
-  "Built in and on by default. Off lets ads through on every site.": "अंतर्निहित और डिफ़ॉल्ट रूप से चालू। बंद करने पर हर साइट पर विज्ञापन दिखेंगे।",
   "City": "शहर",
   "Clear": "साफ़",
   "Clock and date": "घड़ी और तारीख",
@@ -274,7 +268,6 @@ globalThis.HuneLocales.hi = {
   "Menus": "मेन्यू",
   "Move Section to Mini Window": "सेक्शन को मिनी विंडो में ले जाएँ",
   "Move Tab to Another Space": "टैब को दूसरे स्पेस में ले जाएँ",
-  "Not installed yet": "अभी इंस्टॉल नहीं है",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "सिर्फ़ आपका लिखा शहर Open-Meteo को भेजा जाता है, ज़्यादा से ज़्यादा हर 30 मिनट में एक बार।",
   "Open Link in Another Space": "लिंक को दूसरे स्पेस में खोलें",
   "Open Link in External Browser": "लिंक को बाहरी ब्राउज़र में खोलें",
@@ -504,4 +497,22 @@ globalThis.HuneLocales.hi = {
     "नई कुंजियाँ दबाएँ, या रद्द करने के लिए Esc।",
   "Pages that use a key themselves keep it (a link in an editor, bold).":
     "जो पेज कोई कुंजी खुद इस्तेमाल करते हैं, वे उसे रखते हैं (एडिटर में लिंक, बोल्ड)।",
+
+  // uBlock Origin on demand, recommended search engine (2026-12-04)
+  "Trackers blocked":
+    "ट्रैकर अवरुद्ध",
+  "by strict tracking protection.":
+    "सख़्त ट्रैकिंग सुरक्षा द्वारा।",
+  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
+    "पूरा करने पर addons.mozilla.org से डाउनलोड होता है। सेटिंग्स में कभी भी बदलें।",
+  "Recommended":
+    "अनुशंसित",
+  "Installing…":
+    "इंस्टॉल हो रहा है…",
+  "Could not install. Check the connection and try again.":
+    "इंस्टॉल नहीं हो सका। कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "On downloads it from addons.mozilla.org. Off lets ads through on every site.":
+    "चालू करने पर addons.mozilla.org से डाउनलोड होता है। बंद करने पर हर साइट पर विज्ञापन दिखते हैं।",
+  "uBlock Origin is turned on or off in Privacy & security.":
+    "uBlock Origin को गोपनीयता और सुरक्षा में चालू या बंद करें।",
 };

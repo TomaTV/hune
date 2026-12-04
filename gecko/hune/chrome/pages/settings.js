@@ -289,7 +289,7 @@
         {
           kind: "custom",
           label: "Block ads (uBlock Origin)",
-          hint: "Built in and on by default. Off lets ads through on every site.",
+          hint: "On downloads it from addons.mozilla.org. Off lets ads through on every site.",
           render: renderUblock,
           keywords: "ublock ads adblock blocker",
         },
@@ -520,7 +520,7 @@
         {
           kind: "action",
           label: "Extensions",
-          hint: "uBlock Origin is installed on first start.",
+          hint: "uBlock Origin is turned on or off in Privacy & security.",
           button: "Manage",
           run: () => openTab("about:addons"),
           keywords: "addons ublock",
@@ -582,9 +582,11 @@
   }
 
   // --- custom rows ------------------------------------------------------------
-  /** uBlock Origin on or off: the add-on itself, enabled or disabled. */
+  /**
+   * uBlock Origin on or off (HuneAdblock.sys.mjs): on installs it from
+   * addons.mozilla.org when missing, off disables it.
+   */
   function renderUblock(box) {
-    const UBLOCK = "uBlock0@raymondhill.net";
     const sw = document.createElement("button");
     sw.className = "switch";
     sw.setAttribute("role", "switch");
@@ -595,21 +597,31 @@
     const { AddonManager } = ChromeUtils.importESModule(
       "resource://gre/modules/AddonManager.sys.mjs",
     );
-    let addon = null;
+    const { HuneAdblock } = ChromeUtils.importESModule(
+      "resource://hune-modules/HuneAdblock.sys.mjs",
+    );
+    let failed = false;
     const refresh = async () => {
-      addon = await AddonManager.getAddonByID(UBLOCK);
-      sw.disabled = !addon;
-      sw.setAttribute("aria-checked", String(Boolean(addon?.isActive)));
-      state.textContent = addon ? "" : t("Not installed yet");
+      const now = await HuneAdblock.state();
+      sw.disabled = now === "installing";
+      sw.setAttribute(
+        "aria-checked",
+        String(now === "on" || now === "installing"),
+      );
+      state.textContent = now === "installing"
+        ? t("Installing…")
+        : failed
+        ? t("Could not install. Check the connection and try again.")
+        : "";
     };
     sw.addEventListener("click", async () => {
-      if (!addon) return;
-      try {
-        if (addon.userDisabled) await addon.enable();
-        else await addon.disable();
-      } catch (e) {
-        console.error("[HuneSettings] uBlock", e);
-      }
+      const on = sw.getAttribute("aria-checked") !== "true";
+      failed = false;
+      const done = HuneAdblock.set(on).catch(() => {
+        failed = on;
+      });
+      await refresh();
+      await done;
       refresh();
     });
     const listener = {
@@ -794,6 +806,13 @@
         const b = document.createElement("button");
         b.setAttribute("role", "radio");
         b.textContent = engine.name;
+        // Hune's default (policies.json), shown as recommended.
+        if (engine.name === "DuckDuckGo") {
+          const badge = document.createElement("span");
+          badge.className = "recommended";
+          badge.textContent = t("Recommended");
+          b.append(" ", badge);
+        }
         b.setAttribute("aria-checked", String(engine.name === current.name));
         b.addEventListener("click", async () => {
           await search.setDefault(
