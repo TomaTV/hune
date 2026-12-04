@@ -192,6 +192,8 @@ async function start(
     profile?: string;
     prefs?: Record<string, string | number | boolean>;
     env?: Record<string, string>;
+    /** A real window (packs check on CI only: WebGPU needs the GPU process). */
+    headed?: boolean;
   } = {},
 ): Promise<Session> {
   const port = nextPort++;
@@ -208,9 +210,11 @@ async function start(
   );
   const env: Record<string, string> = {
     MOZ_CRASHREPORTER_DISABLE: "1",
-    MOZ_HEADLESS: "1",
-    MOZ_HEADLESS_WIDTH: "1440",
-    MOZ_HEADLESS_HEIGHT: "900",
+    ...(opts.headed ? {} : {
+      MOZ_HEADLESS: "1",
+      MOZ_HEADLESS_WIDTH: "1440",
+      MOZ_HEADLESS_HEIGHT: "900",
+    }),
     MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1",
     ...(opts.env ?? {}),
   };
@@ -219,7 +223,13 @@ async function start(
   }
   const started = Date.now();
   const child = new Deno.Command(exeOf(bin), {
-    args: ["--headless", "--marionette", "--no-remote", "-profile", profile],
+    args: [
+      ...(opts.headed ? [] : ["--headless"]),
+      "--marionette",
+      "--no-remote",
+      "-profile",
+      profile,
+    ],
     env,
     stdout: "null",
     stderr: "null",
@@ -1399,6 +1409,32 @@ async function probeDlls(
     }
   };
   r.modulesBefore = await loadedPackModules();
+  await m.setContext("chrome");
+  await safe("graphics", async () => {
+    const v = await longScript(
+      m,
+      asyncBody(`
+        const { Troubleshoot } = ChromeUtils.importESModule(
+          "resource://gre/modules/Troubleshoot.sys.mjs");
+        const g = (await Troubleshoot.snapshot()).graphics ?? {};
+        const pick = {};
+        for (const [k, v] of Object.entries(g)) {
+          if (/gpu|webgpu|adapter|warp|d3d|compositing|windowLayerManager/i.test(k)) {
+            pick[k] = typeof v === "object" ? JSON.stringify(v).slice(0, 600) : v;
+          }
+        }
+        for (const f of g.featureLog?.features ?? []) {
+          if (/webgpu|gpu_process|d3d11|warp/i.test(f.name)) {
+            pick["feature " + f.name] = f.status + " " + JSON.stringify(f.log ?? []).slice(0, 300);
+          }
+        }
+        return JSON.stringify(pick);
+      `),
+      [],
+      60,
+    );
+    return typeof v === "string" ? JSON.parse(v) : v;
+  });
   await safe("webgpu", async () => {
     await openTab(m, gpuUrl);
     await poll(
@@ -1437,10 +1473,17 @@ async function checkPacks(
   const jsonFile = path.join(work, "probe.json");
   Deno.writeTextFileSync(jsonFile, JSON.stringify({ hune: [1, 2, 3] }));
   const jsonUrl = path.toFileUrl(jsonFile).href;
+  // On CI the DLL rounds open a real window: headless runs have no GPU
+  // process, and WebGPU through the parent process returned nothing with
+  // the compiler in place (runs 47331109330, 47335938102).
+  const headed = Boolean(Deno.env.get("GITHUB_ACTIONS"));
+  d.headed = headed;
   const prefs = {
     "browser.aboutwelcome.enabled": false,
-    // Headless runs have no GPU process; WebGPU is otherwise turned off.
-    "dom.webgpu.allow-in-parent": true,
+    // No welcome tab opening over the probe's tab.
+    "hune.onboarding.shown": true,
+    "hune.onboarding.done": true,
+    ...(headed ? {} : { "dom.webgpu.allow-in-parent": true }),
     "gfx.webgpu.ignore-blocklist": true,
   };
   const size = (p: string): number => {
@@ -1478,7 +1521,11 @@ async function checkPacks(
     const t0 = Date.now();
     let s: Session;
     try {
-      s = await start(copyDir, { prefs, ...(profile ? { profile } : {}) });
+      s = await start(copyDir, {
+        prefs,
+        headed,
+        ...(profile ? { profile } : {}),
+      });
     } catch (e) {
       d[label] = { started: false, error: String(e) };
       return undefined;
@@ -1586,7 +1633,7 @@ async function checkPacks(
       try {
         child.kill();
       } catch { /* gone */ }
-    }, 240_000);
+    }, 120_000);
     const status = await child.status;
     clearTimeout(timer);
     let result: unknown = null;
