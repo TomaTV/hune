@@ -1517,11 +1517,12 @@ async function checkPacks(
     label: string,
     profile: string | undefined,
     between?: () => Promise<void>,
+    folder = copyDir,
   ): Promise<string | undefined> => {
     const t0 = Date.now();
     let s: Session;
     try {
-      s = await start(copyDir, {
+      s = await start(folder, {
         prefs,
         headed,
         ...(profile ? { profile } : {}),
@@ -1536,9 +1537,9 @@ async function checkPacks(
       started: true,
       startSeconds,
       consoleErrorsAtStart: errors.length,
-      packErrorsAtStart: errors.filter((e) =>
-        /dxcompiler|onnx|inference|webgpu/i.test(e.source + e.message)
-      ).slice(0, 10),
+      errorsAtStart: errors.slice(0, 15).map((e) =>
+        `${e.source}: ${e.message}`.slice(0, 300)
+      ),
       ...(await probeDlls(s.m, label, gpuUrl)),
     };
     if (between) {
@@ -1549,7 +1550,10 @@ async function checkPacks(
     await quit(s);
     return s.profile;
   };
-  await dllRound("withPieces", undefined);
+  // Without the DLLs first: run 47339382446 started the whole build first
+  // and every later real window of the run lost its GPU process, with or
+  // without the DLLs; this order tells the DLLs from the run's history.
+  // The installed folder itself closes the round as a control.
   takeOut("webgpu");
   takeOut("ai");
   const dllProfile = await dllRound("withoutDlls", undefined, async () => {
@@ -1569,6 +1573,7 @@ async function checkPacks(
     // Marionette session on that profile timed out (run 47331109330).
     await dllRound("dllsRestarted", undefined);
   }
+  await dllRound("installedFolder", undefined, undefined, bin);
 
   // B. DevTools, through the startup probe (no Marionette): without them on
   //    a new profile, put back while it runs, then a restart. The autoconfig
