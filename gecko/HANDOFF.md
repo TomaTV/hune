@@ -48,6 +48,10 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
+| Full Windows test pass (installer, HKCU, `.exe` versions, strings in 12 languages, session smoke, updater, `qa.ts` pages, onboarding, offline, reminder, prefs, idle network) | `gh workflow run hune-gecko-windows.yml --ref gecko -f test=true`: run https://github.com/TomaTV/hune/actions/runs/47316555543 (baf18eb), 16/16; the two earlier passes and their fixes in `QA-LAPTOP.md` |
+| Installer smoke on a real Windows 11 (Thomas's PC) | `hune/installer/smoke.ps1`: all checks passed (`QA-LAPTOP.md`) |
+| Start and memory against Firefox 161.0 and Zen on Windows | `hune/measure.ts`, table in `docs/light.md` "Measured on Windows"; issues #5, #34 |
+| Import from Zen on a real profile (counts only) | `QA-LAPTOP.md` "Import" |
 
 ## Broken or unverified
 
@@ -201,9 +205,10 @@ Day session 2026-12-04 (cloud, `gecko-day`, merged into `gecko`):
 size work, the Windows test workflow, QA fixes. Read JOURNAL.md
 "2026-12-04", QA-REPORT.md, docs/light.md "2026-12-04".
 
-1. Run the full Windows pass once:
-   `gh workflow run hune-gecko-windows.yml --ref gecko -f test=true`
-   (the cloud session could not), fix what it finds, then move
+1. Laptop session 2026-12-04 (`QA-LAPTOP.md`): the full Windows pass is
+   green (run 47316555543). Hune's next start is about twice Firefox's
+   (1.6 s against 0.75 s) and uBlock Origin costs about 300 MB with 10
+   pages (`docs/light.md`): startup and memory work in progress. Move
    `hune-gecko-test.yml`'s dispatch onto `main` with the merge.
 2. Installer now 101.9 MB (CI run 47287411909, green), 5.4 MB above
    Firefox's 96.5 MB.
