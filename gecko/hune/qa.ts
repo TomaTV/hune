@@ -29,7 +29,11 @@
 //               strict tracking protection on a new profile.
 //   packs       only with --only packs: a copy of the build without the
 //               optional pack files (WebGPU compiler, local AI, DevTools),
-//               then with them put back, then restarted (docs/light.md).
+//               then with them put back, then restarted (docs/light.md,
+//               "Optional packs, step 0"). Opens real windows when
+//               GITHUB_ACTIONS is set; not in the CI pass any more: add
+//               `qa.ts --bin <installed> --only packs` as a step of
+//               hune-gecko-test.yml to run it again.
 //
 // `step` runs any other command (installer smoke, string check...) and
 // writes step-<name>.json with its exit code and the end of its output, so
@@ -1655,7 +1659,16 @@ async function checkPacks(
   const newProfile = () =>
     Deno.makeTempDirSync({ prefix: "hune-qa-packs-dev-" });
   // The probe itself, with DevTools in place.
-  await devRound("devtoolsBaseline", false, newProfile());
+  const baseline = await devRound("devtoolsBaseline", false, newProfile());
+  if (!(baseline as { started?: boolean } | null)?.started) {
+    f.push(finding(
+      "packs",
+      "the startup probe saw no first window on the whole build",
+      JSON.stringify(d.devtoolsBaseline).slice(0, 1500),
+      "visible bug",
+      "hune/qa.ts",
+    ));
+  }
   takeOut("devtools");
   // Does Marionette (the QA's own driver) start without DevTools?
   try {
@@ -1668,15 +1681,13 @@ async function checkPacks(
   }
   const devProfile = newProfile();
   const withoutDev = await devRound("withoutDevtools", true, devProfile);
-  if (!(withoutDev as { started?: boolean } | null)?.started) {
-    f.push(finding(
-      "packs",
-      "the build does not reach its first window without DevTools",
-      JSON.stringify(d.withoutDevtools).slice(0, 1500),
-      "blocks daily use",
-      "docs/light.md",
-    ));
-  } else {
+  // Known since run 47335938102: without DevTools the first window never
+  // finishes its startup, so they stay in the package (docs/light.md).
+  // Recorded, not a finding; a runtime that changes it shows up here.
+  d.devtoolsRemovable = Boolean(
+    (withoutDev as { started?: boolean } | null)?.started,
+  );
+  if (d.devtoolsRemovable) {
     await devRound("devtoolsRestarted", false, devProfile);
   }
   d.bytes = bytes;

@@ -52,6 +52,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Installer smoke on a real Windows 11 (Thomas's PC) | `hune/installer/smoke.ps1`: all checks passed (`QA-LAPTOP.md`) |
 | Start and memory against Firefox 161.0 and Zen on Windows | `hune/measure.ts`, table in `docs/light.md` "Measured on Windows"; issues #5, #34 |
 | Import from Zen on a real profile (counts only) | `QA-LAPTOP.md` "Import" |
+| uBlock Origin offered, not installed by policy: "Block ads (uBlock Origin)" in the welcome tour's privacy step, ticked by default, applied when the tour ends; same switch in Settings > Privacy & security, which installs it when missing (`HuneAdblock.sys.mjs`: AMO address of the old policy, id pinned, signature checked by the add-on manager, allowed in private windows); Google and Bing no longer removed, DuckDuckGo default with a "Recommended" badge | `deno test -A hune/adblock_test.ts` (8, in `check.ts`); CI run https://github.com/TomaTV/hune/actions/runs/47331109330 `qa-onboarding.json`: no add-on before the tour, box ticked, badge on DuckDuckGo only, 8 engines listed with Google and Bing, after Skip uBlock Origin 1.77.4 active, signed, private windows allowed; `qa-network.json` 120 s idle: no AMO download, no filter list host |
 
 ## Broken or unverified
 
@@ -161,8 +162,14 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 - First opening of the main menu after a start paints with light colours in
   Xvfb (the second is right): `hune/chrome/theme/hune.css` "popups, forced".
   Probably a no-compositor artefact; check on Windows (TESTER.md).
-- uBlock Origin install from AMO not verified here (AMO blocked in the
-  sandbox).
+- uBlock Origin on demand, not seen on screen: the box and the badge in
+  the welcome tour by day and night, the settings switch's "Installing…"
+  and its error line (TESTER.md 3, 3j). Closing the welcome tab without
+  finishing installs nothing (a choice: Start browsing, Skip and the
+  language restart apply the box). Profiles that had it from the policy
+  keep it (Firefox's policy code neither uninstalls nor revokes the
+  private window permission when the entry goes); not tried on a real
+  old profile.
 - `private_browsing.exe` in the runtime may still look for `floorp.exe`
   (not tested).
 - `deno check` on any feature fails on `#features-chrome/utils/base`
@@ -212,8 +219,14 @@ size work, the Windows test workflow, QA fixes. Read JOURNAL.md
    `hune-gecko-test.yml`'s dispatch onto `main` with the merge.
 2. Installer now 101.9 MB (CI run 47287411909, green), 5.4 MB above
    Firefox's 96.5 MB.
-3. Size: the optional packs (docs/light.md, about -15 MB, under Firefox's
-   installer) are Thomas's call; no own Gecko runtime (recommendation).
+3. Size, optional packs: step 0 done on `features/packs-ublock`
+   (docs/light.md "Optional packs, step 0"): `dxcompiler.dll` and the AI
+   DLLs can leave the package (WebGPU back after a restart, ONNX without
+   one), DevTools cannot (the browser does not finish starting). About
+   101.96 to about 90.8 MB if both DLL packs leave. Nothing built yet:
+   four questions for Thomas there (no release key, updates replace the
+   folder, all-users installs, when to fetch WebGPU's pack). No own Gecko
+   runtime (recommendation).
 4. Then the rest of PLAN-2026-12-04: issue #4 (runtime daily-1189), the
    #33, #32, #31.
 
@@ -222,8 +235,14 @@ Thomas's decisions, 2026-12-04 (laptop session):
 - Size: yes to optional packs downloaded on first use (local AI, WebGPU,
   DevTools, about -15 MB, docs/light.md), to get the installer under
   Firefox's. Served from the GitHub release until there is a domain.
+  Step 0 (2026-12-04): DevTools cannot leave; WebGPU and local AI can;
+  the downloader waits for Thomas's answers (Next step, item 3).
 - uBlock Origin: offered in the welcome tour, ticked by default, instead
   of always installed (it costs about 260 to 300 MB with 10 pages).
+  Done on `features/packs-ublock` (above).
+- Search: Google and Bing back in the list (Amazon and eBay stay out),
+  DuckDuckGo stays the default with a "Recommended" badge in the welcome
+  tour and in settings. Done on `features/packs-ublock`.
 - Release key: not yet. Domain hunebrowser.app: not bought yet; updates
   stay on the GitHub release (full zip).
 
