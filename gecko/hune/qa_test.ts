@@ -10,6 +10,20 @@ Deno.test("qa: hosts of docs/connections.md are explained, others not", () => {
   assertEquals(explainHost("updates.floorp.app"), null);
 });
 
+Deno.test("qa: uBlock Origin's download and lists are not idle hosts any more", () => {
+  assert(explainHost("versioncheck.addons.mozilla.org"));
+  for (
+    const host of [
+      "addons.cdn.mozilla.net",
+      "ublockorigin.github.io",
+      "cdn.jsdelivr.net",
+      "easylist.to",
+    ]
+  ) {
+    assertEquals(explainHost(host), null, host);
+  }
+});
+
 Deno.test("qa: Hune's console errors are told apart", () => {
   const e = huneErrors([
     {

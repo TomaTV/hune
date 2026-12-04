@@ -67,7 +67,8 @@ Gecko build:
      `minInactiveMinutes` to 1 in `floorp.tabs.autoUnload` for the test),
      check `about:unloads`, measure again; then click each tab and check
      scroll position and a half-filled form come back.
-   - **uBlock Origin on/off** on Reddit and YouTube (Hune ships it).
+   - **uBlock Origin on/off** on Reddit and YouTube (offered in the
+     welcome tour, ticked by default).
 5. Results as JSON lines outside the repository (note 17); a summary table
    in this file with the date, the build and the medians.
 
@@ -343,7 +344,8 @@ for Thomas, nothing built today):
    background and say "restart to enable"). The AI DLLs are loaded by the
    inference process on demand: same pattern. DevTools are a chrome
    package: a missing package breaks F12 until fetched; the menu entry
-   would have to start the download. Source maps are only read when
+   would have to start the download (tried since: without it the browser
+   does not finish starting, see "Optional packs, step 0" below). Source maps are only read when
    DevTools open on Hune's chrome: they can ship inside the DevTools pack.
    Estimate: the installer would lose about 15 MB, from about 106 MB to
    about 91 MB, under Firefox's 96.5 MB.
@@ -356,6 +358,70 @@ for Thomas, nothing built today):
    `hune.update.baseUrl`).
 3. **`omni.ja`** (2026-12-03): no gain on the installer (+0.8 MB), a gain
    on install time and file count; independent of the above.
+
+#### Optional packs, step 0 (2026-12-04, Windows CI)
+
+Thomas chose point 1 (HANDOFF.md, "Thomas's decisions"). Before any
+downloader, the runtime was tried without each piece on the Windows CI
+runner: `hune/qa.ts --only packs` copies the installed build, takes the
+pieces out, starts it on a new profile, puts them back while it runs,
+then starts it again (`qa-packs.json` in each run's `hune-qa` artifact).
+Runs on `features/packs-ublock`: 47327875867, 47331109330, 47335938102,
+47339382446, 47343111390 (the last one is the clean WebGPU result). The
+runner has no GPU: Windows' software adapter (Microsoft Basic Render
+Driver, DX12) is what WebGPU finds there, in a real window (headless
+runs have no GPU process).
+
+| Piece | Unpacked (CI build) | Without it | Put back, no restart | Put back, restart | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| `dxcompiler.dll` (WebGPU) | 24.2 MB | Starts, 0 console errors, GPU process fine; `navigator.gpu.requestAdapter()` gives `null` (also with `forceFallbackAdapter`), so pages see no WebGPU | Still no adapter | Adapter found, `dxcompiler.dll` loaded | Can leave; needs a restart once fetched |
+| `onnxruntime.dll` (local AI, ONNX) | 11.9 MB | Starts; a native inference engine fails with "onnxruntime shared library could not be loaded" | Works (feature extraction ran, DLL loaded) | Works | Can leave; no restart |
+| `mozinference.dll` (local AI, llama.cpp) | 3.0 MB | Starts (taken out with the one above) | Not tried (needs a GGUF model) | Not tried | Loaded on demand by `LlamaRuntimeLinker`, which remembers a failed load for the life of the process (Firefox source): fetch then a new inference process |
+| `browser/chrome/devtools` | 13.2 MB | **The first window never finishes its startup** (no `browser-delayed-startup-finished` in 120 to 240 s, runs 47335938102 to 47343111390); Marionette gets no session either | | | **Stays in the package.** Taking it out breaks the start, and fixing that means patching Firefox's startup code |
+
+Other facts from the same runs:
+
+- Neither DLL is loaded at start or idle (`modulesBefore` empty in every
+  round): they cost disk and download, no memory.
+- Hune turns Firefox's local AI off (`browser.ml.enable` = `false` in
+  `hune/prefs/hune.js`), so no screen of Hune asks for the AI pack today;
+  only Hune's planned local AI (issue #40) would.
+- WebGPU's "first use" is a page calling `navigator.gpu.requestAdapter()`.
+  Chrome code does not see that call without a content script that wraps
+  the page's function (visible to the page), and the answer is `null`
+  until a restart anyway.
+- Run 47339382446 started the whole build first and every later real
+  window of that run had "Failed to launch GPU process after 3 attempts",
+  with the DLLs back too; run 47343111390 (DLLs out first, installed
+  folder last) had the GPU process in every round. The failure belongs to
+  the runner, not to the DLLs.
+- The probe's own WebGPU page returns nothing whenever an adapter exists
+  (device on the software adapter); the adapter itself is read from
+  about:support's data (`Troubleshoot.snapshot()`), which is the result
+  above.
+
+What it gives: `dxcompiler.dll` and the two AI DLLs are about 11.2 MB of
+the installer (LZMA estimates above), so about 101.96 to about 90.8 MB,
+under Firefox's 96.5 MB; not measured, since nothing was taken out of the
+package. Without the WebGPU pack the AI one alone (about 4.3 MB) leaves
+the installer about 1 MB above Firefox's.
+
+Not built, waiting for Thomas (the rest of the plan depends on it):
+
+1. **No release key yet**, so no signed manifest: a build without the
+   packs could not verify (so not fetch) them, and every build until the
+   first signed release would lose WebGPU. Either the packs leave the
+   package with the first signed release, or their SHA-256 are written
+   into the build itself at packaging (`HuneBuild.mjs`, as the key is),
+   which needs no release key.
+2. **Updates and upgrades replace the install folder** (zip swap,
+   installer upgrade): packs fetched into it go with them. The updater
+   would have to carry them over (or fetch them again).
+3. **An install for all users** (Program Files) cannot write its folder:
+   no pack could be added there, as no update can.
+4. **When to fetch WebGPU's pack**: in the background at the first idle
+   start (simple, but every install downloads it) or when a page asks
+   (content script on `navigator.gpu`, then "restart to use WebGPU").
 
 #### An own Gecko runtime build (research, nothing compiled)
 

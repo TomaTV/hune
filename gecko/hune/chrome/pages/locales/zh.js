@@ -38,9 +38,6 @@ globalThis.HuneLocales.zh = {
     "这台电脑上没有找到其他浏览器。",
   "Import is not available here.": "此处无法使用导入功能。",
   "Private by default": "默认保护隐私",
-  "Trackers and ads blocked": "拦截跟踪器和广告",
-  "by strict tracking protection and uBlock Origin.":
-    "，由严格跟踪保护和 uBlock Origin 完成。",
   "No telemetry": "没有遥测",
   ", no studies, no sponsored content.":
     "，没有研究项目，没有赞助内容。",
@@ -176,8 +173,6 @@ globalThis.HuneLocales.zh = {
   "Change": "更改",
   "Extensions & mods": "扩展与模组",
   "Extensions": "扩展",
-  "uBlock Origin is installed on first start.":
-    "首次启动时会安装 uBlock Origin。",
   "Shortcuts": "快捷键",
   "Keyboard shortcuts": "键盘快捷键",
   "Command palette": "命令面板",
@@ -243,7 +238,6 @@ globalThis.HuneLocales.zh = {
   "Bookmark Link…": "为链接添加书签…",
   "Bookmark Tab": "为标签页添加书签",
   "Built in": "内置",
-  "Built in and on by default. Off lets ads through on every site.": "内置且默认开启。关闭后所有网站都会显示广告。",
   "City": "城市",
   "Clear": "晴",
   "Clock and date": "时钟和日期",
@@ -275,7 +269,6 @@ globalThis.HuneLocales.zh = {
   "Menus": "菜单",
   "Move Section to Mini Window": "将此部分移到迷你窗口",
   "Move Tab to Another Space": "将标签页移到其他空间",
-  "Not installed yet": "尚未安装",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "只会将你输入的城市发送给 Open-Meteo，最多每 30 分钟一次。",
   "Open Link in Another Space": "在其他空间中打开链接",
   "Open Link in External Browser": "在外部浏览器中打开链接",
@@ -505,4 +498,22 @@ globalThis.HuneLocales.zh = {
     "请按下新按键，或按 Esc 取消。",
   "Pages that use a key themselves keep it (a link in an editor, bold).":
     "自己使用某个按键的网页会保留它（编辑器中的链接、粗体）。",
+
+  // uBlock Origin on demand, recommended search engine (2026-12-04)
+  "Trackers blocked":
+    "拦截跟踪器",
+  "by strict tracking protection.":
+    "，由严格跟踪保护完成。",
+  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
+    "完成时从 addons.mozilla.org 下载。可随时在设置中更改。",
+  "Recommended":
+    "推荐",
+  "Installing…":
+    "正在安装…",
+  "Could not install. Check the connection and try again.":
+    "无法安装。请检查网络连接后重试。",
+  "On downloads it from addons.mozilla.org. Off lets ads through on every site.":
+    "开启时从 addons.mozilla.org 下载。关闭后所有网站都会显示广告。",
+  "uBlock Origin is turned on or off in Privacy & security.":
+    "在“隐私与安全”中开启或关闭 uBlock Origin。",
 };

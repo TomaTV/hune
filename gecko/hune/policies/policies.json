@@ -40,8 +40,6 @@
     "SearchEngines": {
       "Default": "DuckDuckGo",
       "Remove": [
-        "Google",
-        "Bing",
         "Amazon.com",
         "eBay",
         "Amazon.fr",
@@ -74,13 +72,6 @@
           "Description": "Ecosia"
         }
       ]
-    },
-    "ExtensionSettings": {
-      "uBlock0@raymondhill.net": {
-        "installation_mode": "normal_installed",
-        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi",
-        "private_browsing": true
-      }
     },
     "EncryptedMediaExtensions": {
       "Enabled": false,

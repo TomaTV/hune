@@ -47,8 +47,9 @@ The repository also holds the design direction (`.da/`), research notes
   throttled; inactive tabs sleep and give their memory back, keeping scroll
   position and form state.
 - **Ad and tracker blocking** by default: Firefox's strict tracking
-  protection plus uBlock Origin installed on first start. (The Servo
-  build planned Brave's `adblock-rust`.)
+  protection plus uBlock Origin, offered in the welcome tour (ticked by
+  default) and installed from addons.mozilla.org. (The Servo build
+  planned Brave's `adblock-rust`.)
 - **Switching costs nothing.** One-shot import from Firefox (bookmarks,
   history, cookies, passwords, open tabs) and from Chromium browsers
   (bookmarks, history, and passwords through a CSV export). No sync service

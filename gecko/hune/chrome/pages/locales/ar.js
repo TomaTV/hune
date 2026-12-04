@@ -38,9 +38,6 @@ globalThis.HuneLocales.ar = {
     "لم يُعثر على متصفح آخر على هذا الحاسوب.",
   "Import is not available here.": "الاستيراد غير متاح هنا.",
   "Private by default": "خصوصية افتراضيًا",
-  "Trackers and ads blocked": "حجب المتتبعات والإعلانات",
-  "by strict tracking protection and uBlock Origin.":
-    "بالحماية الصارمة من التتبع وuBlock Origin.",
   "No telemetry": "لا قياس عن بعد",
   ", no studies, no sponsored content.":
     "، لا دراسات، لا محتوى مموّل.",
@@ -176,8 +173,6 @@ globalThis.HuneLocales.ar = {
   "Change": "غيّر",
   "Extensions & mods": "الامتدادات والتعديلات",
   "Extensions": "الامتدادات",
-  "uBlock Origin is installed on first start.":
-    "يُثبَّت uBlock Origin عند أول تشغيل.",
   "Shortcuts": "الاختصارات",
   "Keyboard shortcuts": "اختصارات لوحة المفاتيح",
   "Command palette": "لوحة الأوامر",
@@ -243,7 +238,6 @@ globalThis.HuneLocales.ar = {
   "Bookmark Link…": "إضافة الرابط إلى الإشارات المرجعية…",
   "Bookmark Tab": "إضافة علامة التبويب إلى الإشارات المرجعية",
   "Built in": "مدمج",
-  "Built in and on by default. Off lets ads through on every site.": "مدمج ومفعّل افتراضيًا. إيقافه يسمح بظهور الإعلانات في كل المواقع.",
   "City": "المدينة",
   "Clear": "صافٍ",
   "Clock and date": "الساعة والتاريخ",
@@ -275,7 +269,6 @@ globalThis.HuneLocales.ar = {
   "Menus": "القوائم",
   "Move Section to Mini Window": "نقل القسم إلى نافذة مصغّرة",
   "Move Tab to Another Space": "نقل علامة التبويب إلى مساحة أخرى",
-  "Not installed yet": "غير مثبّت بعد",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "لا يُرسل إلا اسم المدينة التي تكتبها، إلى Open-Meteo، مرة كل 30 دقيقة على الأكثر.",
   "Open Link in Another Space": "فتح الرابط في مساحة أخرى",
   "Open Link in External Browser": "فتح الرابط في متصفح خارجي",
@@ -505,4 +498,22 @@ globalThis.HuneLocales.ar = {
     "اضغط المفاتيح الجديدة، أو Esc للإلغاء.",
   "Pages that use a key themselves keep it (a link in an editor, bold).":
     "الصفحات التي تستخدم مفتاحًا بنفسها تحتفظ به (رابط في محرر، خط عريض).",
+
+  // uBlock Origin on demand, recommended search engine (2026-12-04)
+  "Trackers blocked":
+    "حجب المتتبعات",
+  "by strict tracking protection.":
+    "بالحماية الصارمة من التتبع.",
+  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
+    "يُنزَّل من addons.mozilla.org عند الانتهاء. يمكنك تغييره في أي وقت من الإعدادات.",
+  "Recommended":
+    "موصى به",
+  "Installing…":
+    "جارٍ التثبيت…",
+  "Could not install. Check the connection and try again.":
+    "تعذّر التثبيت. تحقّق من الاتصال وحاول مرة أخرى.",
+  "On downloads it from addons.mozilla.org. Off lets ads through on every site.":
+    "عند التشغيل يُنزَّل من addons.mozilla.org. عند الإيقاف تظهر الإعلانات في كل المواقع.",
+  "uBlock Origin is turned on or off in Privacy & security.":
+    "يُشغَّل uBlock Origin أو يُوقَف من الخصوصية والأمان.",
 };

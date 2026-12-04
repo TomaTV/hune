@@ -2145,3 +2145,44 @@ no feature. Kept as they are.
   `docs/light.md`.
 - `hune/check.ts` all passed; `deno task test:host` 2308 passed, the 4
   known symlink failures of this PC (QA-LAPTOP.md).
+
+## 2026-12-04 - uBlock Origin on demand, search engines, optional packs step 0
+
+Branch `features/packs-ublock` (from `laptop/2026-12-04`), Thomas's
+decisions of the laptop session. Everything checked on the Windows CI
+runner (`hune-gecko-windows.yml -f test=true`); nothing run on Thomas's
+PC (another session was measuring Hune there).
+
+- **uBlock Origin offered.** The `ExtensionSettings` policy is gone; the
+  welcome tour's privacy step has "Block ads (uBlock Origin)", ticked by
+  default, applied when the tour ends (Start browsing, Skip, or the
+  language restart, which waits for the download). Settings > Privacy &
+  security's switch installs it when missing. `HuneAdblock.sys.mjs` uses
+  the policy's AMO address with the id pinned (a different add-on is
+  removed), the add-on manager checks Mozilla's signature, and private
+  windows are allowed as the policy did. Firefox's policy code
+  (`Policies.sys.mjs`, `Extension.sys.mjs`, read on searchfox) neither
+  uninstalls an add-on nor revokes its private window permission when its
+  entry leaves the policy: old profiles keep uBlock Origin as it is.
+  Proof: run 47331109330, `qa-onboarding.json` (no add-on before the tour,
+  box ticked, after Skip uBlock Origin 1.77.4 active, signed, private
+  windows allowed); `qa-network.json` (120 s idle, no AMO download, no
+  filter list).
+- **Search engines.** `SearchEngines.Remove` keeps Amazon and eBay out
+  but no longer Google and Bing; DuckDuckGo stays the default with a
+  "Recommended" badge (welcome tour, settings). Same run: 8 engines, the
+  badge on DuckDuckGo only.
+- **Optional packs, step 0.** `qa.ts --only packs` (five runs, 47327875867
+  to 47343111390; results and verdicts in `docs/light.md` "Optional packs,
+  step 0"). Lessons on the way: Marionette scripts are not async bodies
+  (`return (async () => {...})()`); Marionette gets no session without
+  DevTools, so DevTools were probed by an autoconfig startup script; a
+  first autoconfig version that used `Services` and `IOUtils` wrote
+  nothing, plain XPCOM (`nsIFile`, `nsIEnvironment`) works; headless runs
+  have no GPU process, so WebGPU needs a real window; one run's GPU
+  process failures followed the run's history, not the DLLs (order
+  reversed in the next run to tell them apart). The packs check is not in
+  the CI pass any more (about 10 minutes, real windows).
+- 12-language strings: English and French written, the others machine
+  drafts. Obsolete strings ("installed on first start", "Not installed
+  yet") removed from every page locale.

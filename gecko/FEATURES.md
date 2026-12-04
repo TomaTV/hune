@@ -12,8 +12,9 @@ Linux package; Windows checks are pending (TESTER.md).
 - Privacy at LibreWolf's level: strict tracking protection, no telemetry,
   no Google or Microsoft services, Floorp's own services off; an empty
   profile talks to 6 hosts, all listed in `docs/connections.md`.
-- uBlock Origin installed on first start; cookie banners hidden; "Forget
-  this site"; DRM off until the user turns it on.
+- uBlock Origin offered in the welcome tour (ticked by default) and in
+  settings; cookie banners hidden; "Forget this site"; DRM off until the
+  user turns it on.
 - Mozilla account, Sync, referrals, Firefox Suggest and Mozilla's
   recommendations hidden from All settings.
 - Default browser reminder: one small card on the 3rd launch if Hune is not
