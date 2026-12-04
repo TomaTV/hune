@@ -71,6 +71,45 @@ Gecko build:
 5. Results as JSON lines outside the repository (note 17); a summary table
    in this file with the date, the build and the medians.
 
+## Measured on Windows (2026-12-04, issues #5 and #34)
+
+Not for publishing yet: headless (no window drawn, so no GPU process and
+no compositor memory), under Marionette (which applies its recommended
+prefs: fewer background updates and services than daily use), one
+machine, real sites whose ads and content change from run to run.
+
+- Machine: Intel Core Ultra X7 358H (16 threads), 31.4 GB RAM, Windows 11
+  Home 26200, Defender on, on battery or mains as Thomas used it.
+- Build: CI run 47301653026 (commit a53c0be), portable zip, runtime 161.0.
+- Command: `cmd /c start /belownormal /b /wait deno run -A hune/measure.ts
+  --exe <unpacked>\hune.exe` (5 start runs, 3 memory runs, below normal
+  priority while Thomas worked on the PC).
+- Start: `sessionRestored` minus process creation
+  (`Services.startup.getStartupInfo()`). "First start" is a new profile;
+  "next start" the same profile again. A true cold start (files out of the
+  system cache) needs a reboot and was not measured.
+- Memory: private bytes of every process of the profile, 20 s after the
+  pages loaded (second start of a new profile; uBlock Origin is installed
+  by policy on the first start, not checked in each run), then 10 s after
+  every background tab was put to sleep (`gBrowser.discardBrowser`): the
+  pages and the first new tab, all but the last page. Pages: Wikipedia, YouTube, GitHub
+  Explore for 3; then Le Monde, BBC News, MDN, Hacker News, Stack Overflow,
+  The Verge, OpenStreetMap for 10.
+
+| Case | Median | Runs |
+| --- | --- | --- |
+| First start | 1.80 s | 14.54, 1.79, 1.94, 1.80, 1.68 |
+| Next start | 1.63 s | 1.78, 1.55, 1.61, 1.63, 1.95 |
+| 3 pages, awake | 1432 MB | 1417, 1450, 1432 |
+| 3 pages, background tabs asleep | 1237 MB | 1237, 1267, 1151 |
+| 10 pages, awake | 2177 MB | 2201, 2074, 2177 |
+| 10 pages, background tabs asleep | 852 MB | 852, 858, 851 |
+
+The first start right after unpacking took 14.5 s (probably files read
+for the first time, or scanned by Defender); the four next first starts are under 2 s. Sleeping tabs give back
+1.3 GB of 2.2 GB with 10 pages. No comparison yet: Firefox is not
+installed on this PC; the same command works with `--exe firefox.exe`.
+
 ## Package size
 
 Measured on this PC, 2026-12-03, Windows package 0.1.0-gecko.1 built by

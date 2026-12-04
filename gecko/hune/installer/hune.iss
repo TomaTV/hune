@@ -136,6 +136,8 @@ Root: HKA; Subkey: "Software\Classes\.xhtml\OpenWithProgids"; ValueType: string;
 Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "HunePDF"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 ; The command Windows uses when the user picks Hune in "Open with".
+; Parents a clean Windows may not have: removed again if left empty.
+Root: HKA; Subkey: "Software\Classes\Applications"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\Applications\hune.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Hune"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\hune.exe,0"
 Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\hune.exe"" -osint -url ""%1"""
@@ -149,6 +151,8 @@ Root: HKA; Subkey: "Software\Classes\Applications\hune.exe\SupportedTypes"; Valu
 ; Hune as a browser in Settings > Default apps (RegisteredApplications
 ; points at Capabilities). The name "Hune" is what the welcome and
 ; settings pages open (HuneDefaultBrowser.sys.mjs).
+Root: HKA; Subkey: "Software\Clients"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune"; ValueType: string; ValueName: ""; ValueData: "Hune"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\hune.exe,0"
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\Hune\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\hune.exe"""

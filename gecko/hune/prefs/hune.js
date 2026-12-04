@@ -97,6 +97,10 @@ pref("browser.urlbar.quicksuggest.dataCollection.enabled", false);
 pref("network.trr.confirmation_telemetry_enabled", false);
 pref("browser.discovery.enabled", false);
 pref("extensions.getAddons.showPane", false);
+// The add-on metadata cache sent the ids of the installed add-ons to
+// services.addons.mozilla.org once a day; the add-ons page shows what the
+// add-ons carry instead (docs/connections.md).
+pref("extensions.getAddons.cache.enabled", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 pref("browser.preferences.moreFromMozilla", false);
 pref("browser.contentblocking.report.lockwise.enabled", false);

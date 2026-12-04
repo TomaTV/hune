@@ -86,12 +86,12 @@ export const EXPECTED_HOSTS: Array<[RegExp, string]> = [
   [/^aus5\.mozilla\.org$/, "media plugin list"],
   [/^ciscobinary\.openh264\.org$/, "OpenH264"],
   [
-    /^(versioncheck\.)?addons\.mozilla\.org$/,
+    /^(versioncheck(-bg)?\.)?addons\.mozilla\.org$/,
     "uBlock Origin install, add-on updates",
   ],
   [
     /^(addons\.cdn\.mozilla\.net|services\.addons\.mozilla\.org)$/,
-    "add-on metadata cache, uBlock Origin download",
+    "uBlock Origin download",
   ],
   [
     /^(ublockorigin\.github\.io|cdn\.jsdelivr\.net|ublockorigin\.pages\.dev|raw\.githubusercontent\.com|cdn\.statically\.io|filters\.adtidy\.org|easylist\.to|secure\.fanboy\.co\.nz|pgl\.yoyo\.org|malware-filter\.gitlab\.io|curbengh\.github\.io|publicsuffix\.org|gitlab\.com|github\.com)$/,
@@ -941,7 +941,8 @@ async function checkNetwork(
   const logDir = Deno.makeTempDirSync({ prefix: "hune-qa-net-" });
   const profile = Deno.makeTempDirSync({ prefix: "hune-qa-net-profile-" });
   const env: Record<string, string> = {
-    MOZ_LOG: "timestamp,nsHttp:3,nsHostResolver:3",
+    // nsHostResolver 4: the "Resolving host [..]" lines, every host looked up.
+    MOZ_LOG: "timestamp,nsHttp:3,nsHostResolver:4",
     MOZ_LOG_FILE: path.join(logDir, "moz.log"),
     MOZ_CRASHREPORTER_DISABLE: "1",
     MOZ_HEADLESS: "1",
@@ -964,14 +965,19 @@ async function checkNetwork(
     if (!e.name.startsWith("moz.log")) continue;
     const text = Deno.readTextFileSync(path.join(logDir, e.name));
     for (const line of text.split("\n")) {
-      for (const x of line.matchAll(/\b(?:https?|wss?):\/\/([a-z0-9.-]+)/gi)) {
+      // Request lines only: response headers (CSP, Report-To) name hosts
+      // that are never contacted.
+      for (
+        const x of line.matchAll(/\buri=(?:https?|wss?):\/\/([a-z0-9.-]+)/gi)
+      ) {
         const h = x[1].toLowerCase();
         if (h === "localhost" || h.startsWith("127.")) continue;
         hosts.set(h, (hosts.get(h) ?? 0) + 1);
       }
       const r = line.match(/Resolving host \[([a-z0-9.-]+)\]/i);
-      if (r) {
-        hosts.set(r[1].toLowerCase(), (hosts.get(r[1].toLowerCase()) ?? 0) + 1);
+      const rh = r?.[1].toLowerCase();
+      if (rh && rh !== "localhost" && !rh.startsWith("127.")) {
+        hosts.set(rh, (hosts.get(rh) ?? 0) + 1);
       }
     }
   }
