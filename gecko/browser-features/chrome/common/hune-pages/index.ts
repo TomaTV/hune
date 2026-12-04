@@ -11,7 +11,8 @@
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { onCleanup } from "solid-js";
-import { huneToAbout, libraryShortcut } from "./url.ts";
+import { huneToAbout } from "./url.ts";
+import { takeKeyCommands } from "../hune-theme/keys.ts";
 
 type OpenPreferences = (pane?: string, extra?: unknown) => void;
 
@@ -52,14 +53,12 @@ export default class HunePages extends NoraComponentBase {
     globalThis.addEventListener("keydown", onKey, true);
 
     // Ctrl+H, Ctrl+Shift+H, Ctrl+Shift+O: Hune's pages.
-    const onLibraryKey = (e: KeyboardEvent) => {
-      const page = libraryShortcut(e);
-      if (!page) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      win.switchToTabHavingURI?.(page, true);
-    };
-    globalThis.addEventListener("keydown", onLibraryKey, true);
+    // Ctrl+H: Hune's history page, in place of the history sidebar. The
+    // page has the key first (find and replace in editors; keys.ts).
+    // Ctrl+Shift+H and Ctrl+Shift+O go through showPlacesOrganizer below.
+    const keysBack = takeKeyCommands(globalThis as unknown as Window, {
+      key_gotoHistory: () => win.switchToTabHavingURI?.("about:history", true),
+    });
 
     // Menus that open the Library window ("Manage history", "Manage
     // bookmarks", "Show all downloads").
@@ -94,7 +93,7 @@ export default class HunePages extends NoraComponentBase {
 
     onCleanup(() => {
       globalThis.removeEventListener("keydown", onKey, true);
-      globalThis.removeEventListener("keydown", onLibraryKey, true);
+      keysBack();
       if (hook && organizer) hook.showPlacesOrganizer = organizer;
       if (original) win.openPreferences = original;
     });

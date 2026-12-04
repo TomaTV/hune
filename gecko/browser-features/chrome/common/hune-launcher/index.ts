@@ -110,7 +110,9 @@ export default class HuneLauncher extends NoraComponentBase {
         cancel();
         return;
       }
-      if (isOpen() && e.key === "Enter") {
+      // Enter that confirms a word being composed (Japanese, Chinese,
+      // Korean input) is not a go.
+      if (isOpen() && e.key === "Enter" && !e.isComposing) {
         // Going somewhere: the tab stays, the window comes back.
         win.setTimeout(finish, 0);
         return;

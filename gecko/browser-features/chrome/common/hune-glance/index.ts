@@ -23,6 +23,15 @@ import { tr } from "../hune-theme/locale.ts";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
+/** The container (userContextId) of the page a link was clicked in. */
+function containerOf(principal: nsIPrincipal): number {
+  try {
+    return principal.originAttributes?.userContextId ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 type SwapContent = XULElement & {
   swapDocShells(other: XULElement): void;
   webProgress: { removeProgressListener(l: unknown): void };
@@ -64,6 +73,8 @@ function registerActor(): void {
         events: { click: { capture: true } },
       },
       allFrames: true,
+      // Web pages and local files only, not Hune's own privileged pages.
+      matches: ["http://*/*", "https://*/*", "file:///*"],
       // Needed for an actor in web pages since Firefox 154. The child only
       // sends an address; the parent checks it and loads it with the
       // principal it holds for the page.
@@ -118,6 +129,8 @@ export default class HuneGlance extends NoraComponentBase {
       const tab = win.gBrowser.addTab(url, {
         triggeringPrincipal: by,
         relatedToCurrent: true,
+        // The tab's container (a space's own cookies), as the link's page.
+        userContextId: containerOf(by),
       });
       win.gBrowser.selectedTab = tab;
     };
@@ -235,6 +248,10 @@ export default class HuneGlance extends NoraComponentBase {
           class: "hune-glance-browser",
         })
       ) b.setAttribute(k, v);
+      // The link's container (a space's own cookies and sign-ins), or the
+      // page would open with the default container's cookies.
+      const container = containerOf(by);
+      if (container) b.setAttribute("usercontextid", String(container));
       card.append(bar, b);
       layer.append(card);
       doc.body?.append(layer);
@@ -274,6 +291,13 @@ export default class HuneGlance extends NoraComponentBase {
     };
     win.addEventListener("keydown", onKey, true);
     win.addEventListener("resize", place);
+    // The page area also moves without a window resize (compact mode,
+    // sidebar, bookmarks bar).
+    const tabbox = doc.getElementById("tabbrowser-tabbox");
+    const boxWatch = tabbox && globalThis.ResizeObserver
+      ? new globalThis.ResizeObserver(() => place())
+      : null;
+    if (tabbox) boxWatch?.observe(tabbox);
     // A tab switch leaves the Glance behind.
     const onSelect = () => close();
     const tabs = (win.gBrowser as unknown as { tabContainer: EventTarget })
@@ -285,6 +309,7 @@ export default class HuneGlance extends NoraComponentBase {
       win.removeEventListener("HuneGlance", onGlance);
       win.removeEventListener("keydown", onKey, true);
       win.removeEventListener("resize", place);
+      boxWatch?.disconnect();
       tabs?.removeEventListener("TabSelect", onSelect);
     });
   }

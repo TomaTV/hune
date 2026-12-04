@@ -94,8 +94,11 @@ export default class HuneCopy extends NoraComponentBase {
         const k = (e as KeyboardEvent).key;
         if (k !== "Enter" && k !== " ") return;
       }
-      const uri = win.gBrowser?.currentURI;
-      if (!uri || !isCopyable(uri.spec)) return;
+      const current = win.gBrowser?.currentURI;
+      if (!current || !isCopyable(current.spec)) return;
+      // Without a user name and password written in the address
+      // (https://user:secret@host), which the address bar hides too.
+      const uri = Services.io.createExposableURI(current);
       e.preventDefault();
       e.stopPropagation();
       copy(uri.displaySpec);

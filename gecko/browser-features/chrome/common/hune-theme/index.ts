@@ -22,15 +22,10 @@ import {
 } from "./layout.ts";
 import { tr } from "./locale.ts";
 import { sleepingTitles } from "./sleeping-titles.ts";
+import { takeKeyCommands } from "./keys.ts";
 import { alignTopBar } from "./topbar.ts";
 import { huneAppMenu } from "./appmenu.ts";
-import {
-  isCompactShortcut,
-  isPaletteShortcut,
-  parseCompactMode,
-  parseMode,
-  resolveTheme,
-} from "./controller.ts";
+import { parseCompactMode, parseMode, resolveTheme } from "./controller.ts";
 import {
   COMPACT_ATTR,
   COMPACT_MODE_ATTR,
@@ -139,41 +134,18 @@ export default class HuneTheme extends NoraComponentBase {
     Services.prefs.addObserver(COMPACT_MODE_PREF, compactObserver);
     dark?.addEventListener("change", applyTheme);
 
-    const onKey = (e: KeyboardEvent) => {
-      if (isPaletteShortcut(e) && e.eventPhase !== Event.BUBBLING_PHASE) {
-        // Floorp's command palette (also on F2); Firefox's Ctrl+K "web
-        // search" is the address bar, which the palette covers.
-        e.preventDefault();
-        e.stopPropagation();
-        win.dispatchEvent(new Event(PALETTE_TOGGLE_EVENT));
-        return;
-      }
-      if (!isCompactShortcut(e)) return;
-      // A page in the browser's own process (Hune's and Floorp's pages)
-      // sends no reply: it gets the key first, and Hune acts as the event
-      // bubbles back, if the page did not use it. Everything else is
-      // handled while capturing.
-      const local = (e.target as Node | null)?.ownerDocument !== document &&
-        e.target !== win;
-      const bubbling = e.eventPhase === Event.BUBBLING_PHASE;
-      if (local !== bubbling) return;
-      // Pressed in a page: the page has it first (Ctrl+B is bold in
-      // editors); Hune acts on the reply, if the page did not use it.
-      const reply = (e as KeyboardEvent & {
-        isReplyEventFromRemoteContent?: boolean;
-      }).isReplyEventFromRemoteContent;
-      const inPage = (e.target as Element | null)?.localName === "browser";
-      if (inPage && !reply) return;
-      if (e.defaultPrevented) return;
-      e.preventDefault();
-      e.stopPropagation();
-      Services.prefs.setBoolPref(
-        COMPACT_PREF,
-        !Services.prefs.getBoolPref(COMPACT_PREF, false),
-      );
-    };
-    win.addEventListener("keydown", onKey, true);
-    win.addEventListener("keydown", onKey);
+    // Ctrl+K: Floorp's command palette (also on F2), in place of
+    // Firefox's "web search" (the address bar, which the palette covers).
+    // Ctrl+B: compact mode, in place of the bookmarks sidebar. Pages have
+    // the key first (keys.ts).
+    const keysBack = takeKeyCommands(win, {
+      key_search: () => win.dispatchEvent(new Event(PALETTE_TOGGLE_EVENT)),
+      viewBookmarksSidebarKb: () =>
+        Services.prefs.setBoolPref(
+          COMPACT_PREF,
+          !Services.prefs.getBoolPref(COMPACT_PREF, false),
+        ),
+    });
 
     // Layout (G5): quiet top bar once per profile, day headings in the
     // tab list.
@@ -298,8 +270,7 @@ export default class HuneTheme extends NoraComponentBase {
       Services.prefs.removeObserver(COMPACT_PREF, compactObserver);
       Services.prefs.removeObserver(COMPACT_MODE_PREF, compactObserver);
       dark?.removeEventListener("change", applyTheme);
-      win.removeEventListener("keydown", onKey, true);
-      win.removeEventListener("keydown", onKey);
+      keysBack();
       root.removeAttribute(THEME_ATTR);
       root.removeAttribute(COMPACT_ATTR);
       if (sheetLoaded) {

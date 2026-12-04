@@ -23,9 +23,9 @@ import { siteToForget } from "./site.ts";
 import {
   CATEGORY_PREF,
   COOKIE_BANNERS_PREF,
-  STRICT_DONE_PREF,
   COOKIE_SHEET,
   FORGET_BUTTON_ID,
+  STRICT_DONE_PREF,
 } from "./types.ts";
 import { tr } from "../hune-theme/locale.ts";
 
@@ -54,8 +54,10 @@ interface CategoryPrefs {
  */
 function applyStrictOnce(): void {
   if (Services.prefs.getBoolPref(STRICT_DONE_PREF, false)) return;
-  Services.prefs.setBoolPref(STRICT_DONE_PREF, true);
-  if (Services.prefs.getStringPref(CATEGORY_PREF, "") === "custom") return;
+  if (Services.prefs.getStringPref(CATEGORY_PREF, "") === "custom") {
+    Services.prefs.setBoolPref(STRICT_DONE_PREF, true);
+    return;
+  }
   try {
     const { ContentBlockingPrefs } = ChromeUtils.importESModule(
       "moz-src:///browser/components/protections/ContentBlockingPrefs.sys.mjs",
@@ -65,6 +67,8 @@ function applyStrictOnce(): void {
     try {
       ContentBlockingPrefs.setPrefsToCategory("strict", false, true);
       Services.prefs.setStringPref(CATEGORY_PREF, "strict");
+      // Only once it worked: a failure is tried again at the next start.
+      Services.prefs.setBoolPref(STRICT_DONE_PREF, true);
     } finally {
       ContentBlockingPrefs.switchingCategory = false;
     }

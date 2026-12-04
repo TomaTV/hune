@@ -122,7 +122,23 @@ const CONTAINER_COLOR_OF: Record<string, string> = {
   ink: "toolbar",
 };
 
-/** Creates a container for a new space and makes it the space's default. */
+/** Windows' default double-click time (Firefox does not expose the
+ * system's to scripts). */
+const DOUBLE_CLICK_MS = 500;
+
+/** The container (own cookies) of a space, 0 for none. */
+function containerOfSpace(id: string): number {
+  try {
+    const data = workspacesDataStore.data as unknown as Map<
+      string,
+      { userContextId?: number }
+    >;
+    return data.get(id)?.userContextId ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Puts the new space's first, empty tab inside the space's container. */
 function reopenInContainer(id: string): void {
   try {
@@ -242,6 +258,7 @@ interface TabBrowser {
       createLazyBrowser: boolean;
       lazyTabTitle: string;
       inBackground: boolean;
+      userContextId?: number;
     },
   ): Tab;
 }
@@ -266,9 +283,21 @@ function spaceMenu(edit: () => void) {
     return mi;
   };
 
+  // A private window keeps nothing after it closes: no snapshot there.
+  const isPrivate = () => {
+    try {
+      const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
+        "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+      ) as { PrivateBrowsingUtils: { isWindowPrivate(w: Window): boolean } };
+      return PrivateBrowsingUtils.isWindowPrivate(window);
+    } catch {
+      return false;
+    }
+  };
+
   const save = () => {
     const id = selectedWorkspaceID();
-    if (!id) return;
+    if (!id || isPrivate()) return;
     const tabs = gb().visibleTabs
       .filter((t) => !t.pinned)
       .map((t) => ({ url: t.linkedBrowser.currentURI.spec, title: t.label }))
@@ -281,11 +310,15 @@ function spaceMenu(edit: () => void) {
   };
 
   const restore = (snap: Snapshot) => {
+    // In the space's container, as the tabs were saved.
+    const id = selectedWorkspaceID();
+    const userContextId = id ? containerOfSpace(id) : 0;
     for (const t of snap.tabs) {
       gb().addTrustedTab(t.url, {
         createLazyBrowser: true,
         lazyTabTitle: t.title,
         inBackground: true,
+        userContextId,
       });
     }
   };
@@ -299,9 +332,10 @@ function spaceMenu(edit: () => void) {
       dateStyle: "medium",
       timeStyle: "short",
     });
-    const savable = gb().visibleTabs.some((t) =>
-      !t.pinned && isRestorable(t.linkedBrowser.currentURI.spec)
-    );
+    const savable = !isPrivate() &&
+      gb().visibleTabs.some((t) =>
+        !t.pinned && isRestorable(t.linkedBrowser.currentURI.spec)
+      );
     popup.replaceChildren(
       item(tr("Edit space…"), edit),
       document.createXULElement("menuseparator"),
@@ -372,7 +406,12 @@ export default class HuneSpaces extends NoraComponentBase {
     name.addEventListener("click", (e) => {
       clearTimeout(clickTimer);
       if (e.detail > 1) return;
-      clickTimer = setTimeout(() => ctx()?.changeWorkspaceToNext(), 250);
+      // Wait the system's double-click time (500 ms by default on
+      // Windows), not a fixed guess.
+      clickTimer = setTimeout(
+        () => ctx()?.changeWorkspaceToNext(),
+        DOUBLE_CLICK_MS,
+      );
     });
     const editCurrent = async () => {
       const id = selectedWorkspaceID();
@@ -404,10 +443,25 @@ export default class HuneSpaces extends NoraComponentBase {
       menu.fill();
       menu.popup.openPopupAtScreen(e.screenX, e.screenY, true);
     });
+    // One space per notch: a touchpad sends many small events per swipe,
+    // so they add up to a notch's worth, then wait a moment.
+    let wheelSum = 0;
+    let wheelQuietUntil = 0;
     root.addEventListener("wheel", (e) => {
       e.preventDefault();
-      if (e.deltaY > 0) ctx()?.changeWorkspaceToNext();
-      else if (e.deltaY < 0) ctx()?.changeWorkspaceToPrevious();
+      const now = Date.now();
+      if (now < wheelQuietUntil) return;
+      const lines = e.deltaMode === 1
+        ? e.deltaY * 16
+        : e.deltaMode === 2
+        ? e.deltaY * 400
+        : e.deltaY;
+      wheelSum += lines;
+      if (Math.abs(wheelSum) < 40) return;
+      if (wheelSum > 0) ctx()?.changeWorkspaceToNext();
+      else ctx()?.changeWorkspaceToPrevious();
+      wheelSum = 0;
+      wheelQuietUntil = now + 250;
     }, { passive: false });
 
     let lastSpace: string | null = null;

@@ -54,7 +54,11 @@ export class HuneZoomChild extends JSWindowActorChild {
 
   report() {
     const scale = this.contentWindow?.visualViewport?.scale ?? 1;
-    if (Math.abs(scale - (this.lastScale ?? 1)) < 0.005) return;
+    // A new page has a new actor: its first scale is always sent, or the
+    // window would keep the old page's (a "200 %" pill over a page at 100 %).
+    if (
+      this.lastScale !== undefined && Math.abs(scale - this.lastScale) < 0.005
+    ) return;
     this.lastScale = scale;
     try {
       this.sendAsyncMessage("HuneZoom:Scale", { scale });
