@@ -1823,3 +1823,54 @@ An independent review of `work/per-file-updates` found four points.
   downloads that whole file, not just the module that changed. A plan with
   nothing to change (files already as the release, version older) still
   offers "restart to update".
+
+## 2026-12-04 - Day session (cloud, alone): size, test workflow, fixes
+
+Plan: `PLAN-2026-12-04.md`. Branch `gecko-day` (from `gecko` fe5dd7f).
+Thomas unreachable until the evening: every decision below is mine, to
+review.
+
+- **Start.** Deno was not installed in the container and `deno.land` is
+  blocked by the sandbox proxy: Deno 2.9.6 taken from npm (`npm i
+  deno@2.9.6`, the same version line as CI's `v2.9.x`). `deno install`
+  and `hune/check.ts` pass. Last "Windows portable" run on `gecko`:
+  47190537485 (2e39416... tip fe5dd7f only changed the plan), green.
+- **Sandbox limits.** CI artifacts (`*.blob.core.windows.net`) and
+  `archive.mozilla.org` (language packs) are blocked here; GitHub release
+  assets (the runtime) are not. So local measurements are of a Windows
+  package assembled on Linux without the 11 language packs
+  (`package.ts --skip-langpacks`, new, development only, logged), and the
+  numbers with languages come from CI runs. Decision: no request to widen
+  the sandbox (nobody to approve it).
+- **Size, step 1.** `hune/sizes.ts <folder>` (top files, folders,
+  extensions, `--dupes`, `--deflate`, `--json`), tested in `check.ts`.
+- **Size, step 2: what is dead.** On the Linux-assembled Windows package
+  (no language packs, 386.3 MB, 9,086 files):
+  - Removed: Floorp's notes page (`noraneko/pages-notes`, 0.8 MB) and
+    profile manager page (`noraneko/pages-profile-manager`, 0.3 MB). Proof:
+    only `panel-sidebar/data/static-panels.ts` opens `chrome://noraneko-notes/`
+    and only `profile-manager/components/popup.tsx` opens
+    `chrome://noraneko-profile-manager/`; both features are out of the
+    bundle (`common/mod.ts`); a grep of the whole unpacked package finds
+    no other reference than `noraneko.manifest` and an actor's `matches`
+    list in `BrowserGlue.sys.mjs` (harmless). The notes storage module
+    imports a merge helper from the notes sources at build time, not the
+    page. Also removed: `noraneko/resource/test/` (5 unit test files of
+    Floorp's workspaces, 80 KB, never loaded).
+  - Result: 385.1 MB, 9,076 files; zip (`zip -9`, Linux) 152.2 to 151.9 MB.
+    Linux package with the same change: `session-smoke.ts` OK, 0 errors
+    from Hune (1 GMP network error, sandbox).
+  - Kept, not proven dead: Lepton (`noraneko/skin/lepton`, 2.6 MB): the
+    hub's Design page (`about:hub`, reachable) still offers it. Firefox's
+    built-in `newtab` add-on (6.6 MB) and `content/activity-stream`
+    (1.6 MB): Firefox's own modules (top sites in the address bar, about:home
+    startup cache) import `resource://newtab/`; removing it needs a runtime
+    test of every one of them, not a day's guess. `hyphenation` (5.6 MB):
+    the patterns serve web pages by their `lang`, whatever the interface
+    language, so they are a web feature, not unshipped-language data.
+    Source maps are all Hune's/Floorp's own (`noraneko/content/assets/js`,
+    7.0 MB): kept as the rule says.
+  - Duplicates (`sizes.ts --dupes`): 34 groups, 0.44 MB repeated, almost
+    all Hune's replaced mascot drawing under 57 names and the branding PNGs
+    copied to the names Firefox loads them by. Kept: each name is an
+    address some page loads.

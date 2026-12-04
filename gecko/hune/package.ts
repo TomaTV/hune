@@ -20,6 +20,7 @@
 // Linux (only the launcher icon needs rcedit, run when --rcedit is given).
 //
 //   deno run -A hune/package.ts --target windows [--skip-ui-build] [--rcedit path] [--omni]
+//       [--skip-langpacks]  (development only: no built-in languages)
 //   deno run -A hune/package.ts --check-names <unpacked Hune folder>
 
 import * as path from "@std/path";
@@ -180,15 +181,18 @@ function injectUi(binDir: string): void {
   const dir = path.join(binDir, "noraneko");
   if (existsSync(dir)) Deno.removeSync(dir, { recursive: true });
   Deno.mkdirSync(dir, { recursive: true });
+  // Hune: Floorp's notes and profile manager pages are not packaged: only
+  // the panel sidebar and the profile manager button opened them, and both
+  // features are out of the bundle (browser-features/chrome/common/mod.ts);
+  // nothing else loads chrome://noraneko-notes/ or
+  // chrome://noraneko-profile-manager/ (JOURNAL.md 2026-12-04 Size).
   const mounts: Array<[string, string]> = [
     ["content", "bridge/loader-features/_dist"],
     ["startup", "bridge/startup/_dist"],
     ["skin", "browser-features/skin"],
     ["resource", "bridge/loader-modules/_dist"],
     ["pages-settings", "browser-features/pages-settings/_dist"],
-    ["pages-notes", "browser-features/pages-notes/_dist"],
     ["pages-modal-child", "browser-features/pages-modal-child/_dist"],
-    ["pages-profile-manager", "browser-features/pages-profile-manager/_dist"],
     ["pages-aboutDialog", "browser-features/pages-aboutDialog/_dist"],
   ];
   const skip = new Set([
@@ -197,6 +201,8 @@ function injectUi(binDir: string): void {
     "package.json",
     "moz.build",
     "jar.mn",
+    // Unit tests of Floorp's modules, never loaded by the browser.
+    "test",
   ]);
   for (const [sub, from] of mounts) {
     const src = path.join(ROOT, from);
@@ -219,10 +225,8 @@ function injectUi(binDir: string): void {
       "resource noraneko resource/ contentaccessible=yes",
       "content noraneko-pages-aboutdialog pages-aboutDialog/ contentaccessible=yes",
       "override chrome://browser/content/aboutDialog.xhtml chrome://noraneko-pages-aboutdialog/content/aboutDialog.html",
-      "content noraneko-notes pages-notes/ contentaccessible=yes",
       "content noraneko-modal-child pages-modal-child/ contentaccessible=yes",
       "content noraneko-settings pages-settings/ contentaccessible=yes",
-      "content noraneko-profile-manager pages-profile-manager/ contentaccessible=yes",
       "",
     ].join("\n"),
   );
@@ -329,7 +333,13 @@ async function main(): Promise<void> {
   applyFloorpPatches(binDir, target);
   applyFloorpPrefs(binDir);
   injectUi(binDir);
-  await installLangpacks(binDir, (m) => log(m));
+  if (Deno.args.includes("--skip-langpacks")) {
+    // Development only, where archive.mozilla.org cannot be reached: a
+    // package without the 11 built-in languages must never be released.
+    log("language packs skipped (--skip-langpacks): English only");
+  } else {
+    await installLangpacks(binDir, (m) => log(m));
+  }
   applyHune(binDir, { target, rebrandLauncher: true, log: (m) => log(m) });
   assertFileNames(binDir);
 
