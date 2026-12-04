@@ -119,6 +119,7 @@ pref("browser.newtabpage.activity-stream.unifiedAds.spocs.enabled", false);
 pref("browser.topsites.contile.enabled", false);
 pref("browser.topsites.useRemoteSetting", false);
 pref("extensions.pocket.enabled", false);
+// Off by default, not locked: Settings > Search turns both on.
 pref("browser.search.suggest.enabled", false);
 pref("browser.urlbar.suggest.searches", false);
 pref("browser.urlbar.suggest.quicksuggest.sponsored", false);

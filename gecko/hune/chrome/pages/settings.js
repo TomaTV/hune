@@ -247,6 +247,19 @@
           hint: "Off: nothing you type is sent before you press Enter.",
           pref: "browser.search.suggest.enabled",
           fallback: false,
+          // The engine's suggestions and their place in the address bar:
+          // the first alone shows nothing there.
+          get: () =>
+            prefs.getBoolPref("browser.search.suggest.enabled", false) &&
+            prefs.getBoolPref("browser.urlbar.suggest.searches", false),
+          set: (on) => {
+            prefs.setBoolPref("browser.search.suggest.enabled", on);
+            prefs.setBoolPref("browser.urlbar.suggest.searches", on);
+          },
+          watch: [
+            "browser.search.suggest.enabled",
+            "browser.urlbar.suggest.searches",
+          ],
         },
         {
           kind: "action",

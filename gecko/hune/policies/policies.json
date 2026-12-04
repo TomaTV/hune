@@ -14,7 +14,6 @@
     "OverridePostUpdatePage": "",
     "CaptivePortal": false,
     "NetworkPrediction": false,
-    "SearchSuggestEnabled": false,
     "FirefoxSuggest": {
       "WebSuggestions": false,
       "SponsoredSuggestions": false,
