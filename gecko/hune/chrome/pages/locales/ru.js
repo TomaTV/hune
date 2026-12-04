@@ -491,4 +491,18 @@ globalThis.HuneLocales.ru = {
     "и вкладок, усыплённых автоматически: {n}",
   "Given back by sleeping tabs since Hune started, measured":
     "Освобождено спящими вкладками с запуска Hune, измерено",
+  "Turn off":
+    "Отключить",
+  "Reset":
+    "Сбросить",
+  "Press the keys…":
+    "Нажмите клавиши…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Используйте Ctrl, Alt или Cmd с буквой или цифрой либо функциональную клавишу.",
+  "{keys} is already used: {what}.":
+    "{keys} уже используется: {what}.",
+  "Press the new keys, or Escape to cancel.":
+    "Нажмите новые клавиши или Esc для отмены.",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "Страницы, которые сами используют клавишу, сохраняют её (ссылка в редакторе, жирный).",
 };

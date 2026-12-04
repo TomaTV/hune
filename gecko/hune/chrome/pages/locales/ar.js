@@ -491,4 +491,18 @@ globalThis.HuneLocales.ar = {
     "و{n} تبويبات وُضعت في وضع النوم تلقائيًا",
   "Given back by sleeping tabs since Hune started, measured":
     "ما أعادته التبويبات النائمة منذ تشغيل Hune، مقيس",
+  "Turn off":
+    "إيقاف",
+  "Reset":
+    "إعادة الضبط",
+  "Press the keys…":
+    "اضغط المفاتيح…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "استخدم Ctrl أو Alt أو Cmd مع حرف أو رقم، أو مفتاح وظيفة.",
+  "{keys} is already used: {what}.":
+    "{keys} مستخدم بالفعل: {what}.",
+  "Press the new keys, or Escape to cancel.":
+    "اضغط المفاتيح الجديدة، أو Esc للإلغاء.",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "الصفحات التي تستخدم مفتاحًا بنفسها تحتفظ به (رابط في محرر، خط عريض).",
 };

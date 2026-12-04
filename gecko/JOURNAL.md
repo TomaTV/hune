@@ -2068,3 +2068,25 @@ no feature. Kept as they are.
   `file:` page; translations in the 11 page languages (machine drafts
   except French).
 
+### #32 keyboard shortcuts (evening, cloud)
+
+- **Decided: only Hune's three page-first shortcuts are changeable**
+  (Ctrl+K palette, Ctrl+B compact, Ctrl+H history). Firefox's own keys
+  stay listed, read-only: rebinding them all means rewriting Firefox's
+  keyset, and Floorp's own shortcut module (keydown listeners, F2) takes
+  keys before pages, which Hune avoids since this morning's fix.
+- **How:** the pref `hune.shortcuts` (JSON). A change disables Firefox's
+  `<key>` and adds Hune's own in `#hune-keyset`, rebuilt whole at each
+  change; `keys.ts` takes both ids. Checked on Linux with real keys
+  (xdotool): a `<key>` added at run time fires, `disabled="true"` frees
+  Firefox's, attribute changes apply at once. `oncommand` on the added
+  key is refused by the window's CSP and is not needed.
+- **Conflicts** are refused, not swapped: the settings page compares the
+  new combination with every enabled `<key>` of the window and with
+  Floorp's shortcut config, and names the one in the way (menu label, or
+  the key's id when no menu shows it).
+- A letter or a digit needs Ctrl, Alt or Cmd: alone or with Shift it
+  would be typed in text fields the page does not handle itself.
+- Translations: 7 new strings in the 11 page languages (machine drafts
+  except French).
+

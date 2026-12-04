@@ -56,8 +56,10 @@ export default class HunePages extends NoraComponentBase {
     // Ctrl+H: Hune's history page, in place of the history sidebar. The
     // page has the key first (find and replace in editors; keys.ts).
     // Ctrl+Shift+H and Ctrl+Shift+O go through showPlacesOrganizer below.
+    const openHistory = () => win.switchToTabHavingURI?.("about:history", true);
     const keysBack = takeKeyCommands(globalThis as unknown as Window, {
-      key_gotoHistory: () => win.switchToTabHavingURI?.("about:history", true),
+      key_gotoHistory: openHistory,
+      "hune-key-history": openHistory, // changed in Settings (hune-theme/shortcuts.ts)
     });
 
     // Menus that open the Library window ("Manage history", "Manage

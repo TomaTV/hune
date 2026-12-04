@@ -490,4 +490,18 @@ globalThis.HuneLocales.fr = {
     "et {n} onglets mis en veille automatiquement",
   "Given back by sleeping tabs since Hune started, measured":
     "Libérée par les onglets en veille depuis le démarrage de Hune, mesurée",
+  "Turn off":
+    "Désactiver",
+  "Reset":
+    "Rétablir",
+  "Press the keys…":
+    "Appuyez sur les touches…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Utilisez Ctrl, Alt ou Cmd avec une lettre ou un chiffre, ou une touche de fonction.",
+  "{keys} is already used: {what}.":
+    "{keys} est déjà utilisé : {what}.",
+  "Press the new keys, or Escape to cancel.":
+    "Appuyez sur les nouvelles touches, ou Échap pour annuler.",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "Les pages qui utilisent une touche elles-mêmes la gardent (un lien dans un éditeur, le gras).",
 };

@@ -455,6 +455,11 @@ Afternoon fixes (same build or later):
       page, a YouTube tab says "Let this site sleep", and "Put the other
       tabs to sleep" leaves it awake. The fourth meter shows the MB given
       back; clicking a row switches to that tab.
+- [ ] Settings > Shortcuts: Change on "Compact mode", press Ctrl+Alt+U:
+      refused, it names what uses it. Press Ctrl+Alt+J: shown at once.
+      On a page, Ctrl+Alt+J toggles compact mode and Ctrl+B does nothing
+      of Hune's. Turn off "History": Ctrl+H does nothing. Restart: both
+      kept. Reset: Ctrl+B and Ctrl+H work again.
 - [ ] Update (needs a release newer than the build): with an antivirus
       running, restart to update; `install.log` in the profile's
       `hune-update` should say "installed" or a clear reason. If it fails,

@@ -12,6 +12,15 @@ prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
 | Ctrl+B | Compact mode: hide the tab sidebar and/or the top bar (setting "Compact mode hides"), reveal them at the window edge. A page that uses Ctrl+B itself (bold in an editor) keeps it | `hune-theme` (takes over Firefox's `viewBookmarksSidebarKb`; prefs `hune.compact.enabled`, `hune.compact.mode`) |
 | Ctrl+Alt+wheel (or pinch) | Zoom on a spot of the page; the wheel then moves around, Escape or Ctrl+0 goes back to 100 % (also "Zoom here" in the page's context menu) | `hune-zoom` (actor `HuneZoom`) |
 
+Ctrl+K, Ctrl+B and Ctrl+H can be changed or turned off in Settings >
+Shortcuts (pref `hune.shortcuts`, `hune-theme/shortcuts.ts`). A changed
+shortcut disables Firefox's `<key>` and adds Hune's own, so pages still
+have the key first; turned off, the key goes to the page alone. A
+letter or a digit needs Ctrl, Alt or Cmd; F1 to F24 may be used alone.
+Settings refuses a combination already used by another key of the
+window or by the F2 palette, and names it. Changes apply at once in
+every window and survive a restart.
+
 ## Firefox shortcuts Hune relies on
 
 | Shortcut | Action |

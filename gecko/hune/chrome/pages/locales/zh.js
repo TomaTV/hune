@@ -491,4 +491,18 @@ globalThis.HuneLocales.zh = {
     "以及 {n} 个自动休眠的标签页",
   "Given back by sleeping tabs since Hune started, measured":
     "自 Hune 启动以来休眠标签页释放的内存，实测",
+  "Turn off":
+    "关闭",
+  "Reset":
+    "重置",
+  "Press the keys…":
+    "请按下按键…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "请使用 Ctrl、Alt 或 Cmd 加字母或数字，或使用功能键。",
+  "{keys} is already used: {what}.":
+    "{keys} 已被使用：{what}。",
+  "Press the new keys, or Escape to cancel.":
+    "请按下新按键，或按 Esc 取消。",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "自己使用某个按键的网页会保留它（编辑器中的链接、粗体）。",
 };

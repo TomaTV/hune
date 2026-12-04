@@ -300,6 +300,10 @@ pref("hune.theme.mode", "system");
 pref("hune.compact.enabled", false);
 // What compact mode hides: "full" (tabs and top bar), "top" or "left".
 pref("hune.compact.mode", "full");
+// Hune's own shortcuts changed or turned off in Settings > Shortcuts
+// (palette, compact, history): JSON, empty means Firefox's keys
+// (browser-features/chrome/common/hune-theme/shortcuts.ts).
+pref("hune.shortcuts", "{}");
 
 // ---------------------------------------------------------------------------
 // Layout (G5): vertical tabs in a left sidebar, the page as an inset card.

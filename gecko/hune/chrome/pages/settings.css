@@ -348,6 +348,34 @@ mark {
   margin: 0;
 }
 
+/* Hune's own shortcuts: the keys, then Change / Turn off / Reset. */
+.own-keys {
+  align-items: center;
+}
+
+.own-keys dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.own-keys .combo {
+  min-width: 88px;
+  text-align: end;
+  color: var(--text-2);
+}
+
+.keys-status {
+  margin: 10px 0 14px;
+  min-height: 1.4em;
+}
+
+.keys-status:empty {
+  margin: 4px 0;
+}
+
 kbd {
   display: inline-block;
   min-width: 22px;

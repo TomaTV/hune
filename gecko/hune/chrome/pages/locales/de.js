@@ -491,4 +491,18 @@ globalThis.HuneLocales.de = {
     "und {n} Tabs automatisch schlafen gelegt",
   "Given back by sleeping tabs since Hune started, measured":
     "Von schlafenden Tabs seit dem Start von Hune freigegeben, gemessen",
+  "Turn off":
+    "Ausschalten",
+  "Reset":
+    "Zurücksetzen",
+  "Press the keys…":
+    "Tasten drücken…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Strg, Alt oder Cmd mit einem Buchstaben oder einer Ziffer verwenden, oder eine Funktionstaste.",
+  "{keys} is already used: {what}.":
+    "{keys} wird bereits verwendet: {what}.",
+  "Press the new keys, or Escape to cancel.":
+    "Neue Tasten drücken, oder Esc zum Abbrechen.",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "Seiten, die eine Taste selbst nutzen, behalten sie (ein Link im Editor, fett).",
 };

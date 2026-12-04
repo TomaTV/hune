@@ -492,4 +492,18 @@ globalThis.HuneLocales.es = {
     "y {n} pestañas dormidas automáticamente",
   "Given back by sleeping tabs since Hune started, measured":
     "Liberada por las pestañas dormidas desde que Hune se inició, medida",
+  "Turn off":
+    "Desactivar",
+  "Reset":
+    "Restablecer",
+  "Press the keys…":
+    "Pulsa las teclas…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Usa Ctrl, Alt o Cmd con una letra o un número, o una tecla de función.",
+  "{keys} is already used: {what}.":
+    "{keys} ya se usa: {what}.",
+  "Press the new keys, or Escape to cancel.":
+    "Pulsa las nuevas teclas, o Esc para cancelar.",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "Las páginas que usan una tecla la conservan (un enlace en un editor, negrita).",
 };

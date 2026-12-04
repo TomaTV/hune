@@ -491,4 +491,18 @@ globalThis.HuneLocales.ja = {
     "自動でスリープしたタブ {n} 個",
   "Given back by sleeping tabs since Hune started, measured":
     "Hune の起動以降にスリープ中のタブが解放したメモリ (実測)",
+  "Turn off":
+    "オフにする",
+  "Reset":
+    "リセット",
+  "Press the keys…":
+    "キーを押してください…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Ctrl、Alt、Cmd と文字か数字、またはファンクションキーを使ってください。",
+  "{keys} is already used: {what}.":
+    "{keys} はすでに使われています: {what}。",
+  "Press the new keys, or Escape to cancel.":
+    "新しいキーを押してください。Esc でキャンセル。",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "キーを自分で使うページはそのキーを優先します (エディタのリンク、太字)。",
 };

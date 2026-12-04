@@ -488,4 +488,18 @@ globalThis.HuneLocales.ko = {
     "그리고 자동으로 잠든 탭 {n}개",
   "Given back by sleeping tabs since Hune started, measured":
     "Hune 시작 이후 잠든 탭이 돌려준 메모리, 실측",
+  "Turn off":
+    "끄기",
+  "Reset":
+    "초기화",
+  "Press the keys…":
+    "키를 누르세요…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Ctrl, Alt 또는 Cmd와 문자나 숫자, 또는 기능 키를 사용하세요.",
+  "{keys} is already used: {what}.":
+    "{keys}은(는) 이미 사용 중입니다: {what}.",
+  "Press the new keys, or Escape to cancel.":
+    "새 키를 누르거나 Esc로 취소하세요.",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "키를 직접 쓰는 페이지는 그 키를 유지합니다(편집기의 링크, 굵게).",
 };

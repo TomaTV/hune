@@ -491,4 +491,18 @@ globalThis.HuneLocales.it = {
     "e {n} schede sospese automaticamente",
   "Given back by sleeping tabs since Hune started, measured":
     "Liberata dalle schede sospese dall'avvio di Hune, misurata",
+  "Turn off":
+    "Disattiva",
+  "Reset":
+    "Ripristina",
+  "Press the keys…":
+    "Premi i tasti…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Usa Ctrl, Alt o Cmd con una lettera o una cifra, oppure un tasto funzione.",
+  "{keys} is already used: {what}.":
+    "{keys} è già usato: {what}.",
+  "Press the new keys, or Escape to cancel.":
+    "Premi i nuovi tasti, o Esc per annullare.",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "Le pagine che usano un tasto lo mantengono (un link in un editor, il grassetto).",
 };

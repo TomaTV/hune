@@ -23,6 +23,7 @@ import {
 import { tr } from "./locale.ts";
 import { sleepingTitles } from "./sleeping-titles.ts";
 import { takeKeyCommands } from "./keys.ts";
+import { applyShortcuts } from "./shortcuts.ts";
 import { alignTopBar } from "./topbar.ts";
 import { huneAppMenu } from "./appmenu.ts";
 import { parseCompactMode, parseMode, resolveTheme } from "./controller.ts";
@@ -138,14 +139,21 @@ export default class HuneTheme extends NoraComponentBase {
     // Firefox's "web search" (the address bar, which the palette covers).
     // Ctrl+B: compact mode, in place of the bookmarks sidebar. Pages have
     // the key first (keys.ts).
+    // Both can be changed or turned off in Settings (shortcuts.ts).
+    const togglePalette = () =>
+      win.dispatchEvent(new Event(PALETTE_TOGGLE_EVENT));
+    const toggleCompact = () =>
+      Services.prefs.setBoolPref(
+        COMPACT_PREF,
+        !Services.prefs.getBoolPref(COMPACT_PREF, false),
+      );
     const keysBack = takeKeyCommands(win, {
-      key_search: () => win.dispatchEvent(new Event(PALETTE_TOGGLE_EVENT)),
-      viewBookmarksSidebarKb: () =>
-        Services.prefs.setBoolPref(
-          COMPACT_PREF,
-          !Services.prefs.getBoolPref(COMPACT_PREF, false),
-        ),
+      key_search: togglePalette,
+      "hune-key-palette": togglePalette,
+      viewBookmarksSidebarKb: toggleCompact,
+      "hune-key-compact": toggleCompact,
     });
+    const shortcutsBack = applyShortcuts(document);
 
     // Layout (G5): quiet top bar once per profile, day headings in the
     // tab list.
@@ -271,6 +279,7 @@ export default class HuneTheme extends NoraComponentBase {
       Services.prefs.removeObserver(COMPACT_MODE_PREF, compactObserver);
       dark?.removeEventListener("change", applyTheme);
       keysBack();
+      shortcutsBack();
       root.removeAttribute(THEME_ATTR);
       root.removeAttribute(COMPACT_ATTR);
       if (sheetLoaded) {

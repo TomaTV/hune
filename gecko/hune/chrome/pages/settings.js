@@ -544,7 +544,9 @@
           label: "Keyboard shortcuts",
           stack: true,
           render: renderShortcuts,
-          keywords: SHORTCUTS().map(([k, a]) => `${k} ${a}`).join(" "),
+          hint: "Pages that use a key themselves keep it (a link in an editor, bold).",
+          keywords: "Ctrl+K Ctrl+B Ctrl+H keyboard change turn off " +
+            SHORTCUTS().map(([k, a]) => `${k} ${a}`).join(" "),
         },
       ],
     },
@@ -565,8 +567,6 @@
 
   function SHORTCUTS() {
     return [
-      ["Ctrl+K", "Command palette"],
-      ["Ctrl+B", "Compact mode"],
       ["Ctrl+T", "Quick search in a new tab"],
       ["Alt+click", "Glance at a link"],
       ["Ctrl+Alt+wheel", "Zoom on a spot (Escape: back to 100 %)"],
@@ -575,7 +575,6 @@
       ["Ctrl+Tab", "Recent tabs"],
       ["Ctrl+L", "Address bar"],
       ["Ctrl+F", "Find in page"],
-      ["Ctrl+H", "History"],
       ["Ctrl+Shift+O", "Bookmarks"],
       ["Ctrl+Shift+Y", "Downloads"],
       ["Ctrl+Shift+P", "Private window"],
@@ -948,22 +947,239 @@
     box.append(list);
   }
 
+  // Hune's own shortcuts, changeable (browser-features/chrome/common/
+  // hune-theme/shortcuts.ts reads the same pref and table).
+  const SHORTCUTS_PREF = "hune.shortcuts";
+  const OWN_SHORTCUTS = [
+    ["palette", "Command palette", "key_search", "hune-key-palette"],
+    ["compact", "Compact mode", "viewBookmarksSidebarKb", "hune-key-compact"],
+    ["history", "History", "key_gotoHistory", "hune-key-history"],
+  ];
+  const isMac = Services.appinfo.OS === "Darwin";
+
+  function readChoices() {
+    try {
+      const v = JSON.parse(prefs.getStringPref(SHORTCUTS_PREF, "{}"));
+      return v && typeof v === "object" ? v : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function writeChoice(action, choice) {
+    const all = readChoices();
+    if (choice === undefined) delete all[action];
+    else all[action] = choice;
+    prefs.setStringPref(SHORTCUTS_PREF, JSON.stringify(all));
+  }
+  function browserDoc() {
+    return Services.wm.getMostRecentWindow("navigator:browser")?.document;
+  }
+  /** A <key>'s combo, or null for one with no key. */
+  function comboOfKey(el) {
+    const key = (el.getAttribute("key") ?? "").toUpperCase();
+    const keycode = el.getAttribute("keycode") ?? "";
+    if (!key && !keycode) return null;
+    return key
+      ? { key, modifiers: el.getAttribute("modifiers") ?? "" }
+      : { keycode, modifiers: el.getAttribute("modifiers") ?? "" };
+  }
+  /** One spelling per combo, to compare two of them. */
+  function signature(c) {
+    const mods = [...new Set((c.modifiers ?? "").split(/[,\s]+/).filter(Boolean)
+      .map((m) => m === "accel" ? (isMac ? "meta" : "control") : m === "os" ? "meta" : m))]
+      .sort().join(",");
+    return `${mods}|${c.key ? c.key.toUpperCase() : c.keycode}`;
+  }
+  function comboParts(c) {
+    const mods = (c.modifiers ?? "").split(/[,\s]+/).filter(Boolean);
+    const has = (m) => mods.includes(m);
+    const parts = [];
+    if (has("accel")) parts.push(isMac ? "Cmd" : "Ctrl");
+    if (has("control")) parts.push("Ctrl");
+    if (has("meta") || has("os")) parts.push(isMac ? "Cmd" : "Meta");
+    if (has("alt")) parts.push(isMac ? "Option" : "Alt");
+    if (has("shift")) parts.push("Shift");
+    parts.push(c.key ? c.key.toUpperCase() : (c.keycode ?? "").replace(/^VK_/, ""));
+    return parts;
+  }
+  /** The combo a key press asks for, or null when it cannot be one. */
+  function comboOfEvent(e) {
+    let key = "";
+    let keycode = "";
+    if (/^F([1-9]|1[0-9]|2[0-4])$/.test(e.key)) keycode = `VK_${e.key}`;
+    else if (/^[a-z0-9]$/i.test(e.key)) key = e.key.toUpperCase();
+    else if (/^(Key[A-Z]|Digit[0-9])$/.test(e.code)) key = e.code.slice(-1);
+    else return null;
+    const mods = [];
+    if (isMac ? e.metaKey : e.ctrlKey) mods.push("accel");
+    if (isMac ? e.ctrlKey : e.metaKey) mods.push(isMac ? "control" : "meta");
+    if (e.altKey) mods.push("alt");
+    if (e.shiftKey) mods.push("shift");
+    // A character needs Ctrl, Alt or Cmd: alone (or with Shift) it would
+    // be typed in pages. Same rule as shortcuts.ts.
+    if (key && !mods.some((m) => m !== "shift")) return null;
+    return key ? { key, modifiers: mods.join(",") } : { keycode, modifiers: mods.join(",") };
+  }
+  /** What already uses a combo in the browser window, or null. */
+  function conflictOf(combo, ownIds) {
+    const doc = browserDoc();
+    const want = signature(combo);
+    for (const el of doc?.querySelectorAll("key") ?? []) {
+      if (ownIds.includes(el.id) || el.getAttribute("disabled") === "true") continue;
+      const c = comboOfKey(el);
+      if (!c || signature(c) !== want) continue;
+      const own = OWN_SHORTCUTS.find(([, , ff, id]) => el.id === ff || el.id === id);
+      if (own) return t(own[1]);
+      const item = doc.querySelector(`menuitem[key="${CSS.escape(el.id)}"]`);
+      return item?.getAttribute("label") || el.id;
+    }
+    // Floorp's own shortcut keys (command palette on F2...), read the
+    // same way its module does.
+    try {
+      const cfg = JSON.parse(prefs.getStringPref("floorp.keyboardshortcut.config", "{}"));
+      if (prefs.getBoolPref("floorp.keyboardshortcut.enabled", true)) {
+        for (const sc of Object.values(cfg.shortcuts ?? {})) {
+          const m = sc.modifiers ?? {};
+          const mods = [m.ctrl && "control", m.meta && "meta", m.alt && "alt", m.shift && "shift"]
+            .filter(Boolean).join(",");
+          const k = String(sc.key ?? "");
+          const c = /^F\d+$/.test(k)
+            ? { keycode: `VK_${k}`, modifiers: mods }
+            : { key: k.replace(/^(Key|Digit)/, ""), modifiers: mods };
+          if (signature(c) === want) {
+            return sc.action === "floorp-toggle-command-palette" ? t("Command palette") : sc.action;
+          }
+        }
+      }
+    } catch (_) { /* no config */ }
+    return null;
+  }
+
   function renderShortcuts(box) {
+    const own = document.createElement("dl");
+    own.className = "keys own-keys";
+    const status = document.createElement("p");
+    status.className = "hint keys-status";
+    status.setAttribute("role", "status");
+    const kbdLine = (dd, parts) => {
+      parts.forEach((k, i) => {
+        if (i) dd.append("+");
+        const kbd = document.createElement("kbd");
+        kbd.textContent = k;
+        dd.append(kbd);
+      });
+    };
+    const refreshers = [];
+    for (const [action, label, ffId, ownId] of OWN_SHORTCUTS) {
+      const dt = document.createElement("dt");
+      dt.textContent = t(label);
+      const dd = document.createElement("dd");
+      const keys = document.createElement("span");
+      keys.className = "combo";
+      const change = document.createElement("button");
+      change.type = "button";
+      change.className = "action";
+      const off = document.createElement("button");
+      off.type = "button";
+      off.className = "action";
+      off.textContent = t("Turn off");
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "action";
+      reset.textContent = t("Reset");
+      dd.append(keys, change, off, reset);
+      own.append(dt, dd);
+
+      let recording = false;
+      const draw = () => {
+        const choice = readChoices()[action];
+        keys.textContent = "";
+        if (choice === "off") {
+          keys.textContent = t("Off");
+        } else {
+          const c = choice ?? (() => {
+            const el = browserDoc()?.getElementById(ffId);
+            return el ? comboOfKey(el) : null;
+          })();
+          if (c) kbdLine(keys, comboParts(c));
+        }
+        change.textContent = recording ? t("Press the keys…") : t("Change");
+        change.setAttribute("aria-label", `${t(recording ? "Press the keys…" : "Change")}: ${t(label)}`);
+        // Hidden but in place, so the buttons line up from row to row.
+        off.style.visibility = choice === "off" ? "hidden" : "";
+        reset.style.visibility = choice === undefined ? "hidden" : "";
+      };
+      const stop = () => {
+        recording = false;
+        change.removeEventListener("keydown", onKey, true);
+        change.removeEventListener("blur", stop);
+        draw();
+      };
+      const onKey = (e) => {
+        if (["Control", "Alt", "Shift", "Meta", "OS", "AltGraph"].includes(e.key)) return;
+        if (e.key === "Tab") return stop();
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === "Escape") return stop();
+        const combo = comboOfEvent(e);
+        if (!combo) {
+          status.textContent = t("Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.");
+          return;
+        }
+        const taken = conflictOf(combo, [ffId, ownId]);
+        if (taken) {
+          status.textContent = t("{keys} is already used: {what}.")
+            .replace("{keys}", comboParts(combo).join("+")).replace("{what}", taken);
+          return;
+        }
+        status.textContent = "";
+        // Back to Firefox's own key: no choice to keep.
+        const def = browserDoc()?.getElementById(ffId);
+        const same = def && comboOfKey(def) && signature(comboOfKey(def)) === signature(combo);
+        writeChoice(action, same ? undefined : combo);
+        stop();
+      };
+      change.addEventListener("click", () => {
+        if (recording) return stop();
+        recording = true;
+        status.textContent = t("Press the new keys, or Escape to cancel.");
+        change.addEventListener("keydown", onKey, true);
+        change.addEventListener("blur", stop);
+        draw();
+      });
+      off.addEventListener("click", () => {
+        writeChoice(action, "off");
+        status.textContent = "";
+      });
+      reset.addEventListener("click", () => {
+        // Firefox's own key may have been taken since: say so.
+        const def = browserDoc()?.getElementById(ffId);
+        const c = def && comboOfKey(def);
+        writeChoice(action, undefined);
+        const taken = c && conflictOf(c, [ffId, ownId]);
+        status.textContent = taken
+          ? t("{keys} is already used: {what}.")
+            .replace("{keys}", comboParts(c).join("+")).replace("{what}", taken)
+          : "";
+      });
+      refreshers.push(draw);
+      draw();
+    }
+    // The window applies the pref first (an observer added earlier).
+    const observer = { observe: () => setTimeout(() => refreshers.forEach((f) => f()), 0) };
+    prefs.addObserver(SHORTCUTS_PREF, observer);
+    addEventListener("unload", () => prefs.removeObserver(SHORTCUTS_PREF, observer));
+
     const dl = document.createElement("dl");
     dl.className = "keys";
     for (const [keys, action] of SHORTCUTS()) {
       const dt = document.createElement("dt");
       dt.textContent = t(action);
       const dd = document.createElement("dd");
-      keys.split("+").forEach((k, i) => {
-        if (i) dd.append("+");
-        const kbd = document.createElement("kbd");
-        kbd.textContent = k;
-        dd.append(kbd);
-      });
+      kbdLine(dd, keys.split("+"));
       dl.append(dt, dd);
     }
-    box.append(dl);
+    box.append(own, status, dl);
   }
 
   async function renderAbout(box) {

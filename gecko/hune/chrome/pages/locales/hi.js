@@ -490,4 +490,18 @@ globalThis.HuneLocales.hi = {
     "और {n} टैब अपने-आप सुलाए गए",
   "Given back by sleeping tabs since Hune started, measured":
     "Hune शुरू होने के बाद सोए टैब ने लौटाई मेमोरी, मापी गई",
+  "Turn off":
+    "बंद करें",
+  "Reset":
+    "रीसेट करें",
+  "Press the keys…":
+    "कुंजियाँ दबाएँ…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Ctrl, Alt या Cmd के साथ कोई अक्षर या अंक, या कोई फ़ंक्शन कुंजी इस्तेमाल करें।",
+  "{keys} is already used: {what}.":
+    "{keys} पहले से इस्तेमाल में है: {what}।",
+  "Press the new keys, or Escape to cancel.":
+    "नई कुंजियाँ दबाएँ, या रद्द करने के लिए Esc।",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "जो पेज कोई कुंजी खुद इस्तेमाल करते हैं, वे उसे रखते हैं (एडिटर में लिंक, बोल्ड)।",
 };

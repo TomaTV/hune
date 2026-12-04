@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
+import { parseShortcuts } from "../shortcuts.ts";
 import {
   dayGroups,
   earlierSleepers,
@@ -176,6 +177,48 @@ function testSleepingTitle(): void {
   );
 }
 
+function testParseShortcuts(): void {
+  const p = (v: unknown) => JSON.stringify(parseShortcuts(JSON.stringify(v)));
+  assertEquals(p({}), "{}", "empty");
+  assertEquals(parseShortcuts("not json") && "{}", "{}", "bad json");
+  assertEquals(
+    p({ palette: { key: "J", modifiers: "accel,shift" } }),
+    '{"palette":{"key":"J","modifiers":"accel,shift"}}',
+    "a changed shortcut",
+  );
+  assertEquals(p({ compact: "off" }), '{"compact":"off"}', "turned off");
+  assertEquals(
+    p({ history: { keycode: "VK_F6", modifiers: "" } }),
+    '{"history":{"keycode":"VK_F6","modifiers":""}}',
+    "a function key alone",
+  );
+  assertEquals(
+    p({ palette: { key: "J", modifiers: "" } }),
+    "{}",
+    "no modifier",
+  );
+  assertEquals(
+    p({ palette: { key: "J", modifiers: "shift" } }),
+    "{}",
+    "Shift alone types a capital",
+  );
+  assertEquals(
+    p({ palette: { key: "JJ", modifiers: "accel" } }),
+    "{}",
+    "two keys",
+  );
+  assertEquals(
+    p({ palette: { key: "J", modifiers: "accel,hyper" } }),
+    "{}",
+    "unknown modifier",
+  );
+  assertEquals(
+    p({ downloads: { key: "J", modifiers: "accel" } }),
+    "{}",
+    "not one of Hune's",
+  );
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
@@ -188,6 +231,7 @@ export async function runAllTests(): Promise<void> {
     { name: "locale", fn: testLocale },
     { name: "placeUrlbar", fn: testPlaceUrlbar },
     { name: "sleepingTitle", fn: testSleepingTitle },
+    { name: "parseShortcuts", fn: testParseShortcuts },
   ];
   await runTests("huneTheme.test.ts", tests);
 }

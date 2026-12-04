@@ -491,4 +491,18 @@ globalThis.HuneLocales.pt = {
     "e {n} separadores adormecidos automaticamente",
   "Given back by sleeping tabs since Hune started, measured":
     "Libertada pelos separadores adormecidos desde o arranque do Hune, medida",
+  "Turn off":
+    "Desativar",
+  "Reset":
+    "Repor",
+  "Press the keys…":
+    "Prima as teclas…",
+  "Use Ctrl, Alt or Cmd with a letter or a digit, or a function key.":
+    "Use Ctrl, Alt ou Cmd com uma letra ou um algarismo, ou uma tecla de função.",
+  "{keys} is already used: {what}.":
+    "{keys} já está em uso: {what}.",
+  "Press the new keys, or Escape to cancel.":
+    "Prima as novas teclas, ou Esc para cancelar.",
+  "Pages that use a key themselves keep it (a link in an editor, bold).":
+    "As páginas que usam uma tecla mantêm-na (uma ligação num editor, negrito).",
 };
