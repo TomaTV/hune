@@ -169,7 +169,8 @@ export function parsePhotos(source) {
 }
 
 export function mimeOf(file) {
-  return MIME[file.split(".").pop().toLowerCase()] ?? "application/octet-stream";
+  return MIME[file.split(".").pop().toLowerCase()] ??
+    "application/octet-stream";
 }
 
 /** A random photo, never `lastId` unless it is the only one. */
@@ -220,6 +221,41 @@ export function packCheck({ url, lastChecked, now }) {
  * the pack cannot be fetched or read, leaving the old pack as it was (the
  * list is written last, after every picture).
  */
+/**
+ * The body of `response`, read as it arrives and given up past `max`
+ * bytes: a server that sends no length (or lies) cannot make Hune hold
+ * more than that in memory.
+ * @param {Response} response
+ * @param {number} max
+ * @param {string} what for the error message
+ */
+export async function readCapped(response, max, what) {
+  if (Number(response.headers.get("content-length") ?? 0) > max) {
+    throw new Error(`${what} is too large`);
+  }
+  if (!response.body) return new Uint8Array(0);
+  const reader = response.body.getReader();
+  const parts = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`${what} is too large`);
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.byteLength;
+  }
+  return out;
+}
+
 export async function refreshPack(deps) {
   const url = String(deps.url ?? "").trim();
   const due = packCheck({ url, lastChecked: deps.lastChecked, now: deps.now });
@@ -231,10 +267,11 @@ export async function refreshPack(deps) {
   if (!listResponse.ok) {
     throw new Error(`${url} answered ${listResponse.status}`);
   }
-  const listBytes = new Uint8Array(await listResponse.arrayBuffer());
-  if (listBytes.length > MAX_LIST_BYTES) {
-    throw new Error("photos.json is too large");
-  }
+  const listBytes = await readCapped(
+    listResponse,
+    MAX_LIST_BYTES,
+    "photos.json",
+  );
   const listText = new TextDecoder().decode(listBytes);
   const photos = parsePhotos(listText);
 
@@ -250,8 +287,13 @@ export async function refreshPack(deps) {
     if (!response.ok) {
       throw new Error(`${pictureUrl.href} answered ${response.status}`);
     }
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (!bytes.length || bytes.length > MAX_PICTURE_BYTES) {
+    let bytes;
+    try {
+      bytes = await readCapped(response, MAX_PICTURE_BYTES, photo.file);
+    } catch {
+      throw new Error(`${photo.file} is empty or larger than 10 MB`);
+    }
+    if (!bytes.length) {
       throw new Error(`${photo.file} is empty or larger than 10 MB`);
     }
     await deps.writeFile(photo.file, bytes);
@@ -358,7 +400,10 @@ export function maybeRefreshPack() {
         listLocal,
         writeFile: async (name, bytes) => {
           await IOUtils.makeDirectory(packDir(), { ignoreExisting: true });
-          await IOUtils.write(PathUtils.join(packDir(), name), bytes);
+          // Written aside, then renamed: a crash mid-write leaves no
+          // half picture that would never be fetched again.
+          const target = PathUtils.join(packDir(), name);
+          await IOUtils.write(target, bytes, { tmpPath: `${target}.part` });
         },
         removeFile: (name) => IOUtils.remove(PathUtils.join(packDir(), name)),
         setChecked: (ms) => p.setStringPref(PREFS.packChecked, String(ms)),

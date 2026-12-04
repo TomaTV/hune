@@ -54,6 +54,11 @@ pref("hune.update.baseUrl", "");
 // Opened instead of an automatic update when the install folder cannot be
 // replaced (an install for all users): the user downloads the installer.
 pref("hune.update.page", "https://github.com/TomaTV/hune/releases/latest");
+// Set by Hune: the version the install script was started for, and a
+// version whose automatic install failed (the installer is offered for it
+// instead of trying again at every start).
+pref("hune.update.attempted", "");
+pref("hune.update.failedVersion", "");
 // confused_fox.pdf is removed from the package (hune/apply.ts): the "Open
 // with" fallback that opens it is off, Windows' settings page is used.
 pref("browser.shell.setDefaultPDFHandler.useOpenWith", false);

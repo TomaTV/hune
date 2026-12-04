@@ -442,12 +442,18 @@ export function hex(bytes) {
 
 /**
  * Arguments of the install script must not hold "%" (cmd.exe expands it
- * on the command line) or a double quote.
+ * on the command line), a double quote, or & | < > ^ ( ): Firefox quotes an
+ * argument only when it holds a space or a tab, and cmd.exe cuts an
+ * unquoted line at those (a Windows user named "R&D" would have their install folder
+ * cut in two). Hune then offers the installer instead (HuneUpdate.sys.mjs).
  * @param {unknown} text
  */
 export function safeScriptArgument(text) {
-  return typeof text === "string" && text.length > 0 &&
-    !/[%"\r\n]/.test(text);
+  if (typeof text !== "string" || !text.length || /[%"\r\n]/.test(text)) {
+    return false;
+  }
+  // Quoted (it holds a space or a tab): the rest is safe inside quotes.
+  return /[ \t]/.test(text) || !/[&|<>^()]/.test(text);
 }
 
 /**

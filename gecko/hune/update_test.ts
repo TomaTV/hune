@@ -182,7 +182,21 @@ Deno.test("install script: ASCII, CRLF, paths only as arguments", () => {
   assert(!INSTALL_SCRIPT.replaceAll("\r\n", "").includes("\n"));
   assert(!/[A-Za-z]:\\Users/.test(INSTALL_SCRIPT));
   assert(safeScriptArgument("C:\\Users\\x y\\AppData\\Roaming\\Hune"));
-  for (const bad of ["", "C:\\100%\\Hune", 'C:\\a"b', "a\nb"]) {
+  assert(safeScriptArgument("C:\\Users\\Thérèse\\AppData\\Local\\Hune"));
+  // Quoted by Firefox (a space): & and parentheses are safe inside quotes.
+  assert(safeScriptArgument("C:\\Users\\R&D Team\\Hune (2)"));
+  for (
+    const bad of [
+      "",
+      "C:\\100%\\Hune",
+      'C:\\a"b',
+      "a\nb",
+      "C:\\Users\\R&D\\Hune",
+      "C:\\Users\\a^b",
+      "C:\\Users\\a|b",
+      "C:\\x(2)\\Hune",
+    ]
+  ) {
     assertEquals(safeScriptArgument(bad), false);
   }
 });

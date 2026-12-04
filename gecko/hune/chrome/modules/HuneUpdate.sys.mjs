@@ -36,6 +36,7 @@
 // nothing in the window. hune.update.enabled = false turns it all off.
 
 import { PUBLIC_KEY, VERSION } from "resource://hune-modules/HuneBuild.mjs";
+import { readCapped } from "resource://hune-modules/HuneWallpaper.sys.mjs";
 import {
   allowedUrl,
   changesText,
@@ -132,6 +133,12 @@ const state = {
   bytes: 0,
 };
 let started = false;
+/** True from "Restart to update" until the quit goes on or is cancelled. */
+let restarting = false;
+/** The version the install script was started for (read at next start). */
+const PREF_ATTEMPT = "hune.update.attempted";
+/** A version whose install failed: the installer is offered for it. */
+const PREF_FAILED = "hune.update.failedVersion";
 
 function updateDir() {
   return PathUtils.join(PathUtils.profileDir, "hune-update");
@@ -144,6 +151,19 @@ function installDir() {
 function fail(message) {
   state.status = "failed";
   console.error(`${TAG} ${message}`);
+}
+
+/**
+ * Offers the release page (download the installer) for `version` instead
+ * of an automatic update; false when no https page is set.
+ */
+function offerInstaller(version, why) {
+  const page = Services.prefs.getStringPref(PREF_PAGE, "");
+  if (!allowedUrl(page)) return false;
+  Object.assign(state, { status: "available", version, page });
+  console.warn(`${TAG} Hune ${version}: ${why}; the release page is offered`);
+  renderAll();
+  return true;
 }
 
 /** Everything in hune-update/ but the install script's last report. */
@@ -163,10 +183,9 @@ async function sha256Hex(bytes) {
 async function fetchManifest(url) {
   const res = await fetch(url, { cache: "no-store", credentials: "omit" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  if (Number(res.headers.get("content-length") ?? 0) > MANIFEST_MAX_BYTES) {
-    throw new Error("manifest too large");
-  }
-  return res.text();
+  // Read as it arrives, never more than the limit (no length, or a lie).
+  const bytes = await readCapped(res, MANIFEST_MAX_BYTES, "manifest");
+  return new TextDecoder().decode(bytes);
 }
 
 /** Streams `url` into `target`, never more than the manifest's size. */
@@ -418,11 +437,19 @@ async function reportLastInstall() {
   const last = lines.at(-1) ?? "";
   if (last === "installed") {
     console.info(`${TAG} update installed: Hune ${VERSION}`);
+    Services.prefs.clearUserPref(PREF_FAILED);
   } else if (last.startsWith("failed")) {
     console.error(`${TAG} the last update was not installed: ${last}`);
   } else {
     console.error(`${TAG} the install script stopped before its end`);
   }
+  // Not installed: the same version is not tried again automatically,
+  // the installer is offered instead (check()).
+  const attempted = Services.prefs.getStringPref(PREF_ATTEMPT, "");
+  if (last !== "installed" && attempted) {
+    Services.prefs.setStringPref(PREF_FAILED, attempted);
+  }
+  Services.prefs.clearUserPref(PREF_ATTEMPT);
   await IOUtils.remove(file);
 }
 
@@ -562,6 +589,12 @@ export const HuneUpdate = {
         ignoreAbsent: true,
       });
       state.status = "idle";
+      return;
+    }
+    if (
+      body.version === Services.prefs.getStringPref(PREF_FAILED, "") &&
+      offerInstaller(body.version, "its automatic install failed last time")
+    ) {
       return;
     }
     if (!(await installFolderReplaceable())) {
@@ -743,7 +776,17 @@ export const HuneUpdate = {
 
   /** The menu entry: quit, and let the install script do the rest. */
   async restartToUpdate() {
-    if (state.status !== "ready") return;
+    if (state.status !== "ready" || restarting) return;
+    restarting = true;
+    try {
+      await this._restartToUpdate();
+    } finally {
+      // Still set while the quit goes on: Hune is closing.
+      if (!Services.startup.shuttingDown) restarting = false;
+    }
+  },
+
+  async _restartToUpdate() {
     const exe = Services.dirsvc.get("XREExeF", Ci.nsIFile);
     if (exe.leafName.toLowerCase() !== "hune.exe") {
       fail(`not started from hune.exe (${exe.leafName}): not installed`);
@@ -778,7 +821,16 @@ export const HuneUpdate = {
       state.mode,
     ];
     if (!args.every(safeScriptArgument)) {
-      fail("a folder name holds % or a quote: install the update by hand");
+      await clearDownloads(dir);
+      if (
+        !offerInstaller(
+          state.version,
+          "a folder name holds a character the install script cannot take",
+        )
+      ) {
+        fail("a folder name holds a character the install script cannot take");
+        renderAll();
+      }
       return;
     }
     await IOUtils.writeUTF8(script, INSTALL_SCRIPT);
@@ -787,6 +839,7 @@ export const HuneUpdate = {
     const observer = {
       observe() {
         Services.obs.removeObserver(observer, "quit-application-granted");
+        Services.prefs.setStringPref(PREF_ATTEMPT, state.version);
         try {
           launchScript(script, args);
         } catch (e) {
