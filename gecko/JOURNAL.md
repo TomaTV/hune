@@ -1980,3 +1980,16 @@ things". Same rules: no feature removed, no Gecko compile, `gecko-day`.
   (`gBrowser._setTabLabel` is gone in Firefox 161), fixed with
   `setInitialTabTitle`, the call SessionStore makes itself; passed on
   Linux, and the notification path checked by hand.
+- **QA findings 4 and 5.** 4 closed without a change: the
+  `Floorp_Logo_B_*` files hold Hune's mark since G1 and the design
+  previews are abstract sketches; only file names say Floorp. 5: prefs
+  read at Marionette's first connection on a new profile and 12 s later
+  (scratch script): four protections reached strict only when Hune chose
+  the category (strict list annotation, bounce tracking protection mode
+  1, consent manager skip in private windows off, no relaxed referrer on
+  top-level cross-site navigation). They are now Hune defaults in
+  `hune.js`; after that only the category label still moves from
+  "standard" to "strict" in those seconds. `qa.ts prefs`: ok (the package
+  was patched by hand with the four lines, as `package.ts` would write
+  them).
+
