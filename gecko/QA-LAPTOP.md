@@ -25,7 +25,7 @@ failures:
 
 | # | Finding | Severity | State |
 | --- | --- | --- | --- |
-| 4 | `hkcu`: `Software\Mozilla\Firefox\Default Browser Agent` and `DllPrefetchExperiment` (`C:\Program Files\Mozilla Firefoxirefox.exe`) appear between the snapshots | none (runner noise) | The runner image's own Firefox wrote them (its default browser agent task); Hune ships no agent and its path is not in them. `hune/installer/hkcu-snapshot.ps1` skips `Software\Mozilla\Firefox` and writes an emptied root as missing. Tested here with a throwaway `HKCU\Software\Flukx Studio` key |
+| 4 | `hkcu`: `Software\Mozilla\Firefox\Default Browser Agent` and `DllPrefetchExperiment` (`C:\Program Files\Mozilla Firefox\firefox.exe`) appear between the snapshots | none (runner noise) | The runner image's own Firefox wrote them (its default browser agent task); Hune ships no agent and its path is not in them. `hune/installer/hkcu-snapshot.ps1` skips `Software\Mozilla\Firefox` and writes an emptied root as missing. Tested here with a throwaway `HKCU\Software\Flukx Studio` key |
 | 5 | `pages`: PDF, French, night, "page not drawn after 20 s" | to watch | Passed in the first pass and in the 5 other PDF cases of this one: likely timing on the runner. Not changed |
 
 ## Installer on a real machine
