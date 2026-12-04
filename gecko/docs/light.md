@@ -134,3 +134,115 @@ Details:
 - Windows paths over 260 characters make `ISCC.exe` fail with "path not
   found" and silent installs roll back; build and install from a short path
   (here a junction `C:\hs`) when the checkout is deep.
+
+### 2026-12-04: size without removing a feature
+
+Cloud session, Linux. Archive.mozilla.org and CI artifacts are blocked
+there, so these numbers are of a Windows package assembled on Linux
+(`hune/package.ts --target windows --skip-langpacks`, tip of `gecko-day`,
+Firefox 161 runtime `daily-1188`) without the 11 language packs (about
+17 MB unpacked, 6.5 MB as `.xpi`). Every figure is from
+`deno run -A hune/sizes.ts <folder>` (MB are 10^6 bytes); "LZMA" is
+`xz -9e`, LZMA2, 64 MB dictionary, one item at a time, close to what each
+item costs in the installer. Last CI numbers, for reference (run
+47190537485, 2e39416): installer 108.0 MB, zip 158.7 MB, 403 MB unpacked.
+
+| Step | Unpacked | Files | Zip (`zip -9`) | Installer |
+| --- | --- | --- | --- | --- |
+| Start (gecko fe5dd7f, no language packs) | 386.3 MB | 9,086 | 152.2 MB | CI: 108.0 MB with languages |
+| Floorp's notes and profile manager pages, module tests removed | 385.1 MB | 9,076 | 151.9 MB | |
+| LZMA settings (xz estimate on the same files) | | | | -2.2 MB (106.1 to 103.9 MB in xz) |
+
+- **Dead files (step 2).** `noraneko/pages-notes` and
+  `noraneko/pages-profile-manager`: only the panel sidebar and the profile
+  manager button opened them, and both features are out of the bundle;
+  `noraneko/resource/test` (unit tests). Proof in JOURNAL.md 2026-12-04.
+  Duplicates (`sizes.ts --dupes`): 0.44 MB in 34 groups, each a name some
+  page loads: kept. Not proven dead, kept: Lepton (the hub's Design page
+  still offers it), Firefox's built-in `newtab` add-on (6.6 MB; Firefox's
+  own modules import `resource://newtab/`), hyphenation (serves web pages
+  in every language).
+- **Compression (step 3).** Sorting files by extension before the solid
+  LZMA stream, 273 fast bytes and a 256 MB dictionary (was 64 MB): -2.1 %
+  with xz. In `hune.iss` (`sortfilesbyextension`, `LZMADictionarySize`,
+  `LZMANumFastBytes`, `LZMAUseSeparateProcess`). Setup then needs about
+  256 MB of memory to unpack. Real installer size: first Windows build
+  after this change (JOURNAL.md).
+
+#### Kept big items, and how to keep them out of the first download
+
+What each kept item costs, LZMA (installer) and unpacked:
+
+| Item | Unpacked | LZMA | Used by |
+| --- | --- | --- | --- |
+| `dxcompiler.dll` (WebGPU shader compiler) | 24.2 MB | 6.9 MB | Sites that use WebGPU (few today) |
+| `onnxruntime.dll`, `mozinference.dll` (local AI) | 14.9 MB | 4.3 MB | Firefox's local AI features; Hune's planned local AI (issue #40) |
+| `browser/chrome/devtools` | 20.8 MB | 3.1 MB | Developer tools (F12) |
+| `*.map` (Hune's and Floorp's interface) | 7.0 MB | 0.9 MB | Debugging Hune's interface |
+| Together | 66.9 MB | 15.2 MB | |
+
+Ways to keep all of them while the first download shrinks (information
+for Thomas, nothing built today):
+
+1. **Optional packs fetched on first use.** The installer leaves out the
+   four items; the first use downloads a signed pack (same Ed25519 key and
+   manifest as updates, `docs/releases.md`) into the install folder.
+   Feasibility differs: `dxcompiler.dll` is loaded by the GPU process when
+   a page asks for WebGPU, and Gecko only checks that the file exists, so a
+   missing DLL means WebGPU is unavailable until the pack is there (the
+   page sees no adapter; Hune would need to fetch the pack in the
+   background and say "restart to enable"). The AI DLLs are loaded by the
+   inference process on demand: same pattern. DevTools are a chrome
+   package: a missing package breaks F12 until fetched; the menu entry
+   would have to start the download. Source maps are only read when
+   DevTools open on Hune's chrome: they can ship inside the DevTools pack.
+   Estimate: the installer would lose about 15 MB, from about 106 MB to
+   about 91 MB, under Firefox's 96.5 MB.
+2. **A stub installer.** A small setup (Inno Setup's download page, or a
+   few hundred KB of NSIS/Inno) that downloads the full package from the
+   release host, checks its SHA-256 against the signed manifest and
+   installs it. The first download is under 1 MB, but the total is the
+   same and installing needs the network; Firefox offers both (stub and
+   full). Cheap to make once releases have a host (the update server,
+   `hune.update.baseUrl`).
+3. **`omni.ja`** (2026-12-03): no gain on the installer (+0.8 MB), a gain
+   on install time and file count; independent of the above.
+
+#### An own Gecko runtime build (research, nothing compiled)
+
+`xul.dll` is 174.9 MB unpacked, 74.1 MB in the zip: half the download.
+Only a runtime built by Hune could change it.
+
+- **What it could save.** The runtime is already a release build
+  (`--enable-release`, optimised, Floorp's daily build of Firefox 161):
+  Firefox's own `xul.dll` is 172 MB, so Floorp adds about nothing. The
+  build switches that shrink `xul.dll` remove features: `--disable-webrtc`
+  (calls: Meet, Teams, Jitsi), `--disable-accessibility` (screen readers),
+  `--disable-webspeech`, the crash reporter, the updater, Marionette and
+  the remote agent. Hune keeps WebRTC and accessibility (product scope);
+  what is truly unused by Hune is small (updater, maintenance service,
+  crash reporter client, tests are already out of a release package).
+  Old measurements (Firefox OS, 2014, bug 984306) put WebRTC at a few MB;
+  no current figure was found. Honest estimate: a few MB of `xul.dll`,
+  a few percent of the installer, for features Hune keeps anyway.
+- **What it would cost.** A full Firefox build is several hours on a
+  4-core GitHub Windows runner (Mozilla builds on large machines with
+  sccache; Floorp moved its release builds from GitHub's runners to
+  Buildjet's larger ones, according to one of its release notes), needs
+  about 40 to 60 GB of disk for the source and objects (a standard runner
+  has about 14 GB free, so a larger runner or a self-hosted one), PGO and
+  LTO need two builds and a training run, and every Firefox security
+  release means a new build within days. It also breaks the project's
+  rule "never compile Gecko" and its source of truth (Floorp's runtime,
+  `floorp-runtime.lock.json`).
+- **Recommendation.** No own runtime for size. The download is better
+  served by the optional packs (point 1, about -15 MB, below Firefox's
+  installer) and later a stub installer (point 2). Revisit an own runtime
+  only for another reason (a security fix Floorp does not ship in time).
+
+Sources: Floorp's Windows build docs
+(https://docs.floorp.app/docs/building/windows), Mozilla's build options
+(https://firefox-source-docs.mozilla.org/setup/configuring_build_options.html),
+Mozilla bug 984306 (https://bugzilla.mozilla.org/show_bug.cgi?id=984306).
+The "several hours" and disk figures are general knowledge of Firefox
+builds, not measured here.
