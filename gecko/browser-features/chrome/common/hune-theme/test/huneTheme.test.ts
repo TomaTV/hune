@@ -13,6 +13,7 @@ import {
 } from "../controller.ts";
 import { pickLang, tr, trCount } from "../locale.ts";
 import { placeUrlbar } from "../topbar.ts";
+import { sleepingTitle } from "../sleeping-titles.ts";
 import {
   assertEquals,
   runTests,
@@ -145,6 +146,36 @@ function testTrCount(): void {
   assertEquals(trCount(2, "{n} tab", "{n} tabs", "ar"), "لسانان", "ar two");
 }
 
+function testSleepingTitle(): void {
+  const fr = { "History": "Historique", "New tab": "Nouvel onglet" };
+  assertEquals(
+    sleepingTitle("about:history", fr),
+    "Historique",
+    "about:history",
+  );
+  assertEquals(
+    sleepingTitle("about:newtab#top", fr),
+    "Nouvel onglet",
+    "about:newtab#top",
+  );
+  assertEquals(
+    sleepingTitle("about:settings?pane=look", fr),
+    "Settings",
+    "about:settings?pane=look",
+  );
+  assertEquals(sleepingTitle("about:history", {}), "History", "about:history");
+  assertEquals(
+    sleepingTitle("https://example.org/", fr),
+    null,
+    "https://example.org/",
+  );
+  assertEquals(
+    sleepingTitle("about:preferences", fr),
+    null,
+    "about:preferences",
+  );
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
@@ -156,6 +187,7 @@ export async function runAllTests(): Promise<void> {
     { name: "day groups", fn: testDayGroups },
     { name: "locale", fn: testLocale },
     { name: "placeUrlbar", fn: testPlaceUrlbar },
+    { name: "sleepingTitle", fn: testSleepingTitle },
   ];
   await runTests("huneTheme.test.ts", tests);
 }

@@ -21,6 +21,7 @@ import {
   removeSpacesTopBarButton,
 } from "./layout.ts";
 import { tr } from "./locale.ts";
+import { sleepingTitles } from "./sleeping-titles.ts";
 import { alignTopBar } from "./topbar.ts";
 import { huneAppMenu } from "./appmenu.ts";
 import {
@@ -222,6 +223,13 @@ export default class HuneTheme extends NoraComponentBase {
       : () => {};
     const foldPrefs = [FOLD_EARLIER_PREF, EARLIER_FOLDED_PREF];
     for (const p of foldPrefs) Services.prefs.addObserver(p, relabel);
+    // A language change relabels the headings ("Today", "Earlier") now,
+    // and sleeping tabs on Hune's pages take the new language's title.
+    const localeObserver = { observe: relabel };
+    Services.obs.addObserver(localeObserver, "intl:app-locales-changed");
+    const titlesBack = gb
+      ? sleepingTitles(gb as Parameters<typeof sleepingTitles>[0])
+      : () => {};
     // The same fold from the tab menu, for the keyboard (menu key).
     const tabMenu = document.getElementById("tabContextMenu");
     const foldItem = document.createXULElement("menuitem");
@@ -283,6 +291,8 @@ export default class HuneTheme extends NoraComponentBase {
       foldItem.remove();
       tabMenu?.removeEventListener("popupshowing", onTabMenu);
       for (const p of foldPrefs) Services.prefs.removeObserver(p, relabel);
+      Services.obs.removeObserver(localeObserver, "intl:app-locales-changed");
+      titlesBack();
       win.clearInterval(dayTimer);
       Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);
       Services.prefs.removeObserver(COMPACT_PREF, compactObserver);
