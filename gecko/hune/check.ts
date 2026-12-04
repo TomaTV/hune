@@ -31,6 +31,7 @@ const STEPS: [string, string[]][] = [
   ["installer tests", ["test", "-A", "hune/installer_test.ts"]],
   ["default reminder tests", ["test", "-A", "hune/default_reminder_test.ts"]],
   ["omni tests", ["test", "-A", "hune/omni_test.ts"]],
+  ["size tests", ["test", "-A", "hune/sizes_test.ts"]],
 ];
 
 let failed = 0;
