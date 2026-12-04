@@ -43,6 +43,12 @@ languages. Computed styles and the dialog were not seen on screen.
 
 ## Passed (Linux, English)
 
+- `sleeping-titles` (added in the afternoon, #27): a sleeping tab on
+  about:history restored with the title "Historique" shows "History" and
+  stays asleep; a forced title goes back on `intl:app-locales-changed`
+  (by hand, Marionette). The first build failed the check
+  (`gBrowser._setTabLabel` is gone in Firefox 161), the second passed.
+
 - 13 pages, day and night (newtab, welcome, settings, history, bookmarks,
   config, memory, downloads, passwords, add-ons, preferences, certerror
   sample, PDF): all load, window theme right, 0 Hune console errors
@@ -65,5 +71,5 @@ French and German pages and menus, offline first start in French
 information, strings in 12 languages, the default browser reminder (needs
 the registered installed copy), updates end to end (only `update_test.ts`
 runs in the workflow: the end-to-end run with a local server and throwaway
-keys is still the manual one of 2026-12-03, JOURNAL.md), sleeping tabs'
-titles after a language change (#27, not fixed).
+keys is still the manual one of 2026-12-03, JOURNAL.md), the switch to
+French in the `sleeping-titles` check (needs the French language pack).

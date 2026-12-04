@@ -65,7 +65,11 @@ interface TabLike extends Element {
 interface TabBrowserLike {
   tabs: TabLike[];
   tabContainer: EventTarget;
-  _setTabLabel?(tab: Element, label: string, opts?: object): boolean;
+  setInitialTabTitle?(
+    tab: Element,
+    title: string,
+    opts?: { isContentTitle?: boolean },
+  ): void;
 }
 
 interface SessionStoreLike {
@@ -94,7 +98,8 @@ function retitle(gb: TabBrowserLike, tab: TabLike, dict: Dict): void {
   if (!tab.hasAttribute("pending")) return;
   const title = sleepingTitle(tabUrl(tab), dict);
   if (title && tab.getAttribute("label") !== title) {
-    gb._setTabLabel?.(tab, title);
+    // What SessionStore itself calls for a sleeping tab's saved title.
+    gb.setInitialTabTitle?.(tab, title, { isContentTitle: true });
   }
 }
 

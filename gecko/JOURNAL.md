@@ -1964,3 +1964,19 @@ things". Same rules: no feature removed, no Gecko compile, `gecko-day`.
   (DevTools can pretty-print); MPL licence headers are comments and go
   (the source and its notices stay Mozilla's; `THIRD-PARTY-NOTICES.md`
   says so). Decision mine: on by default.
+- **Installer estimate.** xz with the installer's settings on the whole
+  minified Windows package (no language packs): 103,898,805 to 99,669,545
+  bytes, -4.2 MB; the CI installer should go from 106.2 to about 102 MB
+  (to confirm with a Windows build). CSS without comments, measured the
+  same way on 786 files: -0.16 MB: not worth touching `-moz-` syntax.
+- **Sleeping tab titles (#27).** `hune-theme/sleeping-titles.ts`: a
+  sleeping tab on one of Hune's pages (new tab, settings, history,
+  bookmarks, usage, welcome) takes its page's title in the menus'
+  language, from the pages' dictionaries, when the session restores it
+  and on `intl:app-locales-changed`, without waking it; the tab headings
+  relabel on the same notification. Websites' titles stay as saved (only
+  the site knows them). New `qa.ts` check `sleeping-titles` (in the
+  Windows pass, which has French): the first build failed it
+  (`gBrowser._setTabLabel` is gone in Firefox 161), fixed with
+  `setInitialTabTitle`, the call SessionStore makes itself; passed on
+  Linux, and the notification path checked by hand.

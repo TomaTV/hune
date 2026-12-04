@@ -731,6 +731,71 @@ async function checkBookmarks(
   await quit(s);
 }
 
+/**
+ * Sleeping tabs on Hune's pages show their page's title in the menus'
+ * language (#27): restored with a title saved in another language, and
+ * after a language change (when French is built in).
+ */
+async function checkSleepingTitles(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const s = await start(bin, {
+    prefs: { "browser.aboutwelcome.enabled": false },
+  });
+  const { m } = s;
+  const label = (): Promise<string> =>
+    m.executeScript(
+      `return gBrowser.tabs.find(t => t.id === "hune-qa-sleeper")?.label ?? "";`,
+    );
+  await m.executeScript(`
+    const tab = gBrowser.addTrustedTab("about:blank", { createLazyBrowser: false });
+    tab.id = "hune-qa-sleeper";
+    SessionStore.setTabState(tab, JSON.stringify({
+      entries: [{ url: "about:history", title: "Historique",
+        triggeringPrincipal_base64: E10SUtils.SERIALIZED_SYSTEMPRINCIPAL }],
+      index: 1,
+    }));
+  `);
+  const restored = await poll(label, (l) => l === "History", 10);
+  d.restored = restored;
+  if (restored !== "History") {
+    f.push(finding(
+      "sleeping-titles",
+      "a sleeping tab on about:history keeps the title saved in another language",
+      `label: ${JSON.stringify(restored)}, expected "History"`,
+      "cosmetic",
+      "browser-features/chrome/common/hune-theme/sleeping-titles.ts",
+    ));
+  }
+  const pending = await m.executeScript(
+    `return gBrowser.tabs.find(t => t.id === "hune-qa-sleeper")?.hasAttribute("pending") ?? false;`,
+  );
+  d.pending = pending;
+  const fr = await m.executeScript(
+    `return Services.locale.availableLocales.includes("fr");`,
+  );
+  if (fr) {
+    await m.executeScript(`Services.locale.requestedLocales = ["fr"];`);
+    const french = await poll(label, (l) => l === "Historique", 10);
+    d.afterLanguageChange = french;
+    await m.executeScript(`Services.locale.requestedLocales = [];`);
+    if (french !== "Historique") {
+      f.push(finding(
+        "sleeping-titles",
+        "a sleeping tab on about:history keeps its English title after a switch to French",
+        `label: ${JSON.stringify(french)}, expected "Historique"`,
+        "cosmetic",
+        "browser-features/chrome/common/hune-theme/sleeping-titles.ts",
+      ));
+    }
+  } else {
+    d.afterLanguageChange = "not checked: French is not built in";
+  }
+  await quit(s);
+}
+
 async function checkOffline(
   bin: string,
   d: Record<string, unknown>,
@@ -1080,7 +1145,7 @@ async function main(): Promise<void> {
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
   const only = arg(
     "--only",
-    "pages,onboarding,bookmarks,offline,reminder,network,prefs",
+    "pages,onboarding,bookmarks,sleeping-titles,offline,reminder,network,prefs",
   ).split(",");
   const langs = arg("--langs", "en-US,fr,de").split(",");
   const themes = arg("--themes", "day,night").split(",");
@@ -1097,6 +1162,7 @@ async function main(): Promise<void> {
   await go("pages", (d, f) => checkPages(bin, langs, themes, d, f));
   await go("onboarding", (d, f) => checkOnboarding(bin, d, f));
   await go("bookmarks", (d, f) => checkBookmarks(bin, d, f));
+  await go("sleeping-titles", (d, f) => checkSleepingTitles(bin, d, f));
   await go("offline", (d, f) => checkOffline(bin, d, f));
   await go("reminder", (d, f) => checkReminder(bin, d, f));
   await go("prefs", (d, f) => checkPrefs(bin, d, f));

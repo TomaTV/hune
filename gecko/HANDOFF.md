@@ -130,8 +130,9 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 - `Microsoft.*.dll` (Windows App SDK) kept: Firefox 161 loads them for the
   Windows 11 title bar (`WindowsUIUtils::SetIsTitlebarCollapsed`, behind
   `widget.windows.windowsappsdk.enabled`). Test in BACKLOG.md.
-- After a language switch, sleeping tabs keep their old title until they
-  load, and Hune's tab headings switch at the next relabel or restart.
+- After a language switch, sleeping tabs on websites keep the title the
+  site gave them until they load (Hune's own pages and the tab headings
+  switch at once since 2026-12-04, #27).
 - Menu entries were run with `doCommand` (Xvfb clicks do not reach
   popups); click them on Windows (TESTER.md 3k).
 - Import tested only with hand-made fixtures (a Firefox profile, a Chrome
@@ -204,7 +205,7 @@ size work, the Windows test workflow, QA fixes. Read JOURNAL.md
 3. Size: the optional packs (docs/light.md, about -15 MB, under Firefox's
    installer) are Thomas's call; no own Gecko runtime (recommendation).
 4. Then the rest of PLAN-2026-12-04: issue #4 (runtime daily-1189), the
-   sleeping tab titles (#27), #33, #32, #31.
+   #33, #32, #31.
 
 Earlier: G0 to G15 are done. Thomas's Windows test (`TESTER.md`), the
 first signed release (`docs/releases.md`) and the merge of `gecko`.

@@ -37,5 +37,5 @@ are marked **Decision** and explained in `JOURNAL.md`.
 | Size (issue #44): `hune/sizes.ts`, dead Floorp pages out, LZMA tuning, packs and own-runtime research | done, Windows numbers pending | `docs/light.md` "2026-12-04"; JOURNAL.md |
 | Windows test workflow (`hune-gecko-test.yml`, `hune/qa.ts`) | written, run on Linux only | `QA-REPORT.md` |
 | Fixes: about:logins font, PDF bar, Ctrl+Tab border, space dialog, access keys (#27 partly), notices (#43) | done | `QA-REPORT.md`, `check.ts` |
-| #4 runtime daily-1189, sleeping tab titles, #33, #32, #31 | not started | JOURNAL.md 2026-12-04 |
+| #4 runtime daily-1189, #33, #32, #31 (sleeping tab titles done, #27) | not started | JOURNAL.md 2026-12-04 |
 
