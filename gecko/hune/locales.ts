@@ -648,6 +648,45 @@ function editFile(
   return out.count;
 }
 
+/**
+ * Firefox messages whose access key is not a letter of their label, so the
+ * menu shows it in brackets ("Open Link in Split View (M)", issue #27).
+ */
+export const STRAY_ACCESS_KEYS = [
+  "main-context-menu-open-link-split-view",
+  "main-context-menu-copy-clean-link",
+];
+
+/**
+ * Drops the `.accesskey` of STRAY_ACCESS_KEYS messages when its letter is
+ * not in the label. Labels without Latin letters keep it: Chinese,
+ * Japanese and Korean menus show access keys in brackets on purpose.
+ */
+export function dropStrayAccessKeys(
+  src: string,
+): { text: string; count: number } {
+  let count = 0;
+  const lines = src.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const id = /^([a-z0-9-]+) =\s*$/.exec(lines[i])?.[1];
+    if (!id || !STRAY_ACCESS_KEYS.includes(id)) continue;
+    let label = "";
+    let keyLine = -1;
+    for (let j = i + 1; j < lines.length && /^\s+\./.test(lines[j]); j++) {
+      const m = /^\s+\.(label|accesskey)\s*=\s*(.*)$/.exec(lines[j]);
+      if (m?.[1] === "label") label = m[2];
+      if (m?.[1] === "accesskey") keyLine = j;
+    }
+    if (keyLine < 0 || !/[A-Za-z]/.test(label)) continue;
+    const key = lines[keyLine].split("=").slice(1).join("=").trim();
+    if (key && !label.toLowerCase().includes(key.toLowerCase())) {
+      lines.splice(keyLine, 1);
+      count++;
+    }
+  }
+  return { text: lines.join("\n"), count };
+}
+
 /** Fluent directories of one language in a runtime directory. */
 export function fluentDirs(binDir: string, locale: string): string[] {
   return [
@@ -683,6 +722,7 @@ export function applyLocaleBranding(
   const locales = packagedLocales(binDir);
   let escaped = 0;
   let renamed = 0;
+  let accessKeys = 0;
   let selfNamed = 0;
   let treated = 0;
   for (const locale of locales) {
@@ -728,6 +768,7 @@ export function applyLocaleBranding(
         }
         treated += editFile(e.path, treatNamedMessages);
         escaped += editFile(e.path, escapeBrandWords);
+        accessKeys += editFile(e.path, dropStrayAccessKeys);
       }
     }
     for (
@@ -756,6 +797,7 @@ export function applyLocaleBranding(
     `[hune] languages: ${locales.join(", ")}; ${selfNamed} translated ` +
       `"Firefox" meaning the browser → Hune; ${treated} message(s) ` +
       `renamed, emptied or trimmed (NAMED); ${escaped} Firefox/Mozilla ` +
-      `word(s) kept as written; ${renamed} in error messages → Hune`,
+      `word(s) kept as written; ${renamed} in error messages → Hune; ` +
+      `${accessKeys} access key(s) not in their label dropped`,
   );
 }

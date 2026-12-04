@@ -324,6 +324,9 @@ pref("extensions.formautofill.addresses.enabled", false);
 pref("extensions.formautofill.creditCards.enabled", false);
 // PDF viewer: no "PDFs just got easier" promo bar.
 pref("pdfjs.featuresNotificationDismissed", true);
+// Firefox 161 decides with an impression budget, not the pref above
+// (chrome/pdfjs/content/PdfJsFeaturesNotification.sys.mjs): 0 means never.
+pref("pdfjs.featuresNotificationImpressionLimit", 0);
 
 // Ctrl+T opens the launcher (blurred window, floating address field); the
 // "+" button keeps opening the plain new tab page (Thomas, 2026-12-03).

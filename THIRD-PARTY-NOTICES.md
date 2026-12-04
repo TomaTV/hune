@@ -28,7 +28,11 @@ pinned in `gecko/floorp-runtime.lock.json` (sha256 checked).
 | ONNX Runtime: `onnxruntime.dll`, `mozinference.dll` (on-device translation) | the install folder | ONNX Runtime and its dependencies: the licences listed in `about:license`; MPL-2.0 for Mozilla's part |
 | DirectX Shader Compiler: `dxcompiler.dll` | the install folder | the licences of DirectXShaderCompiler and its dependencies, listed in `about:license` (upstream: its `LICENSE.TXT` on GitHub, microsoft/DirectXShaderCompiler) |
 | `lgpllibs.dll`, `mozavcodec.dll`, `mozavutil.dll` (FFmpeg decoders built by Mozilla) | the install folder | LGPL-2.1 (FFmpeg and Libav code, listed in `about:license`); source at <https://ffmpeg.org/> and in Mozilla's tree |
-| Windows App SDK libraries: `Microsoft.*.dll` | the install folder | Microsoft. Hune keeps them because Firefox 161 uses them for the Windows 11 title bar. The licence file that goes with these exact DLLs was not checked; see below |
+| Media codecs built by Mozilla: `gkcodecs.dll` (libvpx, dav1d, libaom, Opus, Vorbis, Ogg, Theora and others) | the install folder | each project's licence (BSD-style), listed in `about:license` |
+| NSS (network security services): `nss3.dll`, `freebl3.dll`, `softokn3.dll` | the install folder | MPL-2.0 |
+| ClearKey (test key system): `wmfclearkey.dll`, `gmp-clearkey/` | the install folder | MPL-2.0 |
+| Helpers of the runtime: `plugin-container.exe`, `private_browsing.exe` (renamed Hune's), `notification-helper.exe`, `nmhproxy.exe`, `AccessibleMarshal.dll`, `notificationserver.dll`, `msixcomserver.dll`, `InstallationDirLayout.dll`, `marshal.dll` | the install folder | MPL-2.0 |
+| Windows App SDK libraries: `Microsoft.*.dll`, `CoreMessagingXP.dll` | the install folder | Microsoft. Hune keeps them because Firefox 161 uses them for the Windows 11 title bar. The licence file that goes with these exact DLLs was not checked; see below |
 | pdf.js, with its CMaps and the Liberation Sans and Foxit standard fonts | `chrome/pdfjs/` | Apache-2.0 (pdf.js), BSD-3-Clause (CMaps), SIL OFL 1.1 (Liberation), Foxit's licence (`LICENSE_FOXIT` next to the fonts) |
 | Twemoji Mozilla (`fonts/TwemojiMozilla.ttf`) | the install folder | The emoji art is CC BY 4.0, copyright 2018 Twitter, Inc and other contributors (`about:license`, Twemoji License) |
 | Dictionaries and hyphenation tables (`dictionaries/`, `hyphenation/`) | the install folder | various open licences, each named in `about:license` (the en-US dictionary is built from Hunspell and SCOWL data) |
@@ -56,6 +60,13 @@ checked file by file.
 | userChromeCSS Loader, by Griever | MIT |
 | Paxmod, by numirias (<https://github.com/numirias/paxmod>) | MIT |
 
+Floorp's settings hub (`about:hub`, `noraneko/pages-settings/`) also ships
+two font families as web fonts (131 `.woff2` subsets): Inter and Noto Sans
+JP, both under the SIL Open Font License 1.1. The hub also still carries
+Floorp's logo and its design previews (`Floorp_Logo_*.svg`,
+`Floorp_UI_*.svg`): Floorp's images, shown only on the hub's design and
+about views; to be replaced or removed (`gecko/QA-REPORT.md`).
+
 The built interface bundles JavaScript libraries, under MIT, ISC, Apache-2.0
 and CC0 terms: SolidJS, React and React DOM, React Router, React Hook Form,
 Radix UI components, i18next, Tiptap, dnd-kit, cmdk, Recharts, lucide
@@ -63,9 +74,10 @@ icons, Simple Icons, qr-code-styling, Tailwind CSS and clsx, among others.
 Their exact versions are in `gecko/pnpm-lock.yaml`. A generated list of
 every bundled package with its licence text is still to be produced.
 
-Floorp's name and logo are Floorp's. Hune does not use them: its name,
-icons and pictures are its own, and the interface shows no Floorp or
-Firefox name outside the credits.
+Floorp's name and logo are Floorp's. Hune's name, icons and pictures are
+its own, and the interface shows no Floorp or Firefox name outside the
+credits; the only Floorp pictures left in the package are the hub's,
+named above.
 
 ## Language packs
 
@@ -120,6 +132,7 @@ These are known and not yet closed. Nothing here was invented to fill them.
   copyright notice.
 - Patents: the runtime decodes H.264 and AAC through the operating system
   and the codecs above. This notice grants no patent licence.
-- This list was written from the runtime's file list and its
-  `about:license` page, not from a byte-for-byte audit of a finished
-  Windows package.
+- Checked on 2026-12-04 against the file list of a Windows package
+  (`gecko/hune/sizes.ts`, every top-level file and folder, the fonts and
+  pictures of `noraneko/`); not a byte-for-byte audit of every file inside
+  `browser/` and `chrome/`, whose notices are `about:license`'s.

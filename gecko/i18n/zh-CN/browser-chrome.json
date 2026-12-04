@@ -17,11 +17,11 @@
   "workspaces": {
     "modal": {
       "name": "名称",
-      "name-placeholder": "输入此工作区的名称",
+      "name-placeholder": "输入此空间的名称",
       "container": "身份",
       "no-container": "无身份",
       "icon": "图标",
-      "edit-title": "编辑工作区",
+      "edit-title": "编辑空间",
       "save": "保存更改",
       "cancel": "取消"
     },

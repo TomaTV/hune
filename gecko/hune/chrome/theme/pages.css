@@ -221,3 +221,85 @@
     display: none !important;
   }
 }
+
+/* Floorp's modal dialog (space edit and other forms,
+ * pages-modal-child/src/App.tsx): its colours are written in the markup
+ * (Tailwind arbitrary values, a blue #0061E0 submit button), so they are
+ * replaced here with Hune's tokens, day and night (issue #27). */
+@-moz-document url-prefix("chrome://noraneko-modal-child/") {
+  * {
+    --tw-ring-color: #E0763A !important;
+  }
+  #dynamic-form {
+    background: #FFFCF7 !important;
+    color: #2B2118 !important;
+    font-family: "Red Hat Display", system-ui, sans-serif !important;
+  }
+  #dynamic-form h1 {
+    color: #2B2118 !important;
+    font-weight: 600 !important;
+  }
+  #dynamic-form [class*="border-gray"] {
+    border-color: #E8D9C4 !important;
+  }
+  #dynamic-form button[type="submit"] {
+    background: #1F1A17 !important;
+    color: #FBF6EE !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+  #dynamic-form button[type="submit"]:hover {
+    background: #3A2F27 !important;
+  }
+  #dynamic-form button[type="button"] {
+    background: #F3E7D6 !important;
+    color: #2B2118 !important;
+    border-radius: 12px !important;
+  }
+  #dynamic-form :is(input, select, textarea) {
+    background: #FFFCF7 !important;
+    color: #2B2118 !important;
+    border-color: #B9A58D !important;
+    border-radius: 12px !important;
+  }
+  #dynamic-form :is(input, select, textarea, button):focus-visible {
+    outline: 2px solid #E0763A !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    * {
+      --tw-ring-color: #A99BE6 !important;
+    }
+    #dynamic-form {
+      background: #1A1720 !important;
+      color: #F3EADF !important;
+    }
+    #dynamic-form h1 {
+      color: #F3EADF !important;
+    }
+    #dynamic-form [class*="border-gray"] {
+      border-color: #2A2530 !important;
+    }
+    #dynamic-form button[type="submit"] {
+      background: #F3EADF !important;
+      color: #15121A !important;
+    }
+    #dynamic-form button[type="submit"]:hover {
+      background: #FFFFFF !important;
+    }
+    #dynamic-form button[type="button"] {
+      background: #2A2530 !important;
+      color: #F3EADF !important;
+    }
+    #dynamic-form :is(input, select, textarea) {
+      background: #0E0C11 !important;
+      color: #F3EADF !important;
+      border-color: #5A5162 !important;
+    }
+    #dynamic-form :is(input, select, textarea, button):focus-visible {
+      outline-color: #A99BE6 !important;
+    }
+  }
+}

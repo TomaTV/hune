@@ -735,7 +735,7 @@ async function checkOffline(
   bin: string,
   d: Record<string, unknown>,
   f: Finding[],
-): Promise<void> {
+): Promise<string | void> {
   const logDir = Deno.makeTempDirSync({ prefix: "hune-qa-offline-" });
   const logFile = path.join(logDir, "moz.log");
   // Every request goes to a closed local port: the network is unreachable.
@@ -756,8 +756,16 @@ async function checkOffline(
     },
   });
   const { m } = s;
-  await sleep(20_000);
   await m.setContext("chrome");
+  const available: string[] = await m.executeScript(
+    "return Services.locale.availableLocales;",
+  );
+  if (!available.some((l) => l.startsWith("fr"))) {
+    await quit(s);
+    d.availableLocales = available;
+    return "this build has no French (built with --skip-langpacks?)";
+  }
+  await sleep(20_000);
   const state = await m.executeScript(`
     return { app: Services.locale.appLocaleAsBCP47,
       fileMenu: document.getElementById("file-menu")?.getAttribute("label") ?? "",

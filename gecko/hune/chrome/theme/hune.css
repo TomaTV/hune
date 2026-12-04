@@ -1371,6 +1371,20 @@
   outline-color: var(--hune-dusk) !important;
 }
 
+/* Firefox draws the selected preview and "Show all" with a 2px blue
+ * border (#45a1ff, tabbrowser/ctrlTab.css): Hune's detail colour instead
+ * (issue #27). */
+:root[hune-theme] .ctrlTab-preview:focus > .ctrlTab-preview-inner,
+:root[hune-theme] .ctrlTab-preview[selected] > .ctrlTab-preview-inner,
+:root[hune-theme] #ctrlTab-showAll:focus {
+  border-color: var(--hune-dusk) !important;
+}
+
+:root[hune-theme] #ctrlTab-showAll {
+  background-color: var(--hune-hover) !important;
+  color: var(--hune-text) !important;
+}
+
 /* The preview is a native button: drop its system focus ring. */
 :root[hune-theme] .ctrlTab-preview,
 :root[hune-theme] .ctrlTab-preview > * {

@@ -17,11 +17,11 @@
   "workspaces": {
     "modal": {
       "name": "이름",
-      "name-placeholder": "이 워크스페이스의 이름을 입력",
+      "name-placeholder": "이 공간의 이름을 입력",
       "container": "컨테이너",
       "no-container": "컨테이너 없음",
       "icon": "아이콘",
-      "edit-title": "워크스페이스 편집",
+      "edit-title": "공간 편집",
       "save": "저장",
       "cancel": "취소"
     },

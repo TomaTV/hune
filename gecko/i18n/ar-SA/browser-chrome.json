@@ -16,14 +16,14 @@
   },
   "workspaces": {
     "modal": {
-      "name": "Name",
-      "name-placeholder": "Enter a name for this workspace",
-      "container": "Container",
-      "no-container": "No Container",
-      "icon": "Icon",
-      "edit-title": "Edit Workspace",
-      "save": "Save Changes",
-      "cancel": "Cancel"
+      "name": "الاسم",
+      "name-placeholder": "أدخل اسمًا لهذه المساحة",
+      "container": "الحاوية",
+      "no-container": "بلا حاوية",
+      "icon": "الأيقونة",
+      "edit-title": "تعديل المساحة",
+      "save": "حفظ التغييرات",
+      "cancel": "إلغاء"
     },
     "icons": {
       "article": "Article",

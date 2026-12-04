@@ -4,6 +4,7 @@ import { assertEquals } from "@std/assert";
 import { FluentParser } from "@fluent/syntax";
 import {
   brandWords,
+  dropStrayAccessKeys,
   escapeBrandWords,
   idsNamingFirefox,
   nameSelfReferences,
@@ -310,4 +311,29 @@ crashed-send-report-2 = Tell { -vendor-short-name } about this crash.
   );
   assertEquals(count, 3);
   assertEquals(treatNamedMessages(text), { text, count: 0 });
+});
+
+Deno.test("access keys that are not in their label are dropped", () => {
+  const src = [
+    "main-context-menu-open-link-split-view =",
+    "    .label = Open Link in Split View",
+    "    .accesskey = M",
+    "",
+    "main-context-menu-copy-clean-link =",
+    "    .label = Copy Clean Link",
+    "    .accesskey = C",
+    "",
+    "main-context-menu-open-link-tab =",
+    "    .label = Open Link in New Tab",
+    "    .accesskey = X",
+    "",
+  ].join("\n");
+  const out = dropStrayAccessKeys(src);
+  assertEquals(out.count, 1);
+  assertEquals(out.text.includes(".accesskey = M"), false);
+  assertEquals(out.text.includes(".accesskey = C"), true);
+  assertEquals(out.text.includes(".accesskey = X"), true);
+  const ja =
+    "main-context-menu-copy-clean-link =\n    .label = クリーンなリンクをコピー\n    .accesskey = u\n";
+  assertEquals(dropStrayAccessKeys(ja).count, 0);
 });

@@ -17,11 +17,11 @@
   "workspaces": {
     "modal": {
       "name": "Name",
-      "name-placeholder": "Einen Namen für diesen Arbeitsbereich eingeben",
+      "name-placeholder": "Einen Namen für diesen Bereich eingeben",
       "container": "Container",
       "no-container": "Kein Container",
       "icon": "Symbol",
-      "edit-title": "Arbeitsbereich bearbeiten",
+      "edit-title": "Bereich bearbeiten",
       "save": "Änderungen speichern",
       "cancel": "Abbrechen"
     },
