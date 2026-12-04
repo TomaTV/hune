@@ -1,5 +1,8 @@
 # Hune on Gecko: full headless test pass on Windows (PLAN-2026-12-04,
-# part 2). Manual only: `gh workflow run hune-gecko-test.yml --ref <branch>`.
+# part 2). Manual only: `gh workflow run hune-gecko-test.yml --ref <branch>`
+# once this file is on the default branch; until then, through the Windows
+# workflow: `gh workflow run hune-gecko-windows.yml --ref <branch> -f test=true`
+# (GitHub dispatches only workflows the default branch knows).
 #
 # Builds the package and the installer the same way as
 # hune-gecko-windows.yml, then runs every check headless. A failing check
@@ -19,13 +22,14 @@ on:
         description: "Seconds of idle network log (docs/connections.md)"
         type: string
         default: "120"
+  workflow_call:
+    inputs:
+      network_seconds:
+        type: string
+        default: "120"
 
 permissions:
   contents: read
-
-concurrency:
-  group: hune-gecko-test-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   test:
