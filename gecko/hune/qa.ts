@@ -1,0 +1,973 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Headless QA of a packaged or installed Hune (PLAN-2026-12-04, part 2).
+// Each check starts Hune with Marionette on a fresh profile, records what
+// it saw in <out>/qa-<check>.json and never stops the others: a failing
+// check is written down, the next one runs.
+//
+//   deno run -A hune/qa.ts --bin <Hune folder> [--out _dist/hune-qa]
+//       [--only pages,onboarding,bookmarks,offline,reminder,network]
+//       [--langs en-US,fr,de] [--themes day,night] [--network-seconds 120]
+//   deno run -A hune/qa.ts report [--out _dist/hune-qa]
+//
+// `report` merges every qa-*.json (and the step-*.json the CI workflow
+// writes for its other steps) into <out>/qa-report.json.
+//
+// Checks:
+//   pages       Hune's pages and the main about: pages, in each language and
+//               theme: loaded, 0 console errors from Hune, a screenshot.
+//   onboarding  welcome's language follows the system; "nl" falls back to
+//               English pages; the first space is named in the language.
+//   bookmarks   no Mozilla default bookmark in a new profile.
+//   offline     first start in French with no network: French menus from
+//               the built-in packs, no language-tools request.
+//   reminder    default browser reminder on the 3rd launch only (needs a
+//               copy registered by the installer, else "skipped").
+//   network     hosts contacted in N idle seconds against docs/connections.md.
+
+import * as path from "@std/path";
+import { MarionetteClient } from "../tools/src/browser_connector.ts";
+
+const ROOT = path.resolve(
+  path.dirname(path.fromFileUrl(import.meta.url)),
+  "..",
+);
+
+function arg(name: string, fallback: string): string {
+  const i = Deno.args.indexOf(name);
+  return i >= 0 ? Deno.args[i + 1] : fallback;
+}
+
+const OUT = path.resolve(arg("--out", path.join(ROOT, "_dist", "hune-qa")));
+const IS_WINDOWS = Deno.build.os === "windows";
+
+/** Console sources and messages that belong to Hune's layer. */
+export const HUNE_SOURCE =
+  /chrome:\/\/hune|resource:\/\/hune-|hune-(theme|spaces|pages|mods|glance|layout)|\/hune\/chrome\/|\[hune/i;
+
+export interface ConsoleError {
+  source: string;
+  message: string;
+  time: number;
+}
+
+export type Severity = "blocks daily use" | "visible bug" | "cosmetic";
+
+export interface Finding {
+  check: string;
+  what: string;
+  error: string;
+  where?: string;
+  severity: Severity;
+}
+
+export interface CheckResult {
+  check: string;
+  ok: boolean;
+  skipped?: string;
+  seconds: number;
+  details: Record<string, unknown>;
+  findings: Finding[];
+}
+
+/** Hosts Hune may contact on its own when idle (docs/connections.md). */
+export const EXPECTED_HOSTS: Array<[RegExp, string]> = [
+  [/^firefox\.settings\.services\.mozilla\.com$/, "Remote Settings"],
+  [/^firefox-settings-attachments\.cdn\.mozilla\.net$/, "Remote Settings"],
+  [/^content-signature-2\.cdn\.mozilla\.net$/, "Remote Settings signature"],
+  [/^push\.services\.mozilla\.com$/, "web push"],
+  [/^aus5\.mozilla\.org$/, "media plugin list"],
+  [/^ciscobinary\.openh264\.org$/, "OpenH264"],
+  [
+    /^(versioncheck\.)?addons\.mozilla\.org$/,
+    "uBlock Origin install, add-on updates",
+  ],
+  [
+    /^(addons\.cdn\.mozilla\.net|services\.addons\.mozilla\.org)$/,
+    "uBlock Origin download",
+  ],
+  [
+    /^(ublockorigin\.github\.io|cdn\.jsdelivr\.net|ublockorigin\.pages\.dev|raw\.githubusercontent\.com|cdn\.statically\.io|filters\.adtidy\.org|easylist\.to|secure\.fanboy\.co\.nz|pgl\.yoyo\.org|malware-filter\.gitlab\.io|curbengh\.github\.io|publicsuffix\.org|gitlab\.com|github\.com)$/,
+    "uBlock Origin filter lists",
+  ],
+  [
+    /^(github\.com|release-assets\.githubusercontent\.com|objects\.githubusercontent\.com)$/,
+    "Hune's update check (builds with a release key)",
+  ],
+];
+
+export function explainHost(host: string): string | null {
+  for (const [re, why] of EXPECTED_HOSTS) if (re.test(host)) return why;
+  return null;
+}
+
+/** Errors of Hune's layer among console errors. */
+export function huneErrors(errors: ConsoleError[]): ConsoleError[] {
+  return errors.filter((e) =>
+    HUNE_SOURCE.test(e.source) || HUNE_SOURCE.test(e.message)
+  );
+}
+
+/** Merges qa-*.json and step-*.json of a folder into one report. */
+export function mergeReport(dir: string): {
+  generated: string;
+  ok: boolean;
+  checks: CheckResult[];
+  findings: Finding[];
+} {
+  const checks: CheckResult[] = [];
+  for (
+    const e of [...Deno.readDirSync(dir)].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    )
+  ) {
+    if (!e.isFile || !/^(qa|step)-.+\.json$/.test(e.name)) continue;
+    try {
+      checks.push(JSON.parse(Deno.readTextFileSync(path.join(dir, e.name))));
+    } catch (err) {
+      checks.push({
+        check: e.name,
+        ok: false,
+        seconds: 0,
+        details: {},
+        findings: [{
+          check: e.name,
+          what: "result file unreadable",
+          error: String(err),
+          severity: "visible bug",
+        }],
+      });
+    }
+  }
+  const findings = checks.flatMap((c) => c.findings ?? []);
+  return {
+    generated: new Date().toISOString(),
+    ok: checks.every((c) => c.ok || c.skipped),
+    checks,
+    findings,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Browser sessions
+
+interface Session {
+  m: MarionetteClient;
+  child: Deno.ChildProcess;
+  profile: string;
+  started: number;
+}
+
+let nextPort = 2900;
+
+function exeOf(bin: string): string {
+  return path.join(bin, IS_WINDOWS ? "hune.exe" : "hune-bin");
+}
+
+async function waitPort(port: number, seconds = 90): Promise<void> {
+  for (let i = 0; i < seconds; i++) {
+    try {
+      (await Deno.connect({ hostname: "127.0.0.1", port })).close();
+      return;
+    } catch {
+      await sleep(1000);
+    }
+  }
+  throw new Error(`Marionette did not open port ${port}`);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function prefLine(name: string, value: string | number | boolean): string {
+  return `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});`;
+}
+
+async function start(
+  bin: string,
+  opts: {
+    profile?: string;
+    prefs?: Record<string, string | number | boolean>;
+    env?: Record<string, string>;
+  } = {},
+): Promise<Session> {
+  const port = nextPort++;
+  const profile = opts.profile ??
+    Deno.makeTempDirSync({ prefix: "hune-qa-profile-" });
+  const lines = [prefLine("marionette.port", port)];
+  for (const [k, v] of Object.entries(opts.prefs ?? {})) {
+    lines.push(prefLine(k, v));
+  }
+  // user.js is read at every start: rewrite it with this run's port.
+  Deno.writeTextFileSync(
+    path.join(profile, "user.js"),
+    lines.join("\n") + "\n",
+  );
+  const env: Record<string, string> = {
+    MOZ_CRASHREPORTER_DISABLE: "1",
+    MOZ_HEADLESS: "1",
+    MOZ_HEADLESS_WIDTH: "1440",
+    MOZ_HEADLESS_HEIGHT: "900",
+    MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1",
+    ...(opts.env ?? {}),
+  };
+  if (!IS_WINDOWS && !env.HOME) {
+    env.HOME = Deno.makeTempDirSync({ prefix: "hune-qa-home-" });
+  }
+  const started = Date.now();
+  const child = new Deno.Command(exeOf(bin), {
+    args: ["--headless", "--marionette", "--no-remote", "-profile", profile],
+    env,
+    stdout: "null",
+    stderr: "null",
+  }).spawn();
+  try {
+    await waitPort(port);
+    const m = await MarionetteClient.connect(port);
+    await m.setContext("chrome");
+    await poll(
+      () =>
+        m.executeScript(
+          "return !!(window.gBrowser && gBrowser.tabs.length && window.delayedStartupPromise);",
+        ),
+      Boolean,
+      60,
+    );
+    try {
+      await m.send("WebDriver:SetWindowRect", { width: 1440, height: 900 });
+    } catch { /* screenshots keep the default size */ }
+    return { m, child, profile, started };
+  } catch (e) {
+    try {
+      child.kill();
+    } catch { /* gone */ }
+    await child.status;
+    throw e;
+  }
+}
+
+async function quit(s: Session): Promise<boolean> {
+  try {
+    await s.m.setContext("chrome");
+    await s.m.send("Marionette:Quit", { flags: ["eAttemptQuit"] });
+  } catch { /* the connection closes as the browser quits */ }
+  const timer = setTimeout(() => {
+    try {
+      s.child.kill();
+    } catch { /* gone */ }
+  }, 30_000);
+  const status = await s.child.status;
+  clearTimeout(timer);
+  return status.success;
+}
+
+async function poll<T>(
+  fn: () => Promise<T>,
+  ok: (v: T) => boolean,
+  seconds = 20,
+): Promise<T> {
+  let last: T;
+  try {
+    last = await fn();
+  } catch {
+    last = undefined as T;
+  }
+  for (let i = 0; i < seconds * 4 && !ok(last); i++) {
+    await sleep(250);
+    try {
+      last = await fn();
+    } catch { /* the page may be navigating */ }
+  }
+  return last;
+}
+
+const CONSOLE_ERRORS = `
+  const since = arguments[0];
+  return Services.console.getMessageArray()
+    .filter(e => e instanceof Ci.nsIScriptError &&
+      !(e.flags & Ci.nsIScriptError.warningFlag) &&
+      !(e.flags & Ci.nsIScriptError.infoFlag) &&
+      e.timeStamp >= since)
+    .map(e => ({ source: (e.sourceName || "") + (e.lineNumber ? ":" + e.lineNumber : ""),
+      message: e.errorMessage, time: e.timeStamp }));
+`;
+
+async function consoleErrors(
+  m: MarionetteClient,
+  since: number,
+): Promise<ConsoleError[]> {
+  await m.setContext("chrome");
+  return await m.executeScript(CONSOLE_ERRORS, [since]);
+}
+
+async function chromeNow(m: MarionetteClient): Promise<number> {
+  await m.setContext("chrome");
+  return await m.executeScript("return Date.now();");
+}
+
+/** Opens url in a new selected tab and switches Marionette to it. */
+async function openTab(m: MarionetteClient, url: string): Promise<void> {
+  await m.setContext("chrome");
+  await m.executeScript(
+    "gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);",
+    [url],
+  );
+  const handles: string[] = await m.send("WebDriver:GetWindowHandles");
+  await m.send("WebDriver:SwitchToWindow", {
+    handle: handles[handles.length - 1],
+  });
+  await m.setContext("content");
+}
+
+async function closeOtherTabs(m: MarionetteClient): Promise<void> {
+  await m.setContext("chrome");
+  await m.executeScript(
+    "for (const t of [...gBrowser.tabs]) if (t !== gBrowser.selectedTab) gBrowser.removeTab(t);",
+  );
+  const handles: string[] = await m.send("WebDriver:GetWindowHandles");
+  await m.send("WebDriver:SwitchToWindow", { handle: handles[0] });
+}
+
+function finding(
+  check: string,
+  what: string,
+  error: string,
+  severity: Severity,
+  where?: string,
+): Finding {
+  return { check, what, error, severity, ...(where ? { where } : {}) };
+}
+
+async function runCheck(
+  name: string,
+  fn: (details: Record<string, unknown>, findings: Finding[]) => Promise<
+    string | void
+  >,
+): Promise<CheckResult> {
+  const t0 = Date.now();
+  const details: Record<string, unknown> = {};
+  const findings: Finding[] = [];
+  let skipped: string | undefined;
+  try {
+    const s = await fn(details, findings);
+    if (typeof s === "string") skipped = s;
+  } catch (e) {
+    findings.push(
+      finding(
+        name,
+        "check stopped",
+        e instanceof Error ? `${e.message}\n${e.stack ?? ""}` : String(e),
+        "blocks daily use",
+      ),
+    );
+  }
+  const result: CheckResult = {
+    check: name,
+    ok: findings.length === 0,
+    ...(skipped ? { skipped } : {}),
+    seconds: (Date.now() - t0) / 1000,
+    details,
+    findings,
+  };
+  Deno.writeTextFileSync(
+    path.join(OUT, `qa-${name}.json`),
+    JSON.stringify(result, null, 2),
+  );
+  console.log(
+    `[qa] ${result.ok ? "ok  " : skipped ? "skip" : "FAIL"} ${name} (${
+      result.seconds.toFixed(0)
+    } s)${skipped ? `: ${skipped}` : ""}${
+      findings.length ? `: ${findings.length} finding(s)` : ""
+    }`,
+  );
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// Checks
+
+/** A one-page PDF, written by hand (no tool, no external file). */
+export function tinyPdf(text: string): string {
+  const stream = `BT /F1 24 Tf 72 720 Td (${text}) Tj ET`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objs.forEach((o, i) => {
+    offsets.push(body.length);
+    body += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (const o of offsets) body += `${String(o).padStart(10, "0")} 00000 n \n`;
+  body += `trailer\n<< /Size ${
+    objs.length + 1
+  } /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return body;
+}
+
+interface PageSpec {
+  name: string;
+  url: string;
+  /** A script (content) that returns true once the page is drawn. */
+  ready: string;
+}
+
+function pageList(pdfUrl: string): PageSpec[] {
+  // about:downloads has no <body>: any drawn element counts.
+  const body = "return document.readyState === 'complete' && " +
+    "(document.body ?? document.documentElement).childElementCount > 0;";
+  return [
+    { name: "newtab", url: "about:newtab", ready: body },
+    { name: "welcome", url: "about:welcome", ready: body },
+    {
+      name: "settings",
+      url: "about:settings",
+      ready:
+        "return document.querySelectorAll('#sections section').length > 0;",
+    },
+    { name: "history", url: "about:history", ready: body },
+    { name: "bookmarks", url: "about:bookmarks", ready: body },
+    { name: "config", url: "about:config", ready: body },
+    { name: "memory", url: "about:memory", ready: body },
+    { name: "downloads", url: "about:downloads", ready: body },
+    { name: "passwords", url: "about:logins", ready: body },
+    { name: "addons", url: "about:addons", ready: body },
+    { name: "preferences", url: "about:preferences", ready: body },
+    {
+      name: "certerror",
+      url:
+        "about:certerror?e=nssBadCert&u=https%3A//expired.example.org/&c=UTF-8&d=%20",
+      ready: body,
+    },
+    {
+      name: "pdf",
+      url: pdfUrl,
+      ready:
+        "return !!document.querySelector('#viewer .page, .pdfViewer .page');",
+    },
+  ];
+}
+
+async function checkPages(
+  bin: string,
+  langs: string[],
+  themes: string[],
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const shots = path.join(OUT, "shots");
+  Deno.mkdirSync(shots, { recursive: true });
+  const tmp = Deno.makeTempDirSync({ prefix: "hune-qa-pdf-" });
+  const pdf = path.join(tmp, "hune-qa.pdf");
+  Deno.writeTextFileSync(pdf, tinyPdf("Hune QA"));
+  const pages = pageList(path.toFileUrl(pdf).href);
+  const rows: Array<Record<string, unknown>> = [];
+  for (const lang of langs) {
+    for (const theme of themes) {
+      const label = `${lang}-${theme}`;
+      let s: Session;
+      try {
+        s = await start(bin, {
+          prefs: {
+            "intl.locale.requested": lang,
+            "hune.theme.mode": theme,
+            // Opened by the check itself, not by the first-run flow.
+            "browser.aboutwelcome.enabled": false,
+          },
+        });
+      } catch (e) {
+        f.push(
+          finding("pages", `${label}: start`, String(e), "blocks daily use"),
+        );
+        continue;
+      }
+      const { m } = s;
+      await m.setContext("chrome");
+      const appLocale = await m.executeScript(
+        "return Services.locale.appLocaleAsBCP47;",
+      );
+      const attr = await m.executeScript(
+        "return document.documentElement.getAttribute('hune-theme');",
+      );
+      rows.push({ run: label, appLocale, chromeTheme: attr });
+      if (!appLocale.toLowerCase().startsWith(lang.split("-")[0])) {
+        f.push(finding(
+          "pages",
+          `${label}: interface language`,
+          `appLocaleAsBCP47 = ${appLocale}, requested ${lang}`,
+          "visible bug",
+        ));
+      }
+      if (attr !== theme) {
+        f.push(finding(
+          "pages",
+          `${label}: window theme`,
+          `hune-theme = ${attr}, hune.theme.mode = ${theme}`,
+          "visible bug",
+        ));
+      }
+      for (const p of pages) {
+        const since = await chromeNow(m);
+        let loaded = false;
+        let title = "";
+        let shot = "";
+        let error = "";
+        try {
+          await openTab(m, p.url);
+          loaded = Boolean(await poll(() => m.executeScript(p.ready), Boolean));
+          title = await m.getTitle();
+          await sleep(1500); // late errors and fonts
+          shot = path.join("shots", `${p.name}-${label}.png`);
+          await Deno.writeFile(
+            path.join(OUT, shot),
+            await m.takeScreenshot({ full: false }),
+          );
+        } catch (e) {
+          error = e instanceof Error ? e.message : String(e);
+        }
+        const errors = await consoleErrors(m, since);
+        const hune = huneErrors(errors);
+        rows.push({
+          run: label,
+          page: p.name,
+          url: p.url,
+          loaded,
+          title,
+          screenshot: shot,
+          consoleErrors: errors.length,
+          huneErrors: hune,
+          otherErrors: errors.filter((e) => !hune.includes(e)).slice(0, 10),
+          ...(error ? { error } : {}),
+        });
+        if (!loaded || error) {
+          f.push(finding(
+            "pages",
+            `${p.name} (${label}) did not load`,
+            error || "page not drawn after 20 s",
+            p.name === "pdf" || p.name === "certerror"
+              ? "visible bug"
+              : "blocks daily use",
+            p.url,
+          ));
+        }
+        for (const e of hune) {
+          f.push(finding(
+            "pages",
+            `${p.name} (${label}): console error from Hune`,
+            e.message,
+            "visible bug",
+            e.source,
+          ));
+        }
+        try {
+          await closeOtherTabs(m);
+        } catch { /* next page opens its own tab */ }
+      }
+      d[`quit-${label}`] = await quit(s);
+    }
+  }
+  d.pages = rows;
+  Deno.removeSync(tmp, { recursive: true });
+}
+
+async function checkOnboarding(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  // 1. No language requested: the system's.
+  let s = await start(bin, {
+    prefs: { "browser.aboutwelcome.enabled": false },
+  });
+  let m = s.m;
+  const sys = await m.executeScript(
+    "return { system: Services.locale.systemLocales, app: Services.locale.appLocaleAsBCP47, requested: Services.locale.requestedLocales };",
+  );
+  await openTab(m, "about:welcome");
+  const selected = await poll(
+    () =>
+      m.executeScript(
+        "return document.getElementById('language')?.value || '';",
+      ),
+    (v: string) => Boolean(v),
+  );
+  d.system = { ...sys, welcomeLanguage: selected };
+  const sysBase = String(sys.system?.[0] ?? "en").split("-")[0];
+  const shipped = [
+    "en",
+    "fr",
+    "es",
+    "de",
+    "it",
+    "pt",
+    "ru",
+    "zh",
+    "ja",
+    "ko",
+    "hi",
+    "ar",
+  ];
+  const want = shipped.includes(sysBase) ? sysBase : "en";
+  if (selected !== want) {
+    f.push(finding(
+      "onboarding",
+      "welcome's language does not follow the system",
+      `system ${
+        sys.system?.join(",")
+      }, welcome preselects "${selected}", want "${want}"`,
+      "visible bug",
+      "hune/chrome/pages/welcome.js:73",
+    ));
+  }
+  await quit(s);
+
+  // 2. Dutch requested (not shipped): pages fall back to English.
+  s = await start(bin, {
+    prefs: {
+      "intl.locale.requested": "nl",
+      "browser.aboutwelcome.enabled": false,
+    },
+  });
+  m = s.m;
+  const nlApp = await m.executeScript(
+    "return Services.locale.appLocaleAsBCP47;",
+  );
+  await openTab(m, "about:newtab");
+  const nlPage = await poll(
+    () =>
+      m.executeScript(
+        "return document.readyState === 'complete' ? (globalThis.HuneI18n?.lang ?? document.documentElement.lang ?? '') : '';",
+      ),
+    (v: string) => Boolean(v),
+  );
+  d.dutch = { appLocale: nlApp, pageLanguage: nlPage };
+  if (!String(nlPage).startsWith("en")) {
+    f.push(finding(
+      "onboarding",
+      "Dutch requested: pages not in English",
+      `page language "${nlPage}", app locale ${nlApp}`,
+      "visible bug",
+      "hune/chrome/pages/i18n.js:38",
+    ));
+  }
+  await quit(s);
+
+  // 3. First space named in the language (French).
+  s = await start(bin, {
+    prefs: {
+      "intl.locale.requested": "fr",
+      "browser.aboutwelcome.enabled": false,
+    },
+  });
+  m = s.m;
+  await m.setContext("chrome");
+  const spaces = await poll(
+    () =>
+      m.executeScript(`
+        const root = document.getElementById("hune-spaces");
+        if (!root) return null;
+        return { label: root.querySelector("label, .hune-spaces-label")?.textContent ?? root.textContent?.trim() ?? "",
+          names: [...root.querySelectorAll("[aria-label]")].map(e => e.getAttribute("aria-label")) };
+      `),
+    (v: { label: string; names: string[] } | null) => Boolean(v?.label),
+  );
+  d.firstSpace = spaces;
+  const name = String(spaces?.label ?? spaces?.names?.[0] ?? "");
+  if (!name || /^(workspace|default workspace|space)\b/i.test(name)) {
+    f.push(finding(
+      "onboarding",
+      "first space not named in French",
+      `first space "${name}"`,
+      "cosmetic",
+      "browser-features/chrome/common/hune-spaces/index.ts:194",
+    ));
+  }
+  await quit(s);
+}
+
+async function checkBookmarks(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const s = await start(bin, {
+    prefs: { "browser.aboutwelcome.enabled": false },
+  });
+  const { m } = s;
+  await sleep(5000); // default bookmarks are written after startup
+  const r = await m.executeScript(`
+    const { PlacesUtils } = ChromeUtils.importESModule("resource://gre/modules/PlacesUtils.sys.mjs");
+    return PlacesUtils.withConnectionWrapper("hune-qa", async db => {
+      const rows = await db.execute("SELECT b.title, p.url FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id = b.fk WHERE b.parent NOT IN (0) AND b.guid NOT IN ('root________','menu________','toolbar_____','unfiled_____','mobile______','tags________')");
+      return rows.map(r => ({ title: r.getResultByName("title"), url: r.getResultByName("url") }));
+    });
+  `);
+  d.bookmarks = r;
+  const mozilla = (r as Array<{ title: string; url: string }>).filter((b) =>
+    /mozilla|firefox|floorp/i.test(`${b.title} ${b.url ?? ""}`)
+  );
+  if (mozilla.length) {
+    f.push(finding(
+      "bookmarks",
+      "Mozilla or Floorp default bookmarks in a new profile",
+      JSON.stringify(mozilla),
+      "visible bug",
+    ));
+  }
+  await quit(s);
+}
+
+async function checkOffline(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const logDir = Deno.makeTempDirSync({ prefix: "hune-qa-offline-" });
+  const logFile = path.join(logDir, "moz.log");
+  // Every request goes to a closed local port: the network is unreachable.
+  const s = await start(bin, {
+    prefs: {
+      "intl.locale.requested": "fr",
+      "network.proxy.type": 1,
+      "network.proxy.http": "127.0.0.1",
+      "network.proxy.http_port": 9,
+      "network.proxy.ssl": "127.0.0.1",
+      "network.proxy.ssl_port": 9,
+      "network.proxy.share_proxy_settings": true,
+      "network.proxy.allow_hijacking_localhost": false,
+    },
+    env: {
+      MOZ_LOG: "timestamp,nsHttp:3",
+      MOZ_LOG_FILE: logFile,
+    },
+  });
+  const { m } = s;
+  await sleep(20_000);
+  await m.setContext("chrome");
+  const state = await m.executeScript(`
+    return { app: Services.locale.appLocaleAsBCP47,
+      fileMenu: document.getElementById("file-menu")?.getAttribute("label") ?? "",
+      langpacks: [] };
+  `);
+  const addons = await m.executeScript(`
+    const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+    return AddonManager.getAddonsByTypes(["locale"]).then(a => a.map(x => x.id));
+  `);
+  await quit(s);
+  let requests: string[] = [];
+  for (const e of Deno.readDirSync(logDir)) {
+    if (!e.name.startsWith("moz.log")) continue;
+    const text = Deno.readTextFileSync(path.join(logDir, e.name));
+    requests = requests.concat(
+      [...text.matchAll(/https?:\/\/[^\s"']*language-tools[^\s"']*/g)].map((
+        x,
+      ) => x[0]),
+    );
+  }
+  d.offline = {
+    ...state,
+    installedLocaleAddons: addons,
+    languageToolsRequests: [...new Set(requests)],
+  };
+  if (!String(state.app).startsWith("fr")) {
+    f.push(finding(
+      "offline",
+      "first start offline in French: interface not French",
+      `appLocaleAsBCP47 = ${state.app}`,
+      "blocks daily use",
+    ));
+  }
+  if (requests.length) {
+    f.push(finding(
+      "offline",
+      "language pack download attempted at first start",
+      [...new Set(requests)].join(" "),
+      "visible bug",
+    ));
+  }
+  try {
+    Deno.removeSync(logDir, { recursive: true });
+  } catch { /* the log may still be open */ }
+}
+
+async function checkReminder(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<string | void> {
+  const profile = Deno.makeTempDirSync({ prefix: "hune-qa-reminder-" });
+  const seen: Array<Record<string, unknown>> = [];
+  for (let launch = 1; launch <= 4; launch++) {
+    const s = await start(bin, {
+      profile,
+      prefs: { "browser.aboutwelcome.enabled": false },
+    });
+    const { m } = s;
+    // The reminder runs at "browser-idle-startup".
+    const state = await poll(
+      () =>
+        m.executeScript(`
+          return { launches: Services.prefs.getIntPref("hune.defaultReminder.launches", 0),
+            card: !!document.getElementById("hune-default-reminder"),
+            registration: ChromeUtils.importESModule("resource://hune-modules/HuneDefaultBrowser.sys.mjs").HuneDefaultBrowser.registration() };
+        `),
+      (v: { launches: number; card: boolean; registration: string }) =>
+        v?.launches >= launch,
+      40,
+    );
+    await sleep(1000);
+    state.card = await m.executeScript(
+      "return !!document.getElementById('hune-default-reminder');",
+    );
+    seen.push({ launch, ...state });
+    if (launch === 3 && state.card) {
+      await Deno.writeFile(
+        path.join(OUT, "shots", "reminder.png"),
+        await m.takeScreenshot({ full: false }),
+      ).catch(() => {});
+    }
+    await quit(s);
+    if (launch === 1 && !state.registration) {
+      d.launches = seen;
+      return "this copy is not registered (portable): the reminder never shows; run on the installed copy";
+    }
+  }
+  d.launches = seen;
+  const shown = seen.filter((x) => x.card).map((x) => x.launch);
+  if (shown.length !== 1 || shown[0] !== 3) {
+    f.push(finding(
+      "reminder",
+      "default browser reminder not shown on the 3rd launch only",
+      `shown on launch(es) ${JSON.stringify(shown)}`,
+      "visible bug",
+      "hune/chrome/modules/HuneDefaultReminder.sys.mjs",
+    ));
+  }
+}
+
+async function checkNetwork(
+  bin: string,
+  seconds: number,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const logDir = Deno.makeTempDirSync({ prefix: "hune-qa-net-" });
+  const profile = Deno.makeTempDirSync({ prefix: "hune-qa-net-profile-" });
+  const env: Record<string, string> = {
+    MOZ_LOG: "timestamp,nsHttp:3,nsHostResolver:3",
+    MOZ_LOG_FILE: path.join(logDir, "moz.log"),
+    MOZ_CRASHREPORTER_DISABLE: "1",
+    MOZ_HEADLESS: "1",
+  };
+  if (!IS_WINDOWS) env.HOME = Deno.makeTempDirSync();
+  // No Marionette here: it changes prefs that turn network features off.
+  const child = new Deno.Command(exeOf(bin), {
+    args: ["--headless", "--no-remote", "-profile", profile],
+    env,
+    stdout: "null",
+    stderr: "null",
+  }).spawn();
+  await sleep(seconds * 1000);
+  try {
+    child.kill();
+  } catch { /* gone */ }
+  await child.status;
+  const hosts = new Map<string, number>();
+  for (const e of Deno.readDirSync(logDir)) {
+    if (!e.name.startsWith("moz.log")) continue;
+    const text = Deno.readTextFileSync(path.join(logDir, e.name));
+    for (const line of text.split("\n")) {
+      for (const x of line.matchAll(/\b(?:https?|wss?):\/\/([a-z0-9.-]+)/gi)) {
+        const h = x[1].toLowerCase();
+        if (h === "localhost" || h.startsWith("127.")) continue;
+        hosts.set(h, (hosts.get(h) ?? 0) + 1);
+      }
+      const r = line.match(/Resolving host \[([a-z0-9.-]+)\]/i);
+      if (r) {
+        hosts.set(r[1].toLowerCase(), (hosts.get(r[1].toLowerCase()) ?? 0) + 1);
+      }
+    }
+  }
+  const list = [...hosts].sort((a, b) => b[1] - a[1]).map(([host, count]) => ({
+    host,
+    count,
+    why: explainHost(host),
+  }));
+  d.seconds = seconds;
+  d.hosts = list;
+  for (const h of list.filter((x) => !x.why)) {
+    f.push(finding(
+      "network",
+      `host contacted at idle and not in docs/connections.md: ${h.host}`,
+      `${h.count} log line(s)`,
+      "visible bug",
+      "docs/connections.md",
+    ));
+  }
+  try {
+    Deno.removeSync(logDir, { recursive: true });
+  } catch { /* best effort */ }
+}
+
+// ---------------------------------------------------------------------------
+
+async function main(): Promise<void> {
+  Deno.mkdirSync(OUT, { recursive: true });
+  if (Deno.args[0] === "report") {
+    const report = mergeReport(OUT);
+    Deno.writeTextFileSync(
+      path.join(OUT, "qa-report.json"),
+      JSON.stringify(report, null, 2),
+    );
+    console.log(
+      `[qa] report: ${report.checks.length} check(s), ${report.findings.length} finding(s) -> ${
+        path.join(OUT, "qa-report.json")
+      }`,
+    );
+    for (const x of report.findings) {
+      console.log(
+        `  [${x.severity}] ${x.check}: ${x.what}${
+          x.where ? ` (${x.where})` : ""
+        }`,
+      );
+    }
+    return;
+  }
+  const bin = path.resolve(arg("--bin", ""));
+  if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
+  const only = arg(
+    "--only",
+    "pages,onboarding,bookmarks,offline,reminder,network",
+  ).split(",");
+  const langs = arg("--langs", "en-US,fr,de").split(",");
+  const themes = arg("--themes", "day,night").split(",");
+  Deno.mkdirSync(path.join(OUT, "shots"), { recursive: true });
+  let failed = 0;
+  const go = async (
+    name: string,
+    fn: (d: Record<string, unknown>, f: Finding[]) => Promise<string | void>,
+  ) => {
+    if (!only.includes(name)) return;
+    const r = await runCheck(name, fn);
+    if (!r.ok && !r.skipped) failed++;
+  };
+  await go("pages", (d, f) => checkPages(bin, langs, themes, d, f));
+  await go("onboarding", (d, f) => checkOnboarding(bin, d, f));
+  await go("bookmarks", (d, f) => checkBookmarks(bin, d, f));
+  await go("offline", (d, f) => checkOffline(bin, d, f));
+  await go("reminder", (d, f) => checkReminder(bin, d, f));
+  await go(
+    "network",
+    (d, f) => checkNetwork(bin, Number(arg("--network-seconds", "120")), d, f),
+  );
+  Deno.exit(failed ? 1 : 0);
+}
+
+if (import.meta.main) await main();
