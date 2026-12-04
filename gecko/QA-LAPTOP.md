@@ -18,6 +18,16 @@ installer, session smoke, strings, update tests).
 | 2 | `network`: www.recaptcha.net, www.gstatic.com, www.gstatic.cn, videos.cdn.mozilla.net, a.nel.cloudflare.com flagged at idle | none (test bug) | Never contacted: the names come from response headers in the log (addons.mozilla.org's Content-Security-Policy, Cloudflare's Report-To on ublockorigin.pages.dev); no DNS lookup for any of them (`nsHostResolver:5`, 70 s). `hune/qa.ts` now counts DNS lookups and request lines only. Rerun here: ok |
 | 3 | `network`: versioncheck-bg.addons.mozilla.org | none | Add-on update check (background variant): added to `docs/connections.md` and the check's list |
 
+Second pass on cfb8049 (fixes above):
+https://github.com/TomaTV/hune/actions/runs/47312587158. `network` passed,
+`Software\Clients` and `Classes\Applications` no longer left. Two
+failures:
+
+| # | Finding | Severity | State |
+| --- | --- | --- | --- |
+| 4 | `hkcu`: `Software\Mozilla\Firefox\Default Browser Agent` and `DllPrefetchExperiment` (`C:\Program Files\Mozilla Firefoxirefox.exe`) appear between the snapshots | none (runner noise) | The runner image's own Firefox wrote them (its default browser agent task); Hune ships no agent and its path is not in them. `hune/installer/hkcu-snapshot.ps1` skips `Software\Mozilla\Firefox` and writes an emptied root as missing. Tested here with a throwaway `HKCU\Software\Flukx Studio` key |
+| 5 | `pages`: PDF, French, night, "page not drawn after 20 s" | to watch | Passed in the first pass and in the 5 other PDF cases of this one: likely timing on the runner. Not changed |
+
 ## Installer on a real machine
 
 `pwsh -File hune/installer/smoke.ps1 -Setup <setup.exe> -Dir %TEMP%\hs\Hune`:
