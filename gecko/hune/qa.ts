@@ -27,6 +27,9 @@
 //   network     hosts contacted in N idle seconds against docs/connections.md.
 //   prefs       hune/prefcheck.ts against the running build (0 differ) and
 //               strict tracking protection on a new profile.
+//   packs       only with --only packs: a copy of the build without the
+//               optional pack files (WebGPU compiler, local AI, DevTools),
+//               then with them put back, then restarted (docs/light.md).
 //
 // `step` runs any other command (installer smoke, string check...) and
 // writes step-<name>.json with its exit code and the end of its output, so
@@ -1076,6 +1079,278 @@ async function checkPrefs(
   await s.child.status;
 }
 
+// ---------------------------------------------------------------------------
+// Optional packs, step 0 (docs/light.md "Optional packs"): does the runtime
+// start and work without the WebGPU compiler, the local AI libraries and
+// the developer tools, what happens when a page or the user needs them,
+// and do they work again once the files are back (without and with a
+// restart)? Runs on a copy of the build, never on the build itself.
+
+/** Files and folders a pack would hold, relative to the install folder. */
+export const PACK_PIECES: Record<string, string[]> = {
+  webgpu: ["dxcompiler.dll"],
+  ai: ["onnxruntime.dll", "mozinference.dll"],
+  devtools: ["browser/chrome/devtools"],
+};
+
+const PROBE_WEBGPU = `
+  const out = { gpu: !!navigator.gpu, secure: isSecureContext };
+  if (!navigator.gpu) return out;
+  try {
+    const adapter = await navigator.gpu.requestAdapter();
+    out.adapter = !!adapter;
+    if (!adapter) return out;
+    out.info = adapter.info ? { vendor: adapter.info.vendor,
+      architecture: adapter.info.architecture,
+      description: adapter.info.description } : null;
+    const device = await adapter.requestDevice();
+    device.pushErrorScope("validation");
+    device.pushErrorScope("internal");
+    const module = device.createShaderModule({ code:
+      "@group(0) @binding(0) var<storage, read_write> v: array<f32>;" +
+      "@compute @workgroup_size(1) fn main() { v[0] = v[0] * 2.0; }" });
+    const info = await module.getCompilationInfo();
+    out.compilationMessages = info.messages.map(m => m.type + ": " + m.message);
+    try {
+      await device.createComputePipelineAsync({ layout: "auto",
+        compute: { module, entryPoint: "main" } });
+      out.pipeline = "ok";
+    } catch (e) { out.pipeline = String(e); }
+    out.errors = [];
+    for (const kind of ["internal", "validation"]) {
+      const e = await device.popErrorScope();
+      if (e) out.errors.push(kind + ": " + e.message);
+    }
+    out.lost = await Promise.race([
+      device.lost.then(i => i.reason + " " + i.message),
+      new Promise(r => setTimeout(() => r(null), 500)),
+    ]);
+    device.destroy();
+  } catch (e) {
+    out.error = String(e);
+  }
+  return out;
+`;
+
+const PROBE_DEVTOOLS = `
+  const out = {};
+  try {
+    const { require } = ChromeUtils.importESModule(
+      "resource://devtools/shared/loader/Loader.sys.mjs");
+    const { gDevTools } = require("devtools/client/framework/devtools");
+    const toolbox = await Promise.race([
+      gDevTools.showToolboxForTab(gBrowser.selectedTab, { toolId: "webconsole" }),
+      new Promise((_, no) => setTimeout(
+        () => no(new Error("toolbox: no answer in 60 s")), 60000)),
+    ]);
+    out.toolbox = !!toolbox;
+    out.panel = toolbox?.currentToolId ?? null;
+    await toolbox?.destroy();
+  } catch (e) {
+    out.error = String(e?.message ?? e).slice(0, 400);
+  }
+  out.keyF12 = !!document.getElementById("key_toggleToolbox");
+  return out;
+`;
+
+const PROBE_AI = `
+  const out = {};
+  Services.prefs.setBoolPref("browser.ml.enable", true);
+  try {
+    const { createEngine } = ChromeUtils.importESModule(
+      "chrome://global/content/ml/EngineProcess.sys.mjs");
+    const engine = await Promise.race([
+      createEngine({
+        engineId: "hune-packs-probe-" + arguments[0],
+        taskName: "feature-extraction",
+        modelId: "Xenova/all-MiniLM-L6-v2",
+        modelHub: "huggingface",
+        modelRevision: "main",
+        dtype: "q8",
+        backend: arguments[1],
+      }),
+      new Promise((_, no) => setTimeout(
+        () => no(new Error("engine: no answer in 150 s")), 150000)),
+    ]);
+    const res = await engine.run({ args: ["Hune"],
+      options: { pooling: "mean", normalize: true } });
+    out.ran = true;
+    out.result = Array.isArray(res) ? "array " + res.length : typeof res;
+    await engine.terminate?.();
+  } catch (e) {
+    out.error = String(e?.message ?? e).slice(0, 400);
+  }
+  return out;
+`;
+
+/** Pack DLLs loaded by any running hune.exe (Windows only). */
+async function loadedPackModules(): Promise<string[]> {
+  if (!IS_WINDOWS) return [];
+  const out = await new Deno.Command("pwsh", {
+    args: [
+      "-NoProfile",
+      "-Command",
+      "Get-Process -Name hune -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Modules } catch {} } | Where-Object { $_.ModuleName -match '^(dxcompiler|onnxruntime|mozinference)\\.dll$' } | ForEach-Object { $_.ModuleName } | Sort-Object -Unique",
+    ],
+    stdout: "piped",
+    stderr: "null",
+  }).output();
+  return new TextDecoder().decode(out.stdout).split(/\r?\n/).filter(Boolean);
+}
+
+async function longScript(
+  m: MarionetteClient,
+  script: string,
+  args: unknown[],
+  seconds: number,
+): Promise<unknown> {
+  await m.send("WebDriver:SetTimeouts", { script: seconds * 1000 });
+  const r = await m.sendWithTimeout(
+    "WebDriver:ExecuteScript",
+    { script, args },
+    (seconds + 15) * 1000,
+  );
+  return r?.value;
+}
+
+async function probeRound(
+  m: MarionetteClient,
+  label: string,
+  gpuUrl: string,
+): Promise<Record<string, unknown>> {
+  const r: Record<string, unknown> = {};
+  const safe = async (name: string, fn: () => Promise<unknown>) => {
+    try {
+      r[name] = await fn();
+    } catch (e) {
+      r[name] = { probeError: String(e).slice(0, 400) };
+    }
+  };
+  r.modulesBefore = await loadedPackModules();
+  await safe("webgpu", async () => {
+    await openTab(m, gpuUrl);
+    await poll(
+      () => m.executeScript("return document.readyState;"),
+      (v: string) => v === "complete",
+    );
+    const v = await longScript(m, PROBE_WEBGPU, [], 60);
+    await closeOtherTabs(m);
+    return v;
+  });
+  await m.setContext("chrome");
+  await safe("devtools", () => longScript(m, PROBE_DEVTOOLS, [], 90));
+  await safe(
+    "aiNative",
+    () => longScript(m, PROBE_AI, [label, "onnx-native"], 170),
+  );
+  r.modulesAfter = await loadedPackModules();
+  return r;
+}
+
+async function checkPacks(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const { copy } = await import("@std/fs");
+  const work = Deno.makeTempDirSync({ prefix: "hune-qa-packs-" });
+  const copyDir = path.join(work, "Hune");
+  const stash = path.join(work, "stash");
+  await copy(bin, copyDir);
+  const gpuFile = path.join(work, "gpu.html");
+  Deno.writeTextFileSync(
+    gpuFile,
+    `<!doctype html><meta charset="utf-8"><title>gpu</title>`,
+  );
+  const gpuUrl = path.toFileUrl(gpuFile).href;
+  const prefs = {
+    "browser.aboutwelcome.enabled": false,
+    // Headless runs have no GPU process; WebGPU is otherwise turned off.
+    "dom.webgpu.allow-in-parent": true,
+    "gfx.webgpu.ignore-blocklist": true,
+  };
+  const size = (p: string): number => {
+    const st = Deno.statSync(p);
+    if (!st.isDirectory) return st.size;
+    let n = 0;
+    for (const e of Deno.readDirSync(p)) n += size(path.join(p, e.name));
+    return n;
+  };
+  const round = async (
+    label: string,
+    profile: string | undefined,
+    between?: () => Promise<void>,
+  ): Promise<string | undefined> => {
+    const t0 = Date.now();
+    let s: Session;
+    try {
+      s = await start(copyDir, { prefs, ...(profile ? { profile } : {}) });
+    } catch (e) {
+      d[label] = { started: false, error: String(e) };
+      return undefined;
+    }
+    const startSeconds = (Date.now() - t0) / 1000;
+    const errors = await consoleErrors(s.m, 0);
+    const r: Record<string, unknown> = {
+      started: true,
+      startSeconds,
+      consoleErrorsAtStart: errors.length,
+      packErrorsAtStart: errors.filter((e) =>
+        /devtools|dxcompiler|onnx|inference|webgpu/i.test(
+          e.source + e.message,
+        )
+      ).slice(0, 10),
+      ...(await probeRound(s.m, label, gpuUrl)),
+    };
+    if (between) {
+      await between();
+      r.afterRestore = await probeRound(s.m, `${label}-restored`, gpuUrl);
+    }
+    d[label] = r;
+    await quit(s);
+    return s.profile;
+  };
+
+  // 1. The whole build, for reference.
+  await round("withPieces", undefined);
+
+  // 2. Without the pieces on a new profile; then the files put back while
+  //    the browser runs; then a restart of the same profile.
+  const bytes: Record<string, number> = {};
+  for (const [pack, pieces] of Object.entries(PACK_PIECES)) {
+    for (const piece of pieces) {
+      const from = path.join(copyDir, piece);
+      bytes[piece] = size(from);
+      const to = path.join(stash, pack, piece);
+      Deno.mkdirSync(path.dirname(to), { recursive: true });
+      Deno.renameSync(from, to);
+    }
+  }
+  d.bytes = bytes;
+  const restore = async () => {
+    for (const [pack, pieces] of Object.entries(PACK_PIECES)) {
+      for (const piece of pieces) {
+        await copy(path.join(stash, pack, piece), path.join(copyDir, piece));
+      }
+    }
+  };
+  const profile = await round("withoutPieces", undefined, restore);
+  if (!profile) {
+    f.push(finding(
+      "packs",
+      "the build does not start without the pack files",
+      JSON.stringify(d.withoutPieces).slice(0, 1500),
+      "blocks daily use",
+      "docs/light.md",
+    ));
+  } else {
+    await round("restarted", profile);
+  }
+  try {
+    Deno.removeSync(work, { recursive: true });
+  } catch { /* best effort */ }
+}
+
 /** Runs a command and writes step-<name>.json (CI steps in the report). */
 async function runStep(
   name: string,
@@ -1182,6 +1457,7 @@ async function main(): Promise<void> {
     "network",
     (d, f) => checkNetwork(bin, Number(arg("--network-seconds", "120")), d, f),
   );
+  await go("packs", (d, f) => checkPacks(bin, d, f));
   Deno.exit(failed ? 1 : 0);
 }
 

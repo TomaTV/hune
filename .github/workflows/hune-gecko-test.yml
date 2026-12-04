@@ -170,6 +170,10 @@ jobs:
         continue-on-error: true
         run: deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA" --network-seconds "${{ inputs.network_seconds }}"
 
+      - name: Optional packs (a copy without WebGPU compiler, local AI, DevTools)
+        continue-on-error: true
+        run: deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA" --only packs
+
       - name: Uninstall
         if: ${{ always() && steps.install.outcome == 'success' }}
         continue-on-error: true
