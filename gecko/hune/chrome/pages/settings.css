@@ -126,7 +126,7 @@ a {
 }
 
 .search input:focus {
-  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  border-color: var(--focus);
   box-shadow: 0 0 0 4px var(--glow);
 }
 
@@ -215,7 +215,7 @@ mark {
   content: "";
   position: absolute;
   top: 3px;
-  left: 3px;
+  inset-inline-start: 3px;
   width: 20px;
   height: 20px;
   border-radius: 10px;
@@ -236,6 +236,11 @@ mark {
 .switch[aria-checked="true"]::after {
   transform: translateX(18px);
   background: var(--on-accent);
+}
+
+/* Right to left (Arabic): "on" is the start side, to the left. */
+:root[dir="rtl"] .switch[aria-checked="true"]::after {
+  transform: translateX(-18px);
 }
 
 /* Segmented choice */
@@ -322,7 +327,7 @@ mark {
 
 .picker:focus-visible {
   outline: none;
-  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  border-color: var(--focus);
   box-shadow: 0 0 0 3px var(--glow);
 }
 
@@ -346,6 +351,14 @@ mark {
 
 .keys dd {
   margin: 0;
+}
+
+/* Key combinations read left to right in every language ("Ctrl+K",
+   not "K+Ctrl" in Arabic). */
+.keys .combo,
+.keys:not(.own-keys) dd {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* Hune's own shortcuts: the keys, then Change / Turn off / Reset. */
@@ -394,7 +407,7 @@ kbd {
 }
 
 :focus-visible {
-  outline: 2px solid var(--dusk);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -467,6 +480,13 @@ kbd {
 
 .mod-card .hint {
   flex: 1;
+}
+
+/* On a tinted card the muted colour falls under 4.5:1 by day (3.9 to
+   4.2, measured); the second text colour keeps the hierarchy and passes. */
+.mod-card .kind,
+.mod-card .hint {
+  color: var(--text-2);
 }
 
 .action:disabled {
@@ -557,6 +577,6 @@ kbd {
 }
 
 .awake-add .field:focus {
-  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  border-color: var(--focus);
   box-shadow: 0 0 0 4px var(--glow);
 }

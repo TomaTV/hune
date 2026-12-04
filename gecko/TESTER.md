@@ -460,6 +460,11 @@ Afternoon fixes (same build or later):
       On a page, Ctrl+Alt+J toggles compact mode and Ctrl+B does nothing
       of Hune's. Turn off "History": Ctrl+H does nothing. Restart: both
       kept. Reset: Ctrl+B and Ctrl+H work again.
+- [ ] Accessibility (#31, `docs/accessibility.md`): with NVDA, Tab
+      through the sidebar, the top bar, Settings and the palette (Ctrl+K):
+      every control is read with a name and its state (switches "on" or
+      "off"). Windows "Show animations" off: no slide or fade on the
+      copy toast, the zoom pill, the space card.
 - [ ] Update (needs a release newer than the build): with an antivirus
       running, restart to update; `install.log` in the profile's
       `hune-update` should say "installed" or a clear reason. If it fails,

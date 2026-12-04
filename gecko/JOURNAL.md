@@ -2090,3 +2090,17 @@ no feature. Kept as they are.
 - Translations: 7 new strings in the 11 page languages (machine drafts
   except French).
 
+### #31 accessibility (evening, cloud)
+
+- **Decided: a script of my own, not axe-core.** Running a downloaded
+  audit library inside Hune's privileged pages was refused by this
+  session's safety check, rightly: those pages run with system
+  privileges. The checks (contrast, names, Tab order, focus ring) are a
+  few dozen lines run through Marionette; method in
+  `docs/accessibility.md`.
+- **Decided: a `--focus` colour** next to `--dusk` in the pages' tokens
+  instead of darkening `--dusk` itself: the sunset orange stays the
+  accent of details as `.da/` wants, only focus rings need 3:1.
+- Fixes and the per-page checklist: `docs/accessibility.md`. NVDA and
+  the window's own controls stay for Windows (`TESTER.md`).
+

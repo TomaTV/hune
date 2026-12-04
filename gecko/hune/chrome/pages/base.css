@@ -23,6 +23,9 @@
   --border: #E8D9C4;
   --field: #FFFCF7;
   --dusk: #E0763A;
+  /* Focus rings: --dusk is 2.9:1 on sand, under the 3:1 a focus needs
+     (WCAG 1.4.11); this deeper sunset is 3.6:1 even on a tinted tile. */
+  --focus: #B8561F;
   --glow: rgba(224, 118, 58, .14);
   --shadow: rgba(80, 50, 20, .14);
   --tile: #F6E3C8;
@@ -39,6 +42,7 @@
   --border: #2A2530;
   --field: rgba(243, 234, 223, .06);
   --dusk: #A99BE6;
+  --focus: #A99BE6; /* 6.6:1 or more on night surfaces */
   --glow: rgba(169, 155, 230, .12);
   --shadow: rgba(0, 0, 0, .5);
   --tile: #251E17;
@@ -133,7 +137,7 @@ main {
 .search input::placeholder { color: var(--muted); }
 
 .search input:focus {
-  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  border-color: var(--focus);
   box-shadow: 0 10px 30px -14px var(--shadow), 0 0 0 4px var(--glow);
 }
 
@@ -533,7 +537,7 @@ body.newtab {
 }
 
 .newtab .task-add input:focus {
-  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  border-color: var(--focus);
   box-shadow: 0 0 0 3px var(--glow);
 }
 
@@ -572,7 +576,7 @@ body.newtab {
 
 .newtab .tick:hover,
 .newtab .tick:focus-visible {
-  border-color: var(--dusk);
+  border-color: var(--focus);
   outline: none;
 }
 
@@ -767,7 +771,7 @@ body.newtab {
 }
 
 .newtab .city input:focus {
-  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  border-color: var(--focus);
   box-shadow: 0 0 0 3px var(--glow);
 }
 

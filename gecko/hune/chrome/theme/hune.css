@@ -2281,6 +2281,13 @@
     animation: none !important;
   }
 
+  /* Toasts and cards that slide or fade in (copy, zoom, space card). The
+     space card's close waits on a timer, not on the animation. */
+  :is(#hune-copy-toast, #hune-zoom-pill, #hune-space-card,
+    #hune-space-card .hsc-card) {
+    animation: none !important;
+  }
+
   :root[hune-theme] :is(#nav-bar, #urlbar, #hune-spaces) :active :is(.toolbarbutton-icon, .urlbar-icon, svg) {
     transform: none;
   }

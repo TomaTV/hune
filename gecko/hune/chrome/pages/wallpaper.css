@@ -99,7 +99,7 @@
 .wp-tile[aria-checked="true"] .wp-swatch { box-shadow: 0 0 0 2px var(--dusk); }
 .wp-tile[aria-checked="true"] { color: var(--text); }
 .wp-tile:focus-visible { outline: none; }
-.wp-tile:focus-visible .wp-swatch { box-shadow: 0 0 0 3px var(--dusk); }
+.wp-tile:focus-visible .wp-swatch { box-shadow: 0 0 0 3px var(--focus); }
 
 .wp-swatch.deserts { background-image: var(--wp-picture); }
 .wp-swatch.photos {

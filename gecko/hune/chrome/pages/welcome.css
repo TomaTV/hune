@@ -66,6 +66,11 @@
 
 @keyframes step-in { from { opacity: 0; transform: translateX(40px); } }
 @keyframes step-out { to { opacity: 0; transform: translateX(-30px); } }
+/* Right to left: the next step comes from the left. */
+:root[dir="rtl"] .step { animation-name: step-in-rtl; }
+:root[dir="rtl"] .step.leaving { animation-name: step-out-rtl; }
+@keyframes step-in-rtl { from { opacity: 0; transform: translateX(-40px); } }
+@keyframes step-out-rtl { to { opacity: 0; transform: translateX(30px); } }
 
 .step .mark {
   width: 72px;
@@ -182,7 +187,7 @@ button {
 
 .picker:focus-visible {
   outline: none;
-  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  border-color: var(--focus);
   box-shadow: 0 0 0 3px var(--glow);
 }
 
@@ -298,6 +303,8 @@ button {
 .sketch b { position: absolute; left: 34%; right: 18%; top: 5%; height: 7%; border-radius: 4px; background: color-mix(in srgb, var(--text) 10%, transparent); }
 .sketch em { position: absolute; left: 32%; right: 3%; top: 16%; bottom: 4%; border-radius: 8px; background: var(--bg); box-shadow: 0 2px 8px var(--shadow); }
 .sketch-compact em { left: 3%; top: 4%; }
+/* Right to left, the tabs are on the right (Firefox mirrors the window). */
+:root[dir="rtl"] .sketch { transform: scaleX(-1); }
 
 .fields {
   display: grid;
@@ -327,7 +334,7 @@ button {
 }
 
 .fields input:focus {
-  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  border-color: var(--focus);
   box-shadow: 0 0 0 4px var(--glow);
 }
 
@@ -381,6 +388,6 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--dusk);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
