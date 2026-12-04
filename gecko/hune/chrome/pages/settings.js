@@ -68,7 +68,9 @@
 
   const SHUTDOWN_PREFS = [
     "privacy.clearOnShutdown_v2.cookiesAndStorage",
-    "privacy.clearOnShutdown_v2.historyFormDataAndDownloads",
+    // Firefox 161's names (historyFormDataAndDownloads is the old one).
+    "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
+    "privacy.clearOnShutdown_v2.formdata",
     "privacy.clearOnShutdown_v2.cache",
   ];
 
@@ -690,7 +692,7 @@
     const seg = document.createElement("div");
     seg.className = "segments";
     seg.setAttribute("role", "radiogroup");
-    seg.setAttribute("aria-label", "Search engine");
+    seg.setAttribute("aria-label", t("Search engine"));
     box.append(seg);
     try {
       // Firefox 161 dropped Services.search; the service is a module export.

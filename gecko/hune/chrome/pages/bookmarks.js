@@ -144,7 +144,9 @@
     return r;
   }
 
+  let drawTurn = 0;
   async function draw() {
+    const myTurn = ++drawTurn;
     drawCrumbs();
     crumbs.hidden = !!query;
     const group = document.createElement("div");
@@ -177,6 +179,8 @@
       for (const c of folders) group.append(row(c));
       for (const c of children) if (!folders.includes(c)) group.append(row(c));
     }
+    // A newer draw (typing, a bookmark change) started meanwhile.
+    if (myTurn !== drawTurn) return;
     list.textContent = "";
     if (group.children.length) list.append(group);
     nothing.hidden = group.children.length > 0;
@@ -185,9 +189,14 @@
 
   const redraw = () => draw().catch((e) => console.error("[HuneBookmarks]", e));
   let pending = 0;
+  // A change made elsewhere waits while a row is being edited here, so
+  // the text typed in it is not thrown away.
   const listener = () => {
     clearTimeout(pending);
-    pending = setTimeout(redraw, 100);
+    pending = setTimeout(() => {
+      if (editing && list.contains(document.activeElement)) listener();
+      else redraw();
+    }, editing ? 1000 : 100);
   };
   const events = [
     "bookmark-added",

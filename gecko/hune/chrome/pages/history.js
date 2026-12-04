@@ -41,7 +41,19 @@
   const time = (d) =>
     d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 
-  async function load() {
+  // Each reset starts a new turn; a load from an older turn drops its rows.
+  let turn = 0;
+  let loading = null;
+
+  // One load at a time: "Load more" clicked twice waits for the first.
+  function load() {
+    loading = (loading ?? Promise.resolve())
+      .then(() => loadPage(turn))
+      .catch((e) => console.error("[HuneHistory]", e));
+    return loading;
+  }
+
+  async function loadPage(myTurn) {
     const db = await PlacesUtils.promiseDBConnection();
     const like = query
       ? "%" + query.replace(/[/%_]/g, (c) => "/" + c) + "%"
@@ -56,6 +68,7 @@
         ? { like, limit: PAGE, offset }
         : { limit: PAGE, offset },
     );
+    if (myTurn !== turn) return;
     offset += rows.length;
     for (const r of rows) {
       const url = r.getResultByName("url");
@@ -84,7 +97,15 @@
             await PlacesUtils.history.remove(url);
             const g = row.parentNode;
             row.remove();
-            if (g && !g.children.length) g.parentNode.remove();
+            if (g && !g.children.length) {
+              g.parentNode.remove();
+              // The next page may hold more of that day: a new heading.
+              if (g === group) {
+                group = null;
+                lastDay = "";
+              }
+            }
+            document.getElementById("nothing").hidden = list.children.length > 0;
           }],
         ],
       }));
@@ -94,19 +115,18 @@
   }
 
   function reset(q) {
+    turn++;
     query = q;
     offset = 0;
     lastDay = "";
     group = null;
     seen.clear();
     list.textContent = "";
-    load().catch((e) => console.error("[HuneHistory]", e));
+    load();
   }
 
   onSearch(filter, reset);
-  more.addEventListener("click", () =>
-    load().catch((e) => console.error("[HuneHistory]", e))
-  );
+  more.addEventListener("click", () => load());
   document.getElementById("clear").addEventListener("click", () => {
     // Firefox's "Clear recent history" dialog (time range, what to clear).
     const win = chromeWindow();

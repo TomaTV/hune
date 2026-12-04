@@ -251,10 +251,21 @@
   });
   back.addEventListener("click", () => show(index - 1));
   skip.addEventListener("click", finish);
+  // Arrows move between steps, outside fields and lists, without
+  // modifiers (Alt+Left is Back), in the reading direction (Arabic: right
+  // to left), and never past the last step (Next there finishes).
   addEventListener("keydown", (e) => {
-    if (e.target.closest?.("input")) return;
-    if (e.key === "ArrowRight") next.click();
-    if (e.key === "ArrowLeft" && index > 0) back.click();
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+      return;
+    }
+    if (e.target.closest?.("input, select, textarea, [contenteditable], [role=radiogroup], [role=listbox]")) {
+      return;
+    }
+    const rtl = document.documentElement.dir === "rtl";
+    const forward = rtl ? "ArrowLeft" : "ArrowRight";
+    const backward = rtl ? "ArrowRight" : "ArrowLeft";
+    if (e.key === forward && index < steps.length - 1) next.click();
+    if (e.key === backward && index > 0) back.click();
   });
 
   // ?step=<name> opens a given step (tests and "run again" links).

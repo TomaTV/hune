@@ -320,11 +320,16 @@
   }
 
   // Copies left by an import that was cut short (the browser closed or
-  // crashed mid-way) hold cookies: remove them.
+  // crashed mid-way) hold cookies: remove them. Only copies older than an
+  // hour: a younger one may belong to an import still running in another
+  // page (welcome and settings both draw the importer).
+  const SWEEP_AGE_MS = 60 * 60 * 1000;
   async function sweepCopies() {
     try {
       for (const path of await IOUtils.getChildren(PathUtils.tempDir)) {
-        if (PathUtils.filename(path).startsWith(TMP_PREFIX)) await removeCopies(path);
+        if (!PathUtils.filename(path).startsWith(TMP_PREFIX)) continue;
+        const { lastModified } = await IOUtils.stat(path);
+        if (Date.now() - lastModified > SWEEP_AGE_MS) await removeCopies(path);
       }
     } catch (_) { /* nothing to sweep */ }
   }

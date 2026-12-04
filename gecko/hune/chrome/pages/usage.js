@@ -105,8 +105,10 @@
           : !r.proc
           ? t("Built in")
           : mb(r.memory) + (r.cpu >= 0.01 ? ` · ${Math.round(r.cpu * 100)}%` : ""),
-        tools: canSleep ? [["Put to sleep", "☾", () => sleep([r.tab])]] : [],
+        tools: canSleep ? [["Put to sleep", "sleep", () => sleep([r.tab])]] : [],
         onOpen: () => {
+          // The row may be up to 2 s old: the tab may be gone.
+          if (!r.tab.isConnected || r.tab.closing) return redraw();
           r.tab.ownerGlobal.focus();
           r.tab.ownerGlobal.gBrowser.selectedTab = r.tab;
         },
@@ -130,8 +132,12 @@
 
   const redraw = () => draw().catch((e) => console.error("[HuneUsage]", e));
   redraw();
+  // Not while a row has the keyboard focus or the pointer: a redraw
+  // would drop the focus or a click.
   const timer = setInterval(() => {
-    if (document.visibilityState === "visible") redraw();
+    if (document.visibilityState !== "visible") return;
+    if (list.contains(document.activeElement) || list.matches(":hover")) return;
+    redraw();
   }, 2000);
   addEventListener("unload", () => clearInterval(timer));
 })();

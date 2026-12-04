@@ -101,6 +101,8 @@
     open: "M9 3.5h3.5V7M12.5 3.5 7.5 8.5M11 9.5v2.2a.8.8 0 0 1-.8.8H4.3a.8.8 0 0 1-.8-.8V5.8a.8.8 0 0 1 .8-.8h2.2",
     remove: "M4.5 4.5l7 7M11.5 4.5l-7 7",
     edit: "M10.3 3.2l2.5 2.5-6.9 6.9-3.1.6.6-3.1zM9 4.5l2.5 2.5",
+    // A crescent: put to sleep.
+    sleep: "M11.8 10.2A4.8 4.8 0 0 1 5.8 4.2a4.8 4.8 0 1 0 6 6z",
   };
 
   function toolIcon(key) {
@@ -114,7 +116,7 @@
   }
 
   /**
-   * One row. `tools` is a list of [label, icon key (open, remove, edit),
+   * One row. `tools` is a list of [label, icon key (open, remove, edit, sleep),
    * action]; a click on the row (outside the tools) calls `onOpen(event)`.
    */
   function entry({ title, url, when, folder, tools = [], onOpen }) {

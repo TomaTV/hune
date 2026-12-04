@@ -237,13 +237,20 @@
     });
     return (links || []).filter((l) => /^https?:/.test(l.url)).slice(0, 8);
   }
+  let frequentTurn = 0;
   async function drawFrequent() {
+    const myTurn = ++frequentTurn;
     const block = $("frequent-block");
     block.hidden = !shows("hune.newtab.frequent");
-    if (block.hidden) return;
     const list = $("sites");
-    list.textContent = "";
+    if (block.hidden) {
+      list.textContent = "";
+      return;
+    }
     const links = await topSites();
+    // A newer draw started while this one waited: it draws, not this one.
+    if (myTurn !== frequentTurn) return;
+    list.textContent = "";
     $("empty").hidden = links.length > 0;
     for (const link of links) {
       const li = document.createElement("li");
@@ -317,6 +324,7 @@
         const at = now.findIndex((x) => x.closedId === tab.closedId);
         if (at < 0) {
           drawClosed();
+          updateClosedChip();
           return;
         }
         SessionStore.undoCloseTab(win, at);
@@ -657,10 +665,13 @@
     try {
       const current = await wp.currentPhoto();
       if (!current) return null;
-      if (photoUrl) URL.revokeObjectURL(photoUrl);
       const blob = new Blob([current.bytes], { type: current.mime });
-      photoUrl = URL.createObjectURL(blob);
-      return { url: photoUrl, photo: current.photo, ink: await inkOf(blob) };
+      // Revoked by applyBackground once another photo replaces it.
+      return {
+        url: URL.createObjectURL(blob),
+        photo: current.photo,
+        ink: await inkOf(blob),
+      };
     } catch (e) {
       console.error("[HuneNewTab] photo", e);
       return null;
@@ -684,20 +695,28 @@
     if (!KINDS.includes(kind)) kind = "dunes";
     let photo = null;
     let ink = null;
+    let custom = null;
     if (kind === "custom") {
-      const url = await loadCustom();
-      if (url) {
-        root.style.setProperty("--custom", `url("${url}")`);
-        ink = customInk;
-      } else kind = "dunes";
+      custom = await loadCustom();
+      if (custom) ink = customInk;
+      else kind = "dunes";
     } else if (kind === "photos") {
       photo = await loadPhoto();
-      if (photo) {
-        root.style.setProperty("--photo", `url("${photo.url}")`);
-        ink = photo.ink;
-      } else kind = "dunes";
+      if (photo) ink = photo.ink;
+      else kind = "dunes";
     }
-    if (turn !== drawing) return;
+    // A newer call started meanwhile: it sets the background, not this one
+    // (its blob may already have replaced and revoked this one's).
+    if (turn !== drawing) {
+      if (photo) URL.revokeObjectURL(photo.url);
+      return;
+    }
+    if (custom) root.style.setProperty("--custom", `url("${custom}")`);
+    if (photo) {
+      root.style.setProperty("--photo", `url("${photo.url}")`);
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrl = photo.url;
+    }
 
     inkTheme = ink;
     if (kind === "colour" && wp) {
@@ -763,6 +782,7 @@
     if (!document.hidden && hasServices) {
       try {
         drawClosed();
+        updateClosedChip();
       } catch (_) { /* drawn next time */ }
     }
   });
