@@ -418,6 +418,23 @@ a person can see:
    open your old profile or an empty one? Tell me (Firefox keeps one
    profile per install folder; `about:profiles` lists both).
 
+## 3p. Day session fixes, 2026-12-04 (10 min)
+
+On the build of `gecko` after 2026-12-04 (installer or zip):
+
+- [ ] Installer: does it install as before (it now needs about 256 MB of
+      memory to unpack); note its size.
+- [ ] Ctrl+Tab: the selected preview has an orange (day) or violet
+      (night) border, no blue.
+- [ ] Right click a space > edit: the dialog has Hune's colours day and
+      night, a dark (day) or sand (night) Save button, says "space".
+- [ ] Right click a link: "Open Link in Split View" and "Copy Clean Link"
+      without "(M)" or "(U)".
+- [ ] Open a PDF: no "PDFs just got easier" bar.
+- [ ] Passwords page (about:logins): text in a normal font, nothing odd.
+- [ ] Settings hub (about:hub), Design: Floorp's logo and previews are
+      still there (known, QA-REPORT.md finding 4): say if they bother you.
+
 ## 4. Memory (20 min, later)
 
 Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.

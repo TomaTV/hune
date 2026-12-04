@@ -41,11 +41,33 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Automatic update inside an installed folder: the zip swap keeps `unins000.*` and sets the version in Installed apps | Install script run on a silently installed copy with a hand-made 0.1.0-gecko.2 zip: folder replaced, uninstaller kept, `DisplayVersion` 0.1.0-gecko.2, new Hune started (headless), no `.old`/`.update` left |
 | "Make default" opens Settings > Default apps on Hune's entry, only for the registered `hune.exe`; the runtime's NSIS `uninstall\helper.exe` (which would register `floorp.exe`) is no longer packaged | Headless run of the installed copy: `HuneDefaultBrowser.registration()` = `user`, `isDefaultBrowser` false, taskbar id `FlukxStudio.Hune` (with the folder written in long form; JOURNAL.md 2026-12-03 Installer) |
 | Default browser reminder (`HuneDefaultReminder.sys.mjs`): 3rd launch, once, Make default / Not now, pref off | `deno test -A hune/default_reminder_test.ts` (7, in `check.ts`); headless Windows build, 4 launches of one profile, session scratchpad `shots/reminder-day.png`, `reminder-night.png`; JOURNAL.md 2026-12-03 Default reminder |
+| Package measured the same way each time: `hune/sizes.ts` (top files, folders, extensions, duplicates) | `deno run -A hune/sizes.ts <unpacked folder> --dupes`; `check.ts` (size tests) |
+| Floorp's notes and profile manager pages and module tests no longer packaged (unreachable; -1.2 MB unpacked) | proof in JOURNAL.md 2026-12-04; Linux package `session-smoke.ts` OK |
+| Headless QA of a build: 13 pages day and night, onboarding, bookmarks, offline start, reminder, prefs, idle network (`hune/qa.ts`, report `qa-report.json`) | Linux: `deno run -A hune/qa.ts --bin _dist/hune-package/linux/Hune --langs en-US` all ok after fixes (QA-REPORT.md); `check.ts` (qa tests) |
+| about:logins without font errors; no "PDFs just got easier" bar; Ctrl+Tab without blue border; no "(M)"/"(U)" access keys in two link menu entries | QA-REPORT.md findings 1 and 2 (Linux run 3, screenshots); `locales_test.ts`; package log "2 access key(s) not in their label dropped" |
 | Windows build G0 to G15, checks and session smoke on Windows | CI run 5/8 https://github.com/TomaTV/hune/actions/runs/46994687954 (green) |
 | Windows build with onboarding and settings | CI run 3/8 https://github.com/TomaTV/hune/actions/runs/46988485679 (green) |
 | Windows build with theme and layout | CI run 2/8 https://github.com/TomaTV/hune/actions/runs/46981093628 (green) |
 
 ## Broken or unverified
+
+- **2026-12-04, not seen on screen:** Ctrl+Tab's selected preview now has
+  Hune's detail colour instead of the blue border (thumbnails black under
+  Xvfb); the space edit dialog in Hune's colours (not opened headless:
+  CSS only, `hune/chrome/theme/pages.css` end); its "space" wording in
+  de, es, it, pt, ru, zh, ja, ko, ar is a machine draft.
+- **Windows test pass never run.** `.github/workflows/hune-gecko-test.yml`
+  is written and its parts run on Linux, but it has not run on Windows:
+  `gh workflow run hune-gecko-windows.yml --ref gecko -f test=true`.
+  Expect a first-run fix or two (paths, PowerShell quoting).
+- **Installer LZMA settings** (256 MB dictionary, files sorted by
+  extension): measured with xz only; the real size is the first CI
+  installer after 2026-12-04 (JOURNAL.md); setup now needs about 256 MB
+  of memory to unpack.
+- Floorp's logo and design previews still shipped in the settings hub
+  (QA-REPORT.md finding 4).
+- Tracking protection category reads "standard" for a few seconds on a
+  new profile before Hune sets "strict" (QA-REPORT.md finding 5).
 
 - Wallpaper: no photo is chosen (the pack is empty until Thomas picks
   photos and licences), and the weekly pack download has only been tested
@@ -142,11 +164,6 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   review needed (`hune/chrome/pages/locales/*.js`,
   `hune-theme/locale.ts`). Arabic right-to-left layout of the pages seen
   once only.
-- Ctrl+Tab panel: one blue native focus ring left on the selected preview
-  (`hune/chrome/theme/hune.css`, Ctrl+Tab section); thumbnails black under
-  Xvfb.
-- Floorp's workspace edit dialog keeps its own look (blue button) and the
-  word "Workspace": G10 (restyle) and localisation.
 - The settings hub keeps Floorp's layout (only colours and font are
   Hune's): G9. Its strings now say Hune where Floorp said Firefox,
   machine-replaced in every language (`hune/strings.ts`), and its About,
@@ -164,13 +181,9 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   and quiets one progress-listener removal (`hune-glance/index.ts`,
   `moveIntoTab`). If a Firefox update breaks it, the page is loaded again
   in a new tab (the old behaviour) and the error is logged.
-- Two tab-menu entries show their access key in brackets ("Open Link in
-  Split View (M)", "Copy Clean Link (U)"): labels and access keys differ
-  in Floorp's strings.
 - Weather on the new tab page not tested here (no network to Open-Meteo
   in the sandbox); uBlock Origin switch seen only in its "not installed"
   state.
-- PDF viewer shows a "PDFs just got easier" bar once.
 - G10 leftovers in PROGRESS.md (zoom indicator, reader/print, menus,
   profile switcher).
 - `hune/migrate-profile.ts` (Zen or Firefox session into Hune, TESTER.md
@@ -178,22 +191,23 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Next step
 
-Installer session stopped here (2026-12-03, PC shut down): issue #1
-work and the review fixes are pushed and green (cde10a8: checks
-https://github.com/TomaTV/hune/actions/runs/47139667357, Windows
-https://github.com/TomaTV/hune/actions/runs/47139667650). Tasks A (size,
-issue #44), B (per-file updates, issue #45) and C (default browser
-reminder, issue #46) are done and merged into `gecko` (JOURNAL.md); next for
-B: buy the domain and set `hune.update.baseUrl`.
-Nothing half done is left uncommitted.
+Day session 2026-12-04 (cloud, `gecko-day`, merged into `gecko`):
+size work, the Windows test workflow, QA fixes. Read JOURNAL.md
+"2026-12-04", QA-REPORT.md, docs/light.md "2026-12-04".
 
-G0 to G15 are done. Next: Thomas's Windows test (`TESTER.md`), then the
-"Broken or unverified" list, the first signed release
-(`docs/releases.md`: make the key, set `HUNE_RELEASE_KEY`, commit the public
-key; from then on builds check for updates at each launch) and the merge
-of `gecko`. The build to test is the last green "Hune Gecko: Windows
-portable" run on `gecko` (zip and installer as artifacts); the
-installer's check by hand is TESTER.md 3o (issue #1).
+1. Run the full Windows pass once:
+   `gh workflow run hune-gecko-windows.yml --ref gecko -f test=true`
+   (the cloud session could not), fix what it finds, then move
+   `hune-gecko-test.yml`'s dispatch onto `main` with the merge.
+2. Read the installer size of the Windows build started by today's push
+   onto `gecko` (JOURNAL.md has it if the session saw it finish).
+3. Size: the optional packs (docs/light.md, about -15 MB, under Firefox's
+   installer) are Thomas's call; no own Gecko runtime (recommendation).
+4. Then the rest of PLAN-2026-12-04: issue #4 (runtime daily-1189), the
+   sleeping tab titles (#27), #33, #32, #31.
+
+Earlier: G0 to G15 are done. Thomas's Windows test (`TESTER.md`), the
+first signed release (`docs/releases.md`) and the merge of `gecko`.
 
 ## Commands
 
@@ -202,6 +216,9 @@ cd gecko
 deno install
 deno run -A hune/package.ts --target linux            # full package
 deno run -A hune/package.ts --target linux --skip-ui-build
+deno run -A hune/package.ts --target linux --skip-langpacks  # offline dev only
+deno run -A hune/sizes.ts _dist/hune-package/windows/Hune --dupes
+deno run -A hune/qa.ts --bin _dist/hune-package/linux/Hune   # headless QA
 deno run -A hune/apply.ts _dist/hune-package/linux/Hune   # re-apply Hune layer only
 deno run -A hune/smoke.ts --target linux --url about:blank
 DISPLAY=:99 deno run -A hune/netlog.ts --seconds 120
