@@ -450,6 +450,11 @@ Afternoon fixes (same build or later):
       pasted address has no `user:pw@`.
 - [ ] A sleeping tab on Hune's history page, switch the language in
       Settings: its title changes without waking it.
+- [ ] Settings > Tabs & spaces > Sites that never sleep: add
+      `www.YouTube.com/watch`: it shows `youtube.com`. On the memory
+      page, a YouTube tab says "Let this site sleep", and "Put the other
+      tabs to sleep" leaves it awake. The fourth meter shows the MB given
+      back; clicking a row switches to that tab.
 - [ ] Update (needs a release newer than the build): with an antivirus
       running, restart to update; `install.log` in the profile's
       `hune-update` should say "installed" or a clear reason. If it fails,

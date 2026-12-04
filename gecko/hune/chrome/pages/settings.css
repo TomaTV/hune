@@ -470,3 +470,65 @@ kbd {
   flex: none;
   accent-color: var(--dusk);
 }
+
+/* Sites that never sleep */
+.awake-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.awake-sites li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field);
+}
+
+.awake-sites .remove {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.awake-sites .remove:hover,
+.awake-sites .remove:focus-visible {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+.awake-add {
+  display: flex;
+  gap: 8px;
+}
+
+.awake-add .field {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  outline: none;
+}
+
+.awake-add .field:focus {
+  border-color: color-mix(in srgb, var(--dusk) 55%, var(--border));
+  box-shadow: 0 0 0 4px var(--glow);
+}

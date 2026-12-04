@@ -472,4 +472,22 @@ globalThis.HuneLocales.fr = {
     "Photo de %1$S, %2$S",
   "Change wallpaper":
     "Changer le fond d'écran",
+  "Sites that never sleep":
+    "Sites qui ne dorment jamais",
+  "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
+    "Un site et ses sous-domaines (example.com) ou une adresse avec * (https://mail.example.com/*). Restent aussi éveillés quand la mémoire manque.",
+  "Site to keep awake":
+    "Site à garder éveillé",
+  "Not a site address":
+    "Ce n'est pas une adresse de site",
+  "Keep this site awake":
+    "Garder ce site éveillé",
+  "Let this site sleep":
+    "Laisser ce site dormir",
+  "and 1 tab put to sleep automatically":
+    "et 1 onglet mis en veille automatiquement",
+  "and {n} tabs put to sleep automatically":
+    "et {n} onglets mis en veille automatiquement",
+  "Given back by sleeping tabs since Hune started, measured":
+    "Libérée par les onglets en veille depuis le démarrage de Hune, mesurée",
 };

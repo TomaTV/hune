@@ -473,4 +473,22 @@ globalThis.HuneLocales.zh = {
     "照片：%1$S，%2$S",
   "Change wallpaper":
     "更换壁纸",
+  "Sites that never sleep":
+    "从不休眠的网站",
+  "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
+    "一个网站及其子域名 (example.com)，或带 * 的地址 (https://mail.example.com/*)。内存不足时也保持唤醒。",
+  "Site to keep awake":
+    "要保持唤醒的网站",
+  "Not a site address":
+    "不是网站地址",
+  "Keep this site awake":
+    "让此网站保持唤醒",
+  "Let this site sleep":
+    "允许此网站休眠",
+  "and 1 tab put to sleep automatically":
+    "以及 1 个自动休眠的标签页",
+  "and {n} tabs put to sleep automatically":
+    "以及 {n} 个自动休眠的标签页",
+  "Given back by sleeping tabs since Hune started, measured":
+    "自 Hune 启动以来休眠标签页释放的内存，实测",
 };

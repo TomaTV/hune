@@ -473,4 +473,22 @@ globalThis.HuneLocales.pt = {
     "Foto de %1$S, %2$S",
   "Change wallpaper":
     "Mudar o papel de parede",
+  "Sites that never sleep":
+    "Sites que nunca dormem",
+  "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
+    "Um site e os seus subdomínios (example.com) ou um endereço com * (https://mail.example.com/*). Também ficam acordados quando falta memória.",
+  "Site to keep awake":
+    "Site a manter acordado",
+  "Not a site address":
+    "Não é um endereço de site",
+  "Keep this site awake":
+    "Manter este site acordado",
+  "Let this site sleep":
+    "Deixar este site dormir",
+  "and 1 tab put to sleep automatically":
+    "e 1 separador adormecido automaticamente",
+  "and {n} tabs put to sleep automatically":
+    "e {n} separadores adormecidos automaticamente",
+  "Given back by sleeping tabs since Hune started, measured":
+    "Libertada pelos separadores adormecidos desde o arranque do Hune, medida",
 };

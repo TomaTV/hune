@@ -473,4 +473,22 @@ globalThis.HuneLocales.ar = {
     "صورة: %1$S، %2$S",
   "Change wallpaper":
     "تغيير الخلفية",
+  "Sites that never sleep":
+    "مواقع لا تنام أبدًا",
+  "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
+    "موقع ونطاقاته الفرعية (example.com) أو عنوان يحتوي على * (https://mail.example.com/*). تبقى مستيقظة أيضًا عند نقص الذاكرة.",
+  "Site to keep awake":
+    "موقع يبقى مستيقظًا",
+  "Not a site address":
+    "ليس عنوان موقع",
+  "Keep this site awake":
+    "إبقاء هذا الموقع مستيقظًا",
+  "Let this site sleep":
+    "السماح لهذا الموقع بالنوم",
+  "and 1 tab put to sleep automatically":
+    "وتبويب واحد وُضع في وضع النوم تلقائيًا",
+  "and {n} tabs put to sleep automatically":
+    "و{n} تبويبات وُضعت في وضع النوم تلقائيًا",
+  "Given back by sleeping tabs since Hune started, measured":
+    "ما أعادته التبويبات النائمة منذ تشغيل Hune، مقيس",
 };

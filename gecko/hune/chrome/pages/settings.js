@@ -384,6 +384,14 @@
           keywords: "unload memory discard",
         },
         {
+          kind: "custom",
+          stack: true,
+          label: "Sites that never sleep",
+          hint: "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.",
+          render: renderAwakeSites,
+          keywords: "exclude exception never sleep awake keep unload whitelist",
+        },
+        {
           kind: "toggle",
           label: "Folded folders sleep",
           hint: "Folding a tab folder puts its tabs to sleep; each wakes when you open it.",
@@ -657,6 +665,87 @@
     restart.addEventListener("click", () => languages.restart());
     box.prepend(state);
     box.append(restart);
+  }
+
+  /**
+   * The sites whose tabs never go to sleep: floorp.tabs.autoUnload's
+   * excludePatterns, which the inactivity timer skips and which mark the
+   * tabs undiscardable for Firefox's low-memory unloader too.
+   */
+  function renderAwakeSites(box) {
+    const list = document.createElement("ul");
+    list.className = "awake-sites";
+    list.setAttribute("aria-label", t("Sites that never sleep"));
+    const form = document.createElement("form");
+    form.className = "awake-add";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "field mono";
+    input.placeholder = "example.com";
+    input.setAttribute("aria-label", t("Site to keep awake"));
+    input.spellcheck = false;
+    const add = document.createElement("button");
+    add.type = "submit";
+    add.className = "action";
+    add.textContent = t("Add");
+    form.append(input, add);
+    box.append(list, form);
+
+    const patterns = () => {
+      const u = readUnload();
+      return Array.isArray(u.excludePatterns) ? u.excludePatterns : [];
+    };
+    const save = (next) => {
+      const u = readUnload();
+      u.excludePatterns = next;
+      prefs.setStringPref(UNLOAD_PREF, JSON.stringify(u));
+    };
+    const draw = () => {
+      list.replaceChildren();
+      for (const p of patterns()) {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "mono";
+        name.textContent = p;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove";
+        remove.textContent = "×";
+        remove.title = t("Remove");
+        remove.setAttribute("aria-label", `${t("Remove")} ${p}`);
+        remove.addEventListener("click", () => {
+          save(patterns().filter((x) => x !== p));
+        });
+        li.append(name, remove);
+        list.append(li);
+      }
+      list.hidden = !list.children.length;
+    };
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      // An address pasted whole keeps its scheme and path only with a *;
+      // otherwise its host is enough.
+      let value = input.value.trim();
+      if (!value) return;
+      if (!value.includes("*")) {
+        try {
+          value = new URL(value.includes("://") ? value : `https://${value}`)
+            .hostname.replace(/^www\./, "");
+        } catch (_) {
+          input.setCustomValidity(t("Not a site address"));
+          input.reportValidity();
+          return;
+        }
+      }
+      input.setCustomValidity("");
+      if (!patterns().includes(value)) save([...patterns(), value]);
+      input.value = "";
+    });
+    input.addEventListener("input", () => input.setCustomValidity(""));
+    const observer = { observe: draw };
+    prefs.addObserver(UNLOAD_PREF, observer);
+    addEventListener("unload", () => prefs.removeObserver(UNLOAD_PREF, observer));
+    draw();
   }
 
   function renderDefaultBrowser(box) {

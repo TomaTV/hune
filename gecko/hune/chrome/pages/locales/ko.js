@@ -470,4 +470,22 @@ globalThis.HuneLocales.ko = {
     "사진: %1$S, %2$S",
   "Change wallpaper":
     "배경화면 변경",
+  "Sites that never sleep":
+    "절대 잠들지 않는 사이트",
+  "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
+    "사이트와 그 하위 도메인(example.com) 또는 *가 포함된 주소(https://mail.example.com/*). 메모리가 부족할 때도 깨어 있습니다.",
+  "Site to keep awake":
+    "깨어 있게 할 사이트",
+  "Not a site address":
+    "사이트 주소가 아닙니다",
+  "Keep this site awake":
+    "이 사이트를 깨어 있게 하기",
+  "Let this site sleep":
+    "이 사이트를 잠들게 하기",
+  "and 1 tab put to sleep automatically":
+    "그리고 자동으로 잠든 탭 1개",
+  "and {n} tabs put to sleep automatically":
+    "그리고 자동으로 잠든 탭 {n}개",
+  "Given back by sleeping tabs since Hune started, measured":
+    "Hune 시작 이후 잠든 탭이 돌려준 메모리, 실측",
 };

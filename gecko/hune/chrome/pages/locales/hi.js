@@ -472,4 +472,22 @@ globalThis.HuneLocales.hi = {
     "फ़ोटो: %1$S, %2$S",
   "Change wallpaper":
     "वॉलपेपर बदलें",
+  "Sites that never sleep":
+    "साइटें जो कभी सोती नहीं",
+  "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
+    "एक साइट और उसके सबडोमेन (example.com) या * वाला पता (https://mail.example.com/*)। मेमोरी कम होने पर भी जागी रहती हैं।",
+  "Site to keep awake":
+    "जगाए रखने वाली साइट",
+  "Not a site address":
+    "यह साइट का पता नहीं है",
+  "Keep this site awake":
+    "इस साइट को जगाए रखें",
+  "Let this site sleep":
+    "इस साइट को सोने दें",
+  "and 1 tab put to sleep automatically":
+    "और 1 टैब अपने-आप सुलाया गया",
+  "and {n} tabs put to sleep automatically":
+    "और {n} टैब अपने-आप सुलाए गए",
+  "Given back by sleeping tabs since Hune started, measured":
+    "Hune शुरू होने के बाद सोए टैब ने लौटाई मेमोरी, मापी गई",
 };

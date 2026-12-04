@@ -28,7 +28,7 @@
   }
   const allTabs = () => windows().flatMap((w) => [...w.gBrowser.tabs]);
   const self = () =>
-    window.browsingContext.top.embedderElement?.ownerGlobal?.gBrowser
+    window.browsingContext.top.embedderElement?.ownerDocument?.defaultView?.gBrowser
       ?.getTabForBrowser(window.browsingContext.top.embedderElement);
 
   let previous = new Map(); // pid -> cpuTime (ns)
@@ -68,18 +68,75 @@
     return { total, rows };
   }
 
-  function sleep(tabs) {
+  // Memory given back by tabs put to sleep from this page, measured: Hune's
+  // whole memory (all processes) just before, and once the pages are gone.
+  // Kept on the default branch: for this session only, never saved.
+  const GIVEN_PREF = "hune.usage.givenBackMB";
+  const defaults = Services.prefs.getDefaultBranch("");
+  const givenBack = () => defaults.getIntPref(GIVEN_PREF, 0);
+  async function totalMemory() {
+    const info = await ChromeUtils.requestProcInfo();
+    return (info.memory ?? 0) +
+      (info.children ?? []).reduce((sum, p) => sum + (p.memory ?? 0), 0);
+  }
+  // Floorp's inactivity timer counts its own sleeps (not measured).
+  function autoSlept() {
+    try {
+      return JSON.parse(
+        defaults.getStringPref("floorp.tabs.autoUnload.stats", "{}"),
+      ).unloadCount ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  async function sleep(tabs) {
+    if (!tabs.length) return;
+    const before = await totalMemory();
     const byWin = new Map();
     for (const tab of tabs) {
-      const w = tab.ownerGlobal;
+      const w = tab.ownerDocument.defaultView;
       if (!byWin.has(w)) byWin.set(w, []);
       byWin.get(w).push(tab);
     }
-    for (const [w, list] of byWin) {
+    await Promise.all([...byWin].map(([w, list]) =>
       Promise.resolve(w.gBrowser.explicitUnloadTabs(list)).catch((e) =>
         console.error("[HuneUsage]", e)
-      );
+      )
+    ));
+    // Processes give memory back over a moment: measured after 3 s.
+    await new Promise((r) => setTimeout(r, 3000));
+    const after = await totalMemory();
+    const freed = Math.max(0, Math.round((before - after) / 1e6));
+    defaults.setIntPref(GIVEN_PREF, givenBack() + freed);
+    redraw();
+  }
+
+  // Sites that never sleep (Settings > Tabs & spaces), the same list.
+  const UNLOAD_PREF = "floorp.tabs.autoUnload";
+  function readUnload() {
+    try {
+      return JSON.parse(Services.prefs.getStringPref(UNLOAD_PREF, "{}"));
+    } catch (_) {
+      return {};
     }
+  }
+  function hostOf(url) {
+    try {
+      const u = new URL(url);
+      return /^https?:$/.test(u.protocol) ? u.hostname.replace(/^www\./, "") : "";
+    } catch (_) {
+      return "";
+    }
+  }
+  function setAwake(host, on) {
+    const u = readUnload();
+    const list = Array.isArray(u.excludePatterns) ? u.excludePatterns : [];
+    u.excludePatterns = on
+      ? [...new Set([...list, host])]
+      : list.filter((p) => p !== host);
+    Services.prefs.setStringPref(UNLOAD_PREF, JSON.stringify(u));
+    setTimeout(redraw, 300);
   }
 
   async function draw() {
@@ -91,11 +148,22 @@
     document.getElementById("asleep").textContent = String(
       rows.filter((r) => r.asleep).length,
     );
+    document.getElementById("given").textContent = mb(givenBack() * 1e6);
+    const auto = autoSlept();
+    document.getElementById("given-auto").hidden = !auto;
+    document.getElementById("given-auto").textContent = t(
+      auto === 1 ? "and 1 tab put to sleep automatically" : "and {n} tabs put to sleep automatically",
+    ).replace("{n}", String(auto));
+    const awakeList = readUnload().excludePatterns ?? [];
     const group = document.createElement("div");
     group.className = "group";
     const me = self();
     for (const r of rows) {
       const url = r.tab.linkedBrowser?.currentURI?.spec ?? "";
+      const host = hostOf(url);
+      // Kept awake by a site in the list (the exact host or a parent).
+      const kept = r.tab.getAttribute("floorp-auto-unload-excluded") === "true" ||
+        (host && awakeList.some((p) => host === p || host.endsWith(`.${p}`)));
       const canSleep = !r.asleep && !r.tab.selected && r.tab !== me;
       const row = entry({
         title: r.tab.label,
@@ -105,15 +173,23 @@
           : !r.proc
           ? t("Built in")
           : mb(r.memory) + (r.cpu >= 0.01 ? ` · ${Math.round(r.cpu * 100)}%` : ""),
-        tools: canSleep ? [["Put to sleep", "sleep", () => sleep([r.tab])]] : [],
+        tools: [
+          ...(canSleep ? [["Put to sleep", "sleep", () => void sleep([r.tab])]] : []),
+          ...(host && !r.asleep
+            ? [kept
+              ? ["Let this site sleep", "awake", () => setAwake(host, false)]
+              : ["Keep this site awake", "awake", () => setAwake(host, true)]]
+            : []),
+        ],
         onOpen: () => {
           // The row may be up to 2 s old: the tab may be gone.
           if (!r.tab.isConnected || r.tab.closing) return redraw();
-          r.tab.ownerGlobal.focus();
-          r.tab.ownerGlobal.gBrowser.selectedTab = r.tab;
+          r.tab.ownerDocument.defaultView.focus();
+          r.tab.ownerDocument.defaultView.gBrowser.selectedTab = r.tab;
         },
       });
       if (r.asleep) row.classList.add("asleep");
+      if (kept) row.classList.add("kept");
       group.append(row);
     }
     list.textContent = "";
@@ -125,8 +201,9 @@
     sleep(allTabs().filter((tab) =>
       tab !== me && !tab.selected && !tab.pinned &&
       !tab.hasAttribute("pending") && !tab.hasAttribute("soundplaying") &&
-      !tab.hasAttribute("sharing")
-    ));
+      !tab.hasAttribute("sharing") &&
+      tab.getAttribute("floorp-auto-unload-excluded") !== "true"
+    )).catch((e) => console.error("[HuneUsage]", e));
     setTimeout(redraw, 300);
   });
 

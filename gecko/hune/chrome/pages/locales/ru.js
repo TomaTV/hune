@@ -473,4 +473,22 @@ globalThis.HuneLocales.ru = {
     "Фото: %1$S, %2$S",
   "Change wallpaper":
     "Сменить обои",
+  "Sites that never sleep":
+    "Сайты, которые никогда не засыпают",
+  "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
+    "Сайт и его поддомены (example.com) или адрес со * (https://mail.example.com/*). Не засыпают и при нехватке памяти.",
+  "Site to keep awake":
+    "Сайт, который не должен засыпать",
+  "Not a site address":
+    "Это не адрес сайта",
+  "Keep this site awake":
+    "Не давать этому сайту засыпать",
+  "Let this site sleep":
+    "Разрешить этому сайту засыпать",
+  "and 1 tab put to sleep automatically":
+    "и вкладок, усыплённых автоматически: 1",
+  "and {n} tabs put to sleep automatically":
+    "и вкладок, усыплённых автоматически: {n}",
+  "Given back by sleeping tabs since Hune started, measured":
+    "Освобождено спящими вкладками с запуска Hune, измерено",
 };

@@ -2046,3 +2046,25 @@ no feature. Kept as they are.
   another Hune on another profile from the same folder is not waited
   for; plurals in import messages ("1 bookmarks added"); bookmarklets do
   not run from about:bookmarks.
+
+### #33 sleeping tabs (evening, cloud)
+
+- **Decided: no new sleep timer.** The delay already exists (Settings,
+  15/30/60 min or never, Floorp's `floorp.tabs.autoUnload`). Hune adds
+  the list of sites that never sleep to that same pref
+  (`excludePatterns`) instead of a second list: one source, and Floorp's
+  timer already marks those tabs `undiscardable` for Firefox's
+  low-memory unloading.
+- **Decided: "given back" is measured, not estimated.** The memory page
+  measures the whole browser before and 3 s after a sleep it started;
+  Floorp's own sleeps are only counted. Kept for the session only (a
+  number from a past session would mean nothing today).
+- **Bug found on the way:** the memory page read `tab.ownerGlobal`, which
+  a privileged page does not see on chrome elements, so "Put the other
+  tabs to sleep" and clicking a row to switch to it did nothing since
+  the page was added. Now `ownerDocument.defaultView`.
+- Checked on Linux: scroll position (3000 px) and a typed form value
+  survive sleep and wake; the page frees 57 to 58 MB for one long
+  `file:` page; translations in the 11 page languages (machine drafts
+  except French).
+

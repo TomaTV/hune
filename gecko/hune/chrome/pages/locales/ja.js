@@ -473,4 +473,22 @@ globalThis.HuneLocales.ja = {
     "写真：%1$S、%2$S",
   "Change wallpaper":
     "壁紙を変更",
+  "Sites that never sleep":
+    "スリープしないサイト",
+  "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
+    "サイトとそのサブドメイン (example.com)、または * を含むアドレス (https://mail.example.com/*)。メモリ不足のときもスリープしません。",
+  "Site to keep awake":
+    "スリープさせないサイト",
+  "Not a site address":
+    "サイトのアドレスではありません",
+  "Keep this site awake":
+    "このサイトをスリープさせない",
+  "Let this site sleep":
+    "このサイトのスリープを許可",
+  "and 1 tab put to sleep automatically":
+    "自動でスリープしたタブ 1 個",
+  "and {n} tabs put to sleep automatically":
+    "自動でスリープしたタブ {n} 個",
+  "Given back by sleeping tabs since Hune started, measured":
+    "Hune の起動以降にスリープ中のタブが解放したメモリ (実測)",
 };

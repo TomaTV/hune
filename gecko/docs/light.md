@@ -26,6 +26,23 @@ turning it off is not considered.
 | `media.autoplay.blocking_policy` | `0` | `0` | Standard user-gesture rule. | Same. |
 | `browser.newtab.preload` | `true` | `false` | No hidden new tab page kept ready in the background. Hune's new tab is a small local page, so the gain of preloading is small. | Firefox `browser/app/profile/firefox.js`. |
 
+Sites that never sleep: Settings > Tabs & spaces lists them (a host,
+which covers its subdomains, or an address with `*`), and the memory
+page has "Keep this site awake" on each row. Both write
+`excludePatterns` in `floorp.tabs.autoUnload`; Floorp's timer marks the
+matching tabs `undiscardable`, so Firefox's low-memory unloading skips
+them too.
+
+The memory page (`about:usage`) shows what sleeping tabs gave back:
+the whole browser's memory (`ChromeUtils.requestProcInfo`) is measured
+before a sleep started from the page and 3 s after, and the difference
+is added up since Hune started (a default-branch pref, not saved). The
+tabs Floorp's timer put to sleep are counted, not measured (its
+`floorp.tabs.autoUnload.stats`). Linux test build, one `file:` page of
+3000 lines put to sleep: 57 to 58 MB given back over two runs
+(`_scratch/sleep2.ts`, not committed). Windows numbers come from the
+measurement plan below.
+
 Hidden tabs are already throttled by Gecko (background timers clamped to
 1 s and budget-throttled; `requestAnimationFrame` stopped): Hune does not
 change that.

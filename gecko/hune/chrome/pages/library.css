@@ -235,7 +235,7 @@
 /* Memory page (about:usage): three figures, then the tabs. */
 .meters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 
@@ -249,6 +249,7 @@
 
 .meter:nth-child(2) { background: var(--tile-3); }
 .meter:nth-child(3) { background: var(--tile-2); }
+.meter:nth-child(4) { background: var(--tile-3); }
 
 .meter .value {
   font-size: 28px;
