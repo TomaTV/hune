@@ -13,7 +13,7 @@ estimates. When a check fails, write the exact error in
    branch. Sign in to GitHub: artifacts download only for a signed-in
    account. Artifacts are kept 14 days (3 before run 8).
 2. At the bottom, under *Artifacts*: download
-   `Hune-…-windows-x86_64-portable.zip` (about 170 MB).
+   `Hune-…-windows-x86_64-portable.zip` (about 145 MB).
    GitHub wraps it in a second zip: unzip twice.
 3. You should get a `Hune\` folder with `hune.exe` in it. Nothing is
    installed: the folder runs from anywhere (a USB stick too), and the
@@ -375,7 +375,7 @@ a person can see:
 
 1. On https://github.com/TomaTV/hune/actions, workflow "Hune Gecko:
    Windows portable", last green run on `gecko`, under *Artifacts*:
-   download `Hune-…-windows-x86_64-setup.exe` (about 126 MB, unzip once).
+   download `Hune-…-windows-x86_64-setup.exe` (about 100 MB, unzip once).
 2. Double-click it. SmartScreen ("Windows a protégé votre ordinateur"):
    *Informations complémentaires*, *Exécuter quand même* (not signed yet).
    - [ ] First window "Choix du Mode d'Installation": click
