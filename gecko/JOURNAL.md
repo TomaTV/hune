@@ -1997,3 +1997,52 @@ things". Same rules: no feature removed, no Gecko compile, `gecko-day`.
   101,946,196 bytes (-4.25 MB, the xz estimate was -4.23), portable zip
   158.4 to 150.8 MB. Firefox 161's own installer: 96.5 MB, 5.4 MB below.
 
+
+## 2026-12-04 - Evening (cloud): bug hunt
+
+Thomas: "size is fine now; put back anything important you removed; look
+for bugs in the code and the browser, then work on what was already
+agreed". Nothing important was removed: the notes and profile manager
+pages were unreachable (their features are out of the bundle), the
+module tests are tests, and the script minification removes no file and
+no feature. Kept as they are.
+
+- **How.** Full `qa.ts` on a fresh Linux package (all ok), then every
+  switch and choice of about:settings clicked through Marionette, the
+  `hune://` names, Ctrl+B/K/H typed with xdotool in a real window on Xvfb
+  (`apt-get install xdotool`; Marionette's own key actions never reach
+  the browser window), and three read-only code reviews (pages, window
+  features, modules) by sub-agents, each finding checked against the
+  code before fixing.
+- **Found in the browser.** Settings > Search suggestions never changed:
+  the `SearchSuggestEnabled` policy locked the pref. Policy entry removed
+  (the default stays off in `hune.js`); the switch now also sets
+  `browser.urlbar.suggest.searches`. In a web page, Ctrl+B opened the
+  bookmarks sidebar, not compact mode (since G15): the code waited for
+  Firefox's reply event, which never reaches a window listener. Ctrl+K
+  and Ctrl+H, on the other hand, were taken from every page (Slack's
+  Ctrl+K, Docs' Ctrl+H). All three now take over the commands of
+  Firefox's `<key>` elements (`hune-theme/keys.ts`), which Firefox runs
+  only when the page did not use the key. Checked: plain page, textarea
+  that uses them, address bar, about:settings.
+- **Fixed from the reviews** (commits 5e60f0e, 50015a8, eca0fbd,
+  ff9a4ff): history and bookmarks races; the new tab's closed-tabs chip,
+  duplicate top sites, background blob races; the memory page losing
+  the keyboard focus every 2 s; welcome arrows in lists, with Alt, and
+  in Arabic; import's sweep deleting another page's live copies;
+  "clear on close" writing a pref Firefox 161 no longer reads; Glance and
+  snapshots ignoring a space's container (cookies of another space);
+  snapshots saved from private windows; wheel and double click on the
+  spaces switcher; IME Enter in the launcher; user:password copied with
+  the address; a stale zoom pill; strict protection marked done before it
+  worked; updater: folder names with `&` and others (refused, installer
+  offered), two install scripts from a double click, a failed install
+  retried at every start (now the installer is offered), the manifest
+  and wallpaper pack read whole before their limit, a half-written
+  wallpaper never fetched again, the old folder not checked after a
+  failed swap.
+- **Not changed, written down.** No recovery at the next start from a
+  crash in the middle of the swap; the manifest's date is unchecked;
+  another Hune on another profile from the same folder is not waited
+  for; plurals in import messages ("1 bookmarks added"); bookmarklets do
+  not run from about:bookmarks.

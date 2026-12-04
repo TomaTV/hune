@@ -7,9 +7,9 @@ prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
 
 | Shortcut | Action | Where it is implemented |
 | --- | --- | --- |
-| Ctrl+K | Command palette: open tabs, history, bookmarks, commands, search | `browser-features/chrome/common/hune-theme/index.ts` (opens Floorp's palette) |
+| Ctrl+K | Command palette: open tabs, history, bookmarks, commands, search. A page that uses Ctrl+K itself (insert link) keeps it | `hune-theme` (takes over Firefox's `key_search`, `keys.ts`) |
 | F2 | Command palette (Floorp's default, kept) | Floorp `keyboard-shortcut` |
-| Ctrl+B | Compact mode: hide the tab sidebar and/or the top bar (setting "Compact mode hides"), reveal them at the window edge. A page that uses Ctrl+B itself (bold in an editor) keeps it | `hune-theme` (prefs `hune.compact.enabled`, `hune.compact.mode`) |
+| Ctrl+B | Compact mode: hide the tab sidebar and/or the top bar (setting "Compact mode hides"), reveal them at the window edge. A page that uses Ctrl+B itself (bold in an editor) keeps it | `hune-theme` (takes over Firefox's `viewBookmarksSidebarKb`; prefs `hune.compact.enabled`, `hune.compact.mode`) |
 | Ctrl+Alt+wheel (or pinch) | Zoom on a spot of the page; the wheel then moves around, Escape or Ctrl+0 goes back to 100 % (also "Zoom here" in the page's context menu) | `hune-zoom` (actor `HuneZoom`) |
 
 ## Firefox shortcuts Hune relies on
@@ -21,7 +21,7 @@ prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
 | Ctrl+Tab / Ctrl+Shift+Tab | Switch tabs in most recently used order, with previews (`browser.ctrlTab.sortByRecentlyUsed`) |
 | Ctrl+L | Focus the address bar |
 | Ctrl+F | Find in page |
-| Ctrl+H | History in the sidebar |
+| Ctrl+H | Hune's history page (a page that uses Ctrl+H, find and replace, keeps it; `hune-pages` takes over `key_gotoHistory`) |
 | Ctrl+Shift+O | Bookmarks library |
 | Ctrl+Shift+Y | Downloads |
 | Ctrl+Shift+P | New private window |
@@ -33,6 +33,12 @@ prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
 
 - Ctrl+K in Firefox focuses the web search; in Hune it opens the command
   palette, which also searches the web.
+- Ctrl+B in Firefox opens the bookmarks sidebar; in Hune it is compact
+  mode. Ctrl+H opens Hune's history page instead of the history sidebar.
+- How: Hune takes over the commands of Firefox's own `<key>` elements
+  (`hune-theme/keys.ts`), which Firefox runs only after a web page had
+  the key and did not use it. A keydown listener on the window would see
+  the key before the page.
 
 ## Mouse
 

@@ -432,8 +432,28 @@ On the build of `gecko` after 2026-12-04 (installer or zip):
       without "(M)" or "(U)".
 - [ ] Open a PDF: no "PDFs just got easier" bar.
 - [ ] Passwords page (about:logins): text in a normal font, nothing odd.
-- [ ] Settings hub (about:hub), Design: Floorp's logo and previews are
-      still there (known, QA-REPORT.md finding 4): say if they bother you.
+- [ ] Settings hub (about:hub): the logo is Hune's (finding 4 closed).
+
+Afternoon fixes (same build or later):
+
+- [ ] In Google Docs or Slack: Ctrl+K inserts a link (no palette),
+      Ctrl+H is find and replace (no history), Ctrl+B is bold. On a plain
+      page (Wikipedia): Ctrl+K opens the palette, Ctrl+H the history
+      page, Ctrl+B compact mode (not the bookmarks sidebar).
+- [ ] Settings > Search > Search suggestions: the switch turns on, and
+      typing in the address bar shows the engine's suggestions.
+- [ ] A space with its own cookies: sign in to a site there; Alt+click a
+      link to that site: the Glance is signed in too. Save a snapshot of
+      that space, close its tabs, open the snapshot: still signed in.
+- [ ] Swipe on a touchpad over the spaces switcher: one space per swipe.
+- [ ] Copy the address button on `https://user:pw@example.com`: the
+      pasted address has no `user:pw@`.
+- [ ] A sleeping tab on Hune's history page, switch the language in
+      Settings: its title changes without waking it.
+- [ ] Update (needs a release newer than the build): with an antivirus
+      running, restart to update; `install.log` in the profile's
+      `hune-update` should say "installed" or a clear reason. If it fails,
+      the menu now offers the installer at the next start.
 
 ## 4. Memory (20 min, later)
 
