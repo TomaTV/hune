@@ -128,6 +128,70 @@ uBlock Origin removed from `distribution/policies.json`. Medians:
   with 10 pages. uBlock Origin costs about 260 to 300 MB here (its process
   and filter lists), while blocking the ads of these sites.
 
+### Next start: the cause and the fix (2026-12-04, laptop)
+
+Found with the Gecko profiler at start (`MOZ_PROFILER_STARTUP`) and
+`Services.startup.getStartupInfo()`, Hune against Firefox 161.0, same
+machine, headless:
+
+- **Gecko's startup caches were deleted at every start.** Hune's main
+  thread compiled every chrome script from source (Firefox: none), and
+  the profile's `startupCache/` held no `scriptCache-current.bin`.
+  Watching the profile folder showed `compatibility.ini` rewritten and
+  `startupCache/` emptied about 150 ms after each start: the "caches are
+  invalid" branch of `toolkit/xre/nsAppRunner.cpp`. Firefox's DLLs with
+  Hune's files keep the caches; Hune's `hune.exe` with Firefox's DLLs
+  too: the cause is in Floorp's runtime. Its patch
+  `.github/patches/upstream/toolkit-xre-nsAppRunner.cpp.patch`
+  (Floorp-Runtime, "NORANEKO PATCH [updater]") declares the caches
+  invalid unless `<profile>/buildid2` equals `<install>/browser/buildid2`,
+  and nothing writes the profile copy. Fix:
+  `hune/chrome/modules/HuneStartupCache.sys.mjs` writes it at idle
+  (production builds only), and `hune/apply.ts` writes a new
+  `browser/buildid2` for every package, because the caches are not
+  checked against the files: an update must drop them once. Checked:
+  caches kept from one start to the next, dropped once when `buildid2`
+  changes, kept again after.
+- **The script cache was never written either.** Gecko's script cache
+  waits for the scripts of the first web content process before it
+  writes. Floorp's modal dialog (`modal-parent`) created a remote
+  `<browser>`, which started a web process for `about:blank`, then moved
+  its `chrome://` page to the parent process and dropped that web
+  process before it reported. The browser is now remote only in dev
+  builds (same final state in production: page in the parent, its actor
+  answers).
+
+Same command, `measure.ts`, 5 start runs and 3 memory runs, this build
+(tip of `laptop/2026-12-04` with the fixes, `package.ts --target
+windows`) and Firefox 161.0 in the same session:
+
+| Browser | First start | Next start | 3 pages | 10 pages | 10 pages, background asleep |
+| --- | --- | --- | --- | --- | --- |
+| Hune before (table above) | 1.80 s | 1.63 s | 1432 MB | 2177 MB | 852 MB |
+| Hune after | 1.57 s | 1.02 s | 1389 MB | 2090 MB | 848 MB |
+| Firefox 161.0 | 1.50 s | 0.72 s | 1266 MB | 1941 MB | 685 MB |
+| Firefox 161.0 with uBlock Origin (same policy as Hune) | 1.36 s | 0.77 s | 1479 MB | 2108 MB | 872 MB |
+
+With uBlock Origin on both sides, Hune now uses less memory than Firefox
+(10 pages: 2090 against 2108 MB awake, 848 against 872 MB with the
+background asleep) and its next start is 0.25 s longer (1.02 against
+0.77 s). Where that 0.25 s goes, from one profiled next start of each
+(main-thread CPU before `sessionstore-windows-restored`, inflated about
+twice by the profiler: Hune 913 ms, Firefox with uBlock Origin 366 ms):
+
+- Floorp's interface (`chrome://noraneko/…`, `resource://noraneko/…`):
+  152 ms. Largest parts: spaces (workspaces) start 31 ms; the command
+  palette's command list built and saved in a pref for the settings
+  page (`command-palette/service.ts` `cacheSelectableCommands`) 19 ms;
+  Floorp OS at `final-ui-startup` (`OSGlue`, `WebScraperServices`'
+  hidden frame) 23 ms; i18next lookups 21 ms.
+- Session restore of two tabs (Hune restores the session; Firefox opens
+  its home page): `SessionStore` restore 70 ms, the initial tab's browser
+  17 ms.
+- Enterprise policies at start: 24 ms (Firefox with only uBlock Origin's
+  policy: 12 ms).
+- Chrome scripts compiled from source: 3 ms (51 ms before the fix).
+
 ## Package size
 
 Measured on this PC, 2026-12-03, Windows package 0.1.0-gecko.1 built by

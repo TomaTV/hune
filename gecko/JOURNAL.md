@@ -2104,3 +2104,44 @@ no feature. Kept as they are.
 - Fixes and the per-page checklist: `docs/accessibility.md`. NVDA and
   the window's own controls stay for Windows (`TESTER.md`).
 
+
+## 2026-12-04 - Laptop: next start twice Firefox's (issue #34)
+
+- **Cause 1, Floorp's runtime drops the startup caches at every start.**
+  Profiles of a next start (`MOZ_PROFILER_STARTUP`, headless): Hune
+  compiled every chrome script from source (51 ms of main-thread CPU in
+  the compiler, Firefox 1 ms), the profile had no
+  `scriptCache-current.bin`, and `nsIStartupCacheInfo.FoundDiskCacheOnInit`
+  was false. Watching the profile folder: `compatibility.ini` rewritten
+  and `startupCache/` emptied about 150 ms after process start, every
+  time. Swapping binaries: Firefox's DLLs with Hune's files keep the
+  caches, Hune's exe with Firefox's DLLs too. Floorp-Runtime's patch
+  `toolkit-xre-nsAppRunner.cpp.patch` ("NORANEKO PATCH [updater]")
+  requires `<profile>/buildid2` to equal `<install>/browser/buildid2`,
+  and nothing writes the profile copy (searched Floorp and
+  Floorp-Runtime). Fix: `hune/chrome/modules/HuneStartupCache.sys.mjs`
+  writes it at idle (production builds only), `hune/apply.ts` writes a
+  new `browser/buildid2` for every package (the caches are never checked
+  against the files, so an update must drop them once); the copy from
+  the UI build in `package.ts` became dead and is removed. Checked:
+  caches kept across starts, dropped once after a `buildid2` change,
+  kept again after.
+- **Cause 2, the script cache was never written.** With prelaunch off,
+  the only web process at start was the one Floorp's modal browser
+  (`modal-parent`, `remote="true"`) started for `about:blank` before its
+  `chrome://` page moved to the parent; it died before sending its
+  scripts, and Gecko's ScriptPreloader waits for them before writing.
+  Proof: `dom.ipc.keepProcessesAlive.web=1` or prelaunch on, or the
+  modal browser non-remote, each brings `scriptCache.bin` back. The
+  browser is now remote only in dev; same final state checked (page
+  in the parent, `NRChromeModal` actor present).
+- Not causes (interleaved A/B, same build): `omni.ja` (no gain),
+  `browser.startup.page` 1, vertical tabs off, userChrome off (all within
+  noise); the runtime's raw JS and DOM speed equals Firefox's (chrome
+  microbenchmark).
+- Result (`measure.ts`, same session): next start 1.63 to 1.02 s
+  (Firefox 0.72 s, Firefox with uBlock Origin 0.77 s); 10 pages 2090 MB
+  (Firefox with uBlock Origin 2108 MB). Breakdown of what is left:
+  `docs/light.md`.
+- `hune/check.ts` all passed; `deno task test:host` 2308 passed, the 4
+  known symlink failures of this PC (QA-LAPTOP.md).

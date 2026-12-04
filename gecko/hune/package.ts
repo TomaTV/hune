@@ -242,10 +242,6 @@ function injectUi(binDir: string): void {
       `${text.trimEnd()}\nmanifest noraneko/noraneko.manifest\n`,
     );
   }
-  const buildid2 = path.join(ROOT, "_dist", "buildid2");
-  if (existsSync(buildid2)) {
-    Deno.copyFileSync(buildid2, path.join(binDir, "browser", "buildid2"));
-  }
   run("deno", [
     "run",
     "--allow-read",

@@ -706,6 +706,23 @@ function installLicences(binDir: string, options: ApplyOptions): void {
   log(`[hune] licences: ${LICENCE_FILES.join(", ")} copied into the package`);
 }
 
+/**
+ * A new `browser/buildid2` for every folder Hune is applied to. Floorp's
+ * runtime keeps the startup caches (compiled scripts, startupCache/) only
+ * while the profile's copy of this file matches the install's
+ * (toolkit/xre/nsAppRunner.cpp, "NORANEKO PATCH [updater]"); Hune's
+ * HuneStartupCache.sys.mjs writes the profile copy. The caches are not
+ * checked against the files themselves, so any new package must change
+ * this id, or the first start after an update would run cached code of the
+ * previous version.
+ */
+function applyBuildId(binDir: string, options: ApplyOptions): void {
+  const log = options.log ?? console.log;
+  const id = crypto.randomUUID();
+  Deno.writeTextFileSync(path.join(binDir, "browser", "buildid2"), id);
+  log(`[hune] build id: browser/buildid2 ${id}`);
+}
+
 export function applyHune(binDir: string, options: ApplyOptions): void {
   applyBranding(binDir, options);
   applyPrefs(binDir, options);
@@ -715,6 +732,7 @@ export function applyHune(binDir: string, options: ApplyOptions): void {
   applyRuntimeFixes(binDir, options);
   cleanInstallFolder(binDir, options);
   installLicences(binDir, options);
+  applyBuildId(binDir, options);
 }
 
 if (import.meta.main) {

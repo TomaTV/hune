@@ -217,6 +217,24 @@ size work, the Windows test workflow, QA fixes. Read JOURNAL.md
 4. Then the rest of PLAN-2026-12-04: issue #4 (runtime daily-1189), the
    #33, #32, #31.
 
+Startup and memory, 2026-12-04 (docs/light.md, JOURNAL.md): next start
+1.63 s to 1.02 s (Floorp-Runtime cleared the startup cache at every
+launch unless the profile holds browser/buildid2; Hune now copies it, and
+apply.ts writes a new buildid2 per package; Floorp's modal browser no
+longer remote outside dev). Memory now under Firefox with uBlock Origin.
+Still 0.25 s behind Firefox + uBlock; to look at with Thomas:
+
+- Floorp OS at startup (OSGlue, WebScraperServices hidden frame, 23 ms)
+  and the NRWebScraper actor created in every frame of every page:
+  defer, load on demand or turn off (Thomas's call).
+- Palette commands built at each window (`cacheSelectableCommands`,
+  19 ms): defer to idle, adapt the palette's browser tests.
+- Spaces startup (31 ms), i18next (21 ms), enterprise policies (24 ms),
+  session restore of 2 tabs (70 ms).
+- Report the buildid2 bug to Floorp-Runtime (it affects Floorp too).
+- Not checked: the modal in dev mode, a real modal dialog by hand, a
+  cold start after a reboot.
+
 Thomas's decisions, 2026-12-04 (laptop session):
 
 - Size: yes to optional packs downloaded on first use (local AI, WebGPU,

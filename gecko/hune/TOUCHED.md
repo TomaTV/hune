@@ -25,6 +25,7 @@ Floorp release, these are the only files that can conflict.
 | `browser-features/pages-welcome/src/app/whatsnew/page.tsx` | Default title | G1 |
 | `libs/ui/assets/Floorp_Logo_B_{Light,Dark}.svg`, `libs/ui/brand.tsx` | Hune mark and wordmark (file names kept so no import changes) | G1 |
 | `browser-features/pages-{settings,newtab}/src/assets/favicon/favicon.svg` | Hune icon | G1 |
+| `browser-features/chrome/common/modal-parent/components/browser.tsx` | Modal browser remote only in dev: in production its chrome:// page runs in the parent, and the throwaway web process the remote browser started kept Gecko's script cache from being written (`docs/light.md`, start) | Start time |
 
 Added by Hune (new files, no merge conflict possible):
 
@@ -82,6 +83,7 @@ Added by Hune for updates and the install folder:
 | --- | --- | --- |
 | `hune/chrome/modules/HuneUpdate.sys.mjs`, `HuneUpdateCore.mjs`, `hune/chrome/hune.manifest` (two `category` lines) | Updater: signed manifest at each launch, background download, dot and menu entry, install script at restart (`docs/releases.md`) | Updates |
 | `hune/update_test.ts` (in `check.ts`) | Signature, versions, shapes, download check, install script, build module | Updates |
+| `hune/chrome/modules/HuneStartupCache.sys.mjs`, `hune/chrome/hune.manifest` (one `category` line), `hune/apply.ts` `applyBuildId` | Startup caches kept between starts: the profile copy of `browser/buildid2` that Floorp's runtime checks, and a new `buildid2` for every package (`docs/light.md`, start) | Start time |
 | `hune/package.ts` `checkFileNames`, `--check-names` | Package fails on a "firefox" or "floorp" file name outside the resource folders | Install folder |
 | `hune/session-smoke.ts` `--bin` | Smoke test of a build outside `_dist/` | Install folder |
 | `.github/workflows/hune-gecko-release.yml` | Fails when the tag's version differs from `hune/version.json` | Updates |
