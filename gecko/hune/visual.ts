@@ -7,6 +7,11 @@
 //       [--themes day,night] [--scales 1,2] [--only pages,window,popups]
 //       [--lang fr]
 //       [--baseline <folder of a previous run>] [--fail-on-change]
+//   deno run -A hune/visual.ts --merge <run folder>... --out <folder>
+//       [--baseline <folder>] [--fail-on-change]
+//
+// --merge joins runs made on separate machines (one per theme and scale, in
+// parallel on the CI) into one visual.json and one visual-report.html.
 //
 // Each screen is a full window capture (the interface and the page), taken
 // on a new profile with nothing but local pages (a small server on
@@ -1255,7 +1260,60 @@ function arg(name: string, fallback: string): string {
   return i >= 0 ? Deno.args[i + 1] : fallback;
 }
 
+/**
+ * Joins the runs of several folders (visual.json and shots/) into `out`:
+ * every shot of every run, with its capture copied next to the others.
+ */
+export function mergeRuns(dirs: string[], out: string): Shot[] {
+  const shotsOut = path.join(out, "shots");
+  Deno.mkdirSync(shotsOut, { recursive: true });
+  const merged: Shot[] = [];
+  for (const dir of dirs) {
+    const run: Run = JSON.parse(
+      Deno.readTextFileSync(path.join(dir, "visual.json")),
+    );
+    for (const s of run.shots) {
+      // Shards run on Windows (backslashes); the merge may run anywhere.
+      s.file = s.file.replaceAll("\\", "/");
+      if (s.file) {
+        const to = path.join(out, s.file);
+        if (path.resolve(path.join(dir, s.file)) !== path.resolve(to)) {
+          Deno.copyFileSync(path.join(dir, s.file), to);
+        }
+      }
+      merged.push(s);
+    }
+  }
+  return merged;
+}
+
+async function mergeMain(): Promise<void> {
+  const i = Deno.args.indexOf("--merge");
+  const dirs: string[] = [];
+  for (const a of Deno.args.slice(i + 1)) {
+    if (a.startsWith("--")) break;
+    dirs.push(path.resolve(a));
+  }
+  if (!dirs.length) throw new Error("--merge <run folder>...");
+  const out = path.resolve(arg("--out", ""));
+  if (!Deno.args.includes("--out")) throw new Error("--out <folder>");
+  const shots = mergeRuns(dirs, out);
+  const themes = [...new Set(shots.map((s) => s.theme))];
+  const scales = [...new Set(shots.map((s) => s.scale))].sort();
+  await finish({
+    shots,
+    bin: "",
+    out,
+    themes,
+    scales,
+    screenIds: [],
+    popupsOn: shots.some((s) => s.group === "popups" && s.file !== ""),
+    baseline: arg("--baseline", ""),
+  });
+}
+
 async function main(): Promise<void> {
+  if (Deno.args.includes("--merge")) return await mergeMain();
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
   const bin = path.resolve(arg("--bin", ""));
   const out = path.resolve(
@@ -1348,6 +1406,32 @@ async function main(): Promise<void> {
     await server.shutdown();
   }
 
+  await finish({
+    shots,
+    bin,
+    out,
+    themes,
+    scales,
+    screenIds,
+    popupsOn,
+    baseline,
+  });
+}
+
+interface Finish {
+  shots: Shot[];
+  bin: string;
+  out: string;
+  themes: string[];
+  scales: number[];
+  screenIds: string[];
+  popupsOn: boolean;
+  baseline: string;
+}
+
+async function finish(
+  { shots, bin, out, themes, scales, screenIds, popupsOn, baseline }: Finish,
+): Promise<void> {
   const run: Run = {
     generated: new Date().toISOString(),
     bin,
