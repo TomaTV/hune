@@ -581,4 +581,62 @@ const JS_WINDOW_ACTORS: {
   },
 };
 
-ActorManagerParent.addJSWindowActors(JS_WINDOW_ACTORS);
+// Hune: Floorp's actors trimmed to what Hune uses (docs/light.md, "Floorp
+// modules at start and in every page"). The table above stays Floorp's.
+// - Created in every frame of every page for a feature Hune leaves out of
+//   the bundle (browser-features/chrome/common/mod.ts): web apps (pwa) and
+//   web panels (panel-sidebar).
+const HUNE_UNUSED_ACTORS = ["NRProgressiveWebApp", "NRWebPanelClipboard"];
+// - Floorp OS (off and hidden in Hune): registered with its modules, only in
+//   a profile where it was turned on (NoranekoStartup.sys.mts).
+const FLOORP_OS_ACTORS = ["NRWebScraper"];
+// - Used by Floorp's hub, the only one of their pages Hune packages: no
+//   longer created on every about: page (Hune's new tab, settings...).
+const HUB_ONLY_ACTORS = [
+  "NRExperimemmt",
+  "NRPanelSidebar",
+  "NRTabManager",
+  "NRSyncManager",
+  "NRAppConstants",
+  "NRRestartBrowser",
+  "NRWorkspaces",
+  "NRProfileManager",
+  "NROSAutomotor",
+  "NRI18n",
+];
+// - For Floorp's new tab and welcome pages, which Hune does not package.
+const UNPACKAGED_PAGE_ACTORS = [
+  "NRStartPage",
+  "NRWelcomePage",
+  "NRSearchEngine",
+];
+
+function huneActors(names: (name: string) => boolean) {
+  const actors: { [k: string]: WindowActorOptions } = {};
+  for (const [name, options] of Object.entries(JS_WINDOW_ACTORS)) {
+    if (!names(name)) continue;
+    let matches = options.matches;
+    if (matches && HUB_ONLY_ACTORS.includes(name)) {
+      matches = matches.map((m) => (m === "about:*" ? "about:hub*" : m));
+    } else if (matches && UNPACKAGED_PAGE_ACTORS.includes(name)) {
+      matches = matches.filter((m) => m !== "about:*");
+    }
+    actors[name] = { ...options, matches };
+  }
+  return actors;
+}
+
+ActorManagerParent.addJSWindowActors(
+  huneActors((name) =>
+    !HUNE_UNUSED_ACTORS.includes(name) && !FLOORP_OS_ACTORS.includes(name)
+  ),
+);
+
+let floorpOSActorsRegistered = false;
+export function registerFloorpOSActors(): void {
+  if (floorpOSActorsRegistered) return;
+  floorpOSActorsRegistered = true;
+  ActorManagerParent.addJSWindowActors(
+    huneActors((name) => FLOORP_OS_ACTORS.includes(name)),
+  );
+}

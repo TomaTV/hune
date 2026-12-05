@@ -34,7 +34,11 @@ export class CommandPaletteService {
     if (targetWindow.closed) return;
     this.disposed = false;
     this.registerAction();
-    this.cacheSelectableCommands();
+    // Hune: built when the window is idle, not during startup (19 ms at
+    // each window, docs/light.md); only the settings page reads it.
+    targetWindow.requestIdleCallback(() => {
+      if (!this.disposed) this.cacheSelectableCommands();
+    });
 
     this.disposeRoot = createRoot((dispose) => {
       // This listener belongs to the service, not a replaceable controller.
