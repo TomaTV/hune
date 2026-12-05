@@ -64,6 +64,12 @@
   font-weight: 700;
 }
 
+.imp-avatar img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
 .imp-avatar[data-tone="1"] { background: var(--tile-2); }
 .imp-avatar[data-tone="2"] { background: var(--tile-3); }
 

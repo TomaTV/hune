@@ -109,6 +109,8 @@ globalThis.HuneLocales.zh = {
   "Automatic": "自动",
   "Theme": "主题",
   "System": "系统",
+  "Next space": "下一个空间",
+  "Previous space": "上一个空间",
   "Compact mode": "紧凑模式",
   "Tabs in a sidebar": "在侧栏中显示标签页",
   "Off puts the tabs back in a row at the top.":

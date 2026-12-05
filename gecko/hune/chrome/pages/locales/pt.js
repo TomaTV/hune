@@ -109,6 +109,8 @@ globalThis.HuneLocales.pt = {
   "Automatic": "Automático",
   "Theme": "Tema",
   "System": "Sistema",
+  "Next space": "Espaço seguinte",
+  "Previous space": "Espaço anterior",
   "Compact mode": "Modo compacto",
   "Tabs in a sidebar": "Abas em um painel lateral",
   "Off puts the tabs back in a row at the top.":

@@ -108,6 +108,8 @@ globalThis.HuneLocales.fr = {
   "Automatic": "Automatique",
   "Theme": "Thème",
   "System": "Système",
+  "Next space": "Espace suivant",
+  "Previous space": "Espace précédent",
   "Compact mode": "Mode compact",
   "Tabs in a sidebar": "Onglets dans une barre latérale",
   "Off puts the tabs back in a row at the top.":

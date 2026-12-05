@@ -106,6 +106,7 @@ export function isccArgs(
   outDir: string,
 ): string[] {
   const icons = path.join(ROOT, "hune", "branding", "icons");
+  const art = path.join(ROOT, "hune", "installer", "art");
   const defines: Record<string, string> = {
     HuneVersion: version,
     HuneFileVersion: fileVersion(version),
@@ -113,9 +114,10 @@ export function isccArgs(
     HuneOutputDir: outDir,
     HuneOutputBase: setupName(version),
     HuneIcon: path.join(icons, "hune.ico"),
-    HuneWizardImage: path.join(icons, "icon256.png"),
-    HuneWizardSmallImage: ["icon48.png", "icon64.png", "icon128.png"]
-      .map((f) => path.join(icons, f)).join(","),
+    HuneWizardImage: ["164x314", "246x471", "328x628"]
+      .map((s) => path.join(art, `wizard-${s}.png`)).join(","),
+    HuneWizardSmallImage: ["55", "83", "110"]
+      .map((s) => path.join(art, `wizard-small-${s}.png`)).join(","),
     HunePacks: packsDefine(source),
     HunePacksUrl: packsBaseUrl(),
   };

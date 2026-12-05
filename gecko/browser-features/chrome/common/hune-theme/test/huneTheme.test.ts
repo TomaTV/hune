@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
-import { parseShortcuts } from "../shortcuts.ts";
+import { parseShortcuts, SPACE_KEYS } from "../shortcuts.ts";
 import {
   dayGroups,
   earlierSleepers,
   isCompactShortcut,
   isPaletteShortcut,
   nextMode,
+  parseAnimationMs,
   parseCompactMode,
   parseMode,
   resolveTheme,
@@ -219,6 +220,22 @@ function testParseShortcuts(): void {
   );
 }
 
+function testAnimationAndSpaceKeys(): void {
+  assertEquals(parseAnimationMs(undefined), 220, "default");
+  assertEquals(parseAnimationMs(0), 0, "off");
+  assertEquals(parseAnimationMs(400), 400, "kept");
+  assertEquals(parseAnimationMs(99999), 1000, "capped");
+  assertEquals(parseAnimationMs(-5), 0, "never negative");
+  assertEquals(parseAnimationMs("fast"), 220, "not a number");
+  const ids = SPACE_KEYS.map((k) => k.id).join();
+  assertEquals(ids, "hune-key-space-next,hune-key-space-prev", "space keys");
+  assertEquals(
+    SPACE_KEYS[0].modifiers,
+    "accel,alt",
+    "Ctrl+Alt, not Ctrl+digit",
+  );
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
@@ -232,6 +249,7 @@ export async function runAllTests(): Promise<void> {
     { name: "placeUrlbar", fn: testPlaceUrlbar },
     { name: "sleepingTitle", fn: testSleepingTitle },
     { name: "parseShortcuts", fn: testParseShortcuts },
+    { name: "animation and space keys", fn: testAnimationAndSpaceKeys },
   ];
   await runTests("huneTheme.test.ts", tests);
 }

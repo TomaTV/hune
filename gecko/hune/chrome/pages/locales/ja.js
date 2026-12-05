@@ -109,6 +109,8 @@ globalThis.HuneLocales.ja = {
   "Automatic": "自動",
   "Theme": "テーマ",
   "System": "システム",
+  "Next space": "次のスペース",
+  "Previous space": "前のスペース",
   "Compact mode": "コンパクトモード",
   "Tabs in a sidebar": "タブをサイドバーに表示",
   "Off puts the tabs back in a row at the top.":

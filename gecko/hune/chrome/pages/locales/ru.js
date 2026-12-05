@@ -109,6 +109,8 @@ globalThis.HuneLocales.ru = {
   "Automatic": "Автоматически",
   "Theme": "Тема",
   "System": "Системная",
+  "Next space": "Следующее пространство",
+  "Previous space": "Предыдущее пространство",
   "Compact mode": "Компактный режим",
   "Tabs in a sidebar": "Вкладки на боковой панели",
   "Off puts the tabs back in a row at the top.":

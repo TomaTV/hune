@@ -31,6 +31,8 @@
   --hune-ease-soft: cubic-bezier(.2, .8, .2, 1);
   --hune-bar: 44px;
   --hune-gap: 8px;
+  /* Set from hune.ui.animation.duration by hune-theme (220ms by default). */
+  --hune-anim: 220ms;
 }
 
 :root[hune-theme="day"] {
@@ -410,7 +412,7 @@
 
 /* The page is an inset card with rounded corners over the frame. */
 :root[hune-theme] #tabbrowser-tabbox {
-  margin: 0 var(--hune-gap) var(--hune-gap) 0 !important;
+  margin: 4px var(--hune-gap) var(--hune-gap) 0 !important;
   border-radius: var(--hune-r-control) !important;
   overflow: clip !important;
   box-shadow: 0 0 0 1px var(--hune-card-ring), 0 6px 24px -8px var(--hune-card-shadow) !important;
@@ -436,6 +438,22 @@
   background: transparent !important;
   width: 6px !important;
   min-width: 6px !important;
+}
+
+/* Resize handles inside the sidebar (pinned tabs, panel sidebar) draw no
+   line of their own, in the accent colour or any other; one shows only
+   under the pointer, as a faint rule. */
+:root[hune-theme] :is(#vertical-pinned-tabs-splitter, #panel-sidebar-splitter, sidebar-main splitter, #sidebar-container splitter) {
+  appearance: none !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  opacity: 1;
+}
+
+:root[hune-theme] :is(#vertical-pinned-tabs-splitter, #panel-sidebar-splitter, sidebar-main splitter, #sidebar-container splitter):hover {
+  background: color-mix(in srgb, var(--hune-muted) 30%, transparent) !important;
 }
 
 /* ------------------------------------------------------------ panels and menus */
@@ -598,7 +616,7 @@
   opacity: 0;
   box-shadow: 0 0 40px var(--hune-card-shadow);
   border-radius: 0 var(--hune-r-tile) var(--hune-r-tile) 0;
-  transition: transform .28s var(--hune-ease-wind), opacity .2s var(--hune-ease-soft);
+  transition: transform calc(var(--hune-anim) * 1.25) var(--hune-ease-wind), opacity var(--hune-anim) var(--hune-ease-soft);
 }
 
 :root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container:hover,
@@ -625,7 +643,7 @@
 :root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox {
   position: relative;
   z-index: 11;
-  transition: margin-top .28s var(--hune-ease-wind), opacity .2s var(--hune-ease-soft);
+  transition: margin-top calc(var(--hune-anim) * 1.25) var(--hune-ease-wind), opacity var(--hune-anim) var(--hune-ease-soft);
 }
 
 :root[hune-theme][hune-compact="true"] #tabbrowser-tabbox {
@@ -796,7 +814,6 @@
   gap: 8px;
   margin: 2px 6px 8px 12px;
   padding: 8px 4px 0 6px;
-  border-top: 1px solid var(--hune-border);
   font: 500 13px/1 var(--hune-font);
   color: var(--hune-text-2);
 }
@@ -842,6 +859,15 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--hune-muted) 45%, transparent);
   transition: width .25s var(--hune-ease-wind), background-color .2s var(--hune-ease-soft);
+  position: relative;
+}
+
+/* A 6px dot is too small to hit: its click area reaches 22px high and a
+   little beyond its sides. */
+:root[hune-theme] #hune-spaces .hune-spaces-dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px -2px;
 }
 
 :root[hune-theme] #hune-spaces .hune-spaces-dot[aria-current="true"] {
@@ -1484,6 +1510,7 @@
 :root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item {
   margin: 0 1px !important;
   padding: 3px 9px !important;
+  min-height: 24px !important;
   border-radius: 9px !important;
   color: var(--hune-text-2) !important;
   font-size: 12.5px !important;
@@ -1499,15 +1526,22 @@
 }
 
 :root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item > .toolbarbutton-icon {
-  width: 14px !important;
-  height: 14px !important;
+  /* The size the favicon files are drawn for: 16px, never scaled. */
+  width: 16px !important;
+  height: 16px !important;
   margin-inline-end: 6px !important;
+  image-rendering: auto;
+  object-fit: contain;
 }
 
-/* The empty bar's hint ("Place your bookmarks here…") in the muted tone. */
-:root[hune-theme] #personal-toolbar-empty-description {
-  color: var(--hune-muted) !important;
-  font-size: 12.5px !important;
+/* An empty bar shows nothing: no hint, and the row shrinks to a sliver. */
+:root[hune-theme] #personal-toolbar-empty {
+  display: none !important;
+}
+
+:root[hune-theme] #PersonalToolbar:has(#personal-toolbar-empty:not([hidden])) {
+  --hune-bookmarks-height: 4px;
+  padding-block: 0 !important;
 }
 
 /* Compact mode hides the bookmarks bar with the top bar (compact mode
@@ -2268,11 +2302,24 @@
 }
 
 :root[hune-theme] {
-  transition: --hune-space .45s var(--hune-ease-soft);
+  transition: --hune-space var(--hune-anim) var(--hune-ease-soft);
 }
 
 :root[hune-theme][hune-space-switching] #tabbrowser-arrowscrollbox {
-  animation: hune-tab-in .3s var(--hune-ease-wind);
+  animation: hune-tab-in calc(var(--hune-anim) * .8) var(--hune-ease-wind);
+}
+
+/* ---- layout motion: sidebar <-> compact is one cross-fade of the window,
+   in the length of hune.ui.animation.duration, on the wind curve. */
+:root[hune-layout-switching]::view-transition-old(root),
+:root[hune-layout-switching]::view-transition-new(root) {
+  animation-duration: var(--hune-anim);
+  animation-timing-function: var(--hune-ease-wind);
+}
+
+/* The hidden bars' slides do not run on top of the cross-fade. */
+:root[hune-layout-switching] :is(#sidebar-container, #navigator-toolbox) {
+  transition: none !important;
 }
 
 /* Day and night cross-fade (hune-theme/index.ts uses a view transition). */

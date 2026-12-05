@@ -109,6 +109,8 @@ globalThis.HuneLocales.ar = {
   "Automatic": "تلقائي",
   "Theme": "السمة",
   "System": "النظام",
+  "Next space": "المساحة التالية",
+  "Previous space": "المساحة السابقة",
   "Compact mode": "الوضع المضغوط",
   "Tabs in a sidebar": "الألسنة في شريط جانبي",
   "Off puts the tabs back in a row at the top.":

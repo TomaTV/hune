@@ -108,6 +108,8 @@ globalThis.HuneLocales.hi = {
   "Automatic": "स्वचालित",
   "Theme": "थीम",
   "System": "सिस्टम",
+  "Next space": "अगला स्पेस",
+  "Previous space": "पिछला स्पेस",
   "Compact mode": "कॉम्पैक्ट मोड",
   "Tabs in a sidebar": "साइडबार में टैब",
   "Off puts the tabs back in a row at the top.":

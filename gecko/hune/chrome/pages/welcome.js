@@ -137,6 +137,18 @@
         b.className = "chip";
         b.setAttribute("role", "radio");
         b.textContent = engine.name;
+        // The engine's own icon, from its definition (the runtime's search config).
+        try {
+          const url = await engine.getIconURL?.(32);
+          if (url) {
+            const img = document.createElement("img");
+            img.className = "engine-icon";
+            img.alt = "";
+            img.width = img.height = 18;
+            img.src = url;
+            b.append(img); // shown first through CSS order; the name stays the first child (qa.ts reads it)
+          }
+        } catch (_) { /* no icon: the name alone */ }
         if (engine.name === RECOMMENDED_ENGINE) {
           const badge = document.createElement("span");
           badge.className = "recommended";
