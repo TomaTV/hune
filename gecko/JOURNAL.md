@@ -2240,3 +2240,23 @@ docs/releases.md "Optional packs", docs/connections.md.
   before (no `dl.hunebrowser.app`: a full build asks for no pack).
   Package 372.1 MB in 12,690 files, zip 150.8 MB, installer 101,964,482
   bytes (about 13 KB above the `gecko` tip: the new modules).
+- **Installs for all users, Thomas's answer**: one setup, as Firefox's
+  stub and Chrome's online installer. The "per user only" restriction of
+  the light setup is gone; for all users, the setup fetches each missing
+  pack after installing (`hune.iss` `InstallPacks`,
+  `DownloadTemporaryFile` with the build's SHA-256, then `FileCopy`), from
+  the build's `hune.packs.baseUrl` (`installer.ts` reads it from
+  `prefs/hune.js`) or `/PACKSURL=` (tests). Failure: a setup log line,
+  the install goes on, the next upgrade tries again. Inno Setup cannot
+  unpack gzip, so the packs are now served as they are
+  (`<sha256>.dll`) and the browser downloads the same files: one set on
+  R2, 39.1 MB to download once instead of 16.1 MB. The script compiled
+  locally (Inno Setup 6.7.4, `Continue`, `DownloadTemporaryFile`,
+  `FileCopy`); `check.ts` all passed, `test:host` 2312 passed.
+  CI run 47491833343 (4624297, light): **17/17 green**, 0 finding;
+  installer smoke for all users with Python's `http.server` on
+  127.0.0.1: packs fetched by the setup into Program Files and logged; an
+  upgrade with the server down installed, kept the packs there, left out
+  the missing one and logged it; uninstall clean. `qa-packs-download`
+  unchanged with `.dll` files (second start: no request, WebGPU,
+  `dxcompiler.dll` loaded). Installer 92,278,168 bytes.

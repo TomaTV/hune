@@ -495,6 +495,15 @@ Proof:
   Driver fallback adapter, `dxcompiler.dll` loaded); installer smoke:
   "upgrade kept pack file dxcompiler.dll / onnxruntime.dll", "upgrade
   removed mozinference.dll of another build".
+- Windows CI, light package, one setup for both modes and packs served as
+  they are (run 47491833343, 4624297, `-f test=true -f packs=true`):
+  **17/17 green**, 0 finding. Same `qa-packs-download` result with
+  `<sha256>.dll` files. Installer smoke, install for all users with a
+  local server (`/ALLUSERS /PACKSURL=`): installed in Program Files, the
+  setup fetched the three pack files (SHA-256 match) and logged them; an
+  upgrade with the server down still installs, keeps the two packs there,
+  leaves out the removed one and logs "Hune pack not installed:
+  dxcompiler.dll"; uninstall removes the folder and the HKLM key.
 
 Sizes (CI, same commit):
 
@@ -502,7 +511,8 @@ Sizes (CI, same commit):
 | --- | --- | --- | --- |
 | Full (default), run 47488129263 (043f6aa, same code) | 102.0 MB (101,964,482 bytes) | 150.8 MB | 372.1 MB, 12,690 files |
 | Light (`--packs`), run 47486481560 (f37c07f) | **92.3 MB** (92,271,616 bytes) | 135.2 MB | 333.0 MB, 12,688 files |
-| Packs, downloaded once at the first start | | | 16.1 MB gzip (10.0 + 4.8 + 1.3 MB) for 39.1 MB of files |
+| Light, one setup for both modes, run 47491833343 (4624297) | **92.3 MB** (92,278,168 bytes) | 135.2 MB | |
+| Packs, downloaded once (first start, or setup for all users) | | | 39.1 MB as they are (24.2 + 11.9 + 3.0 MB); 16.1 MB if they were gzip |
 
 The light installer is 9.7 MB smaller than the full one (step 0
 estimated 11.2 MB) and 4.2 MB under Firefox 161's 96.5 MB. The full
