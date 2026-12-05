@@ -30,9 +30,11 @@ Everything a script can see was checked on 2026-12-05
 8. **Compact mode** (Ctrl+B), all three choices, with and without
    bookmarks on the bar: nothing cut at the top of the tab list or the
    page, the bar comes back at the edge.
-9. **A local PDF and a site after Settings.** In French: open Menu >
-   Settings > All settings, then a PDF from your disk and a new site. If a
-   tab stays blank, note it (it is what the QA hit on the CI, #49).
+9. **The first site and the first PDF, in French.** Start Hune (French),
+   open a website, then a PDF from your disk. If a tab stays blank
+   (white, the address on "about:blank"), restart Hune and note it: it
+   is what the QA hit on the CI in about one French or German start in
+   twelve (#49).
 10. **Installer and default browser.** Install, Settings > Default apps
     shows Hune, links from another app open in Hune.
 

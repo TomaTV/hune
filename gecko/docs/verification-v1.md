@@ -115,7 +115,7 @@ above ("click", "wheel", "MB").
 ## QA reports
 
 Fresh run 47528573508, `hune-qa`: 18 of 18 checks ok, no finding, no
-`pdf-retry-*`.
+`pdf-retry-*` (the retry of the time).
 
 | Check | Result | Done about it |
 | --- | --- | --- |
@@ -136,12 +136,13 @@ its retry (`pdf-retry-fr-day`): the subject of the next section.
 
 ## The PDF check (#49)
 
-See `JOURNAL.md` 2026-12-05 "Verification v1: the PDF check". In short:
-the PDF was never the problem. In the failing sessions no content process
-starts at all for the first page that needs one (the certificate error,
-then the PDF), only in French and German sessions, and only once
-about:preferences had been opened. The certificate error and the PDF now
-open first in each session.
+See `JOURNAL.md` 2026-12-05 "Verification v1: the PDF check (#49)". In
+short: the PDF was never the problem. In about one French or German session
+in twelve on the Windows runner (never in English), no content process
+starts for the first page that needs one (the certificate error, then the
+PDF), whenever it comes; a new tab of the same session stays blank too. The
+check now starts a new session for that page (`restart-*` in
+`qa-pages.json`). Why Gecko does not launch the process is not known.
 
 ## Code since 312bd86
 
