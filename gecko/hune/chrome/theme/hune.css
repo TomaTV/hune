@@ -432,6 +432,22 @@
   box-shadow: none !important;
 }
 
+/* The full-screen notice, kept against fake browser bars but small and
+   calm: a pill that fades in and out at the top, in Hune's colours. */
+:root[hune-theme] .pointerlockfswarning {
+  padding: 6px 14px !important;
+  border: 1px solid var(--hune-border) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--hune-surface) 88%, transparent) !important;
+  color: var(--hune-text-2) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(12px);
+  transition-property: opacity, transform !important;
+  transition-duration: 240ms !important;
+  transition-timing-function: var(--hune-ease-soft) !important;
+}
+
 :root[hune-theme] #sidebar-launcher-splitter,
 :root[hune-theme] #sidebar-splitter {
   border: none !important;
