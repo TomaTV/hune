@@ -573,4 +573,7 @@ globalThis.HuneLocales.de = {
     "Eine andere Sicherung läuft. Gleich noch einmal versuchen.",
   "Backup is not available in this window.": "Sicherung ist in diesem Fenster nicht verfügbar.",
   "That did not work. Try again.": "Das hat nicht funktioniert. Erneut versuchen.",
+  "Keep videos playing in other tabs": "Videos in anderen Tabs weiterlaufen lassen",
+  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
+    "Aus: Ein Video oder Ton pausiert, wenn Sie zu einem anderen Tab wechseln, außer im Bild-im-Bild-Modus.",
 };

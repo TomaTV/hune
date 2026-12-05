@@ -87,6 +87,12 @@ export default class HuneLauncher extends NoraComponentBase {
       if (!win.gBrowser || !win.gURLBar || !win.BrowserCommands) return;
       previous = win.gBrowser.selectedTab;
       win.BrowserCommands.openTab();
+      // No new tab (the command failed): no launcher over the old tab,
+      // which cancel() could otherwise close.
+      if (win.gBrowser.selectedTab === previous) {
+        previous = null;
+        return;
+      }
       opened = win.gBrowser.selectedTab;
       root.setAttribute(LAUNCHER_ATTR, "true");
       win.gURLBar.value = "";

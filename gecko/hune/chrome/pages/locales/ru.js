@@ -573,4 +573,7 @@ globalThis.HuneLocales.ru = {
     "Другая резервная копия уже создаётся. Попробуйте через минуту.",
   "Backup is not available in this window.": "Резервное копирование недоступно в этом окне.",
   "That did not work. Try again.": "Не получилось. Попробуйте ещё раз.",
+  "Keep videos playing in other tabs": "Продолжать видео в других вкладках",
+  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
+    "Выключено: видео или звук ставятся на паузу при переходе на другую вкладку, кроме режима «картинка в картинке».",
 };

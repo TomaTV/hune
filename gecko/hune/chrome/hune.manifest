@@ -7,5 +7,6 @@ resource hune-modules modules/
 category browser-idle-startup resource://hune-modules/HuneUpdate.sys.mjs HuneUpdate.startup
 category browser-window-delayed-startup resource://hune-modules/HuneUpdate.sys.mjs HuneUpdate.initWindow
 category browser-idle-startup resource://hune-modules/HuneDefaultReminder.sys.mjs HuneDefaultReminder.startup
+category browser-window-delayed-startup resource://hune-modules/HuneDefaultBrowser.sys.mjs HuneDefaultBrowser.startup
 category browser-idle-startup resource://hune-modules/HuneStartupCache.sys.mjs HuneStartupCache.startup
 category browser-idle-startup resource://hune-modules/HunePacks.sys.mjs HunePacks.startup

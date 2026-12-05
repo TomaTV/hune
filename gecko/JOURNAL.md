@@ -2446,3 +2446,98 @@ by one against what Hune uses. The full table is in `docs/light.md`,
   bench alone 26 minutes).
 - New input `visual` (default true) on both workflows: `-f visual=false`
   skips `visual` and `visual-merge`.
+
+## 2026-12-05 - Core bugs from Thomas's first use (features/bugs-coeur)
+
+Thomas's notes on the v1 candidate (CI run 47551529996), items B1 to B7
+of the second pass. Reproduced headless on a copy of that very build
+(his per-user install copied to a scratch folder, fresh profiles; his own
+profile and install untouched); fixes checked on the same copy with the
+branch's UI and Hune layer put in (`feles-build before-mach`, then
+`hune/apply.ts`).
+
+- **B1, "Ctrl+T does nothing": cause.** Not the onboarding nor the Zen
+  import: on any new profile, Ctrl+T and the "+" button did nothing, and
+  the console had `NS_ERROR_UNEXPECTED ... nsIPrefBranch.getIntPref` once
+  per try. The new tab command is Floorp's workspaces override of
+  `BrowserCommands.openTab`
+  (`browser-features/chrome/static/overrides/modules/workspaces/index.ts`),
+  which reads `hune.browser.tabs.openNewTabPosition` with no default.
+  That pref has no default anywhere: Floorp's `tab` feature wrote it at
+  every start (`common/tab/openPosition`), and the removal pass of
+  2026-12-03 left `tab/index.ts` out of the bundle (`common/mod.ts`).
+  Profiles made before the removal kept the value, which is why the dev
+  builds and earlier tests never showed it; Thomas's install made a new
+  profile, and his steps (onboarding, import) only came first. Proof: on
+  the candidate, giving the pref a default in a running session made
+  Ctrl+T and the button open tabs at once, before and after a restart.
+  **Fix:** a default `-1` (Firefox's place) in `hune/prefs/hune.js`; no
+  Floorp file changes. Also, the Ctrl+T launcher no longer shows itself
+  over the old tab when no tab was opened (its Escape could have closed
+  that tab). Guard: `hune/qa.ts` check `newtab` (first start in French,
+  the tour with an import from a hand-made Zen profile, then Ctrl+T and the
+  button, again after a restart): on the candidate 3 findings (both ways
+  fail after the tour and after the restart, plus B3), with the fix ok.
+  Other prefs read without a default (single-argument `get*Pref("hune.…")`
+  in the bundle): only in pages' RPC calls that return null, or on a pref
+  change of a feature left out; none on a path the user takes.
+- **B2, "Make default" opened Explorer on `...\Hune\hune\`.** Hune ran
+  `explorer.exe ms-settings:defaultapps?registeredAppUser=Hune`. Explorer
+  reads its argument as switches and paths, cut it at `=`, and opened the
+  relative path "Hune" from hune.exe's folder: the install's own `hune\`
+  chrome folder (the symptom matches to the letter; not run on this PC,
+  Thomas is using it). **Fix:** the address goes to Windows' handler for
+  `ms-settings:` through Firefox's external protocol service
+  (`launchWithURI`, system default, no question), as a link would.
+  Firefox's own "Make default" button (about:preferences) called
+  `ShellService.setDefaultBrowser`, which needs the NSIS helper Hune does
+  not ship; `HuneDefaultBrowser.startup` (each window, `hune.manifest`)
+  points it at the same page. Test: `hune/default_browser_test.ts` (in
+  `check.ts`) loads the module with stubbed services: the ms-settings
+  handler gets the exact address and no process is started; the old code
+  fails it. On the fixed copy `getShellService().setDefaultBrowser` is
+  Hune's. Not seen: the Settings window itself (installed copy and a
+  screen needed, TESTER.md).
+- **B3, two tabs at first start.** The welcome tour was added next to the
+  first empty tab (`about:home`). It now takes that tab's place when it is
+  the only one and still empty (`hune-theme/index.ts`); a first tab with a
+  page (Hune opened from a link) stays. `newtab` check: one tab,
+  `about:welcome`.
+- **B6, full screen.** `full-screen-api.transition-duration.enter/leave`
+  "0 0" (no black fade), `full-screen-api.warning.timeout` 0 and
+  `.warning.delay` -1 (no "is now full screen" notice, also not at the top
+  edge), `full-screen-api.keyboardlock-warning.timeout` 0; reasons in
+  `hune.js`. Pointer lock's notice (games) kept. The trade-off is written
+  there: the notice guards against a page drawing a fake browser bar.
+- **B7, sound in a tab left behind.** New feature `hune-media`: on
+  `TabSelect`, 300 ms later, the left tab's frames are asked through the
+  `HuneMedia` actor pair (all frames) to pause their `<video>`/`<audio>`
+  playing with sound (muted loops keep playing); not when the tab is in
+  picture-in-picture, still on screen in a split view, or when Settings >
+  Tabs "Keep videos playing in other tabs"
+  (`hune.media.keepPlayingInBackground`, 11 languages) is on. Firefox's
+  `MediaController.pause()` was tried first: on Firefox 161 it wants an
+  argument and only sees media it already controls (audible for a few
+  seconds), so it missed the test page; the actor needs no Gecko change.
+  Limit: a sound made without a media element (Web Audio alone) keeps
+  playing. QA check `media`: a looping, inaudible sound served locally
+  pauses on switch and keeps playing with the setting; fails on the
+  candidate, ok with the fix.
+- **B5, the first YouTube load stays black.** Same family as #49 is the
+  likely part: with `dom.ipc.processPrelaunch.enabled` false, the first web
+  page of a session waits for its content process to start, and on the
+  Windows runner that start sometimes never comes (#49, French and German
+  sessions). The other likely part is uBlock Origin's first start, which
+  holds requests until its lists are loaded: not measured here (the check
+  runs without it). New QA check `prelaunch`: `--prelaunch-rounds` fresh
+  French sessions per mode, the first local page's time and whether it
+  stays blank, the memory of all processes 3 s after, and one first
+  youtube.com load per mode. On this PC (headless, 3 rounds, candidate
+  build with the branch): off 342 ms median, 637 MB, 0 blank; Firefox's
+  default (3 spares) 328 ms, 678 MB (+40 to 60 MB); one spare 315 ms,
+  669 MB (+20 to 30 MB, the runs vary by about 50 MB); youtube.com until
+  loaded about 3.0 s in each mode (#49 never showed on this PC). **Decided:**
+  on, with one spare process (`dom.ipc.processPrelaunch.fission.number` 1),
+  reasons in `hune.js`, `docs/light.md` updated. The check reports a
+  finding only if the mode Hune ships leaves a first page blank; the CI
+  figures are in the next entry.

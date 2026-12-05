@@ -571,4 +571,7 @@ globalThis.HuneLocales.hi = {
     "एक और बैकअप चल रहा है। थोड़ी देर बाद फिर कोशिश करें।",
   "Backup is not available in this window.": "इस विंडो में बैकअप उपलब्ध नहीं है।",
   "That did not work. Try again.": "यह नहीं हो सका। फिर से कोशिश करें।",
+  "Keep videos playing in other tabs": "दूसरे टैब में वीडियो चलते रहें",
+  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
+    "बंद: दूसरे टैब पर जाने पर वीडियो या आवाज़ रुक जाती है, पिक्चर-इन-पिक्चर को छोड़कर।",
 };

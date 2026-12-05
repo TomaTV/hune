@@ -21,6 +21,7 @@ import {
   removeSpacesTopBarButton,
 } from "./layout.ts";
 import { tr } from "./locale.ts";
+import { isUntouched } from "../hune-launcher/keys.ts";
 import { sleepingTitles } from "./sleeping-titles.ts";
 import { takeKeyCommands } from "./keys.ts";
 import { applyShortcuts } from "./shortcuts.ts";
@@ -244,17 +245,30 @@ export default class HuneTheme extends NoraComponentBase {
     ) {
       Services.prefs.setBoolPref(ONBOARDING_SHOWN_PREF, true);
       win.setTimeout(() => {
+        type FirstTab = {
+          linkedBrowser?: { currentURI?: { spec: string } };
+        };
         const g = (globalThis as unknown as {
           gBrowser?: {
+            tabs: FirstTab[];
             selectedTab: unknown;
             addTab: (url: string, opts: object) => unknown;
+            removeTab: (tab: unknown, opts?: object) => void;
           };
         }).gBrowser;
         if (!g) return;
+        // The welcome tour takes the place of the empty first tab: one
+        // tab on first run, not "New tab" and "Welcome" (bugs-coeur B3).
+        // A first tab with a page (Hune opened from a link) stays.
+        const first = g.tabs.length === 1 ? g.tabs[0] : null;
+        const spec = first?.linkedBrowser?.currentURI?.spec ?? "";
         g.selectedTab = g.addTab("about:welcome", {
           triggeringPrincipal: Services.scriptSecurityManager
             .getSystemPrincipal(),
         });
+        if (first && isUntouched(spec)) {
+          g.removeTab(first, { animate: false });
+        }
       }, 1500);
     }
 

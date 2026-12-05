@@ -567,4 +567,7 @@ globalThis.HuneLocales.ja = {
   "Another backup is running. Try again in a moment.": "別のバックアップを実行中です。しばらくしてから再試行してください。",
   "Backup is not available in this window.": "このウィンドウではバックアップは利用できません。",
   "That did not work. Try again.": "うまくいきませんでした。もう一度お試しください。",
+  "Keep videos playing in other tabs": "ほかのタブでも動画の再生を続ける",
+  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
+    "オフ：別のタブに切り替えると、動画や音声が一時停止します（ピクチャーインピクチャーを除く）。",
 };

@@ -574,4 +574,7 @@ globalThis.HuneLocales.es = {
   "Backup is not available in this window.":
     "La copia de seguridad no está disponible en esta ventana.",
   "That did not work. Try again.": "No funcionó. Inténtalo de nuevo.",
+  "Keep videos playing in other tabs": "Seguir reproduciendo vídeos en otras pestañas",
+  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
+    "Desactivado: un vídeo o un sonido se pausa al cambiar a otra pestaña, salvo si está en imagen en imagen.",
 };

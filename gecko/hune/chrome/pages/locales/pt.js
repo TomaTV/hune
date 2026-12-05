@@ -571,4 +571,7 @@ globalThis.HuneLocales.pt = {
     "Outro backup está em andamento. Tente de novo daqui a pouco.",
   "Backup is not available in this window.": "O backup não está disponível nesta janela.",
   "That did not work. Try again.": "Não deu certo. Tente de novo.",
+  "Keep videos playing in other tabs": "Manter vídeos tocando em outras abas",
+  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
+    "Desativado: um vídeo ou som pausa quando você muda para outra aba, exceto em picture-in-picture.",
 };

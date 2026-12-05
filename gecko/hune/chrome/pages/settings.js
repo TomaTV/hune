@@ -466,6 +466,14 @@
           keywords: "earlier sleep asleep fold hide old tabs",
         },
         {
+          kind: "toggle",
+          label: "Keep videos playing in other tabs",
+          hint: "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.",
+          pref: "hune.media.keepPlayingInBackground",
+          fallback: false,
+          keywords: "media video audio music sound pause background tab switch",
+        },
+        {
           kind: "action",
           label: "Memory",
           hint: "How much memory Hune and each tab use.",

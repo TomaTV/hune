@@ -36,7 +36,26 @@ function readString(root, key, name) {
   }
 }
 
+let shellPatched = false;
+
 export const HuneDefaultBrowser = {
+  /**
+   * At each window's start (hune.manifest): Firefox's own "Make default"
+   * buttons (about:preferences, Floorp's welcome actor) call
+   * ShellService.setDefaultBrowser, which would run the missing NSIS
+   * helper; on Windows they open the same Settings page as Hune's pages.
+   */
+  startup() {
+    if (shellPatched || lazy.AppConstants.platform !== "win") return;
+    shellPatched = true;
+    const { ShellService } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/shell/ShellService.sys.mjs",
+    );
+    ShellService.setDefaultBrowser = async () => {
+      HuneDefaultBrowser.openSettings();
+    };
+  },
+
   /**
    * Where the installer registered this very hune.exe: "user" (HKCU),
    * "machine" (HKLM), or "" (a portable copy, another install, or not
@@ -65,22 +84,28 @@ export const HuneDefaultBrowser = {
   /**
    * Opens Settings > Default apps on Hune's entry. Throws when this copy is
    * not registered: there would be nothing to pick there.
+   *
+   * The address goes to Windows' own handler for ms-settings: (the external
+   * protocol service, which calls ShellExecute), not to explorer.exe as an
+   * argument: Explorer cut it at "=" and opened the folder "Hune" next to
+   * hune.exe, the install's own hune\ folder (bugs-coeur B2).
    */
   openSettings() {
     const scope = this.registration();
     if (!scope) {
       throw new Error("this copy of Hune is not installed (no registration)");
     }
-    const param = scope === "user"
-      ? "registeredAppUser"
-      : "registeredAppMachine";
-    const explorer = Services.dirsvc.get("WinD", Ci.nsIFile);
-    explorer.append("explorer.exe");
-    const process = Cc["@mozilla.org/process/util;1"].createInstance(
-      Ci.nsIProcess,
-    );
-    process.init(explorer);
-    const args = [`ms-settings:defaultapps?${param}=Hune`];
-    process.runw(false, args, args.length);
+    const handler = Cc["@mozilla.org/uriloader/external-protocol-service;1"]
+      .getService(Ci.nsIExternalProtocolService)
+      .getProtocolHandlerInfo("ms-settings");
+    handler.preferredAction = Ci.nsIHandlerInfo.useSystemDefault;
+    handler.alwaysAskBeforeHandling = false;
+    handler.launchWithURI(Services.io.newURI(settingsAddress(scope)));
   },
 };
+
+/** Settings > Default apps on Hune's entry, for a "user" or "machine" install. */
+export function settingsAddress(scope) {
+  const param = scope === "user" ? "registeredAppUser" : "registeredAppMachine";
+  return `ms-settings:defaultapps?${param}=Hune`;
+}

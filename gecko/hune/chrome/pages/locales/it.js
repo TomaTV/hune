@@ -571,4 +571,7 @@ globalThis.HuneLocales.it = {
     "Un altro backup è in corso. Riprova tra un momento.",
   "Backup is not available in this window.": "Il backup non è disponibile in questa finestra.",
   "That did not work. Try again.": "Non ha funzionato. Riprova.",
+  "Keep videos playing in other tabs": "Continua i video nelle altre schede",
+  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
+    "Disattivato: un video o un suono va in pausa quando passi a un'altra scheda, tranne in picture-in-picture.",
 };
