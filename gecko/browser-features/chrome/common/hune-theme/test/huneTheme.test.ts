@@ -14,7 +14,7 @@ import {
   resolveTheme,
 } from "../controller.ts";
 import { pickLang, tr, trCount } from "../locale.ts";
-import { placeUrlbar } from "../topbar.ts";
+import { opensLayoutMenu, placeUrlbar } from "../topbar.ts";
 import { sleepingTitle } from "../sleeping-titles.ts";
 import {
   assertEquals,
@@ -236,6 +236,33 @@ function testAnimationAndSpaceKeys(): void {
   );
 }
 
+function testLayoutMenuTarget(): void {
+  const el = (hits: string[]) => ({
+    closest: (sel: string) =>
+      hits.some((h) => sel.split(",").map((x) => x.trim()).includes(h))
+        ? {}
+        : null,
+  });
+  assertEquals(opensLayoutMenu(null), false, "CA-01 : no target");
+  assertEquals(opensLayoutMenu(el(["#nav-bar"])), true, "CA-01 : empty bar");
+  assertEquals(
+    opensLayoutMenu(el(["#nav-bar", "#urlbar"])),
+    false,
+    "CA-01 : address field keeps its menu",
+  );
+  assertEquals(
+    opensLayoutMenu(el(["#nav-bar", "toolbarbutton"])),
+    false,
+    "CA-01 : buttons keep their menu",
+  );
+  assertEquals(
+    opensLayoutMenu(el(["#titlebar", ".titlebar-buttonbox"])),
+    false,
+    "CA-01 : caption buttons are native",
+  );
+  assertEquals(opensLayoutMenu(el([])), false, "CA-01 : outside the bar");
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "parseMode", fn: testParseMode },
@@ -247,6 +274,7 @@ export async function runAllTests(): Promise<void> {
     { name: "day groups", fn: testDayGroups },
     { name: "locale", fn: testLocale },
     { name: "placeUrlbar", fn: testPlaceUrlbar },
+    { name: "CA-01 : layout menu target", fn: testLayoutMenuTarget },
     { name: "sleepingTitle", fn: testSleepingTitle },
     { name: "parseShortcuts", fn: testParseShortcuts },
     { name: "animation and space keys", fn: testAnimationAndSpaceKeys },
