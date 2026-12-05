@@ -1,0 +1,1294 @@
+// SPDX-License-Identifier: MPL-2.0
+//
+// Visual bench: a capture of every screen of Hune, day and night, at 100 %
+// and 200 %, and one page to look at them all (visual-report.html).
+//
+//   deno run -A hune/visual.ts --bin <Hune folder> [--out _dist/hune-visual]
+//       [--themes day,night] [--scales 1,2] [--only pages,window,popups]
+//       [--baseline <folder of a previous run>] [--fail-on-change]
+//
+// Each screen is a full window capture (the interface and the page), taken
+// on a new profile with nothing but local pages (a small server on
+// 127.0.0.1) and about: pages: no personal data, no real profile. The
+// profile names the importer finds on the computer are replaced before each
+// capture ("Profile 1"), so no capture shows a real profile.
+//
+// Groups:
+//   pages   Hune's pages and the main about: pages (each background of the
+//           new tab, each step of the welcome tour, each section of the
+//           settings).
+//   window  the window: tabs, folders, spaces, compact mode, split view,
+//           Glance, the palette, the bookmarks bar, reminders.
+//   popups  menus and panels. Headless Gecko draws no popup in a window
+//           capture, so these need a real window and a screen: they run
+//           with --popups (on by default when GITHUB_ACTIONS is set, on
+//           Windows) and are captured from the screen. Elsewhere they are
+//           listed as not captured, with the reason.
+//
+// Results: <out>/shots/<screen>-<theme>-<scale>x.png, visual.json and
+// visual-report.html. With --baseline, every capture is compared with the
+// same name in the folder (pixel diff, visual-diff.ts), written to
+// <out>/diff/ and marked in red in the report.
+
+import * as path from "@std/path";
+import { sessionKit } from "./qa.ts";
+import { CHANGED_RATIO, diffPngs, encodePng } from "./visual-diff.ts";
+
+const { start, quit, poll, sleep, openTab, closeOtherTabs, consoleErrors } =
+  sessionKit;
+
+const ROOT = path.resolve(
+  path.dirname(path.fromFileUrl(import.meta.url)),
+  "..",
+);
+const IS_WINDOWS = Deno.build.os === "windows";
+
+// ---------------------------------------------------------------------------
+// Types
+
+export type Group = "pages" | "window" | "popups";
+
+export interface Shot {
+  screen: string;
+  title: string;
+  group: Group;
+  theme: string;
+  scale: number;
+  /** Relative to the output folder; empty when nothing was captured. */
+  file: string;
+  /** Why nothing was captured. */
+  error?: string;
+  huneErrors: string[];
+  otherErrors: string[];
+}
+
+export interface Change {
+  name: string;
+  status: "same" | "changed" | "new";
+  ratio?: number;
+  changed?: number;
+  sizeDiffers?: boolean;
+  diff?: string;
+}
+
+export interface Uncovered {
+  screen: string;
+  why: string;
+}
+
+export interface Run {
+  generated: string;
+  bin: string;
+  shots: Shot[];
+  uncovered: Uncovered[];
+  changes: Record<string, Change>;
+  baseline?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Comparison and report (pure, tested in visual_test.ts)
+
+export function shotName(s: Pick<Shot, "screen" | "theme" | "scale">): string {
+  return `${s.screen}-${s.theme}-${s.scale}x.png`;
+}
+
+/** Compares every PNG of `current` with the one of the same name in `baseline`. */
+export async function compareFolders(
+  baseline: string,
+  current: string,
+  diffDir: string,
+): Promise<Record<string, Change>> {
+  const out: Record<string, Change> = {};
+  Deno.mkdirSync(diffDir, { recursive: true });
+  for (const e of Deno.readDirSync(current)) {
+    if (!e.isFile || !e.name.endsWith(".png")) continue;
+    const before = path.join(baseline, e.name);
+    let exists = true;
+    try {
+      Deno.statSync(before);
+    } catch {
+      exists = false;
+    }
+    if (!exists) {
+      out[e.name] = { name: e.name, status: "new" };
+      continue;
+    }
+    const d = await diffPngs(
+      Deno.readFileSync(before),
+      Deno.readFileSync(path.join(current, e.name)),
+    );
+    const changed = d.ratio > CHANGED_RATIO || d.sizeDiffers;
+    const change: Change = {
+      name: e.name,
+      status: changed ? "changed" : "same",
+      ratio: d.ratio,
+      changed: d.changed,
+      sizeDiffers: d.sizeDiffers,
+    };
+    if (changed) {
+      const file = path.join(diffDir, e.name);
+      Deno.writeFileSync(file, await encodePng(d.image));
+      change.diff = path.join(path.basename(diffDir), e.name);
+    }
+    out[e.name] = change;
+  }
+  return out;
+}
+
+function esc(s: string): string {
+  return s.replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!,
+  );
+}
+
+const GROUP_TITLES: Record<Group, string> = {
+  pages: "Pages",
+  window: "Window",
+  popups: "Menus and panels",
+};
+
+/** One page with every capture, day and night side by side. */
+export function renderReport(run: Run): string {
+  const themes = [...new Set(run.shots.map((s) => s.theme))];
+  const scales = [...new Set(run.shots.map((s) => s.scale))].sort();
+  const changes = run.changes;
+  const changedNames = Object.values(changes).filter((c) =>
+    c.status === "changed"
+  );
+  const captured = run.shots.filter((s) => s.file);
+  const failed = run.shots.filter((s) => !s.file);
+  const withErrors = run.shots.filter((s) => s.huneErrors.length);
+
+  const screens: Array<{ id: string; title: string; group: Group }> = [];
+  for (const s of run.shots) {
+    if (!screens.some((x) => x.id === s.screen)) {
+      screens.push({ id: s.screen, title: s.title, group: s.group });
+    }
+  }
+
+  const cell = (id: string, theme: string, scale: number): string => {
+    const s = run.shots.find((x) =>
+      x.screen === id && x.theme === theme && x.scale === scale
+    );
+    if (!s) return `<div class="cell empty">not run</div>`;
+    if (!s.file) {
+      return `<div class="cell empty">not captured<br><small>${
+        esc(s.error ?? "")
+      }</small></div>`;
+    }
+    const c = changes[shotName(s)];
+    const mark = c?.status === "changed"
+      ? ` changed" title="changed: ${
+        ((c.ratio ?? 0) * 100).toFixed(2)
+      } % of pixels`
+      : c?.status === "new"
+      ? ` isnew`
+      : "";
+    const errs = s.huneErrors.length
+      ? `<div class="errs">${s.huneErrors.map(esc).join("<br>")}</div>`
+      : "";
+    const diff = c?.diff
+      ? ` <a href="${esc(c.diff)}">diff (${
+        ((c.ratio ?? 0) * 100).toFixed(2)
+      } %)</a>`
+      : "";
+    return `<div class="cell${mark}"><a href="${
+      esc(s.file)
+    }"><img loading="lazy" src="${esc(s.file)}" alt="${
+      esc(s.title)
+    }, ${theme}, ${scale}x"></a><div class="cap">${theme}${diff}</div>${errs}</div>`;
+  };
+
+  const sections = (["pages", "window", "popups"] as Group[]).map((g) => {
+    const list = screens.filter((s) => s.group === g);
+    if (!list.length) return "";
+    const rows = list.map((s) => {
+      const shown = scales.map((scale) =>
+        `<div class="scale"><div class="scale-name">${
+          scale * 100
+        } %</div><div class="pair">${
+          themes.map((t) => cell(s.id, t, scale)).join("")
+        }</div></div>`
+      ).join("");
+      return `<article id="${esc(s.id)}"><h3>${esc(s.title)} <code>${
+        esc(s.id)
+      }</code></h3><div class="scales">${shown}</div></article>`;
+    }).join("");
+    return `<section><h2>${GROUP_TITLES[g]}</h2>${rows}</section>`;
+  }).join("");
+
+  const uncovered = run.uncovered.length
+    ? `<section><h2>Not captured by design</h2><ul>${
+      run.uncovered.map((u) =>
+        `<li><b>${esc(u.screen)}</b>: ${esc(u.why)}</li>`
+      ).join("")
+    }</ul></section>`
+    : "";
+  const failures = failed.length
+    ? `<section><h2>Failed captures (${failed.length})</h2><ul>${
+      failed.map((s) =>
+        `<li><b>${esc(s.screen)}</b> (${s.theme}, ${s.scale}x): ${
+          esc(s.error ?? "")
+        }</li>`
+      ).join("")
+    }</ul></section>`
+    : "";
+  const base = run.baseline
+    ? `<p class="${changedNames.length ? "bad" : "ok"}">Compared with <code>${
+      esc(run.baseline)
+    }</code>: ${changedNames.length} changed, ${
+      Object.values(changes).filter((c) => c.status === "new").length
+    } new, ${
+      Object.values(changes).filter((c) => c.status === "same").length
+    } unchanged.${
+      changedNames.length
+        ? ` Changed: ${
+          changedNames.map((c) =>
+            `<a href="#${esc(c.name.replace(/-(day|night)-\d+x\.png$/, ""))}">${
+              esc(c.name)
+            }</a>`
+          ).join(", ")
+        }`
+        : ""
+    }</p>`
+    : "";
+
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hune visual report</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.45 system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 1500px; padding: 24px; background: Canvas; color: CanvasText; }
+  h1 { margin: 0 0 4px; } h2 { margin: 36px 0 8px; } h3 { margin: 0 0 8px; font-size: 15px; }
+  code { font-size: 12px; opacity: .65; }
+  .ok { color: #1a7f37; } .bad { color: #cf222e; font-weight: 600; }
+  article { margin: 0 0 22px; padding-bottom: 14px; border-bottom: 1px solid #8884; }
+  .scales { display: flex; gap: 20px; flex-wrap: wrap; }
+  .scale-name { font-size: 12px; opacity: .6; margin-bottom: 2px; }
+  .pair { display: flex; gap: 8px; }
+  .cell { width: 360px; } .cell img { width: 100%; display: block; border: 2px solid #8883; border-radius: 6px; }
+  .cell.changed img { border-color: #e5302a; box-shadow: 0 0 0 2px #e5302a55; }
+  .cell.isnew img { border-color: #d29922; }
+  .cell.empty { min-height: 60px; padding: 8px; border: 1px dashed #8886; border-radius: 6px; font-size: 13px; opacity: .8; }
+  .cap { font-size: 12px; opacity: .7; } .errs { font-size: 12px; color: #cf222e; word-break: break-word; }
+</style></head><body>
+<h1>Hune visual report</h1>
+<p>${esc(run.generated)}. ${captured.length} captures (${
+    themes.join(" and ")
+  }, ${
+    scales.map((s) => `${s * 100} %`).join(" and ")
+  }), ${failed.length} failed, ${withErrors.length} with console errors from Hune.</p>
+${base}
+${failures}
+${sections}
+${uncovered}
+</body></html>
+`;
+}
+
+// ---------------------------------------------------------------------------
+// Local pages (the only sites the bench visits)
+
+/** A fixed port (the address bar shows it: captures compare from run to run), any port when it is taken. */
+function localServer(): Deno.HttpServer<Deno.NetAddr> {
+  try {
+    return serveLocal(47813);
+  } catch {
+    return serveLocal(0);
+  }
+}
+
+function serveLocal(port: number): Deno.HttpServer<Deno.NetAddr> {
+  const page = (title: string, body = "") =>
+    `<!doctype html><meta charset="utf-8"><title>${title}</title>` +
+    `<style>body{font:16px system-ui;margin:48px auto;max-width:640px;line-height:1.6}` +
+    `a{color:#2a6fdb}</style><h1>${title}</h1>${body}`;
+  return Deno.serve(
+    { hostname: "127.0.0.1", port, onListen() {} },
+    (req) => {
+      const p = new URL(req.url).pathname;
+      const titles: Record<string, string> = {
+        "/": "Local page",
+        "/docs": "Docs",
+        "/inbox": "Inbox",
+        "/notes": "Notes",
+        "/reading": "Reading list",
+        "/recipes": "Recipes",
+      };
+      const body = p === "/"
+        ? `<p>Some text to read.</p><p><a id="link" href="/docs">A link to the docs</a></p><input id="field" placeholder="A field">`
+        : "<p>Some text to read.</p>";
+      return new Response(page(titles[p] ?? "Not found", body), {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      });
+    },
+  );
+}
+
+/** Rejects when a step hangs (a page that never answers must not stop the bench). */
+function within<T>(ms: number, p: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`no answer after ${ms} ms`)),
+        ms,
+      );
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+// ---------------------------------------------------------------------------
+// Screens
+
+interface Ctx {
+  m: Awaited<ReturnType<typeof start>>["m"];
+  theme: string;
+  scale: number;
+  base: string;
+  popups: boolean;
+  /** Runs a script in the chrome context. */
+  chrome: (script: string, args?: unknown[]) => Promise<unknown>;
+  /** Opens a page in a new tab (content context) and waits until it is drawn. */
+  open: (url: string, ready?: string) => Promise<void>;
+  /** Script to run once the screen is set; the capture waits for it. */
+  settle: number;
+}
+
+interface Screen {
+  id: string;
+  title: string;
+  group: Group;
+  prep: (c: Ctx) => Promise<void>;
+}
+
+const DRAWN = "return document.readyState === 'complete' && " +
+  "(document.body ?? document.documentElement).childElementCount > 0;";
+
+const setPref = (c: Ctx, name: string, value: string | number | boolean) =>
+  c.chrome(
+    `const p = Services.prefs, [n, v] = arguments;
+     if (typeof v === "boolean") p.setBoolPref(n, v);
+     else if (typeof v === "number") p.setIntPref(n, v);
+     else p.setStringPref(n, v);`,
+    [name, value],
+  );
+
+const clearPref = (c: Ctx, name: string) =>
+  c.chrome("Services.prefs.clearUserPref(arguments[0]);", [name]);
+
+function pageScreen(
+  id: string,
+  title: string,
+  url: string,
+  ready = DRAWN,
+  before?: (c: Ctx) => Promise<unknown>,
+): Screen {
+  return {
+    id,
+    title,
+    group: "pages",
+    async prep(c) {
+      await before?.(c);
+      await c.open(url, ready);
+    },
+  };
+}
+
+const WELCOME_STEPS = [
+  "welcome",
+  "import",
+  "privacy",
+  "layout",
+  "spaces",
+  "default",
+  "done",
+];
+
+/** Opens the settings and scrolls to each section (ids read from the page). */
+async function settingsSections(c: Ctx): Promise<string[]> {
+  await c.open(
+    "about:settings",
+    "return document.querySelectorAll('#sections section').length > 0;",
+  );
+  await c.m.setContext("content");
+  const ids = await c.m.executeScript(
+    "return [...document.querySelectorAll('#sections section')].map(s => s.id);",
+  ) as string[];
+  return ids;
+}
+
+const POPUP_WHY =
+  "a headless window capture draws no popup; needs --popups on a machine with a screen (the Windows CI)";
+
+const SCREENS: Screen[] = [
+  // --- pages -------------------------------------------------------------
+  ...(["dunes", "colour", "gradient", "photos"] as const).map((bg) =>
+    pageScreen(
+      `newtab-${bg}`,
+      `New tab, ${bg} background`,
+      "about:newtab",
+      DRAWN,
+      (c) => setPref(c, "hune.newtab.background", bg),
+    )
+  ),
+  ...WELCOME_STEPS.map((s) =>
+    pageScreen(
+      `welcome-${s}`,
+      `Welcome, step "${s}"`,
+      `about:welcome?step=${s}`,
+    )
+  ),
+  pageScreen("history", "History", "about:history"),
+  pageScreen("bookmarks", "Bookmarks", "about:bookmarks"),
+  pageScreen("memory", "Memory (hune://memory)", "about:usage"),
+  pageScreen("config", "hune://config", "about:config"),
+  pageScreen(
+    "error-cert",
+    "Error page, certificate",
+    "about:certerror?e=nssBadCert&u=https%3A//expired.example.org/&c=UTF-8&d=%20",
+  ),
+  pageScreen(
+    "error-network",
+    "Error page, network",
+    "about:neterror?e=dnsNotFound&u=https%3A//no-such-host.invalid/&c=UTF-8&d=%20",
+  ),
+  pageScreen("passwords", "Passwords (about:logins)", "about:logins"),
+  pageScreen("downloads-page", "Downloads page", "about:downloads"),
+  pageScreen("addons", "Extensions (about:addons)", "about:addons"),
+  pageScreen(
+    "preferences",
+    "All settings (about:preferences)",
+    "about:preferences",
+  ),
+  pageScreen("hune-test", "Components (about:hune-test)", "about:hune-test"),
+
+  // --- window ------------------------------------------------------------
+  {
+    id: "window-new",
+    title: "Window on a new tab",
+    group: "window",
+    prep: (c) => c.open("about:newtab", DRAWN),
+  },
+  {
+    id: "sidebar-tabs",
+    title: "Tabs in the sidebar",
+    group: "window",
+    async prep(c) {
+      for (const p of ["docs", "inbox", "notes", "reading", "recipes"]) {
+        await c.chrome(
+          "gBrowser.addTrustedTab(arguments[0] + arguments[1]);",
+          [c.base, p],
+        );
+      }
+      await c.chrome("gBrowser.selectedTab = gBrowser.tabs[2];");
+      await sleep(2500);
+    },
+  },
+  {
+    id: "sidebar-pinned",
+    title: "Pinned tabs",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `for (const p of ["docs", "inbox"]) gBrowser.pinTab(gBrowser.addTrustedTab(arguments[0] + p));`,
+        [c.base],
+      );
+      await sleep(2500);
+    },
+  },
+  {
+    id: "sidebar-sleeping",
+    title: "A sleeping tab",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `for (const p of ["docs", "notes"]) gBrowser.addTrustedTab(arguments[0] + p);`,
+        [c.base],
+      );
+      await sleep(2500);
+      await c.chrome(
+        "gBrowser.discardBrowser(gBrowser.tabs[gBrowser.tabs.length - 1], true);",
+      );
+    },
+  },
+  {
+    id: "folder",
+    title: "A folder of tabs",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `const a = gBrowser.addTrustedTab(arguments[0] + "docs");
+         const b = gBrowser.addTrustedTab(arguments[0] + "notes");
+         gBrowser.addTabGroup([a, b], { label: "Reading", color: "orange" });
+         gBrowser.addTrustedTab(arguments[0] + "inbox");`,
+        [c.base],
+      );
+      await sleep(2500);
+    },
+  },
+  {
+    id: "folder-folded",
+    title: "A folded folder",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `const a = gBrowser.addTrustedTab(arguments[0] + "docs");
+         const b = gBrowser.addTrustedTab(arguments[0] + "notes");
+         const g = gBrowser.addTabGroup([a, b], { label: "Reading", color: "orange" });
+         g.collapsed = true;`,
+        [c.base],
+      );
+      await sleep(2500);
+    },
+  },
+  ...(["full", "top", "left"] as const).map((mode): Screen => ({
+    id: `compact-${mode}`,
+    title: `Compact mode, ${mode}`,
+    group: "window",
+    async prep(c) {
+      await c.open(`${c.base}docs`);
+      await setPref(c, "hune.compact.mode", mode);
+      await setPref(c, "hune.compact.enabled", true);
+      await sleep(1500);
+    },
+  })),
+  {
+    id: "split-view",
+    title: "Split view",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `const a = gBrowser.addTrustedTab(arguments[0] + "docs");
+         const b = gBrowser.addTrustedTab(arguments[0] + "notes");
+         gBrowser.selectedTab = a;
+         gBrowser.addTabSplitView([a, b]);`,
+        [c.base],
+      );
+      await sleep(2500);
+    },
+  },
+  {
+    id: "glance",
+    title: "Glance",
+    group: "window",
+    async prep(c) {
+      await c.open(c.base);
+      await c.chrome(
+        `window.dispatchEvent(new CustomEvent("HuneGlance", { detail: {
+           url: arguments[0] + "docs", from: gBrowser.selectedBrowser,
+           principal: gBrowser.selectedBrowser.contentPrincipal } }));`,
+        [c.base],
+      );
+      await sleep(2500);
+    },
+  },
+  {
+    id: "palette",
+    title: "Command palette (Ctrl+K)",
+    group: "window",
+    async prep(c) {
+      await c.open(c.base);
+      await c.chrome(`document.getElementById("key_search").doCommand();`);
+      await poll(
+        () =>
+          c.chrome(
+            `return !!document.getElementById("command-palette-overlay");`,
+          ),
+        Boolean,
+        8,
+      );
+    },
+  },
+  {
+    id: "bookmarks-bar",
+    title: "Bookmarks bar",
+    group: "window",
+    async prep(c) {
+      await c.open(c.base);
+      await c.chrome(
+        `return (async () => {
+           const { PlacesUtils } = ChromeUtils.importESModule("resource://gre/modules/PlacesUtils.sys.mjs");
+           for (const [t, p] of [["Docs", "docs"], ["Inbox", "inbox"], ["Notes", "notes"], ["Recipes", "recipes"]]) {
+             await PlacesUtils.bookmarks.insert({
+               parentGuid: PlacesUtils.bookmarks.toolbarGuid, title: t, url: arguments[0] + p });
+           }
+           CustomizableUI.setToolbarVisibility("PersonalToolbar", true);
+         })();`,
+        [c.base],
+      );
+      await sleep(2000);
+    },
+  },
+  {
+    id: "find-bar",
+    title: "Find bar",
+    group: "window",
+    async prep(c) {
+      await c.open(c.base);
+      await c.chrome(
+        `return (async () => { const bar = await gBrowser.getFindBar();
+           bar.onFindCommand(); bar._findField.value = "text"; })();`,
+      );
+      await sleep(1000);
+    },
+  },
+  {
+    id: "update-dot",
+    title: "Update ready (dot on the main menu)",
+    group: "window",
+    async prep(c) {
+      await c.open("about:newtab", DRAWN);
+      await c.chrome(
+        `document.getElementById("PanelUI-menu-button")?.toggleAttribute("hune-update", true);`,
+      );
+      await sleep(800);
+    },
+  },
+
+  // Last of the window: spaces change the switcher for the screens after.
+  {
+    id: "spaces",
+    title: "Space switcher, three spaces",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `window.dispatchEvent(new CustomEvent("hune-spaces-setup",
+           { detail: JSON.stringify(["Work", "Home", "Study"]) }));`,
+      );
+      await sleep(2500);
+    },
+  },
+  {
+    id: "space-edit",
+    title: "Edit space card",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `document.querySelector(".hune-spaces-name")
+           ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));`,
+      );
+      await poll(
+        () => c.chrome(`return !!document.getElementById("hune-space-card");`),
+        Boolean,
+        8,
+      );
+    },
+  },
+  {
+    id: "space-new",
+    title: "New space card",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `document.querySelector(".hune-spaces-add")?.click();`,
+      );
+      await poll(
+        () => c.chrome(`return !!document.getElementById("hune-space-card");`),
+        Boolean,
+        8,
+      );
+    },
+  },
+  // --- popups (a real window and a screen) ------------------------------------
+  {
+    id: "menu-main",
+    title: "Main menu",
+    group: "popups",
+    async prep(c) {
+      await c.chrome(`PanelUI.show();`);
+      await sleep(1500);
+    },
+  },
+  {
+    id: "menu-main-update",
+    title: "Main menu with an update ready",
+    group: "popups",
+    async prep(c) {
+      await c.chrome(
+        `document.getElementById("PanelUI-menu-button")?.toggleAttribute("hune-update", true);
+         PanelUI.show();`,
+      );
+      await sleep(1500);
+    },
+  },
+  {
+    id: "menu-tab",
+    title: "Tab context menu",
+    group: "popups",
+    async prep(c) {
+      await c.chrome(
+        `document.getElementById("tabContextMenu")
+           .openPopup(gBrowser.selectedTab, "after_start", 0, 0, true);`,
+      );
+      await sleep(1200);
+    },
+  },
+  {
+    id: "menu-page",
+    title: "Page context menu",
+    group: "popups",
+    async prep(c) {
+      await c.open(c.base);
+      await c.chrome(
+        `const b = gBrowser.selectedBrowser.getBoundingClientRect();
+         document.getElementById("contentAreaContextMenu")
+           .openPopupAtScreen(window.screenX + b.x + 200, window.screenY + b.y + 200, true);`,
+      );
+      await sleep(1200);
+    },
+  },
+  {
+    id: "menu-spaces",
+    title: "Space menu",
+    group: "popups",
+    async prep(c) {
+      await c.chrome(
+        `const n = document.querySelector(".hune-spaces-name");
+         n?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true,
+           screenX: window.screenX + 120, screenY: window.screenY + 860 }));`,
+      );
+      await sleep(1200);
+    },
+  },
+  {
+    id: "panel-downloads",
+    title: "Downloads panel",
+    group: "popups",
+    async prep(c) {
+      await c.chrome(`DownloadsPanel.showPanel();`);
+      await sleep(1500);
+    },
+  },
+  {
+    id: "panel-urlbar",
+    title: "Address bar results",
+    group: "popups",
+    async prep(c) {
+      await c.chrome(
+        `gURLBar.focus(); gURLBar.value = "doc"; gURLBar.startQuery({ allowAutofill: false });`,
+      );
+      await sleep(1500);
+    },
+  },
+  {
+    id: "panel-ctrl-tab",
+    title: "Ctrl+Tab switcher",
+    group: "popups",
+    async prep(c) {
+      await c.chrome(
+        `for (const p of ["docs", "inbox"]) gBrowser.addTrustedTab(arguments[0] + p);
+         ctrlTab.open();`,
+        [c.base],
+      );
+      await sleep(1500);
+    },
+  },
+];
+
+/** Screens that cannot be captured by this bench, whatever the machine. */
+export const NOT_COVERED: Uncovered[] = [
+  {
+    screen: "uBlock Origin popup, installed and not installed",
+    why:
+      "uBlock Origin comes from addons.mozilla.org: a bench with no network has no copy of it, and an extension popup has no hook to open it by script",
+  },
+  {
+    screen: "Link context menu",
+    why:
+      "a trusted right click on a link needs the OS pointer; the page and tab menus are captured instead",
+  },
+  {
+    screen: "Ctrl+Tab held down",
+    why:
+      "the switcher opens by script (panel-ctrl-tab) but its preview of every tab depends on a held key",
+  },
+  {
+    screen: "New tab with a photo from the pack or a custom picture",
+    why:
+      "the photo pack is downloaded on demand and a custom picture is the user's file: the new tab with a photo background shows what the bench has (nothing before the pack is fetched)",
+  },
+  {
+    screen: "Default browser reminder",
+    why:
+      "shown on the 3rd launch of a copy registered by the installer only: captured when the build is the installed copy, listed as not captured otherwise",
+  },
+  {
+    screen: "Welcome tour animations and hover or focus states",
+    why: "one still capture per step",
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Capture
+
+function osScreenshot(file: string): Promise<boolean> {
+  const script = `
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+    $bmp.Save('${
+    file.replaceAll("'", "''")
+  }', [System.Drawing.Imaging.ImageFormat]::Png)`;
+  return new Deno.Command("powershell", {
+    args: ["-NoProfile", "-NonInteractive", "-Command", script],
+    stdout: "null",
+    stderr: "null",
+  }).output().then((o) => o.success);
+}
+
+/** Replaces the names of the computer's browser profiles in the page (importer). */
+async function maskProfiles(c: Ctx): Promise<void> {
+  try {
+    await c.m.setContext("content");
+    await within(
+      5000,
+      c.m.executeScript(
+        `let n = 0;
+         for (const o of document.querySelectorAll("select option")) {
+           if (/ used /.test(o.textContent)) o.textContent = "Profile " + (++n);
+         }`,
+      ),
+    );
+  } catch { /* a page with no script access has nothing to hide */ }
+  await c.m.setContext("chrome");
+}
+
+async function closeOverlays(c: Ctx): Promise<void> {
+  await c.chrome(
+    `for (const id of ["tabContextMenu", "contentAreaContextMenu", "hune-spaces-menu"]) {
+       try { document.getElementById(id)?.hidePopup(); } catch {}
+     }
+     try { PanelUI.hide(); } catch {}
+     try { DownloadsPanel.hidePanel(); } catch {}
+     try { gURLBar.view.close(); gURLBar.blur(); } catch {}
+     try { ctrlTab.panel?.hidePopup(); } catch {}
+     const card = document.getElementById("hune-space-card");
+     card?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+     card?.remove();
+     document.getElementById("hune-glance-layer")?.dispatchEvent(new MouseEvent("mousedown"));
+     if (document.getElementById("command-palette-overlay")) {
+       window.dispatchEvent(new Event("floorp-command-palette-toggle"));
+     }
+     try { gBrowser.activeSplitView?.unsplitTabs(); } catch {}
+     gBrowser.selectedBrowser.fixupAndLoadURIString("about:newtab", {
+       triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+     document.getElementById("PanelUI-menu-button")?.removeAttribute("hune-update");
+     try { gBrowser.getFindBar?.().then((b) => b.close()); } catch {}
+     for (const t of [...gBrowser.tabs]) if (t.pinned) gBrowser.unpinTab(t);`,
+  ).catch(() => {});
+  await setPref(c, "hune.compact.enabled", false).catch(() => {});
+  await clearPref(c, "hune.compact.mode").catch(() => {});
+  await clearPref(c, "hune.newtab.background").catch(() => {});
+  try {
+    await closeOtherTabs(c.m);
+  } catch { /* the next screen opens its own tab */ }
+  await c.m.setContext("chrome");
+  await sleep(300);
+}
+
+async function capture(
+  out: string,
+  c: Ctx,
+  screen: Screen,
+  name: string,
+  popupMode: boolean,
+): Promise<Pick<Shot, "file" | "error" | "huneErrors" | "otherErrors">> {
+  const since = await c.chrome("return Date.now();") as number;
+  const file = path.join("shots", name);
+  let error: string | undefined;
+  try {
+    await within(90_000, screen.prep(c));
+    await c.m.setContext("chrome");
+    await sleep(c.settle);
+    await maskProfiles(c);
+    if (popupMode) {
+      if (!await osScreenshot(path.join(out, file))) {
+        throw new Error("the screen capture failed");
+      }
+    } else {
+      await Deno.writeFile(
+        path.join(out, file),
+        await c.m.takeScreenshot({ full: false }),
+      );
+    }
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+  const errors = await consoleErrors(c.m, since).catch(() => []);
+  const hune = errors.filter((e) =>
+    /chrome:\/\/hune|resource:\/\/hune-|hune-(theme|spaces|pages|mods|glance|layout)|\/hune\/chrome\/|\[hune/i
+      .test(`${e.source} ${e.message}`)
+  );
+  return {
+    file: error ? "" : file,
+    ...(error ? { error } : {}),
+    huneErrors: hune.map((e) => `${e.message} (${e.source})`),
+    otherErrors: errors.filter((e) => !hune.includes(e)).slice(0, 5).map((e) =>
+      `${e.message} (${e.source})`
+    ),
+  };
+}
+
+async function runSession(
+  bin: string,
+  out: string,
+  theme: string,
+  scale: number,
+  groups: Group[],
+  base: string,
+  popupMode: boolean,
+  only: string[],
+): Promise<Shot[]> {
+  const shots: Shot[] = [];
+  // The window is 1440 x 900 CSS pixels at both scales: 200 % gives a 2880 x 1800 capture.
+  const size = [1440, 900];
+  const wanted = SCREENS.filter((s) =>
+    groups.includes(s.group) && (!only.length || only.includes(s.id))
+  );
+  const fail = (error: string): Shot[] =>
+    wanted.map((s) => ({
+      screen: s.id,
+      title: s.title,
+      group: s.group,
+      theme,
+      scale,
+      file: "",
+      error,
+      huneErrors: [],
+      otherErrors: [],
+    }));
+  let s: Awaited<ReturnType<typeof start>>;
+  try {
+    s = await start(bin, {
+      headed: popupMode,
+      prefs: {
+        "intl.locale.requested": "en-US",
+        "hune.theme.mode": theme,
+        "browser.aboutwelcome.enabled": false,
+        "layout.css.devPixelsPerPx": String(scale),
+        "browser.shell.checkDefaultBrowser": false,
+      },
+      env: {
+        MOZ_HEADLESS_WIDTH: String(size[0]),
+        MOZ_HEADLESS_HEIGHT: String(size[1]),
+      },
+    });
+  } catch (e) {
+    return fail(`start: ${e instanceof Error ? e.message : e}`);
+  }
+  const { m } = s;
+  try {
+    await m.send("WebDriver:SetWindowRect", {
+      x: 0,
+      y: 0,
+      width: size[0],
+      height: size[1],
+    });
+  } catch { /* the default size stays */ }
+  const c: Ctx = {
+    m,
+    theme,
+    scale,
+    base,
+    popups: popupMode,
+    settle: 1200,
+    async chrome(script, args = []) {
+      await m.setContext("chrome");
+      return await m.executeScript(script, args);
+    },
+    async open(url, ready = DRAWN) {
+      await openTab(m, url);
+      await poll(() => within(5000, m.executeScript(ready)), Boolean, 25);
+      await sleep(600);
+      await m.setContext("chrome");
+    },
+  };
+  try {
+    await sleep(3000);
+    for (const sc of wanted) {
+      const name = shotName({ screen: sc.id, theme, scale });
+      const r = await capture(out, c, sc, name, popupMode);
+      shots.push({
+        screen: sc.id,
+        title: sc.title,
+        group: sc.group,
+        theme,
+        scale,
+        ...r,
+      });
+      console.log(`[visual] ${theme} ${scale}x ${sc.id}: ${r.error ?? "ok"}`);
+      await closeOverlays(c);
+    }
+    // The settings: one capture per section, ids read from the page.
+    if (
+      groups.includes("pages") && (!only.length || only.includes("settings"))
+    ) {
+      try {
+        const ids = await settingsSections(c);
+        for (const id of ids) {
+          const sid = `settings-${id}`;
+          const name = shotName({ screen: sid, theme, scale });
+          const since = await c.chrome("return Date.now();") as number;
+          let error: string | undefined;
+          try {
+            await m.setContext("content");
+            await m.executeScript(
+              "document.getElementById(arguments[0])?.scrollIntoView(); window.scrollBy(0, -8);",
+              [id],
+            );
+            await sleep(700);
+            await maskProfiles(c);
+            await Deno.writeFile(
+              path.join(out, "shots", name),
+              await m.takeScreenshot({ full: false }),
+            );
+          } catch (e) {
+            error = e instanceof Error ? e.message : String(e);
+          }
+          const errs = await consoleErrors(m, since).catch(() => []);
+          shots.push({
+            screen: sid,
+            title: `Settings, ${id}`,
+            group: "pages",
+            theme,
+            scale,
+            file: error ? "" : path.join("shots", name),
+            ...(error ? { error } : {}),
+            huneErrors: errs.filter((e) => /hune/i.test(e.source)).map((e) =>
+              `${e.message} (${e.source})`
+            ),
+            otherErrors: [],
+          });
+          console.log(`[visual] ${theme} ${scale}x ${sid}: ${error ?? "ok"}`);
+        }
+      } catch (e) {
+        shots.push({
+          screen: "settings",
+          title: "Settings",
+          group: "pages",
+          theme,
+          scale,
+          file: "",
+          error: e instanceof Error ? e.message : String(e),
+          huneErrors: [],
+          otherErrors: [],
+        });
+      }
+      await closeOverlays(c);
+    }
+  } finally {
+    await quit(s);
+  }
+  return shots;
+}
+
+/** The default browser reminder: 3rd launch of a registered copy only. */
+async function reminderShot(
+  bin: string,
+  out: string,
+  theme: string,
+): Promise<Shot> {
+  const base = {
+    screen: "default-reminder",
+    title: "Default browser reminder",
+    group: "window" as Group,
+    theme,
+    scale: 1,
+    huneErrors: [],
+    otherErrors: [],
+  };
+  const name = shotName(base);
+  try {
+    const s = await start(bin, {
+      prefs: {
+        "intl.locale.requested": "en-US",
+        "hune.theme.mode": theme,
+        "browser.aboutwelcome.enabled": false,
+        "hune.defaultReminder.launches": 2,
+      },
+    });
+    try {
+      const shown = await poll(
+        () =>
+          s.m.executeScript(
+            "return !!document.getElementById('hune-default-reminder');",
+          ),
+        Boolean,
+        25,
+      );
+      if (!shown) {
+        return {
+          ...base,
+          file: "",
+          error:
+            "the reminder shows only on a copy registered by the installer (this one is a portable copy)",
+        };
+      }
+      await sleep(800);
+      await Deno.writeFile(
+        path.join(out, "shots", name),
+        await s.m.takeScreenshot({ full: false }),
+      );
+      return { ...base, file: path.join("shots", name) };
+    } finally {
+      await quit(s);
+    }
+  } catch (e) {
+    return {
+      ...base,
+      file: "",
+      error: e instanceof Error ? e.message : String(e),
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+function arg(name: string, fallback: string): string {
+  const i = Deno.args.indexOf(name);
+  return i >= 0 ? Deno.args[i + 1] : fallback;
+}
+
+async function main(): Promise<void> {
+  if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
+  const bin = path.resolve(arg("--bin", ""));
+  const out = path.resolve(
+    arg("--out", path.join(ROOT, "_dist", "hune-visual")),
+  );
+  const themes = arg("--themes", "day,night").split(",");
+  const scales = arg("--scales", "1,2").split(",").map(Number);
+  // --only: group names and/or screen ids; no group named means all groups.
+  const only = arg("--only", "").split(",").filter(Boolean);
+  const GROUPS = ["pages", "window", "popups"];
+  const groupsNamed = only.filter((o) => GROUPS.includes(o));
+  const wantsGroup = (g: Group) =>
+    !groupsNamed.length || groupsNamed.includes(g);
+  const popupsOn = Deno.args.includes("--popups") ||
+    (IS_WINDOWS && !!Deno.env.get("GITHUB_ACTIONS") &&
+      !Deno.args.includes("--no-popups"));
+  const baseline = arg("--baseline", "");
+
+  try {
+    Deno.removeSync(path.join(out, "shots"), { recursive: true });
+  } catch { /* first run */ }
+  Deno.mkdirSync(path.join(out, "shots"), { recursive: true });
+  const server = localServer();
+  const base = `http://127.0.0.1:${server.addr.port}/`;
+  const screenIds = only.filter((o) => !GROUPS.includes(o));
+  const quiet: Group[] = (["pages", "window"] as Group[]).filter(wantsGroup);
+
+  const shots: Shot[] = [];
+  try {
+    for (const scale of scales) {
+      for (const theme of themes) {
+        if (quiet.length) {
+          shots.push(
+            ...await runSession(
+              bin,
+              out,
+              theme,
+              scale,
+              quiet,
+              base,
+              false,
+              screenIds,
+            ),
+          );
+        }
+        if (scale === 1 && wantsGroup("popups")) {
+          if (popupsOn) {
+            shots.push(
+              ...await runSession(
+                bin,
+                out,
+                theme,
+                scale,
+                ["popups"],
+                base,
+                true,
+                screenIds,
+              ),
+            );
+          } else {
+            for (const s of SCREENS.filter((x) => x.group === "popups")) {
+              shots.push({
+                screen: s.id,
+                title: s.title,
+                group: "popups",
+                theme,
+                scale,
+                file: "",
+                error: POPUP_WHY,
+                huneErrors: [],
+                otherErrors: [],
+              });
+            }
+          }
+        }
+        if (scale === 1 && quiet.includes("window") && !screenIds.length) {
+          shots.push(await reminderShot(bin, out, theme));
+        }
+      }
+    }
+  } finally {
+    await server.shutdown();
+  }
+
+  const run: Run = {
+    generated: new Date().toISOString(),
+    bin,
+    shots,
+    uncovered: NOT_COVERED,
+    changes: {},
+  };
+  if (baseline) {
+    run.baseline = path.resolve(baseline);
+    run.changes = await compareFolders(
+      run.baseline,
+      path.join(out, "shots"),
+      path.join(out, "diff"),
+    );
+  }
+  Deno.writeTextFileSync(
+    path.join(out, "visual.json"),
+    JSON.stringify(run, null, 2),
+  );
+  Deno.writeTextFileSync(
+    path.join(out, "visual-report.html"),
+    renderReport(run),
+  );
+
+  const captured = shots.filter((s) => s.file).length;
+  const failed = shots.filter((s) =>
+    !s.file && s.group !== "popups" &&
+    s.screen !== "default-reminder"
+  );
+  const changed = Object.values(run.changes).filter((c) =>
+    c.status === "changed"
+  );
+  console.log(
+    `[visual] ${captured} captures, ${failed.length} failed, ${changed.length} changed -> ${
+      path.join(out, "visual-report.html")
+    }`,
+  );
+  for (const f of failed) {
+    console.log(`  failed: ${f.screen} (${f.theme} ${f.scale}x): ${f.error}`);
+  }
+  for (const c of changed) {
+    console.log(
+      `  changed: ${c.name} (${((c.ratio ?? 0) * 100).toFixed(2)} %)`,
+    );
+  }
+  Deno.exit(
+    failed.length || (changed.length && Deno.args.includes("--fail-on-change"))
+      ? 1
+      : 0,
+  );
+}
+
+if (import.meta.main) await main();

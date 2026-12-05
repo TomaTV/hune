@@ -2220,4 +2220,16 @@ async function main(): Promise<void> {
   Deno.exit(failed ? 1 : 0);
 }
 
+/** The session helpers, for the visual bench (hune/visual.ts). */
+export const sessionKit = {
+  start,
+  quit,
+  poll,
+  sleep,
+  openTab,
+  closeOtherTabs,
+  consoleErrors,
+  chromeNow,
+};
+
 if (import.meta.main) await main();

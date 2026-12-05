@@ -475,6 +475,70 @@ Afternoon fixes (same build or later):
       `hune-update` should say "installed" or a clear reason. If it fails,
       the menu now offers the installer at the next start.
 
+## 3q. Visual bench: every screen, day and night (2 min to read)
+
+One command takes a capture of every screen, day and night, at 100 % and
+200 %, and writes one page to look at them all. Nothing is clicked on your
+computer: the windows are headless, the pages are local, no real profile or
+browser of yours is read (the importer is pointed at an empty folder).
+
+On GitHub (no build on your side): run the Windows workflow with the test
+pass, `gh run list --workflow hune-gecko-windows.yml`, then
+`gh workflow run hune-gecko-windows.yml --ref <branch> -f test=true`. The
+artifact `visual` holds `visual-report.html` and the captures; download it
+and open `visual-report.html`.
+
+On a build you already have (portable folder or installed copy):
+
+```
+cd gecko
+deno run -A hune/visual.ts --bin <Hune folder> --out _dist/hune-visual
+```
+
+Useful options: `--themes night`, `--scales 1`, `--only pages`,
+`--only history,palette` (a group or screen ids), `--popups` (menus and
+panels, see below), `--baseline <folder>` (compare, next paragraph).
+
+Reading the report: one block per screen, day and night side by side, one
+row per scale. Click a capture for the full size. A red line under a capture
+is a console error from Hune on that screen. "Failed captures" lists what
+could not be taken, with the reason. "Not captured by design" lists what the
+bench cannot show.
+
+Comparing two runs: keep the `shots` folder of a run you checked by eye
+(not committed: the captures are of local test pages only, but they are
+big), then `--baseline <that folder>`. Every capture is compared with the
+one of the same name (pixel by pixel, a few levels of noise ignored); a
+changed screen has a red frame in the report and a `diff/` image with the
+changed pixels in red. `--fail-on-change` makes the command fail when a
+screen changed.
+
+`about:hune-test` (or `hune://test`) shows the buttons, switches, fields,
+cards, colours and fonts of Hune on one screen, day and night. It is only in
+builds made with `package.ts --test-page` (the Windows test pass does it);
+release builds do not have it.
+
+Menus and panels (main menu, tab menu, page menu, space menu, downloads,
+address bar results, Ctrl+Tab): a headless window draws no popup, so these
+are taken from the screen of a real window. That is on by default on the
+Windows runner, off elsewhere (listed as not captured); `--popups` turns it
+on on your PC, but then a window opens on top of your work, so do it when you
+are not using the computer.
+
+Not covered:
+
+- the uBlock Origin popup, installed and not installed (the add-on comes
+  from addons.mozilla.org, the bench has no network, and an extension popup
+  cannot be opened by script);
+- the link context menu (a trusted right click needs the OS pointer; the page
+  and tab menus are captured);
+- Ctrl+Tab held down (the switcher opens by script only);
+- the new tab with a photo of the pack or your own picture (the pack is
+  downloaded on demand, a custom picture is a user file);
+- the default browser reminder on a portable copy (it shows on a copy
+  registered by the installer: on the installed copy of the CI it is taken);
+- animations, hover and focus states (one still capture per screen).
+
 ## 4. Memory (20 min, later)
 
 Protocol of note 19 §11: `gecko/docs/light.md` gives the commands.

@@ -28,6 +28,8 @@ export interface ApplyOptions {
   /** Rename the launcher (floorp.exe → hune.exe) and patch its app data. */
   rebrandLauncher: boolean;
   log?: (message: string) => void;
+  /** Keep the component sheet (about:hune-test): test builds only. */
+  testPage?: boolean;
 }
 
 function copyFile(from: string, to: string): void {
@@ -525,6 +527,11 @@ function applyChrome(binDir: string, options: ApplyOptions): void {
   const dst = path.join(binDir, "hune");
   if (existsSync(dst)) Deno.removeSync(dst, { recursive: true });
   copySync(src, dst);
+  if (!options.testPage) {
+    for (const ext of ["html", "css", "js"]) {
+      Deno.removeSync(path.join(dst, "pages", `hune-test.${ext}`));
+    }
+  }
   const manifest = path.join(binDir, "chrome.manifest");
   const entry = "manifest hune/hune.manifest";
   const current = existsSync(manifest) ? Deno.readTextFileSync(manifest) : "";

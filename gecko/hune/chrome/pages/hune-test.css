@@ -1,0 +1,43 @@
+/* The component sheet (about:hune-test, test builds only). */
+
+body { display: block; height: auto; overflow: auto; }
+
+.kit { max-width: 880px; margin: 0 auto; padding: 32px 24px 64px; }
+.kit h1 { margin: 0 0 4px; font-size: 28px; font-weight: 700; }
+.kit .note { margin: 0 0 8px; color: var(--muted); }
+
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.swatches div {
+  height: 64px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--c);
+  display: flex;
+  align-items: flex-end;
+  padding: 8px;
+}
+.swatches span {
+  font: 11px "JetBrains Mono", ui-monospace, monospace;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.type { padding: 8px 20px; }
+.type .display { font-size: 22px; font-weight: 700; }
+.type .mono { font: 14px "JetBrains Mono", ui-monospace, monospace; }
+.type .serif { font: italic 22px "Instrument Serif", serif; }
+.type .small { font-size: 13px; color: var(--muted); }
+
+.fields { display: grid; gap: 12px; }
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.card {
+  border-radius: 24px;
+  padding: 20px;
+  background: var(--c);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.card h3 { margin: 0 0 4px; font-size: 16px; }
+.card p { margin: 0; color: var(--text-2); }

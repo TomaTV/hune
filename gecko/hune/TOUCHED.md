@@ -94,3 +94,5 @@ Added by Hune for updates and the install folder:
 | `hune/session-smoke.ts` `--bin` | Smoke test of a build outside `_dist/` | Install folder |
 | `hune/actors.ts`, `hune/compare.ts`, `hune/qa.ts` `features` | Which Floorp actors and startup modules a build loads; two builds compared with runs alternated; visible features checked after the trim | Start time, memory |
 | `.github/workflows/hune-gecko-release.yml` | Fails when the tag's version differs from `hune/version.json` | Updates |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` (one name in the Hune pages list), `browser-features/chrome/common/hune-pages/url.ts` (`hune://test`), `hune/apply.ts` `testPage`, `hune/package.ts` `--test-page`, `hune/chrome/pages/hune-test.*` | `about:hune-test`, the component sheet: packaged only with `--test-page`, so release builds do not have it | Visual bench |
+| `hune/visual.ts`, `hune/visual-diff.ts`, `hune/qa.ts` (one export block at the end), `.github/workflows/hune-gecko-test.yml` | Visual bench: a capture of every screen, day and night, `visual-report.html`, pixel comparison with `--baseline` | Visual bench |

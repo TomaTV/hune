@@ -366,7 +366,12 @@ async function main(): Promise<void> {
   } else {
     await installLangpacks(binDir, (m) => log(m));
   }
-  applyHune(binDir, { target, rebrandLauncher: true, log: (m) => log(m) });
+  applyHune(binDir, {
+    target,
+    rebrandLauncher: true,
+    log: (m) => log(m),
+    testPage: Deno.args.includes("--test-page"),
+  });
   if (Deno.args.includes("--no-minify")) {
     log("scripts left as they are (--no-minify)");
   } else {
