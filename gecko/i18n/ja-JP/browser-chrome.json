@@ -112,13 +112,13 @@
       "restore-time-days_plural": "{{days}} 日前"
     },
     "menu": {
-      "moveTabToAnotherWorkspace": "タブを他のワークスペースに移動",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "リンクを別のワークスペースで開く",
-      "noOtherWorkspace": "他のワークスペースがありません"
+      "moveTabToAnotherWorkspace": "タブを別のスペースに移動",
+      "moveTabToAnotherWorkspaceAccessKey": "S",
+      "openLinkInWorkspace": "リンクを別のスペースで開く",
+      "noOtherWorkspace": "ほかのスペースはありません"
     },
     "error": {
-      "invalidWorkspaceID": "ワークスペースの ID が無効です (並べ替えが反映されていない可能性があります)"
+      "invalidWorkspaceID": "スペースの ID が無効です (並べ替えが反映されていない可能性があります)"
     },
     "containers": {
       "title": "ワークスペースコンテナー",

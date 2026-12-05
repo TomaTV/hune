@@ -111,13 +111,13 @@
       "restore-time-days_plural": "{{days}} days ago"
     },
     "menu": {
-      "moveTabToAnotherWorkspace": "Move Tab to Another Workspace",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "Open Link in Another Workspace",
-      "noOtherWorkspace": "No other workspaces available"
+      "moveTabToAnotherWorkspace": "نقل علامة التبويب إلى مساحة أخرى",
+      "moveTabToAnotherWorkspaceAccessKey": "ن",
+      "openLinkInWorkspace": "فتح الرابط في مساحة أخرى",
+      "noOtherWorkspace": "لا توجد مساحات أخرى"
     },
     "error": {
-      "invalidWorkspaceID": "Not valid ID for Workspaces (maybe order is not updated)"
+      "invalidWorkspaceID": "معرّف غير صالح للمساحات (ربما لم يتم تحديث الترتيب)"
     },
     "containers": {
       "title": "Workspace Containers",

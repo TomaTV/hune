@@ -20,6 +20,7 @@
 
 import * as path from "@std/path";
 import { existsSync, walkSync } from "@std/fs";
+import { setMessages, textsFor } from "./fluent-text.ts";
 // Mozilla's Fluent parser (Apache-2.0): edits stay inside the text of each
 // message, so a file is never re-serialised or reformatted.
 import {
@@ -725,6 +726,7 @@ export function applyLocaleBranding(
   let accessKeys = 0;
   let selfNamed = 0;
   let treated = 0;
+  let worded = 0;
   for (const locale of locales) {
     const values = { ...terms.locales["en-US"], ...terms.locales[locale] };
     if (locale !== "en-US") {
@@ -769,6 +771,7 @@ export function applyLocaleBranding(
         treated += editFile(e.path, treatNamedMessages);
         escaped += editFile(e.path, escapeBrandWords);
         accessKeys += editFile(e.path, dropStrayAccessKeys);
+        worded += editFile(e.path, (t) => setMessages(t, textsFor(locale)));
       }
     }
     for (
@@ -798,6 +801,7 @@ export function applyLocaleBranding(
       `"Firefox" meaning the browser → Hune; ${treated} message(s) ` +
       `renamed, emptied or trimmed (NAMED); ${escaped} Firefox/Mozilla ` +
       `word(s) kept as written; ${renamed} in error messages → Hune; ` +
-      `${accessKeys} access key(s) not in their label dropped`,
+      `${accessKeys} access key(s) not in their label dropped; ` +
+      `${worded} message(s) in Hune's own words (fluent-text.ts)`,
   );
 }

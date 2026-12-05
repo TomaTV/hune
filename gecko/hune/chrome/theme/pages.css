@@ -215,7 +215,10 @@
 @-moz-document url-prefix("about:preferences") {
   setting-group:is([groupid="account"], [groupid="accountDisabled"], [groupid="sync"],
     [groupid="referrals"], [groupid="firefoxSuggest"], [groupid="recommendations"]),
-  #floorp-start-warning {
+  #floorp-start-warning,
+  /* "Your browser is being managed by your organization": the policies are
+   * Hune's own defaults, not an employer's (about:policies stays open). */
+  #policies-container-content {
     display: none !important;
   }
 }

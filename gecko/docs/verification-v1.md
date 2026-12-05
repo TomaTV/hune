@@ -221,3 +221,38 @@ lists its browsers).
   if he sees it, it blocks the v1 and needs a session on its own (try
   `dom.ipc.processPrelaunch.enabled` back on, which Hune turned off for
   memory, then report to Floorp).
+
+## Finishing v1 (Thomas's answers to Q1 to Q5)
+
+Branch `features/finitions-v1`. All five recommendations were accepted.
+
+- **Q1** The banner `#policies-container-content` is hidden in
+  `hune/chrome/theme/pages.css`; the policies still apply and
+  `about:policies` stays reachable.
+- **Q2** With the redesigned settings Firefox has no "General" pane: its
+  first pane is "Account and sync", which also holds the default browser,
+  import, profiles and backup groups. Hune hides the account, account
+  disabled, sync and referrals groups (already in `pages.css`) and names
+  that pane "General" (heading, sidebar entry, title) with the General
+  icon: `hune/fluent-text.ts` (`{ pane-general-title }`, so every language
+  uses Mozilla's own word) and `about-preferences.ts`. It opens on it by
+  default.
+- **Q3** The passwords intro (shadow DOM, out of CSS reach) and the
+  remove-all dialog are reworded in the 12 packaged languages
+  (`hune/fluent-text.ts`): no account, no sync, nothing leaves the device,
+  export to a file to move them; no breach alerts. The sync variants of the
+  dialogs only show with a Firefox account, which Hune never has.
+- **Q4** English only (the other languages are already sentence case where
+  their grammar has it): `tabs-toolbar-new-tab`, `tabbrowser-empty-tab-title`
+  and `newtab-page-title` say "New tab".
+- **Q5** The space menu strings (`workspaces.menu.*`, the invalid ID error)
+  are in "space" wording, with an access key from the label, in Arabic,
+  German, Spanish, Italian, Japanese, Korean, Portuguese, Russian and
+  Chinese, so English, French and these nine (11 languages) agree. Not
+  translated: the other `workspaces.*`, command palette and mouse gesture
+  strings that still say "workspace" in those nine languages (not shown in
+  the space menu), and Hindi, which has no Floorp chrome strings at all.
+
+Checks: `hune/fluent_text_test.ts` (CA-01, CA-02), and the QA now looks at
+`about:preferences` and `about:logins` (`PREFERENCES_CHECK`, `LOGINS_CHECK`);
+both pages were already in the visual bench (`preferences`, `passwords`).
