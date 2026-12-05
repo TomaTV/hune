@@ -41,8 +41,10 @@ Second review (2026-12-05):
   reduced (32 px) or hidden (its buttons move to the head of the sidebar,
   the Windows buttons appear at the top edge on hover).
 - **Address on top.** Its alignment (left, centre, right) and width are
-  settings in Appearance. Default alignment: to decide with Thomas when
-  the top bar is reviewed (left is the mock-up's proposal).
+  settings in Appearance. Default alignment: left (Thomas, 2026-12-05).
+- **Switching space by its name.** A click on a space's name switches to
+  it at once, without today's 500 ms delay. Renaming moves to the space's
+  right-click menu; double-click no longer renames. Task T2.
 - **Space icons.** Each space has an icon, chosen in Settings and in the
   theme panel; the space bar can show icons instead of dots.
 - **History.** A History submenu in the main menu (show all, reopen the
@@ -178,6 +180,9 @@ Owns: `hune-theme/layout.ts`, `index.ts`, `controller.ts`, `keys.ts`,
   hover shows name and Ctrl+1…9 (new shortcuts), long dot for the current
   space. Option: each space's icon instead of its dot. Each space stores
   an icon and its look (T12 writes them through T2's exported API).
+- A click on a space's name switches to it immediately (remove the
+  500 ms delay that waited for a double-click); rename from the space's
+  right-click menu only, no double-click rename.
 - `#hune-layout-menu` (right-click on the sidebar and, through T1, the top
   bar): compact mode off / hide sidebar / hide top bar too, sidebar
   left/right, address on top/in the sidebar, and, only when the address is
