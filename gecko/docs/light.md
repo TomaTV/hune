@@ -193,6 +193,98 @@ twice by the profiler: Hune 913 ms, Firefox with uBlock Origin 366 ms):
   policy: 12 ms).
 - Chrome scripts compiled from source: 3 ms (51 ms before the fix).
 
+### Floorp modules at start and in every page (2026-12-05, issues #34 and #5)
+
+Each module and window actor of Floorp that ran at start or in pages,
+checked against what Hune uses (a Hune feature, or a Floorp feature Hune
+keeps, that calls it). `hune/actors.ts --exe <build>` lists what a build
+loads: the actor modules in each content process, the actors a web page
+matches, the actors created on the new tab, Floorp's startup modules in
+the parent process. `hune/qa.ts` check `features` keeps it that way on
+every Windows test pass. Times are from the profiled next start above.
+
+Window actors (`browser-features/modules/modules/BrowserGlue.sys.mts`):
+
+| Actor | Where it was created | Used by | Now | Why |
+| --- | --- | --- | --- | --- |
+| `NRWebScraper` | every frame of every web, file and about: page (`DOMContentLoaded`); its module in every web process | Floorp OS only (page scraping for local AI agents), off and hidden in Hune | Removed from start | Registered with Floorp OS, only in a profile where `floorp.os.enabled` or `floorp.mcp.enabled` was set |
+| `NRProgressiveWebApp` | every frame of every web page, a message to the parent at each `pageshow` | web apps (`pwa`), out of the bundle since the removal pass | Removed | Nothing listens to its message |
+| `NRWebPanelClipboard` | every frame of every web page | web panels (`panel-sidebar`), out of the bundle | Removed | No web panel can exist |
+| `NRKeyboardShortcutFocus` | every frame of every page (focus events) | Floorp's shortcuts (F2, shortcuts set in the hub) | Kept | Keeps a shortcut on a bare printable key from firing while the user types in a page. Later, maybe: register it only while such a shortcut is set (Hune's default, F2, does not need it) |
+| `NRMouseGestureScroll` | never: no event, created only when asked | mouse gestures, out of the bundle | Kept | Costs nothing |
+| `NRExperimemmt`, `NRPanelSidebar`, `NRTabManager`, `NRSyncManager`, `NRAppConstants`, `NRRestartBrowser`, `NRWorkspaces`, `NRProfileManager`, `NROSAutomotor`, `NRI18n` | every about: page in the parent and privileged processes: Hune's new tab (at start and at each new tab), settings, history... | Floorp's hub (`about:hub`), the only one of their pages Hune packages | Deferred to the hub | Match `about:hub*` instead of `about:*` |
+| `NRStartPage`, `NRWelcomePage`, `NRSearchEngine` | same | Floorp's new tab and welcome pages, not packaged | Removed from about: pages | Their own `chrome://` pages keep them |
+| `NRSettings`, `NRPwaManager`, `NRAboutPreferences`, `NRContextMenu`, `NRChromeModal` | the hub, `about:preferences`, the bookmarks windows, the modal dialog | hub, Firefox's settings, menus, space editing | Kept | Only on their pages |
+| `NRChromeWebStore`, `NRPluginStore` | only on the Chrome Web Store and Floorp's plugin store | | Kept | Nothing on other pages |
+| Hune's `HuneGlance`, `HuneZoom` | a frame's first click; a tab's `pageshow` | Glance, zoom at the pointer | Kept | Hune features |
+
+On a build before the change, Hune's new tab created 15 Floorp actors
+(the 13 above, `NRKeyboardShortcutFocus` and `NRWebScraper`), and a web
+page loaded four actor modules in its process (`NRKeyboardShortcutFocus`,
+`NRProgressiveWebApp`, `NRWebPanelClipboard`, `NRWebScraper`).
+
+Startup modules (`NoranekoStartup.sys.mts`, the features loader):
+
+| Module | Used by | Now | Why |
+| --- | --- | --- | --- |
+| `OSGlue` (`WebScraperServices` and its hidden frame, `TabManagerServices`, `BrowserInfo`, `WorkspacesApiService`), `os-server`, `OSAutomotor-manager` (23 ms) | Floorp OS | Removed from start | Loaded only in a profile where Floorp OS was turned on, or when its prefs change; the hub's Floorp OS page (hidden) loads its manager through its actor |
+| `FloorpRemoteNotificationService` | Floorp's announcements feed, off (`floorp.notifications.enabled`) | Removed from start | Loaded only when the feed is on |
+| Command palette `cacheSelectableCommands` (19 ms per window) | the settings page's list of commands for shortcuts | Deferred to idle | The palette itself is unchanged |
+| `I18n-Utils`, i18next lookups (21 ms) | the words of every kept Floorp feature (palette, spaces, menus) | Kept | Needed before the first window is drawn |
+| Spaces start (31 ms) | spaces | Kept | The window shows the selected space's tabs |
+| Enterprise policies (24 ms) | Hune's 19 policies (privacy, no Firefox accounts, search engines) | Kept | Firefox's engine reads them at start |
+| Session restore (70 ms) | restoring the last session | Kept | A Hune feature |
+| `SsbCommandLineHandler`, `SsbRestart` | web apps started from a desktop shortcut | Kept | Small (one command-line handler, two observers); no web app can be made in Hune, so both could go with the hub's web apps page |
+| `Experiments` (no remote manifest, G2), `FloorpIPProtectionUI` (keeps Firefox's VPN offers off) | | Kept | Small; the second one is a privacy guard |
+| Kept chrome features (`mod.ts`): chrome-css, command-palette, context-menu, designs, idle-memory-reclaim, keyboard-shortcut, modal-parent, split-view, tab-auto-unload, workspaces and the `hune-*` ones | Hune | Kept | Removal pass of 2026-12-03 (`JOURNAL.md`) |
+
+After the change (`hune/actors.ts`, same machine, both builds): Hune's
+new tab creates one Floorp actor (`NRKeyboardShortcutFocus`) instead of
+15; a web page's process loads one actor module instead of four; none of
+the Floorp OS modules nor the announcements feed is loaded. A profile
+with `floorp.os.enabled` set loads all of Floorp OS at start as before,
+and setting `floorp.mcp.enabled` while running loads it then (its server
+answered on its port, `NRWebScraper` registered).
+
+Measured on Thomas's PC (machine above), headless, below normal
+priority while he used it, `hune/measure.ts` (5 start runs, 3 memory runs,
+real sites) on the CI builds of `gecko` before (run 47479427068, commit
+312bd86) and after (run 47492761483, commit 80d4584). Both without uBlock
+Origin: since `features/packs-ublock` it is offered in the welcome tour,
+which these runs never end, so these numbers do not compare with the
+tables above.
+
+| Build | First start | Next start | 3 pages | 3 pages, background asleep | 10 pages | 10 pages, background asleep |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before | 1.29 s | 0.79 s | 1120 MB | 1012 MB | 1821 MB | 738 MB |
+| After | 1.42 s | 0.90 s | 1113 MB | 993 MB | 1813 MB | 679 MB |
+
+The two runs were 20 minutes apart and the starts moved the other way
+(the PC was in use), so both builds were then compared with their runs
+alternated in one session: `hune/compare.ts` (12 next starts of one warm
+profile each, the order swapped every round; memory with 10 tabs of a
+local page that never changes, two sites, three iframes each, private
+bytes 15 s after loading, 4 runs each). Two sessions, medians:
+
+| Session | Next start before | Next start after | Rounds where after was faster | 10 local tabs before | 10 local tabs after |
+| --- | --- | --- | --- | --- | --- |
+| 1 (scratch version of the script) | 864 ms | 834 ms | 11 of 12 | 749 MB (743 to 749) | 740 MB (735 to 743) |
+| 2 (`hune/compare.ts`) | 701 ms | 681 ms | 10 of 12 | 752 MB (744 to 752) | 738 MB (734 to 741) |
+
+So: about 20 to 30 ms off the next start and 9 to 14 MB off 10 tabs,
+small but seen in every session. In session 2 one memory run of the build
+before read 2536 MB (left out of the range; cause not found, the median
+is the same with it). On real sites, memory awake did not move beyond its
+noise; with the background asleep 738 to 679 MB in one pair of runs,
+larger than the local test explains (the hidden frame and Floorp OS's
+modules are in the parent, which stays awake), not confirmed.
+
+Where Hune stands: next start 0.68 to 0.83 s here without an ad blocker,
+depending on the session; Firefox 161.0 measured 0.72 s plain and 0.77 s
+with uBlock Origin on 2026-12-04 (not measured again: that Firefox copy
+is not on this machine). Still done at Hune's start and not at Firefox's:
+spaces, i18next, Hune's policies and session restore (kept, table above).
+
 ## Package size
 
 Measured on this PC, 2026-12-03, Windows package 0.1.0-gecko.1 built by
