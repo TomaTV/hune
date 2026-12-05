@@ -88,8 +88,8 @@ Windows checks are still being done (see Status). The complete list is in
 `hune://` addresses work when typed in the address bar, not as links inside
 a web page ([why](gecko/docs/shortcuts.md)).
 
-Hune began as a prototype on the Servo engine. That code is still in
-`crates/` and `xtask/` until it is removed.
+Hune began as a prototype on the Servo engine. That code was removed
+once the Gecko build replaced it; it stays in the git history.
 
 ## Build it
 

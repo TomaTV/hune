@@ -11,9 +11,8 @@ Gecko runtime's own components are in the browser: open **Settings, About**
 and choose Licences, or type `about:license`.
 
 This file covers the Gecko build in `gecko/`. The earlier Servo build
-(`crates/`, `xtask/`) is not in the package; its notices (GStreamer, ANGLE,
-Servo's Rust crates) were removed from this file with this change and stay
-in the git history. They must come back before that build ships again.
+was removed from the repository; its code and notices (GStreamer, ANGLE,
+Servo's Rust crates) stay in the git history.
 
 ## The runtime
 

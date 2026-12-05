@@ -59,8 +59,8 @@ green. Report numbers before/after each step.
       only for those; swap at restart (same .cmd, rollback kept); delete
       everything downloaded after install; full zip only as fallback when
       too many files change (runtime update). Base URL pref (will be
-      `https://hunebrowser.app/updates/` on Cloudflare R2; domain not
-      bought yet, test with a local server). `release.ts` and the release
+      `https://dl.hunebrowser.app/updates/` on Cloudflare R2, set in
+      `hune.js`; test with a local server). `release.ts` and the release
       workflow produce the per-file set. Tests: unit and end to end on a
       scratch install (one changed file downloads only that file,
       tampered file refused, rollback). Update `docs/releases.md` and

@@ -177,7 +177,7 @@
 }
 
 /* A soft dusk glow in the bottom left corner of the sidebar, as in the
-   Servo prototype (crates/hune-chrome/ui/window.html). */
+   removed Servo prototype (git history). */
 :root[hune-theme] sidebar-main {
   background-image: radial-gradient(120% 40% at 0% 100%, var(--hune-glow), transparent 70%) !important;
 }

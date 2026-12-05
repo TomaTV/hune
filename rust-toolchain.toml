@@ -1,4 +1,0 @@
-[toolchain]
-# Same toolchain as Servo 0.8.0's own CI.
-channel = "1.99.1"
-components = ["rustfmt", "clippy"]

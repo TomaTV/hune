@@ -1,7 +1,0 @@
-[alias]
-xtask = "run --quiet --package xtask --"
-
-# LLD, shipped with the Rust toolchain: links `hune.exe` faster and with half
-# the memory of link.exe. Changing the linker rebuilds every crate.
-[target.x86_64-pc-windows-msvc]
-linker = "rust-lld"

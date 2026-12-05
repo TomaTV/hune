@@ -1,8 +1,8 @@
 import { repo } from '../components/links';
 
 // Public URL of the site, used for canonical links, Open Graph, the sitemap and robots.txt.
-// Set SITE_URL at deploy time once the domain is chosen.
-export const siteUrl = process.env.SITE_URL || 'http://localhost:4317';
+// SITE_URL overrides it, for a preview deploy.
+export const siteUrl = process.env.SITE_URL || 'https://hunebrowser.app';
 
 export const siteName = 'Hune';
 export const tagline = 'A browser as light as the wind.';

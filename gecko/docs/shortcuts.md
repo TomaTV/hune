@@ -1,7 +1,7 @@
 # Keyboard shortcuts (Hune on Gecko)
 
 Hune keeps Firefox's shortcuts and adds a few, chosen to match the Servo
-prototype (`crates/hune-chrome/ui/`). On macOS read Cmd for Ctrl.
+prototype (removed, in the git history). On macOS read Cmd for Ctrl.
 
 ## Hune's own
 

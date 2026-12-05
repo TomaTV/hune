@@ -121,8 +121,8 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
   logs "could not unpack" and starts the old Hune), a real GitHub release
   (none yet: no release key, so builds make no request). Windows only;
   Linux builds only log that updates are Windows-only. Per-file updates:
-  no update server yet (`hune.update.baseUrl` empty, so builds still use
-  the GitHub zip); the release workflow's new steps have not run; the
+  `hune.update.baseUrl` now names `dl.hunebrowser.app`, whose R2 bucket
+  does not exist yet (it must before the first release with a key); the release workflow's new steps have not run; the
   script is ended as soon as it starts the new Hune when Hune started it
   in the headless test setup (cause not proven, `docs/releases.md` "Found
   on 2026-12-03"), so `start` is now its last command.
@@ -261,13 +261,34 @@ Thomas's decisions, 2026-12-04 (laptop session):
 - Search: Google and Bing back in the list (Amazon and eBay stay out),
   DuckDuckGo stays the default with a "Recommended" badge in the welcome
   tour and in settings. Done on `features/packs-ublock`.
-- Servo: remove the code (`crates/`, `xtask/`, `vendor/`, Cargo files);
-  keep the story (README, site, research notes) that Hune started on it.
+- Servo: remove the code; keep the story that Hune started on it. Done
+  on 2026-12-05.
 - Merge `gecko` into `main` once Thomas's evening test passes.
 - New tab photos (#6): look for CC0 photos that fit `.da/`, Thomas picks
   from a contact sheet.
 - Release key: not yet. Domain hunebrowser.app: not bought yet; updates
   stay on the GitHub release (full zip).
+
+Thomas's decisions, 2026-12-05:
+
+- Domain hunebrowser.app: Thomas buys it this weekend at Cloudflare. Builds now
+  point `hune.update.baseUrl` at `https://dl.hunebrowser.app/updates/`
+  (R2 bucket; still no request without a release key); the site's
+  `SITE_URL` defaults to `https://hunebrowser.app`. Setup list:
+  `docs/releases.md` "Domain setup". No database or Supabase: only static
+  files checked by signature or hash.
+- Release key and SignPath: after a stable version, not this weekend.
+- Optional packs (docs/light.md questions 1 to 4): verify each pack with
+  a SHA-256 written into the build (no release key needed); the updater
+  carries packs over when it replaces the folder; an all-users install
+  keeps every pack in the package; packs are fetched at the first start
+  (background), not when a page asks. Goal: the smallest installer.
+- Firefox 161.0.1: wait for Floorp's runtime.
+- Startup and memory: go on cutting Floorp modules loaded at startup or
+  in every page (OSGlue, NRWebScraper, palette, spaces...), checked one
+  by one against what Hune uses.
+- Servo code removed from `gecko` (README, site and research notes keep
+  the story).
 
 Earlier: G0 to G15 are done. Thomas's Windows test (`TESTER.md`), the
 first signed release (`docs/releases.md`) and the merge of `gecko`.

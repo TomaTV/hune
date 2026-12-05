@@ -188,11 +188,12 @@ Issue #45. Most releases change a few files of Hune's layer, not the
 runtime; the zip is 175 MB. With an **update server**, Hune downloads only
 the files that differ from its install folder.
 
-**Where.** `hune.update.baseUrl` (empty by default). Set (https, or http on
+**Where.** `hune.update.baseUrl` (default `https://dl.hunebrowser.app/updates/`). Set (https, or http on
 127.0.0.1 for tests), everything is read under it: `hune-release.json`
 (instead of `hune.update.manifest`), the zip, the per-file list and
-`files/<sha256>.gz`. It will be `https://hunebrowser.app/updates/` on
-Cloudflare R2 once the domain is bought. Empty, Hune behaves as before:
+`files/<sha256>.gz`. It is `https://dl.hunebrowser.app/updates/`: a
+Cloudflare R2 bucket on the custom domain `dl.hunebrowser.app` (no Worker:
+the bucket's keys are the paths). Empty, Hune behaves as before:
 the manifest of the latest GitHub release and the full zip (a GitHub
 release holds at most 1,000 files, the package has 12,958). A build
 without a release key still makes no request at all.
@@ -354,11 +355,26 @@ command; checked end to end in both modes.
    the installer, the zip, the per-file list and the manifest; the update
    server's tree is the artifact `hune-updates`.
 4. A person downloads the draft, runs `TESTER.md`'s short list, and
-   publishes it. Once an update server exists: copy the `hune-updates`
-   artifact to it at the same time, `hune-release.json` last (a manifest
-   must never name files not uploaded yet).
+   publishes it, and copies the `hune-updates` artifact under `updates/`
+   in the R2 bucket at the same time, `hune-release.json` last (a manifest
+   must never name files not uploaded yet). Builds read
+   `https://dl.hunebrowser.app/updates/` by default: a release missing
+   from the bucket is a release nobody gets.
 
 The workflow runs only on such a tag: it uses no CI time otherwise.
+
+### Domain setup (once)
+
+`hunebrowser.app` at Cloudflare (registrar and DNS):
+
+1. `hunebrowser.app`: the site (`site/`, every route static; `SITE_URL`
+   defaults to it).
+2. R2 bucket with the custom domain `dl.hunebrowser.app`, public read.
+   Paths: `updates/` (this file), later `packs/` (optional packs,
+   `docs/light.md`) and `wallpapers/` (`hune.wallpaper.packUrl`, empty
+   until photos are chosen).
+3. No database, no account service: everything served is a static file
+   checked by its signature or hash.
 
 ## Checked in the session
 
