@@ -220,6 +220,12 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Next step
 
+Verification before the v1 candidate, 2026-12-05 (`features/verification-v1`):
+every screen of the visual bench read day and night (English on the CI,
+French here), every QA check, the code since 312bd86; fixes and questions
+in `docs/verification-v1.md`, the PDF check in JOURNAL.md, what Thomas
+should look at in TESTER.md ("v1 candidate").
+
 Day session 2026-12-04 (cloud, `gecko-day`, merged into `gecko`):
 size work, the Windows test workflow, QA fixes. Read JOURNAL.md
 "2026-12-04", QA-REPORT.md, docs/light.md "2026-12-04".

@@ -4,6 +4,38 @@ Everything the cloud session (Linux) cannot check is here. Times are
 estimates. When a check fails, write the exact error in
 `gecko/JOURNAL.md` (or send it to me).
 
+## v1 candidate: what only you can check (a few hours of real use)
+
+Everything a script can see was checked on 2026-12-05
+(`docs/verification-v1.md`). Left for you, in order:
+
+1. **Feel.** Start, first window, opening and switching tabs, scrolling a
+   long page, the day/night cross-fade. Anything that hesitates, write down
+   where.
+2. **Speed against Zen.** The same five sites in both; note which one
+   feels slower and how it shows (blank page, late images, typing lag).
+3. **Your accounts.** Google sign-in (password step), YouTube, Netflix and
+   Spotify (turn DRM on in Settings > Privacy first), one video call
+   (Meet or Discord).
+4. **Zen import.** Settings > Import > Zen (or `hune/migrate-profile.ts`,
+   3m): bookmarks, history, open tabs and passwords all there, nothing
+   twice.
+5. **Memory after a few hours.** Hune's memory page and the Task Manager,
+   next to Zen with the same tabs. Write both figures (question Q6 of the
+   verification).
+6. **Ads.** uBlock Origin ticked in the welcome tour: a news site without
+   ads, and the Settings switch says it is on.
+7. **French by default.** Menus, context menus (right click a tab, a link,
+   a page), the find bar (Ctrl+F) by day and by night.
+8. **Compact mode** (Ctrl+B), all three choices, with and without
+   bookmarks on the bar: nothing cut at the top of the tab list or the
+   page, the bar comes back at the edge.
+9. **A local PDF and a site after Settings.** In French: open Menu >
+   Settings > All settings, then a PDF from your disk and a new site. If a
+   tab stays blank, note it (it is what the QA hit on the CI, #49).
+10. **Installer and default browser.** Install, Settings > Default apps
+    shows Hune, links from another app open in Hune.
+
 ## 1. Get the portable build (5 min)
 
 **Option A: the CI build (recommended).**
