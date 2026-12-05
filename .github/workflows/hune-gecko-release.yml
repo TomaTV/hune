@@ -96,7 +96,7 @@ jobs:
 
       - name: Installer smoke test
         shell: pwsh
-        run: ./hune/installer/smoke.ps1 -Setup "_dist/hune-package/$(Get-Content _dist/hune-package/installer-name.txt)"
+        run: ./hune/installer/smoke.ps1 -Setup "_dist/hune-package/$(Get-Content _dist/hune-package/installer-name.txt)" -Packs "_dist/hune-package/packs"
 
       - name: Manifest and signature
         env:
@@ -130,6 +130,18 @@ jobs:
         with:
           name: hune-updates
           path: gecko/_dist/hune-updates
+          retention-days: 30
+          compression-level: 0
+
+      # A light package (hune/package.ts PACKS_BY_DEFAULT or --packs): its
+      # optional packs, to copy under packs/ in the bucket before the
+      # release is published (docs/releases.md).
+      - name: Optional packs
+        if: ${{ hashFiles('gecko/_dist/hune-package/packs/*.gz') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hune-packs
+          path: gecko/_dist/hune-package/packs
           retention-days: 30
           compression-level: 0
 
