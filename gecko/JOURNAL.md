@@ -2260,3 +2260,17 @@ docs/releases.md "Optional packs", docs/connections.md.
   the missing one and logged it; uninstall clean. `qa-packs-download`
   unchanged with `.dll` files (second start: no request, WebGPU,
   `dxcompiler.dll` loaded). Installer 92,278,168 bytes.
+- **Review fixes** (8a7952b). The release workflow publishes `packs/*`
+  (it looked for `*.gz`, which no longer exist). The setup checks each
+  pack's SHA-256 again after `FileCopy` and deletes the copy otherwise;
+  the installer smoke serves a corrupted `<sha256>.dll` for all users
+  (exit 0, pack absent, "Hune pack not installed" in the log). The
+  browser downloads into `<file>.<id>.hune-part`, `<id>` unique to the
+  launch (two Hune on one folder; a unit test with two parallel
+  downloads fails when the name is fixed), and removes `.hune-part` files
+  older than an hour. `check.ts` all passed (pack tests 15),
+  `test:host` 2312 passed. CI light run 47494118616: every pack and
+  installer check passed (corrupted pack refused, etc.), 16/17 because
+  of the flaky PDF check again ("pdf (de-night)"); CI full run
+  47495845886 on the same commit: **16/16 green**, installer
+  101,971,785 bytes (light: 92,271,324).
