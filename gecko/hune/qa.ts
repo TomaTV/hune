@@ -778,7 +778,7 @@ async function checkOnboarding(
   const selected = await poll(
     () =>
       m.executeScript(
-        "return document.getElementById('language')?.value || '';",
+        "return document.querySelector('#language [aria-checked=\"true\"]')?.dataset.lang || '';",
       ),
     (v: string) => Boolean(v),
   );
@@ -827,17 +827,18 @@ async function checkOnboarding(
   })();`;
   const before = await m.executeScript(UBLOCK_STATE);
   await m.executeScript(
-    "gBrowser.selectedBrowser.loadURI(Services.io.newURI('about:welcome?step=privacy'), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });",
+    "gBrowser.selectedBrowser.loadURI(Services.io.newURI('about:welcome?step=search'), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });",
   );
   await m.setContext("content");
   const privacy = await poll(
     () =>
       m.executeScript(`
-        const chips = [...document.querySelectorAll("#engines .chip")];
+        const chips = [...document.querySelectorAll("#engines .engine")];
         if (!chips.length) return null;
+        const name = (c) => c.querySelector(".name").firstChild.textContent;
         return { adblockTicked: document.getElementById("adblock")?.checked ?? null,
-          recommended: chips.filter(c => c.querySelector(".recommended")).map(c => c.firstChild.textContent),
-          engines: chips.map(c => c.firstChild.textContent) };
+          recommended: chips.filter(c => c.querySelector(".recommended")).map(name),
+          engines: chips.map(name) };
       `),
     (v: { adblockTicked: boolean | null; recommended: string[] } | null) =>
       Boolean(v),
@@ -870,7 +871,10 @@ async function checkOnboarding(
       "hune/chrome/pages/welcome.js",
     ));
   }
-  await m.executeScript("document.getElementById('skip').click();");
+  // Every step skipped, then "Open Hune": the defaults apply.
+  await m.executeScript(
+    "for (let i = 0; i < 6; i++) document.getElementById('skip').click(); document.getElementById('next').click();",
+  );
   await m.setContext("chrome");
   const after = await poll(
     () => m.executeScript(UBLOCK_STATE),
@@ -2622,7 +2626,67 @@ async function checkNewTab(
   d: Record<string, unknown>,
   f: Finding[],
 ): Promise<void> {
-  // A first start in French, as on Thomas's PC: the welcome tour opens.
+  // The first launch window (T8), day and night: it opens alone, before
+  // any browser window, and Hune then opens on one tab. Under Marionette it
+  // opens only when asked, and closes itself after a picture of it.
+  const firstRunWindow: Record<string, unknown> = {};
+  for (const theme of ["day", "night"]) {
+    const shot = path.join(OUT, "shots", `firstrun-window-${theme}.png`);
+    try {
+      Deno.removeSync(shot);
+    } catch { /* first run */ }
+    const w = await start(bin, {
+      prefs: {
+        "intl.locale.requested": "fr",
+        "hune.theme.mode": theme,
+        "hune.firstrun.window": "always",
+        "hune.firstrun.testCloseMs": 4000,
+        "hune.firstrun.testShot": shot,
+      },
+    });
+    const run = await w.m.executeScript(`
+      const { lastRun } = ChromeUtils.importESModule("resource://hune-modules/HuneFirstRun.sys.mjs");
+      return { ...lastRun,
+        tabs: [...gBrowser.tabs].map((t) => t.linkedBrowser.currentURI?.spec ?? ""),
+        done: Services.prefs.getBoolPref("hune.onboarding.done", false) };
+    `);
+    await sleep(2500); // the tour would open in a tab 1.5 s after the window
+    run.tabsLater = await w.m.executeScript(
+      "return [...gBrowser.tabs].map((t) => t.linkedBrowser.currentURI?.spec ?? '');",
+    );
+    run.picture = (() => {
+      try {
+        return Deno.statSync(shot).size > 0;
+      } catch {
+        return false;
+      }
+    })();
+    firstRunWindow[theme] = run;
+    await quit(w);
+    const why = !run.opened
+      ? "did not open"
+      : run.browserWindowsAtOpen !== 0 || run.browserWindowsAtClose !== 0
+      ? "a browser window was open beside it"
+      : run.tabsLater.length !== 1 ||
+          run.tabsLater.some((u: string) => u.startsWith("about:welcome"))
+      ? "Hune did not open on one tab"
+      : !run.done
+      ? "not marked done"
+      : "";
+    if (why) {
+      f.push(finding(
+        "newtab",
+        `first launch window (${theme}): ${why}`,
+        JSON.stringify(run),
+        "visible bug",
+        "hune/chrome/modules/HuneFirstRun.sys.mjs",
+      ));
+    }
+  }
+  d.firstRunWindow = firstRunWindow;
+
+  // A first start in French, as on Thomas's PC, under Marionette: no window,
+  // the welcome opens in the first tab instead (the page the window shows).
   let s = await start(bin, { prefs: { "intl.locale.requested": "fr" } });
   let m = s.m;
   const profile = s.profile;
@@ -2663,26 +2727,30 @@ async function checkNewTab(
     () => m.executeScript("return !!document.getElementById('next');"),
     Boolean,
   );
-  await m.executeScript("document.getElementById('next').click();");
+  // Theme, language, then the import step.
+  await m.executeScript(
+    "document.getElementById('next').click(); document.getElementById('next').click();",
+  );
   await poll(
     () =>
       m.executeScript(
-        "return [...document.querySelectorAll('.imp-source')].some((b) => /Zen/.test(b.textContent));",
+        "return [...document.querySelectorAll('.ob-import .browser')].some((b) => /Zen/.test(b.textContent));",
       ),
     Boolean,
     30,
   );
   await m.executeScript(
-    "[...document.querySelectorAll('.imp-source')].find((b) => /Zen/.test(b.textContent))?.click();",
+    "[...document.querySelectorAll('.ob-import .browser')].find((b) => /Zen/.test(b.textContent))?.click();",
   );
   await sleep(300);
-  await m.executeScript("document.querySelector('.imp-go')?.click();");
+  // "Import and continue": what is ticked (passwords are not).
+  await m.executeScript("document.getElementById('next').click();");
   const imported = await poll(
     () =>
       m.executeScript(
-        "return [...document.querySelectorAll('.imp-step')].map((li) => li.dataset.state);",
+        "return [...document.querySelectorAll('.ob-import .what .srow')].filter((r) => r.querySelector('input').checked).map((r) => r.dataset.state ?? '');",
       ),
-    (v: string[]) => v.length > 0 && !v.includes("running"),
+    (v: string[]) => v.length > 0 && !v.includes("running") && !v.includes(""),
     60,
   );
   d.import = { appData, steps: imported };
@@ -2699,21 +2767,17 @@ async function checkNewTab(
     const step = await m.executeScript(
       "return document.querySelector('.step:not([hidden])')?.dataset.step ?? '';",
     );
-    if (step === "privacy") {
+    if (step === "adblock") {
       // No download from addons.mozilla.org in this check.
       await m.executeScript(
         "document.getElementById('adblock').checked = false;",
       );
     }
-    if (step === "spaces") {
-      await m.executeScript(
-        "document.getElementById('space-2').value = 'Travail';",
-      );
-    }
-    if (step === "done") break;
+    if (step === "spaces") break;
     await m.executeScript("document.getElementById('next').click();");
     await sleep(500);
   }
+  // "Open Hune", with the suggested spaces (Personal and Work, in French).
   await m.executeScript("document.getElementById('next').click();");
   await sleep(2500);
   d.afterTour = await newTabBothWays(m);

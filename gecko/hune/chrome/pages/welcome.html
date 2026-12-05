@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="ui">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: moz-icon: moz-extension: resource: blob:; style-src chrome: 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: moz-icon: moz-extension: resource: blob: page-icon: cached-favicon:; style-src chrome: 'unsafe-inline'">
 <title>Welcome to Hune</title>
 <link rel="icon" href="chrome://hune-pages/content/favicon.svg">
 <link rel="stylesheet" href="chrome://hune-pages/content/base.css">
@@ -10,94 +10,118 @@
 <link rel="stylesheet" href="chrome://hune-pages/content/import.css">
 </head>
 <body>
-<main class="onboarding">
-  <ol class="progress" aria-label="Steps"></ol>
-
-  <section class="step" data-step="welcome" aria-labelledby="t-welcome">
-    <svg class="mark" viewBox="0 0 408 372" aria-hidden="true"><path class="g-right" d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z" fill="currentColor"/><path class="g-left" d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z" fill="currentColor"/></svg>
-    <h1 id="t-welcome" class="serif">Welcome to Hune</h1>
-    <p class="lead">A browser as light as the wind: fast, calm, and private by default.</p>
-    <div class="choice-row" role="radiogroup" aria-label="Appearance">
-      <button class="chip" data-theme-choice="system" role="radio">Follow the system</button>
-      <button class="chip" data-theme-choice="day" role="radio">Day</button>
-      <button class="chip" data-theme-choice="night" role="radio">Night</button>
+<main class="ob">
+  <aside class="art">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 408 372" aria-hidden="true"><path d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z"/><path d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z"/></svg>
+      <span>Hune</span>
     </div>
-    <label class="language">Language <select id="language" class="picker"></select></label>
-  </section>
+    <ol class="steps" aria-label="Steps">
+      <li data-for="theme"><span class="n">1</span><span>Theme</span></li>
+      <li data-for="language"><span class="n">2</span><span>Language</span></li>
+      <li data-for="import"><span class="n">3</span><span>Import</span></li>
+      <li data-for="search"><span class="n">4</span><span>Search</span></li>
+      <li data-for="adblock"><span class="n">5</span><span>Ads</span></li>
+      <li data-for="spaces"><span class="n">6</span><span>Spaces</span></li>
+    </ol>
+  </aside>
 
-  <section class="step" data-step="import" aria-labelledby="t-import" hidden>
-    <h1 id="t-import">Bring your things</h1>
-    <p class="lead">Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.</p>
-    <div id="browsers" aria-live="polite"></div>
-  </section>
+  <div class="body">
+    <section class="step" data-step="theme" aria-labelledby="t-theme">
+      <div class="count mono">1 / 6</div>
+      <h1 id="t-theme" tabindex="-1">Choose your light</h1>
+      <p class="lead">Light sand by day, a truly dark desert by night. Change it any time in Settings, Appearance.</p>
+      <div class="content">
+        <div class="cards" role="radiogroup" aria-label="Appearance">
+          <button type="button" class="card" role="radio" data-theme-choice="day">
+            <span class="mini day" aria-hidden="true"><i class="u"></i><span class="s"><i></i><i></i><i></i></span><i class="p"></i></span>
+            <span class="lbl"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg><span>Day</span><span class="radio"></span></span>
+            <span class="d">Light sand</span>
+          </button>
+          <button type="button" class="card" role="radio" data-theme-choice="night">
+            <span class="mini night" aria-hidden="true"><i class="u"></i><span class="s"><i></i><i></i><i></i></span><i class="p"></i></span>
+            <span class="lbl"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg><span>Night</span><span class="radio"></span></span>
+            <span class="d">Dark desert</span>
+          </button>
+          <button type="button" class="card" role="radio" data-theme-choice="system">
+            <span class="mini sys" aria-hidden="true"><i class="u"></i><span class="s"><i></i><i></i><i></i></span><i class="p"></i></span>
+            <span class="lbl"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="8.5" rx="1.5"/><path d="M6 14h4M8 11v3"/></svg><span>Like Windows</span><span class="radio"></span></span>
+            <span class="d">Follows Windows' mode</span>
+          </button>
+        </div>
+      </div>
+    </section>
 
-  <section class="step" data-step="privacy" aria-labelledby="t-privacy" hidden>
-    <h1 id="t-privacy">Private by default</h1>
-    <ul class="facts">
-      <li><strong>Trackers blocked</strong> by strict tracking protection.</li>
-      <li><strong>No telemetry</strong>, no studies, no sponsored content.</li>
-      <li><strong>HTTPS only</strong>: Hune asks before opening a page without encryption.</li>
-      <li><strong>DRM off</strong>: turn it on in settings if a streaming site needs it.</li>
-    </ul>
-    <div class="choice-row adblock">
-      <label class="imp-kind"><input type="checkbox" id="adblock" checked><span>Block ads (uBlock Origin)</span></label>
-    </div>
-    <p class="note">Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.</p>
-    <h2>Search engine</h2>
-    <div id="engines" class="choice-row" role="radiogroup" aria-label="Search engine"></div>
-    <p class="note">Search suggestions are off: nothing you type is sent before you press Enter.</p>
-  </section>
+    <section class="step" data-step="language" aria-labelledby="t-language" hidden>
+      <div class="count mono">2 / 6</div>
+      <h1 id="t-language" tabindex="-1">Which language?</h1>
+      <p class="lead">For the menus and Hune's pages. Websites keep their own language.</p>
+      <div class="content">
+        <div id="language" class="langs" role="radiogroup" aria-label="Language"></div>
+      </div>
+    </section>
 
-  <section class="step" data-step="layout" aria-labelledby="t-layout" hidden>
-    <h1 id="t-layout">Your layout</h1>
-    <div class="layouts" role="radiogroup" aria-label="Layout">
-      <button class="layout" data-layout="sidebar" role="radio">
-        <span class="sketch sketch-sidebar" aria-hidden="true"><i></i><b></b><em></em></span>
-        <span class="label">Sidebar</span>
-        <span class="hint">Tabs on the left, address bar on top.</span>
-      </button>
-      <button class="layout" data-layout="compact" role="radio">
-        <span class="sketch sketch-compact" aria-hidden="true"><em></em></span>
-        <span class="label">Compact</span>
-        <span class="hint">Only the page. Tabs and address bar come back at the window edge. Ctrl+B.</span>
-      </button>
-    </div>
-  </section>
+    <section class="step" data-step="import" aria-labelledby="t-import" hidden>
+      <div class="count mono">3 / 6</div>
+      <h1 id="t-import" tabindex="-1">Bring your things</h1>
+      <p class="lead">Hune reads your data on this computer and writes it into Hune. Nothing leaves your device.</p>
+      <div class="content" id="browsers" aria-live="polite"></div>
+    </section>
 
-  <section class="step" data-step="spaces" aria-labelledby="t-spaces" hidden>
-    <h1 id="t-spaces">Spaces</h1>
-    <p class="lead">Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.</p>
-    <div class="fields">
-      <label>First space <input id="space-1" value="Personal" maxlength="40"></label>
-      <label>Second space <input id="space-2" placeholder="Work (optional)" maxlength="40"></label>
-    </div>
-  </section>
+    <section class="step" data-step="search" aria-labelledby="t-search" hidden>
+      <div class="count mono">4 / 6</div>
+      <h1 id="t-search" tabindex="-1">Your search engine</h1>
+      <p class="lead">What you type in the address bar goes to this engine. Hune sees nothing and keeps nothing.</p>
+      <div class="content">
+        <div id="engines" class="engines" role="radiogroup" aria-label="Search engine"></div>
+      </div>
+    </section>
 
-  <section class="step" data-step="default" aria-labelledby="t-default" hidden>
-    <h1 id="t-default">Make Hune your browser?</h1>
-    <p class="lead">Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.</p>
-    <div class="choice-row">
-      <button class="primary" id="make-default">Make Hune the default</button>
-    </div>
-    <p id="default-state" class="note" aria-live="polite"></p>
-  </section>
+    <section class="step" data-step="adblock" aria-labelledby="t-adblock" hidden>
+      <div class="count mono">5 / 6</div>
+      <h1 id="t-adblock" tabindex="-1">Fewer ads, less tracking</h1>
+      <p class="lead">On by default. Untick anything here, or later in Settings, Privacy.</p>
+      <div class="content">
+        <div class="block">
+          <label class="srow">
+            <span class="shieldbig"><svg class="i s20" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5 2v3.6c0 3-2.1 5.3-5 6.4-2.9-1.1-5-3.4-5-6.4V4z"/></svg></span>
+            <span class="main"><span class="t">Block ads with uBlock Origin</span><span class="d">A free extension, installed from the official catalogue. It will show in Extensions, and you can remove it.</span></span>
+            <input type="checkbox" class="toggle" id="adblock" checked>
+          </label>
+          <label class="srow">
+            <span class="shieldbig"><svg class="i s20" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg></span>
+            <span class="main"><span class="t">Strict protection against tracking</span><span class="d">Blocks cross-site trackers, cryptominers and fingerprinting.</span></span>
+            <input type="checkbox" class="toggle" id="strict">
+          </label>
+          <label class="srow">
+            <span class="shieldbig"><svg class="i s20" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+            <span class="main"><span class="t">Refuse cookie banners</span><span class="d">When a site allows it, Hune answers "reject" for you.</span></span>
+            <input type="checkbox" class="toggle" id="cookie-banners">
+          </label>
+        </div>
+      </div>
+    </section>
 
-  <section class="step" data-step="done" aria-labelledby="t-done" hidden>
-    <svg class="mark" viewBox="0 0 408 372" aria-hidden="true"><path class="g-right" d="M361.882 0.192827L373.169 3.3673C376.179 4.17065 377.967 7.26171 377.164 10.2714L344.194 133.794C344.194 133.794 324.955 205.871 403.071 230.147C406.046 231.072 407.888 234.164 407.085 237.174L406 242.184C405.197 245.193 402.059 246.951 399.009 246.321C330.018 232.06 283.945 301.471 277 322.184C276.01 325.137 272.906 326.867 269.897 326.064L261.918 323.329C258.908 322.525 257.132 319.439 257.793 316.395C267.934 269.703 252.116 210.733 202.133 193.729C199.421 192.806 197.68 190.133 198.043 187.369C198.107 186.882 198.187 186.395 198.187 185.903L198.187 182.155C198.187 181.664 198.236 181.168 198.425 180.715C199.499 178.139 202.409 176.706 205.203 177.338C303.418 199.54 331.233 95.8437 355 4.18372C355.782 1.16838 358.872 -0.610515 361.882 0.192827Z" fill="currentColor"/><path class="g-left" d="M44.3606 371.591L34.1041 367.6C31.0944 366.797 29.3058 363.706 30.1092 360.696L63.0797 237.174C63.0797 237.174 82.3186 165.096 4.20219 140.82C1.22748 139.896 -0.614711 136.803 0.188631 133.794L1.5 128.684C2.30335 125.674 5.44035 123.917 8.49303 124.537C77.8726 138.633 119.821 63.6219 126.912 42.0787C127.886 39.1198 130.99 37.3804 134 38.1837L147.052 41.2811C150.062 42.0845 151.84 45.1686 151.177 48.2123C140.912 95.3261 155.253 159.837 205.146 177.219C207.852 178.161 209.593 180.834 209.23 183.598C209.166 184.085 209.086 184.573 209.086 185.064L209.086 188.813C209.086 189.304 209.037 189.8 208.848 190.253C207.774 192.828 204.864 194.261 202.07 193.63C103.855 171.428 75.0091 275.94 51.2422 367.6C50.4604 370.616 47.3703 372.395 44.3606 371.591Z" fill="currentColor"/></svg>
-    <h1 id="t-done" class="serif">All set</h1>
-    <p class="lead">Run this again any time: type <span class="mono">about:welcome</span> in the address bar.</p>
-    <div id="restart-box" class="choice-row" hidden>
-      <p class="note">Some menus switch language after a restart.</p>
-      <button id="restart" class="ghost">Restart Hune</button>
-    </div>
-  </section>
+    <section class="step" data-step="spaces" aria-labelledby="t-spaces" hidden>
+      <div class="count mono">6 / 6</div>
+      <h1 id="t-spaces" tabindex="-1">Sort your tabs into spaces</h1>
+      <p class="lead">One space for each part of your life: its own tabs, its colour, and its own sign-ins if you want.</p>
+      <div class="content">
+        <div id="spaces" class="spaces"></div>
+        <div class="hint">
+          <span class="dots" aria-hidden="true"><span class="dot on"><i></i></span><span class="dot"><i></i></span></span>
+          <span>To change space, click a dot at the bottom of the sidebar, or press <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd>…</span>
+        </div>
+      </div>
+    </section>
 
-  <nav class="actions">
-    <button id="skip" class="ghost">Skip</button>
-    <span class="spacer"></span>
-    <button id="back" class="ghost">Back</button>
-    <button id="next" class="primary">Continue</button>
-  </nav>
+    <nav class="actions">
+      <button type="button" id="back" class="btn ghost lg"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"/></svg><span>Back</span></button>
+      <span class="sp"></span>
+      <button type="button" id="skip" class="btn quiet lg">Skip</button>
+      <button type="button" id="next" class="btn primary xl">Continue</button>
+    </nav>
+  </div>
 </main>
 <script src="chrome://hune-pages/content/i18n.js"></script>
 <script src="chrome://hune-pages/content/import.js"></script>

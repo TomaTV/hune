@@ -141,3 +141,13 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/pages/ui.css` (new, imported by `base.css`), `hune/chrome/pages/{downloads,passwords,extensions}.{html,js}` (new, empty) | Shared components of the redesign, opt-in with `class="ui"`; empty pages for T5 and T6 | Redesign T0 |
 | `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
 | `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |
+
+## Redesign T8: first launch window
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` (first-run lines: one `HuneFirstRun.register()` call) | The first launch window opens before the first browser window: a command-line handler that runs before Firefox's opens it as a modal window | Redesign T8 |
+| `hune/chrome/modules/HuneFirstRun.sys.mjs` (new), `hune/firstrun_test.ts` (new, in `check.ts`), `hune/prefs/firstrun.js` | The window, its opening rules (not under automation or headless unless `hune.firstrun.window` says "always"), imported tabs and first spaces held until the browser window has started; B8: `browser.privacySegmentation.createdShortcut` so no private browsing shortcut is made | Redesign T8 |
+| `hune/chrome/pages/welcome.{html,js,css}`, `hune/chrome/pages/import.{js,css}` (`mountWelcome`), `hune/chrome/pages/backgrounds/welcome-{day,night}.jpg` (from `.da/hero-*.jpg`) | The six steps of `design/refonte/02-first-launch.html`; the settings' importer (`mount`) unchanged | Redesign T8 |
+| `hune/installer/hune.iss` (`RemovePrivateShortcuts`), `hune/installer/smoke.ps1` | B8: the uninstaller removes the private browsing shortcuts Hune's first start made (Firefox's own are kept) | Redesign T8 |
+| `hune/qa.ts` (`checkOnboarding`, `checkNewTab`), `hune/visual.ts` (`WELCOME_STEPS`) | The QA drives the new steps and opens the real window day and night (`shots/firstrun-window-*.png`); the bench shoots the six steps | Redesign T8 |
