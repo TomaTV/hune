@@ -136,6 +136,66 @@ parallel. No visible change except fonts.
   page. Empty page files for the new pages, registered.
 - Check: the visual bench shows no difference except the fonts.
 
+## Files each task owns (after T0)
+
+T0 is done on `features/refonte-t0`. Paths are under `gecko/`. A task
+edits only its own files; a shared file below says how to add to it.
+
+| Task | Owns |
+| --- | --- |
+| T1 top bar | `hune/chrome/theme/topbar.css`, `hune/prefs/topbar.js`, `hune-theme/topbar.ts`, `hune-site/*`, `hune-privacy/*` (site button), their tests |
+| T2 sidebar | `hune/chrome/theme/sidebar.css`, `compact.css`, `hune/prefs/sidebar.js`, `hune-theme/{layout,index,controller,keys,shortcuts,sleeping-titles}.ts`, `hune-spaces/*`, `hune-tabs/*`, their tests |
+| T3 main menu | `hune/chrome/theme/menus.css`, `hune-theme/appmenu.ts`, its test |
+| T4 settings | `hune/chrome/pages/settings.{html,js,css}`, `settings-wallpaper.js`, `wallpaper.css`, `modules/HuneSettingsCore.mjs`, `modules/HuneDefaultBrowser.sys.mjs`, `pages_test.ts`, `settings_test.ts`; the `settings` route; prefs in its section of `hune/prefs/pages.js` |
+| T5 library | `hune/chrome/pages/library.{css,js}`, `history.*`, `bookmarks.*`, `downloads.*`, `passwords.*`; the `history`, `bookmarks`, `downloads`, `passwords` routes; its section of `pages.js` |
+| T6 extensions | `hune/chrome/pages/extensions.*`, `hune-mods/*`, `hune/chrome/mods/`; the `extensions` route; its section of `pages.js` |
+| T7 memory | `hune/chrome/pages/usage.{html,js}` (renamed `memory.*`); the `memory` route; its section of `pages.js` |
+| T8 first launch | `hune/chrome/pages/welcome.{html,js,css}`, `import.{js,css}`, `modules/HuneAdblock.sys.mjs`, `modules/HuneLanguages.sys.mjs`, new `modules/HuneFirstRun.sys.mjs`, `hune/prefs/firstrun.js`, the first-run lines of `NoranekoStartup.sys.mts` |
+| T12 space theme | new `browser-features/chrome/common/hune-space-theme/`, `hune/chrome/theme/space-theme.css`, `hune/prefs/space-theme.js`, their tests |
+| T9, T10, T11 | as in their sections below |
+| Nobody after T0 | `hune/chrome/theme/hune.css` (imports only), `frame.css`, `misc.css`, `tokens.css`, `hune/chrome/pages/ui.css`, `base.css`, `hune/apply.ts`; until T13, a change to them is a question for Thomas |
+
+Shared files and how to add to them:
+
+- **Routes** (`browser-features/chrome/common/hune-pages/url.ts`). Every
+  page name and address is reserved in `HUNE_ROUTES`. A page task edits
+  only its own route: when its page is ready, it removes `until` (the
+  Firefox page that stands in meanwhile) and moves its `pending` entries
+  into `redirects`. Registration at startup, the address bar's
+  `hune://<name>/<section>` and the new tab's search follow the table
+  (`hune/routes_test.ts` checks all three; `newtab.js` keeps a copy of the
+  table, update both). `hune://settings/<section>` opens
+  `about:settings#<section>`; `about:preferences#<pane>` maps to a section
+  through `PREFERENCE_PANES`. New pages are registered as
+  `about:hune-<name>` (Firefox owns about:downloads and about:memory).
+- **Prefs.** `hune/apply.ts` appends `hune/prefs/` in the order of
+  `PREF_FILES` (hune.js, topbar, sidebar, pages, firstrun, space-theme); a
+  later file wins. Shared `pages.js`: one section per task, named after it.
+- **CSS.** `hune.css` imports `tokens.css`, `frame.css`, `topbar.css`,
+  `sidebar.css`, `menus.css`, `compact.css`, `misc.css`, `space-theme.css`
+  in that order; a later file wins a tie. The split moved each section of
+  the old `hune.css` as it was (the 29 rule pairs whose order changed were
+  checked to style different elements).
+- **Tokens and components.** `tokens.css` holds the values of
+  `refonte.css` (with `.da/tokens.css`'s colours, fonts and radii), day on
+  `:root` and night on `:root[hune-theme="night"]`, in the window and in
+  Hune's pages. `pages/ui.css` holds the components of
+  `06-design-system.html`; they apply only inside `class="ui"` (put it on
+  `<html>`), so pages not yet redrawn keep their look. Buttons (`.btn`,
+  `.primary`, `.quiet`, `.ghost`, `.danger`, `.sm`, `.lg`, `.xl`), icon
+  buttons (`.ib`, `.xs`, `.boxed`) with a tooltip from `data-tip`, fields
+  (`.field`), selects (`.select`, also on `<select>`), segmented controls
+  (`.seg`), toggles, checkboxes and radios (`.toggle`, `.check`, `.radio`,
+  also on `<input>`), chips, tags, `kbd`, lists and rows (`.list`, `.row`),
+  dense lists (`.dhead`, `.drow`), the page header (`.hp-inner`,
+  `.hp-head`, `.group-title`). States: `.on`/`.hovered` as in the
+  mock-ups, or `:checked`, `:hover`, `aria-pressed`, `aria-checked`,
+  `aria-selected`. `base.css` still sets its older `--field` (opaque by
+  day) after the tokens, so its pages keep their fields; a page task that
+  moves off `base.css`'s own styles gets the token's. `--focus` is
+  base.css's deeper sunset (3:1 for a focus ring), not `--dusk`.
+- **TOUCHED.md**: one section per task, appended at the end.
+
 ## T1. Top bar and caption buttons (M)
 
 Owns: `hune-theme/topbar.ts`, `theme/topbar.css`, `prefs/topbar.js`,
