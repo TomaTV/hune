@@ -141,3 +141,10 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/pages/ui.css` (new, imported by `base.css`), `hune/chrome/pages/{downloads,passwords,extensions}.{html,js}` (new, empty) | Shared components of the redesign, opt-in with `class="ui"`; empty pages for T5 and T6 | Redesign T0 |
 | `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
 | `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |
+
+## Redesign T7: memory
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `hune/chrome/pages/{usage→memory}.{html,js}`, `hune/chrome/modules/HuneMemoryCore.mjs` (new), `hune/memory_test.ts` (new, in `check.ts`) | Memory page redrawn: total and what it covers, bar by space, tabs per space, sleep actions in place, "what this page counts" panel; spaces read only from prefs | Redesign T7 |
+| `browser-features/chrome/common/hune-pages/url.ts` (`memory.file`), `hune/routes_test.ts` (one name), `hune/check.ts` (one step) | The page file is renamed `memory.html`; `about:usage` stays its address | Redesign T7 |

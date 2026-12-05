@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" class="ui">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: page-icon:; style-src chrome: 'unsafe-inline'">
+<title>Memory</title>
+<link rel="icon" href="chrome://hune-pages/content/favicon.svg">
+<link rel="stylesheet" href="chrome://hune-pages/content/base.css">
+<style>
+  body { background: var(--page); color: var(--text); font-family: var(--font-sans); }
+  .hp-inner { max-width: 920px; }
+  .total { border-radius: var(--r-card); background: var(--surface); padding: 24px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; }
+  :root[hune-theme="night"] .total { background: var(--raised); }
+  .big { font: 600 44px/1 var(--font-sans); letter-spacing: -.02em; white-space: nowrap; }
+  .big small { font-size: 20px; font-weight: 500; margin-left: 4px; color: var(--text-2); }
+  .total .what { color: var(--text-2); font-size: var(--t-body); line-height: var(--l-body); margin: 0; }
+  .total .what .mono { display: block; color: var(--muted); font: 400 var(--t-sm)/var(--l-body) var(--font-mono); }
+  .stack { grid-column: 1 / -1; display: flex; gap: 3px; height: 10px; margin-top: 12px; }
+  .stack i { display: block; border-radius: 3px; min-width: 3px; }
+  .legend { grid-column: 1 / -1; display: flex; gap: 20px; flex-wrap: wrap; color: var(--text-2); font-size: var(--t-ui); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; }
+  .legend b { font: 500 var(--t-sm)/1 var(--font-mono); color: var(--muted); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+  .gh { display: flex; align-items: center; gap: 8px; margin: 24px 0 8px; font: 600 var(--t-sm)/var(--l-sm) var(--font-sans); color: var(--text); }
+  .gh .mono { font: 500 var(--t-sm)/var(--l-sm) var(--font-mono); color: var(--muted); }
+  .gh .sp { flex: 1; }
+  .gh .dot { width: 20px; height: 8px; border-radius: 4px; background: var(--ink, var(--muted)); flex: none; }
+  .row .fav { width: 20px; height: 20px; border-radius: 6px; background: var(--tint-sand); display: grid; place-items: center; flex: none; overflow: hidden; }
+  .row .fav img { width: 14px; height: 14px; }
+  .row .main { cursor: pointer; }
+  .row .acts { display: flex; gap: 2px; visibility: hidden; }
+  .row:is(:hover, :focus-within) .acts { visibility: visible; }
+  .row .mb { font: 500 var(--t-sm)/1 var(--font-mono); color: var(--text-2); width: 64px; text-align: right; flex: none; }
+  .row.asleep .main .t { color: var(--muted); }
+  .row.asleep .fav { opacity: .55; }
+  .explain { border-radius: var(--r-tile); background: var(--tint-sand); color: var(--tint-sand-ink); padding: 16px; margin-top: 24px; font-size: var(--t-ui); line-height: 1.55; }
+  .explain b { display: block; font-size: var(--t-body); margin-bottom: 6px; color: var(--text); }
+  .explain ul { margin: 0; padding-left: 16px; color: var(--text-2); }
+  .empty { color: var(--muted); font-size: var(--t-ui); margin: 0 0 0 40px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .total { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="hp-inner">
+  <div class="hp-head"><div class="titles"><h1>Memory</h1></div></div>
+  <div class="total">
+    <div class="big" id="total">…</div>
+    <p class="what" id="what"></p>
+    <button type="button" class="btn primary" id="sleep-others">Put inactive tabs to sleep</button>
+    <div class="stack" id="stack"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="cols">
+    <div id="list"></div>
+    <aside class="explain">
+      <b>What this page counts</b>
+      <ul>
+        <li>Every space, even the ones you are not looking at.</li>
+        <li>A sleeping tab keeps its place and gives back almost all of its memory.</li>
+        <li>The figure is the private memory of each Hune process, added up: the same as in Windows Task Manager.</li>
+        <li id="given" hidden></li>
+      </ul>
+    </aside>
+  </div>
+</main>
+<script src="chrome://hune-pages/content/i18n.js"></script>
+<script src="chrome://hune-pages/content/memory.js"></script>
+</body>
+</html>
