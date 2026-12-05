@@ -1,0 +1,155 @@
+/* Hune's design tokens for the redesign (design/refonte/PLAN.md, T0).
+ *
+ * Source: design/refonte/refonte.css and the .da/tokens.css values it builds
+ * on, shown in design/refonte/06-design-system.html. Day is the default;
+ * hune-theme="night" on the root switches to night, in the browser window
+ * (hune-theme feature) and in Hune's pages (i18n.js).
+ *
+ * Loaded first by theme/hune.css (the browser window) and by
+ * pages/ui.css (Hune's pages). Nothing reads these names yet outside
+ * pages/ui.css: the tasks of the redesign move each area onto them. Pages
+ * that load base.css keep its older --field, which comes later in the
+ * cascade.
+ */
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("chrome://hune-fonts/content/JetBrainsMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("chrome://hune-fonts/content/JetBrainsMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+}
+
+:root {
+  /* Type */
+  --font-sans: "Red Hat Display", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Instrument Serif", Georgia, serif;
+
+  /* Type scale: size / line height */
+  --t-xs: 11px;   --l-xs: 14px;   /* shortcuts, counters (mono) */
+  --t-sm: 12px;   --l-sm: 16px;   /* hints, metadata */
+  --t-ui: 13px;   --l-ui: 18px;   /* tabs, menus, buttons, address */
+  --t-body: 14px; --l-body: 20px; /* settings rows, page text */
+  --t-lg: 16px;   --l-lg: 22px;   /* group titles */
+  --t-xl: 22px;   --l-xl: 28px;   /* page titles */
+  --t-2xl: 32px;  --l-2xl: 38px;  /* first-launch titles only */
+
+  /* Heights */
+  --h-xs: 24px;   /* small icon button, kbd, toggle */
+  --h-sm: 28px;   /* icon button in bars */
+  --h-md: 32px;   /* button, field, tab row, address bar */
+  --h-lg: 40px;   /* large button, list row */
+  --h-xl: 48px;   /* first-launch button */
+  --h-top: 44px;  /* top bar */
+  --h-item: 30px; /* menu item */
+
+  /* Radii */
+  --r-xs: 6px;       /* checkbox, kbd, dot */
+  --r-sm: 8px;       /* tab row, menu item, small button */
+  --r-control: 12px; /* field, button, address bar, menu panel */
+  --r-tile: 16px;    /* page card, tiles */
+  --r-card: 24px;    /* dialogs, cards */
+  --r-panel: 28px;   /* first-launch window */
+
+  /* Space */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+
+  /* Widths */
+  --sb-w: 248px;
+  --page-max: 880px;
+
+  /* Motion */
+  --ease-wind: cubic-bezier(.16, .9, .24, 1);
+  --ease-soft: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 120ms;   /* hover, press */
+  --dur: 200ms;        /* menus, popovers */
+  --dur-layout: 240ms; /* sidebar and compact mode; user setting 0 / 160 / 240 / 320 */
+
+  /* Accent: ink by day, sand by night; --dusk tints details */
+  --accent: #1F1A17;
+  --on-accent: #FBF6EE;
+  --dusk: #E0763A;
+
+  /* Text and base surfaces (.da/tokens.css) */
+  --bg: #FBF6EE;
+  --surface: #F3E7D6;
+  --border: #E8D9C4;
+  --text: #2B2118;
+  --text-2: #4A3B2D;
+  --muted: #7A6A58;
+
+  /* Tinted cards */
+  --tint-sand: #F6E3C8; --tint-sand-ink: #7A5A36;
+  --tint-rose: #F5DAD3; --tint-rose-ink: #8A4E43;
+  --tint-sage: #E3E6D4; --tint-sage-ink: #55613F;
+
+  /* Interface colours */
+  --frame: #F5ECDF;
+  --page: #FFFDF9;
+  --raised: #FFFDF9;
+  --field: rgba(255, 253, 249, .72);
+  --hover: rgba(43, 33, 24, .055);
+  --press: rgba(43, 33, 24, .09);
+  --selected: #FFFDF9;
+  --line: rgba(43, 33, 24, .09);
+  --line-strong: rgba(43, 33, 24, .16);
+  --icon: #5C4C3C;
+  --danger: #A8442C;
+  --ok: #55613F;
+  /* Focus rings: --dusk is 2.9:1 on sand, under the 3:1 a focus needs
+     (WCAG 1.4.11); the deeper sunset of base.css is 3.6:1. */
+  --focus: #B8561F;
+  --shadow-1: 0 1px 2px rgba(43, 33, 24, .07), 0 0 0 .5px rgba(43, 33, 24, .05);
+  --shadow-2: 0 12px 32px rgba(43, 33, 24, .16), 0 2px 6px rgba(43, 33, 24, .06), 0 0 0 .5px rgba(43, 33, 24, .08);
+
+  /* Spaces: tint (frame wash) and ink (dot, icon) */
+  --sp-sand: #F2DCBC; --sp-sand-ink: #9A6A36;
+  --sp-sage: #DCE2C8; --sp-sage-ink: #5E6B45;
+  --sp-rose: #F1D3CA; --sp-rose-ink: #9A5446;
+  --sp-dusk: #F3D2BC; --sp-dusk-ink: #C0602C;
+}
+
+:root[hune-theme="night"] {
+  --accent: #F3EADF;
+  --on-accent: #15121A;
+  --dusk: #A99BE6;
+
+  --bg: #0E0C11;
+  --surface: #1A1720;
+  --border: #2A2530;
+  --text: #F3EADF;
+  --text-2: #DCD1C4;
+  --muted: #B3A69A;
+
+  --tint-sand: #251E17; --tint-sand-ink: #D9B27E;
+  --tint-rose: #2A1D1F; --tint-rose-ink: #E5A497;
+  --tint-sage: #1D221B; --tint-sage-ink: #AFC08F;
+
+  --frame: #0E0C11;
+  --page: #17141C;
+  --raised: #1E1A24;
+  --field: rgba(243, 234, 223, .055);
+  --hover: rgba(243, 234, 223, .06);
+  --press: rgba(243, 234, 223, .1);
+  --selected: #221E29;
+  --line: rgba(243, 234, 223, .08);
+  --line-strong: rgba(243, 234, 223, .15);
+  --icon: #CFC3B5;
+  --danger: #E5A497;
+  --ok: #AFC08F;
+  --focus: #A99BE6; /* 6.6:1 or more on night surfaces */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4), 0 0 0 .5px rgba(243, 234, 223, .05);
+  --shadow-2: 0 16px 40px rgba(0, 0, 0, .55), 0 0 0 .5px rgba(243, 234, 223, .1);
+
+  --sp-sand: #2A2119; --sp-sand-ink: #D9B27E;
+  --sp-sage: #1E241C; --sp-sage-ink: #AFC08F;
+  --sp-rose: #2C1E21; --sp-rose-ink: #E5A497;
+  --sp-dusk: #231E33; --sp-dusk-ink: #A99BE6;
+}

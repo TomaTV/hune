@@ -1,0 +1,424 @@
+/* Shared components of Hune's pages (design/refonte/PLAN.md, T0), from
+ * design/refonte/refonte.css and 06-design-system.html. Imported by
+ * base.css, with the tokens (theme/tokens.css).
+ *
+ * Opt-in: the rules apply inside an element with class="ui" (put it on
+ * <html> or <body>), so the pages not yet redrawn keep their own .field,
+ * .check, .chip, .row or .list. :where() keeps each rule's weight as in the
+ * mock-ups, so a page's own sheet overrides it.
+ *
+ * States: the mock-ups' classes (.on, .hovered) and the real ones
+ * (:hover, :checked, aria-pressed, aria-checked, aria-selected) both work.
+ */
+
+@import url("chrome://hune/content/tokens.css");
+
+:where(.ui) .mono { font-family: var(--font-mono); }
+
+:where(.ui) svg.i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:where(.ui) svg.i.s14 { width: 14px; height: 14px; }
+:where(.ui) svg.i.s20 { width: 20px; height: 20px; }
+
+:where(.ui) :is(.btn, .ib, .chip, .seg > *, .select, .field):focus-visible,
+:where(.ui) :is(.toggle, .check, .radio):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+:where(.ui) .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--h-md);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--hover);
+  color: var(--text);
+  font: 500 var(--t-ui)/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: default;
+  transition: background-color var(--dur-fast) var(--ease-soft);
+}
+:where(.ui) .btn:is(:hover, .hovered) { background: var(--press); }
+:where(.ui) .btn.primary { background: var(--accent); color: var(--on-accent); }
+:where(.ui) .btn.primary:is(:hover, .hovered) { background: color-mix(in oklab, var(--accent) 88%, var(--page)); }
+:where(.ui) .btn.ghost { background: transparent; }
+:where(.ui) .btn.quiet { background: transparent; color: var(--text-2); }
+:where(.ui) .btn:is(.ghost, .quiet):is(:hover, .hovered) { background: var(--hover); }
+:where(.ui) .btn.danger { background: var(--tint-rose); color: var(--danger); }
+:where(.ui) .btn.danger:is(:hover, .hovered) { background: color-mix(in oklab, var(--tint-rose) 80%, var(--danger)); }
+:where(.ui) .btn.sm { height: var(--h-sm); padding: 0 10px; border-radius: var(--r-sm); }
+:where(.ui) .btn.lg { height: var(--h-lg); padding: 0 18px; font-size: var(--t-body); }
+:where(.ui) .btn.xl { height: var(--h-xl); padding: 0 24px; font-size: var(--t-body); }
+:where(.ui) .btn:disabled { opacity: .45; }
+
+/* Icon buttons: every one has a tooltip (data-tip, or .ttw > .tt). */
+:where(.ui) .ib {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--h-sm);
+  height: var(--h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--icon);
+  flex: none;
+  transition: background-color var(--dur-fast) var(--ease-soft);
+}
+:where(.ui) .ib:is(:hover, .hovered) { background: var(--hover); color: var(--text); }
+:where(.ui) .ib:is(.on, [aria-pressed="true"]) { background: var(--hover); color: var(--text); }
+:where(.ui) .ib.xs { width: var(--h-xs); height: var(--h-xs); border-radius: var(--r-xs); }
+:where(.ui) .ib.boxed { background: var(--hover); color: var(--text); }
+:where(.ui) .ib.boxed:is(:hover, .hovered) { background: var(--press); }
+:where(.ui) .ib.boxed.md { width: var(--h-md); height: var(--h-md); border-radius: var(--r-control); }
+:where(.ui) .ib.danger:is(:hover, .hovered) { color: var(--danger); }
+
+:where(.ui) .ttw { position: relative; display: inline-flex; }
+:where(.ui) .tt,
+:where(.ui) [data-tip]::after {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  white-space: nowrap;
+  padding: 5px 9px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 500 var(--t-sm)/var(--l-sm) var(--font-sans);
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+}
+:where(.ui) [data-tip]::after {
+  content: attr(data-tip);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur) var(--ease-soft), visibility 0s linear var(--dur);
+}
+:where(.ui) [data-tip]:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 400ms, 400ms;
+}
+:where(.ui) :is(.tt, [data-tip]).up,
+:where(.ui) [data-tip].tip-up::after { top: auto; bottom: calc(100% + 6px); }
+:where(.ui) .tt.left,
+:where(.ui) [data-tip].tip-left::after { left: auto; right: 0; transform: none; }
+
+/* ----------------------------------------------------------------- fields */
+
+:where(.ui) .field {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: var(--h-md);
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+  min-width: 0;
+}
+:where(.ui) .field b { font-weight: 400; color: var(--text); }
+:where(.ui) .field:focus-within { box-shadow: inset 0 0 0 1px var(--focus); }
+:where(.ui) .field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: 400 var(--t-ui)/var(--l-ui) var(--font-sans);
+}
+:where(.ui) .field input::placeholder { color: var(--muted); }
+
+:where(.ui) .select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  height: var(--h-md);
+  min-width: 180px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--hover);
+  color: var(--text);
+  font: 500 var(--t-ui)/1 var(--font-sans);
+}
+:where(.ui) select.select {
+  appearance: none;
+  padding-inline-end: 32px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5' fill='none' stroke='context-stroke' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 10px center / 14px no-repeat,
+    var(--hover);
+  -moz-context-properties: stroke;
+  stroke: var(--icon);
+}
+
+/* --------------------------------------------------------- choice controls */
+
+:where(.ui) .seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--r-control);
+  background: var(--hover);
+}
+:where(.ui) .seg > * {
+  height: 26px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  font: 500 var(--t-ui)/1 var(--font-sans);
+}
+:where(.ui) .seg > :is(.on, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+  background: var(--page);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+:root[hune-theme="night"] :where(.ui) .seg > :is(.on, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+  background: rgba(243, 234, 223, .16);
+  box-shadow: none;
+}
+
+:where(.ui) .toggle {
+  appearance: none;
+  margin: 0;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--line-strong);
+  position: relative;
+  flex: none;
+  transition: background-color var(--dur-fast) var(--ease-soft);
+}
+:where(.ui) .toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--page);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+  transition: left var(--dur-fast) var(--ease-soft);
+}
+:where(.ui) .toggle:is(.on, :checked, [aria-checked="true"]) { background: var(--accent); }
+:where(.ui) .toggle:is(.on, :checked, [aria-checked="true"])::after { left: 18px; background: var(--on-accent); }
+
+:where(.ui) .check,
+:where(.ui) .radio {
+  appearance: none;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+:where(.ui) .check { border-radius: 5px; }
+:where(.ui) .check:is(.on, :checked, [aria-checked="true"]) {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+:where(.ui) input.check:checked {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.4L12 5.4' fill='none' stroke='context-stroke' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat,
+    var(--accent);
+  -moz-context-properties: stroke;
+  stroke: var(--on-accent);
+}
+:where(.ui) .radio { border-radius: 50%; }
+:where(.ui) .radio:is(.on, :checked, [aria-checked="true"]) { box-shadow: inset 0 0 0 5px var(--accent); }
+
+:where(.ui) .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+:where(.ui) .chip {
+  height: var(--h-sm);
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text-2);
+  font: 500 var(--t-ui)/1 var(--font-sans);
+}
+:where(.ui) .chip:is(:hover, .hovered) { background: var(--hover); }
+:where(.ui) .chip:is(.on, [aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+
+:where(.ui) .tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font: 500 var(--t-xs)/1 var(--font-sans);
+  background: var(--hover);
+  color: var(--text-2);
+}
+:where(.ui) .tag.ok { background: var(--tint-sage); color: var(--tint-sage-ink); }
+:where(.ui) .tag.warn { background: var(--tint-rose); color: var(--tint-rose-ink); }
+:where(.ui) .tag.sand { background: var(--tint-sand); color: var(--tint-sand-ink); }
+
+:where(.ui) :is(kbd, .kbd) {
+  font: 500 var(--t-xs)/1 var(--font-mono);
+  color: var(--muted);
+  letter-spacing: .02em;
+}
+
+/* ------------------------------------------------------------ page header */
+
+:where(.ui) .hp-inner {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 40px 32px 32px;
+}
+:where(.ui) .hp-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-4);
+  margin-bottom: var(--s-5);
+}
+:where(.ui) .hp-head .titles { flex: 1; min-width: 0; }
+:where(.ui) .hp-head h1 {
+  margin: 0;
+  font: 600 var(--t-xl)/var(--l-xl) var(--font-sans);
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+:where(.ui) .hp-head p { margin: 4px 0 0; color: var(--muted); font-size: var(--t-body); }
+:where(.ui) .hp-head .field { width: 280px; }
+:where(.ui) .hp-head .acts { display: flex; align-items: center; gap: 2px; }
+:where(.ui) .group-title {
+  margin: var(--s-5) 0 var(--s-2);
+  font: 600 var(--t-sm)/var(--l-sm) var(--font-sans);
+  color: var(--muted);
+}
+:where(.ui) .group-title:first-child { margin-top: 0; }
+
+/* ---------------------------------------------------------- lists and rows */
+
+:where(.ui) .list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-tile);
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+:where(.ui) .row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--h-lg);
+  padding: 0 var(--s-4);
+}
+:where(.ui) .row + .row { box-shadow: inset 0 1px 0 var(--line); }
+:where(.ui) .row .main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 0;
+}
+:where(.ui) .row .main .t {
+  color: var(--text);
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.ui) .row .main .d {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  line-height: var(--l-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.ui) .row .time { font: 400 var(--t-sm)/1 var(--font-mono); color: var(--muted); width: 44px; flex: none; }
+:where(.ui) .row .meta { color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
+:where(.ui) .row:is(.hovered, :hover) { background: var(--hover); }
+
+/* Dense lists (history, bookmarks): one 32 px line per item, no borders. */
+:where(.ui) .dhead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 18px 8px 4px;
+  font: 600 var(--t-sm)/var(--l-sm) var(--font-sans);
+  color: var(--text-2);
+}
+:where(.ui) .dhead:first-child { margin-top: 0; }
+:where(.ui) .dhead span { font-weight: 400; color: var(--muted); }
+:where(.ui) .drow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--h-md);
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-ui);
+}
+:where(.ui) .drow .t {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.ui) .drow .d {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.ui) .drow .time { font: 400 var(--t-xs)/1 var(--font-mono); color: var(--muted); width: 36px; flex: none; }
+:where(.ui) .drow .acts { display: flex; gap: 2px; visibility: hidden; }
+:where(.ui) .drow:is(.hovered, :hover, :focus-within) .acts { visibility: visible; }
+:where(.ui) .drow:is(.hovered, :hover) { background: var(--hover); }
+:where(.ui) .drow:is(.sel, [aria-selected="true"]) { background: var(--hover); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.ui) * { transition: none !important; }
+}
