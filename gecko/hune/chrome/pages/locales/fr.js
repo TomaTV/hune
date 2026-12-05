@@ -28,14 +28,10 @@ globalThis.HuneLocales.fr = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "Marque-pages, historique, mots de passe, cookies et onglets ouverts, lus depuis les navigateurs de cet ordinateur. Rien ne quitte votre appareil.",
   "Looking for browsers…": "Recherche des navigateurs…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge et les autres navigateurs Chromium : les mots de passe passent par un export CSV s'ils ne peuvent pas être lus directement.",
   "Found on this computer": "Trouvé sur cet ordinateur",
   "Import…": "Importer…",
-  "Import opened in a new tab": "Import ouvert dans un nouvel onglet",
   "No other browser found on this computer.":
     "Aucun autre navigateur trouvé sur cet ordinateur.",
-  "Import is not available here.": "L'import n'est pas disponible ici.",
   "Private by default": "Privé par défaut",
   "No telemetry": "Aucune télémétrie",
   ", no studies, no sponsored content.":
@@ -56,7 +52,7 @@ globalThis.HuneLocales.fr = {
     "Les onglets à gauche, la barre d'adresse en haut.",
   "Compact": "Compact",
   "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "Seulement la page. Onglets et barre d'adresse reviennent au bord de la fenêtre. Ctrl+Maj+S.",
+    "Seulement la page. Onglets et barre d'adresse reviennent au bord de la fenêtre. Ctrl+B.",
   "Spaces": "Espaces",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "Séparez le travail du reste. Chaque espace a ses onglets ; changez d'espace en bas à gauche.",
@@ -113,8 +109,6 @@ globalThis.HuneLocales.fr = {
   "Theme": "Thème",
   "System": "Système",
   "Compact mode": "Mode compact",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Masque les onglets et la barre d'adresse ; ils reviennent au bord de la fenêtre. Ctrl+Maj+S.",
   "Tabs in a sidebar": "Onglets dans une barre latérale",
   "Off puts the tabs back in a row at the top.":
     "Désactivé, les onglets reviennent en ligne en haut.",

@@ -29,14 +29,10 @@ globalThis.HuneLocales.pt = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "Favoritos, histórico, senhas, cookies e abas abertas, lidos dos navegadores deste computador. Nada sai do seu dispositivo.",
   "Looking for browsers…": "Procurando navegadores…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge e outros navegadores Chromium: as senhas vêm por uma exportação CSV se não puderem ser lidas diretamente.",
   "Found on this computer": "Encontrados neste computador",
   "Import…": "Importar…",
-  "Import opened in a new tab": "Importação aberta em uma nova aba",
   "No other browser found on this computer.":
     "Nenhum outro navegador encontrado neste computador.",
-  "Import is not available here.": "A importação não está disponível aqui.",
   "Private by default": "Privado por padrão",
   "No telemetry": "Sem telemetria",
   ", no studies, no sponsored content.":
@@ -114,8 +110,6 @@ globalThis.HuneLocales.pt = {
   "Theme": "Tema",
   "System": "Sistema",
   "Compact mode": "Modo compacto",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Oculta as abas e a barra de endereços; elas voltam na borda da janela. Ctrl+B.",
   "Tabs in a sidebar": "Abas em um painel lateral",
   "Off puts the tabs back in a row at the top.":
     "Desativado, as abas voltam a ficar em linha no topo.",

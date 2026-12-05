@@ -75,9 +75,6 @@ type IPProtectionPromo = HTMLElement & {
 const doc = document!;
 
 const FLOORP_HUB_WARNING_IDS = {
-  container: "floorp-hub-warning",
-  message: "floorp-hub-warning-message",
-  button: "floorp-hub-warning-button",
   style: "floorp-hub-warning-style",
 } as const;
 
@@ -165,22 +162,6 @@ function getI18nextInstance(): I18NextLike | null {
   return i18nextInstance;
 }
 
-type FloorpHubWarningElements = {
-  container: XULElement;
-  message: XULElement;
-  button: XULElement;
-};
-
-const defaultWarningTexts: FloorpHubWarningTexts = {
-  message:
-    "Floorp-specific settings such as the panel sidebar, Workspaces, and mouse gestures are managed in Floorp Hub.",
-  buttonLabel: "Open Floorp Hub",
-};
-
-// Note: localized fallback maps removed for preferences — preferences will
-// now use default texts when translations are not available.
-
-let floorpHubWarningElements: FloorpHubWarningElements | null = null;
 let warningI18nHandlersBound = false;
 let localeObserverBound = false;
 let i18nUtilsInstance:
@@ -223,7 +204,6 @@ function bindGlobalI18nInitializedObserver(): void {
         logFloorpHub(
           "Received noraneko-i18n-initialized; applying translations.",
         );
-        applyFloorpHubWarningTexts();
         applyFloorpStartWarningTexts();
       } catch (e) {
         // Prevent observer exceptions from bubbling and stopping other observers
@@ -258,7 +238,7 @@ function logI18nextDiagnostics(instance: I18NextLike | null): void {
       null;
     const existsFn = instObj["exists"] as ((k: string) => boolean) | undefined;
     const hasMessage = typeof existsFn === "function"
-      ? existsFn("floorpHubWarning.message")
+      ? existsFn("floorpStartWarning.message")
       : null;
 
     logFloorpHub("i18next diagnostics:", {
@@ -285,35 +265,7 @@ function injectFloorpHubWarningStyles(): void {
   );
   style.id = FLOORP_HUB_WARNING_IDS.style;
   style.textContent = `
-    #${FLOORP_HUB_WARNING_IDS.container} {
-      background-color: #fff4ce;
-      border: 1px solid #f5c518;
-      border-radius: 6px;
-      padding: 12px 16px;
-      margin-block: 12px;
-      gap: 12px;
-      color: #1f1f1f;
-    }
-
-    #${FLOORP_HUB_WARNING_IDS.container} .floorp-hub-warning__message {
-      font-size: 1em;
-      line-height: 1.4;
-    }
-
-    #${FLOORP_HUB_WARNING_IDS.container} .floorp-hub-warning__button {
-      background-color: #ffda55;
-      border: 1px solid #e0a800;
-      border-radius: 4px;
-      padding: 4px 12px;
-      font-weight: 600;
-      color: #1f1f1f;
-    }
-
-    #${FLOORP_HUB_WARNING_IDS.container} .floorp-hub-warning__button:hover {
-      background-color: #ffd13b;
-    }
-    
-    /* Blue card for Floorp Start (Home) warning - layout matches the yellow card */
+    /* Blue card for Floorp Start (Home) warning */
     #${FLOORP_START_WARNING_IDS?.container ?? "floorp-start-warning"} {
       background-color: #e8f4ff; /* light blue */
       border: 1px solid #7db2ff;
@@ -393,14 +345,14 @@ function bindI18nHandlersForWarning(): void {
   try {
     // Prefer event binding if available
     if (typeof instance.on === "function") {
-      instance.on("initialized", () => applyFloorpHubWarningTexts());
-      instance.on("languageChanged", () => applyFloorpHubWarningTexts());
+      instance.on("initialized", () => applyFloorpStartWarningTexts());
+      instance.on("languageChanged", () => applyFloorpStartWarningTexts());
       warningI18nHandlersBound = true;
       logFloorpHub("Bound i18next event handlers for warning banner.");
       // If already initialized, apply immediately
       if ((instance as I18NextLike).isInitialized) {
         logFloorpHub("i18next is already initialized; applying texts now.");
-        applyFloorpHubWarningTexts();
+        applyFloorpStartWarningTexts();
       }
     } else {
       // Fallback: poll for initialization for a short time
@@ -416,7 +368,7 @@ function bindI18nHandlersForWarning(): void {
             logFloorpHub(
               "i18next became initialized via poll; applying texts.",
             );
-            applyFloorpHubWarningTexts();
+            applyFloorpStartWarningTexts();
             warningI18nHandlersBound = true;
             return;
           }
@@ -451,76 +403,13 @@ function bindLocaleObserverForWarning(): void {
       logFloorpHub(
         "Locale change detected via I18nUtils; updating warning texts.",
       );
-      applyFloorpHubWarningTexts();
+      applyFloorpStartWarningTexts();
     });
     localeObserverBound = true;
     logFloorpHub("Bound locale change observer for warning banner.");
   } catch (error) {
     console.error("Hune Hub:", "Failed to bind locale observer", error);
   }
-}
-
-function applyFloorpHubWarningTexts(): void {
-  if (!floorpHubWarningElements) {
-    logFloorpHub("No warning elements to update.");
-    return;
-  }
-
-  const texts = getFloorpHubWarningTexts();
-  floorpHubWarningElements.message.textContent = texts.message;
-  floorpHubWarningElements.button.setAttribute("label", texts.buttonLabel);
-  logFloorpHub("Applied warning texts:", texts);
-}
-
-function getFloorpHubWarningTexts(): FloorpHubWarningTexts {
-  const instance = getI18nextInstance();
-  if (instance && instance.isInitialized) {
-    return {
-      message: translateWithFallback(
-        instance,
-        "floorpHubWarning.message",
-        defaultWarningTexts.message,
-      ),
-      buttonLabel: translateWithFallback(
-        instance,
-        "floorpHubWarning.openButton",
-        defaultWarningTexts.buttonLabel,
-      ),
-    };
-  }
-
-  // Attempt to use a registered translation provider via I18nUtils. This
-  // avoids races: the UI bundle can register i18next.t on I18nUtils and
-  // chrome scripts can call it synchronously when available.
-  const utils = getI18nUtils();
-  try {
-    const provider = utils?.getTranslationProvider?.();
-    if (provider && typeof provider.t === "function") {
-      try {
-        const msg = provider.t("floorpHubWarning.message", {
-          defaultValue: defaultWarningTexts.message,
-        });
-        const btn = provider.t("floorpHubWarning.openButton", {
-          defaultValue: defaultWarningTexts.buttonLabel,
-        });
-        return {
-          message: Array.isArray(msg)
-            ? msg.join(" ")
-            : String(msg) || defaultWarningTexts.message,
-          buttonLabel: Array.isArray(btn)
-            ? btn.join(" ")
-            : String(btn) || defaultWarningTexts.buttonLabel,
-        };
-      } catch {
-        // fall through to locale fallback
-      }
-    }
-  } catch {
-    // ignore provider errors and fall back to localized map
-  }
-
-  logFloorpHub("No localized fallback in preferences; using default texts.");
-  return defaultWarningTexts;
 }
 
 function translateWithFallback(
@@ -687,14 +576,7 @@ function createFloorpStartWarning(): void {
     "#mainPrefPane",
   ) as XULElement | null;
   if (paneContainer && mainPrefPane) {
-    // Insert the start warning after the hub warning (if present), or
-    // right before #mainPrefPane.
-    const hubWarning = doc.getElementById(FLOORP_HUB_WARNING_IDS.container);
-    if (hubWarning && hubWarning.parentElement === paneContainer) {
-      paneContainer.insertBefore(container, hubWarning.nextSibling);
-    } else {
-      paneContainer.insertBefore(container, mainPrefPane);
-    }
+    paneContainer.insertBefore(container, mainPrefPane);
   } else {
     console.warn(
       "Hune Hub:",

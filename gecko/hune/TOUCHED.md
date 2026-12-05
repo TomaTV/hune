@@ -104,6 +104,7 @@ become `[Hune`. Files touched, by group:
 | `hune/package.ts` (`pages-settings` mount and manifest line), `hune/chrome/theme/pages.css`, `hune/chrome/pages/newtab.js`, `hune/qa.ts`, `hune/actors.ts`, `hune/visual.ts`, `hune/check.ts` (`settings_test.ts`) | `pages-settings` (the hub) is no longer packaged; its source stays in the tree (dev server only); settings checks and captures | Hub taken out |
 | `i18n/*/browser-chrome.json` (29 languages) | The `floorp-open-hub` gesture name and description removed: the action is gone with the hub, nothing reads them (verification before v1) | Hub taken out |
 
+| `bridge/startup/src/about-preferences.ts` (hub warning texts, elements and styles) | Dead code left by the hub removal: the hub warning was never created any more; the Floorp Start warning's language handlers now update that warning | Hub taken out |
 Added by Hune for updates and the install folder:
 
 | Path | What | Milestone |

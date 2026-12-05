@@ -29,14 +29,10 @@ globalThis.HuneLocales.de = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "Lesezeichen, Chronik, Passwörter, Cookies und offene Tabs, gelesen aus den Browsern auf diesem Computer. Nichts verlässt dein Gerät.",
   "Looking for browsers…": "Browser werden gesucht…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge und andere Chromium-Browser: Passwörter kommen über einen CSV-Export, wenn sie nicht direkt gelesen werden können.",
   "Found on this computer": "Auf diesem Computer gefunden",
   "Import…": "Importieren…",
-  "Import opened in a new tab": "Import in einem neuen Tab geöffnet",
   "No other browser found on this computer.":
     "Kein anderer Browser auf diesem Computer gefunden.",
-  "Import is not available here.": "Import ist hier nicht verfügbar.",
   "Private by default": "Standardmäßig privat",
   "No telemetry": "Keine Telemetrie",
   ", no studies, no sponsored content.":
@@ -57,7 +53,7 @@ globalThis.HuneLocales.de = {
     "Tabs links, Adressleiste oben.",
   "Compact": "Kompakt",
   "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "Nur die Seite. Tabs und Adressleiste erscheinen am Fensterrand wieder. Strg+Umschalt+S.",
+    "Nur die Seite. Tabs und Adressleiste erscheinen am Fensterrand wieder. Strg+B.",
   "Spaces": "Bereiche",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "Halte Arbeit und den Rest getrennt. Jeder Bereich hat eigene Tabs; wechsle unten links.",
@@ -114,8 +110,6 @@ globalThis.HuneLocales.de = {
   "Theme": "Theme",
   "System": "System",
   "Compact mode": "Kompaktmodus",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Blendet die Tabs und die Adressleiste aus; sie erscheinen am Fensterrand wieder. Strg+Umschalt+S.",
   "Tabs in a sidebar": "Tabs in einer Seitenleiste",
   "Off puts the tabs back in a row at the top.":
     "Aus: Die Tabs stehen wieder in einer Reihe oben.",

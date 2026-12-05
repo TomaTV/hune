@@ -29,14 +29,10 @@ globalThis.HuneLocales.ar = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "العلامات والتأريخ وكلمات السر والكعكات والألسنة المفتوحة، تُقرأ من المتصفحات على هذا الحاسوب. لا شيء يغادر جهازك.",
   "Looking for browsers…": "يجري البحث عن المتصفحات…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome وEdge ومتصفحات Chromium الأخرى: تُنقل كلمات السر عبر تصدير CSV إن تعذّرت قراءتها مباشرة.",
   "Found on this computer": "موجود على هذا الحاسوب",
   "Import…": "استيراد…",
-  "Import opened in a new tab": "فُتح الاستيراد في لسان جديد",
   "No other browser found on this computer.":
     "لم يُعثر على متصفح آخر على هذا الحاسوب.",
-  "Import is not available here.": "الاستيراد غير متاح هنا.",
   "Private by default": "خصوصية افتراضيًا",
   "No telemetry": "لا قياس عن بعد",
   ", no studies, no sponsored content.":
@@ -114,8 +110,6 @@ globalThis.HuneLocales.ar = {
   "Theme": "السمة",
   "System": "النظام",
   "Compact mode": "الوضع المضغوط",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "يُخفي الألسنة وشريط العناوين؛ وتعود عند حافة النافذة. Ctrl+B.",
   "Tabs in a sidebar": "الألسنة في شريط جانبي",
   "Off puts the tabs back in a row at the top.":
     "عند التعطيل تعود الألسنة صفًّا في الأعلى.",

@@ -503,7 +503,8 @@ cd gecko
 deno run -A hune/visual.ts --bin <Hune folder> --out _dist/hune-visual
 ```
 
-Useful options: `--themes night`, `--scales 1`, `--only pages`,
+Useful options: `--themes night`, `--scales 1`, `--lang fr` (another
+language, English by default), `--only pages`,
 `--only history,palette` (a group or screen ids), `--popups` (menus and
 panels, see below), `--baseline <folder>` (compare, next paragraph).
 

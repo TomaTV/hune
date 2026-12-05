@@ -29,14 +29,10 @@ globalThis.HuneLocales.ja = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "このコンピューターのブラウザーから、ブックマーク、履歴、パスワード、Cookie、開いているタブを読み込みます。データがデバイスの外に出ることはありません。",
   "Looking for browsers…": "ブラウザーを探しています…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome、Edge などの Chromium 系ブラウザー：パスワードを直接読み込めない場合は、CSV エクスポートを利用します。",
   "Found on this computer": "このコンピューターで見つかりました",
   "Import…": "インポート…",
-  "Import opened in a new tab": "新しいタブでインポートを開きました",
   "No other browser found on this computer.":
     "このコンピューターには他のブラウザーが見つかりません。",
-  "Import is not available here.": "ここではインポートを利用できません。",
   "Private by default": "最初からプライベート",
   "No telemetry": "テレメトリーなし",
   ", no studies, no sponsored content.":
@@ -57,7 +53,7 @@ globalThis.HuneLocales.ja = {
     "タブは左、アドレスバーは上に表示します。",
   "Compact": "コンパクト",
   "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "ページだけを表示します。タブとアドレスバーはウィンドウの端で再び表示されます。Ctrl+Shift+S。",
+    "ページだけを表示します。タブとアドレスバーはウィンドウの端で再び表示されます。Ctrl+B。",
   "Spaces": "スペース",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "仕事とそれ以外を分けましょう。スペースごとに専用のタブがあり、左下で切り替えられます。",
@@ -114,8 +110,6 @@ globalThis.HuneLocales.ja = {
   "Theme": "テーマ",
   "System": "システム",
   "Compact mode": "コンパクトモード",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "タブとアドレスバーを隠します。ウィンドウの端で再び表示されます。Ctrl+Shift+S。",
   "Tabs in a sidebar": "タブをサイドバーに表示",
   "Off puts the tabs back in a row at the top.":
     "オフにすると、タブは上部に横一列で並びます。",

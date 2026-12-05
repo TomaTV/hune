@@ -134,6 +134,11 @@ button {
   justify-content: center;
 }
 
+/* The last step's restart row shows only after a language change. */
+.choice-row[hidden] {
+  display: none;
+}
+
 .chip {
   padding: 10px 18px;
   border: 1px solid var(--border);
