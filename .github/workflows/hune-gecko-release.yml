@@ -137,7 +137,7 @@ jobs:
       # optional packs, to copy under packs/ in the bucket before the
       # release is published (docs/releases.md).
       - name: Optional packs
-        if: ${{ hashFiles('gecko/_dist/hune-package/packs/*.gz') != '' }}
+        if: ${{ hashFiles('gecko/_dist/hune-package/packs/*') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: hune-packs

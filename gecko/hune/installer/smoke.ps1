@@ -209,6 +209,31 @@ if ($list) {
       Check (Test-Path "$AllDir\$($f.Name)") "all users: upgrade kept pack file $($f.Name)"
     }
     Check ((Get-Content $log -Raw) -match [regex]::Escape("Hune pack not installed: $($gone.Name)")) 'all users: setup log says which pack is missing'
+
+    # A server that answers with other bytes under the right name: refused,
+    # nothing of it in Program Files, the install goes on.
+    $bad = Join-Path $env:TEMP 'hune-smoke-bad-packs'
+    Remove-Item $bad -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Path $bad | Out-Null
+    $badName = "$($gone.Sha)$([IO.Path]::GetExtension($gone.Name))"
+    $bytes = [IO.File]::ReadAllBytes((Join-Path $Packs $badName))
+    $bytes[0] = $bytes[0] -bxor 0xff
+    [IO.File]::WriteAllBytes((Join-Path $bad $badName), $bytes)
+    $server = Start-Process -FilePath python -ArgumentList @('-m', 'http.server', "$port", '--bind', '127.0.0.1', '--directory', "`"$bad`"") -PassThru -WindowStyle Hidden
+    try {
+      for ($i = 0; $i -lt 30; $i++) {
+        try { (New-Object Net.Sockets.TcpClient('127.0.0.1', $port)).Close(); break } catch { Start-Sleep -Seconds 1 }
+      }
+      Check ((Run $Setup $allArgs) -eq 0) 'all users: upgrade with a corrupted pack exits 0'
+    } finally {
+      Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+      Remove-Item $bad -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Check (-not (Test-Path "$AllDir\$($gone.Name)")) "all users: corrupted $($gone.Name) not installed"
+    Check ((Get-Content $log -Raw) -match [regex]::Escape("Hune pack not installed: $($gone.Name)")) 'all users: setup log says the corrupted pack was not installed'
+    foreach ($f in $list | Where-Object { $_ -ne $gone }) {
+      Check (Test-Path "$AllDir\$($f.Name)") "all users: kept pack file $($f.Name) after the corrupted one"
+    }
     Check ((Run "$AllDir\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -eq 0) 'all users: uninstall exits 0'
     for ($i = 0; $i -lt 30 -and (Test-Path $AllDir); $i++) { Start-Sleep -Seconds 1 }
     Check (-not (Test-Path $AllDir)) 'all users: install folder removed'

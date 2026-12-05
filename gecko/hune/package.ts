@@ -16,7 +16,7 @@
 //      chrome and resources into omni.ja (hune/omni.ts)
 //   8b. with --packs, take the optional packs out (hune/packs.ts): the
 //      WebGPU compiler and the local AI libraries go to
-//      _dist/hune-package/packs/<sha256>.gz, their SHA-256 into the build
+//      _dist/hune-package/packs/<sha256>.dll, their SHA-256 into the build
 //      (full package by default: PACKS_BY_DEFAULT)
 //   9. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
 //      (the Windows installer is built from the same folder by

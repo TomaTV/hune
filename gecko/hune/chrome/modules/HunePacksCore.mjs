@@ -121,7 +121,10 @@ export function packName(file) {
  *   append(path: string, bytes: Uint8Array): Promise<void>,
  *   move(from: string, to: string): Promise<void>,
  *   remove(path: string): Promise<void>,
- * }} PackIO `size`: null when there is no such file
+ *   parts(): Promise<{ name: string, age: number }[]>,
+ * }} PackIO `size`: null when there is no such file; `parts`: the files
+ *   at the top of the folder whose name ends with PART, and their age in
+ *   milliseconds
  */
 
 /**
@@ -182,12 +185,33 @@ async function downloadPart(fetchFn, url, file, part, io) {
   return { size: total, sha256: await hash.finish() };
 }
 
+/** A download left by a Hune that was closed or crashed, after this long. */
+export const STALE_PART_MS = 60 * 60 * 1000;
+
+/**
+ * Removes the `.hune-part` files at the top of the install folder that are
+ * older than STALE_PART_MS (another Hune may be writing a newer one). Best
+ * effort: a folder that cannot be listed or written is left as it is.
+ * @param {PackIO} io
+ */
+async function removeStaleParts(io) {
+  try {
+    for (const p of await io.parts()) {
+      if (p.name.endsWith(PART) && p.age > STALE_PART_MS) {
+        await io.remove(p.name).catch(() => {});
+      }
+    }
+  } catch {
+    // listed again at the next start
+  }
+}
+
 /**
  * Puts every pack file of this build in the install folder. A file there
  * with the build's size counts as present (with `checkHashes`, its SHA-256
  * is checked too, and a file of another build is replaced). A missing file
- * is downloaded to `<path>.hune-part`, checked (size and SHA-256 of the
- * build) and only then renamed. Any failure leaves the file as it was, is
+ * is downloaded to `<path>.<id>.hune-part` (`<id>` unique to this call),
+ * checked (size and SHA-256 of the build) and only then renamed. Any failure leaves the file as it was, is
  * reported in `failed` and is tried again by the next call (the next
  * start); nothing is remembered. No request at all when every file is
  * present, when the address is not https, or when the folder cannot be
@@ -208,6 +232,7 @@ export async function ensurePacks(
     skipped: "",
     requests: 0,
   };
+  await removeStaleParts(io);
   /** @type {PackFile[]} */
   const missing = [];
   for (const f of files) {
@@ -228,10 +253,12 @@ export async function ensurePacks(
     result.skipped = "hune.packs.baseUrl is not an https address";
     return result;
   }
+  // A name of this call only: two Hune running from the same folder (two
+  // profiles) never write into each other's download.
+  const unique = crypto.randomUUID().slice(0, 8);
   for (const f of missing) {
-    const part = `${f.path}${PART}`;
+    const part = `${f.path}.${unique}${PART}`;
     try {
-      await io.remove(part);
       await io.write(part, new Uint8Array(0));
     } catch {
       // An install for all users (Program Files) cannot be written: its

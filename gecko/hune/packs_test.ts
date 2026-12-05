@@ -67,6 +67,16 @@ function folderIO(root: string): PackIO {
         if (!(e instanceof Deno.errors.NotFound)) throw e;
       }
     },
+    parts: () =>
+      Promise.resolve(
+        [...Deno.readDirSync(root)]
+          .filter((e) => e.isFile && e.name.endsWith(PART))
+          .map((e) => ({
+            name: e.name,
+            age: Date.now() -
+              (Deno.statSync(at(e.name)).mtime?.getTime() ?? 0),
+          })),
+      ),
   };
 }
 
@@ -116,7 +126,10 @@ Deno.test("CA-02 : a pack whose SHA-256 is the build's is installed", async () =
       Deno.readFileSync(path.join(f.root, "dxcompiler.dll")),
       f.data,
     );
-    assertEquals(exists(path.join(f.root, `dxcompiler.dll${PART}`)), false);
+    assertEquals(
+      [...Deno.readDirSync(f.root)].map((e) => e.name),
+      ["dxcompiler.dll"],
+    );
   } finally {
     Deno.removeSync(f.root, { recursive: true });
   }
@@ -291,6 +304,54 @@ Deno.test("CA-02 : a folder that cannot be written makes no request", async () =
     });
     assertEquals(r.skipped, "the install folder cannot be written");
     assertEquals(f.urls, []);
+  } finally {
+    Deno.removeSync(f.root, { recursive: true });
+  }
+});
+
+Deno.test("two Hune on the same folder never write into each other's download", async () => {
+  const f = await fixture();
+  try {
+    // Both start at once: each writes its own part, both install the same
+    // checked bytes.
+    const [a, b] = await Promise.all([
+      ensurePacks({ files: [f.file], base: BASE, io: f.io, fetch: f.fetch }),
+      ensurePacks({ files: [f.file], base: BASE, io: f.io, fetch: f.fetch }),
+    ]);
+    assertEquals([a.failed, b.failed], [[], []]);
+    assertEquals(
+      Deno.readFileSync(path.join(f.root, "dxcompiler.dll")),
+      f.data,
+    );
+    assertEquals(
+      [...Deno.readDirSync(f.root)].map((e) => e.name),
+      ["dxcompiler.dll"],
+    );
+  } finally {
+    Deno.removeSync(f.root, { recursive: true });
+  }
+});
+
+Deno.test("a download left by a closed Hune is removed after an hour", async () => {
+  const f = await fixture();
+  try {
+    Deno.writeFileSync(path.join(f.root, "dxcompiler.dll"), f.data);
+    const old = path.join(f.root, `dxcompiler.dll.0ld0ld00${PART}`);
+    const fresh = path.join(f.root, `dxcompiler.dll.fre5h000${PART}`);
+    Deno.writeTextFileSync(old, "half");
+    Deno.writeTextFileSync(fresh, "half");
+    const twoHoursAgo = new Date(Date.now() - 2 * 3600_000);
+    Deno.utimeSync(old, twoHoursAgo, twoHoursAgo);
+    const r = await ensurePacks({
+      files: [f.file],
+      base: BASE,
+      io: f.io,
+      fetch: f.fetch,
+    });
+    assertEquals(r.requests, 0);
+    assertEquals(exists(old), false);
+    // Maybe another Hune's download in progress: left alone.
+    assert(exists(fresh));
   } finally {
     Deno.removeSync(f.root, { recursive: true });
   }

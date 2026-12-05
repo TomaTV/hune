@@ -446,9 +446,12 @@ makes every build light, and `--full` still makes a full one).
   build that the install folder lacks is fetched from
   `<hune.packs.baseUrl><sha256>.dll` (default
   `https://dl.hunebrowser.app/packs/`; https only, or http on 127.0.0.1
-  for tests), written as it arrives into `<file>.hune-part` in the
-  install folder (never more than the build's size), checked (size and
-  SHA-256 of the build), then renamed. A failure (network, HTTP, other
+  for tests), written as it arrives into `<file>.<id>.hune-part` in the
+  install folder (`<id>` unique to the launch, so two Hune on two
+  profiles never write into each other's file; never more than the
+  build's size), checked (size and SHA-256 of the build), then renamed. A
+  `.hune-part` older than an hour (a Hune closed while downloading) is
+  removed at the next start. A failure (network, HTTP, other
   bytes) installs nothing, writes one warning line ("[hune-packs]") and is
   tried again at the next start. With every file there, no request. An
   install folder that cannot be written asks for nothing. Files already
@@ -471,7 +474,9 @@ makes every build light, and `--full` still makes a full one).
   (`InstallPacks`, `ssPostInstall`): `DownloadTemporaryFile` from the
   build's `hune.packs.baseUrl` (passed by `installer.ts`; `/PACKSURL=` on
   the command line for tests), which checks the build's SHA-256, then a
-  copy into the folder. A pack it cannot fetch is a line in the setup log
+  copy into the folder, whose SHA-256 is checked again (a copy cut short
+  or changed is deleted: no unchecked DLL stays in Program Files). A pack
+  it cannot fetch, or that does not match, is a line in the setup log
   and is left out: the install goes on, WebGPU or local AI stay off, and
   the next upgrade tries again (Hune itself asks for nothing there). Per
   user, the setup fetches nothing: Hune does at its first start.

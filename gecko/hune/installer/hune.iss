@@ -304,10 +304,16 @@ begin
     try
       DownloadTemporaryFile(Url + Sha + ExtractFileExt(Name), Sha + ExtractFileExt(Name), Sha, nil);
       Temp := ExpandConstant('{tmp}\') + Sha + ExtractFileExt(Name);
-      if FileCopy(Temp, AddBackslash(Dir) + Name, False) then
+      { FileCopy is not atomic: the copy is checked again, and a file
+        that is not the build's never stays in the folder. }
+      if FileCopy(Temp, AddBackslash(Dir) + Name, False)
+        and HasFile(Dir, Name, Sha) then
         Log('Hune pack installed: ' + Name)
       else
+      begin
+        DeleteFile(AddBackslash(Dir) + Name);
         Log('Hune pack not installed, copy failed: ' + Name);
+      end;
       DeleteFile(Temp);
     except
       Log('Hune pack not installed: ' + Name + ': ' + GetExceptionMessage);

@@ -24,7 +24,7 @@
 
 import { PACKS } from "resource://hune-modules/HuneBuild.mjs";
 import { hex } from "resource://hune-modules/HuneUpdateCore.mjs";
-import { ensurePacks } from "resource://hune-modules/HunePacksCore.mjs";
+import { ensurePacks, PART } from "resource://hune-modules/HunePacksCore.mjs";
 
 const TAG = "[hune-packs]";
 const PREF_BASE = "hune.packs.baseUrl";
@@ -92,6 +92,16 @@ function folderIO(root) {
     },
     async remove(rel) {
       await IOUtils.remove(at(rel), { ignoreAbsent: true });
+    },
+    async parts() {
+      const out = [];
+      for (const child of await IOUtils.getChildren(root)) {
+        const name = PathUtils.filename(child);
+        if (!name.endsWith(PART)) continue;
+        const info = await IOUtils.stat(child);
+        out.push({ name, age: Date.now() - (info.lastModified ?? 0) });
+      }
+      return out;
     },
   };
 }
