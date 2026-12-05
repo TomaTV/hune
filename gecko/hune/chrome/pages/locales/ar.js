@@ -572,7 +572,12 @@ globalThis.HuneLocales.ar = {
     "عملية نسخ احتياطي أخرى قيد التشغيل. حاول مرة أخرى بعد قليل.",
   "Backup is not available in this window.": "النسخ الاحتياطي غير متاح في هذه النافذة.",
   "That did not work. Try again.": "لم تنجح العملية. حاول مرة أخرى.",
-  "Keep videos playing in other tabs": "متابعة تشغيل الفيديو في علامات التبويب الأخرى",
-  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
-    "عند الإيقاف: يتوقف الفيديو أو الصوت مؤقتًا عند الانتقال إلى علامة تبويب أخرى، إلا في وضع الصورة داخل الصورة.",
+  "Pause videos when you change space":
+    "إيقاف الفيديو مؤقتًا عند تغيير المساحة",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "يتوقف الفيديو مؤقتًا في المساحة التي تغادرها. تستمر الموسيقى في التشغيل.",
+  "Floating video when you change tab":
+    "فيديو عائم عند تغيير علامة التبويب",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "ينتقل الفيديو قيد التشغيل إلى مشغّل عائم صغير عند الانتقال إلى علامة تبويب أخرى.",
 };

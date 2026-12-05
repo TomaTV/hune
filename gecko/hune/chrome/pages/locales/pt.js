@@ -571,7 +571,12 @@ globalThis.HuneLocales.pt = {
     "Outro backup está em andamento. Tente de novo daqui a pouco.",
   "Backup is not available in this window.": "O backup não está disponível nesta janela.",
   "That did not work. Try again.": "Não deu certo. Tente de novo.",
-  "Keep videos playing in other tabs": "Manter vídeos tocando em outras abas",
-  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
-    "Desativado: um vídeo ou som pausa quando você muda para outra aba, exceto em picture-in-picture.",
+  "Pause videos when you change space":
+    "Pausar vídeos ao mudar de espaço",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "Os vídeos do espaço que você deixa são pausados. A música continua.",
+  "Floating video when you change tab":
+    "Vídeo flutuante ao mudar de aba",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Um vídeo em reprodução vai para um pequeno player flutuante quando você muda para outra aba.",
 };

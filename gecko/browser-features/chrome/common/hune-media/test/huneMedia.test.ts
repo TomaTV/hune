@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
-import { pausesOnLeave } from "../../../../../hune/chrome/actors/HuneMediaCore.mjs";
-import { pausesTab } from "../policy.ts";
+import { pausesOnSpaceLeave } from "../../../../../hune/chrome/actors/HuneMediaCore.mjs";
+import { pausesSpaceTab } from "../policy.ts";
 import {
   assert,
   assertEquals,
@@ -11,43 +11,46 @@ import {
 } from "../../../test/utils/test_harness.ts";
 
 function testElements(): void {
-  const playing = { paused: false, ended: false, muted: false, volume: 1 };
-  assert(pausesOnLeave(playing), "playing with sound: paused");
-  assertEquals(pausesOnLeave({ ...playing, paused: true }), false, "paused");
-  assertEquals(pausesOnLeave({ ...playing, ended: true }), false, "ended");
+  const video = {
+    localName: "video",
+    paused: false,
+    ended: false,
+    videoWidth: 640,
+  };
+  assert(pausesOnSpaceLeave(video), "a playing video pauses");
+  assertEquals(pausesOnSpaceLeave({ ...video, paused: true }), false, "paused");
+  assertEquals(pausesOnSpaceLeave({ ...video, ended: true }), false, "ended");
   assertEquals(
-    pausesOnLeave({ ...playing, muted: true }),
+    pausesOnSpaceLeave({ ...video, localName: "audio", videoWidth: 0 }),
     false,
-    "a muted loop (a site's decoration) keeps playing",
+    "music (<audio>) keeps playing",
   );
-  assertEquals(pausesOnLeave({ ...playing, volume: 0 }), false, "volume 0");
-  assertEquals(pausesOnLeave(null), false, "nothing");
+  assertEquals(
+    pausesOnSpaceLeave({ ...video, videoWidth: 0 }),
+    false,
+    "a <video> with sound and no picture keeps playing",
+  );
+  assertEquals(pausesOnSpaceLeave(null), false, "nothing");
 }
 
 function testTabs(): void {
-  const left = {
-    keepPlaying: false,
-    pictureInPicture: false,
-    stillShown: false,
-    gone: false,
-  };
-  assert(pausesTab(left), "a tab left behind pauses");
+  const tab = { enabled: true, inLeftSpace: true, pictureInPicture: false };
+  assert(pausesSpaceTab(tab), "a tab of the space left pauses its videos");
   assertEquals(
-    pausesTab({ ...left, keepPlaying: true }),
+    pausesSpaceTab({ ...tab, enabled: false }),
     false,
-    "the setting keeps it playing",
+    "the setting off keeps them playing",
   );
   assertEquals(
-    pausesTab({ ...left, pictureInPicture: true }),
+    pausesSpaceTab({ ...tab, inLeftSpace: false }),
+    false,
+    "tabs of other spaces are not touched",
+  );
+  assertEquals(
+    pausesSpaceTab({ ...tab, pictureInPicture: true }),
     false,
     "picture-in-picture keeps playing",
   );
-  assertEquals(
-    pausesTab({ ...left, stillShown: true }),
-    false,
-    "a split view pane still on screen keeps playing",
-  );
-  assertEquals(pausesTab({ ...left, gone: true }), false, "closed tab");
 }
 
 export async function runAllTests(): Promise<void> {

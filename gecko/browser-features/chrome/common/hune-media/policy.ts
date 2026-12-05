@@ -3,16 +3,14 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Whether the tab the user just left gets its media paused: not when the
- * user keeps media playing (Settings), not in picture-in-picture, and not
- * when the tab is still on screen (split view) or already gone.
+ * Whether a tab of the space the user just left gets its videos paused:
+ * only when Settings has it on (the default), and not when the tab's video
+ * is in picture-in-picture (the user took it along).
  */
-export function pausesTab(tab: {
-  keepPlaying: boolean;
+export function pausesSpaceTab(tab: {
+  enabled: boolean;
+  inLeftSpace: boolean;
   pictureInPicture: boolean;
-  stillShown: boolean;
-  gone: boolean;
 }): boolean {
-  return !tab.keepPlaying && !tab.pictureInPicture && !tab.stillShown &&
-    !tab.gone;
+  return tab.enabled && tab.inLeftSpace && !tab.pictureInPicture;
 }

@@ -2499,9 +2499,14 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   Hune's. Not seen: the Settings window itself (installed copy and a
   screen needed, TESTER.md).
 - **B3, two tabs at first start.** The welcome tour was added next to the
-  first empty tab (`about:home`). It now takes that tab's place when it is
-  the only one and still empty (`hune-theme/index.ts`); a first tab with a
-  page (Hune opened from a link) stays. `newtab` check: one tab,
+  first empty tab (`about:home`). It now loads in that tab when it is the
+  only one and still empty, once its start page has loaded
+  (`hune-theme/index.ts`); a first tab with a page or loading one (Hune
+  opened from a link) stays and the tour gets its own tab. A first
+  version closed the empty tab instead: the CI's session smoke and visual
+  bench lost the window they were driving ("Browsing context has been
+  discarded", run 47561755141), and so would anything holding that tab;
+  loading in place keeps the tab. `newtab` check: one tab,
   `about:welcome`.
 - **B6, full screen.** `full-screen-api.transition-duration.enter/leave`
   "0 0" (no black fade), `full-screen-api.warning.timeout` 0 and
@@ -2509,20 +2514,29 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   edge), `full-screen-api.keyboardlock-warning.timeout` 0; reasons in
   `hune.js`. Pointer lock's notice (games) kept. The trade-off is written
   there: the notice guards against a page drawing a fake browser bar.
-- **B7, sound in a tab left behind.** New feature `hune-media`: on
-  `TabSelect`, 300 ms later, the left tab's frames are asked through the
-  `HuneMedia` actor pair (all frames) to pause their `<video>`/`<audio>`
-  playing with sound (muted loops keep playing); not when the tab is in
-  picture-in-picture, still on screen in a split view, or when Settings >
-  Tabs "Keep videos playing in other tabs"
-  (`hune.media.keepPlayingInBackground`, 11 languages) is on. Firefox's
-  `MediaController.pause()` was tried first: on Firefox 161 it wants an
-  argument and only sees media it already controls (audible for a few
-  seconds), so it missed the test page; the actor needs no Gecko change.
-  Limit: a sound made without a media element (Web Audio alone) keeps
-  playing. QA check `media`: a looping, inaudible sound served locally
-  pauses on switch and keeps playing with the setting; fails on the
-  candidate, ok with the fix.
+- **B7, a video playing after switching tab.** Thomas's decision (same
+  evening, replacing a first version that paused on every tab switch):
+  switching tab leaves the video alone, as before; switching space pauses
+  the videos of the space left, music keeps playing; both in Settings >
+  Tabs, 11 languages. New feature `hune-media`: on the spaces service's
+  `floorp.workspaces.changed`, the window whose space changed asks every
+  frame of the left space's tabs, through the `HuneMedia` actor pair (all
+  frames), to pause their playing `<video>` elements that have a picture;
+  `<audio>` and picture-in-picture keep playing. Switch "Pause videos when
+  you change space" (`hune.media.pauseVideosOnSpaceSwitch`, on). Switch
+  "Floating video when you change tab": Firefox's own
+  `media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled`
+  (present in Firefox 161, its about:preferences has the same setting),
+  off by default in `hune.js`; Gecko moves the video, not seen headless.
+  Firefox's `MediaController.pause()` was tried first: on Firefox 161 it
+  wants an argument and only sees media it already controls (audible for a
+  few seconds), so it missed the test page; the actor needs no Gecko
+  change. Limit: a page whose video plays outside the DOM keeps playing.
+  QA check `media` (a canvas-stream video and an inaudible looping
+  `<audio>`, both local): tab switch, both play; space switch, the video
+  pauses and the music plays; setting off, the video plays; the floating
+  player pref off by default. On the candidate: "a video kept playing in
+  the space left"; with the fix ok.
 - **B5, the first YouTube load stays black.** Same family as #49 is the
   likely part: with `dom.ipc.processPrelaunch.enabled` false, the first web
   page of a session waits for its content process to start, and on the
@@ -2539,5 +2553,15 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   loaded about 3.0 s in each mode (#49 never showed on this PC). **Decided:**
   on, with one spare process (`dom.ipc.processPrelaunch.fission.number` 1),
   reasons in `hune.js`, `docs/light.md` updated. The check reports a
-  finding only if the mode Hune ships leaves a first page blank; the CI
-  figures are in the next entry.
+  finding only if the mode Hune ships leaves a first page blank.
+  On the Windows runner (run 47561755141, installed build, 4 rounds per
+  mode): off 347 ms median, 717 MB (662 to 723), 0 blank; one spare
+  363 ms, 684 MB (677 to 734), 0 blank; youtube.com until loaded 1.57 s
+  off, 1.59 s on. So the spare costs nothing measurable there and about
+  20 to 30 MB here; the first page is not faster at this scale. The point
+  is #49: in the same run, with the spare on, the pages check needed no
+  new session at all (`restart-*` entries: 0, against 5 in 16 French or
+  German sessions in the four runs of the v1 verification). One run, so a
+  sign rather than a proof; the `prelaunch` and `pages` checks keep
+  watching. Thomas's black YouTube page was not reproduced: none of the
+  first loads here was slow, with or without the spare.

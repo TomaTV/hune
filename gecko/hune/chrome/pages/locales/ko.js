@@ -564,7 +564,12 @@ globalThis.HuneLocales.ko = {
   "Another backup is running. Try again in a moment.": "다른 백업이 실행 중입니다. 잠시 후 다시 시도하세요.",
   "Backup is not available in this window.": "이 창에서는 백업을 사용할 수 없습니다.",
   "That did not work. Try again.": "작업이 실패했습니다. 다시 시도하세요.",
-  "Keep videos playing in other tabs": "다른 탭에서도 동영상 계속 재생",
-  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
-    "끄면: 다른 탭으로 전환할 때 동영상이나 소리가 일시 정지됩니다. 화면 속 화면은 제외됩니다.",
+  "Pause videos when you change space":
+    "공간을 바꾸면 동영상 일시 정지",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "떠나는 공간의 동영상은 일시 정지됩니다. 음악은 계속 재생됩니다.",
+  "Floating video when you change tab":
+    "탭을 바꾸면 떠 있는 동영상",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "다른 탭으로 이동하면 재생 중인 동영상이 작은 떠 있는 플레이어로 옮겨집니다.",
 };

@@ -573,7 +573,12 @@ globalThis.HuneLocales.ru = {
     "Другая резервная копия уже создаётся. Попробуйте через минуту.",
   "Backup is not available in this window.": "Резервное копирование недоступно в этом окне.",
   "That did not work. Try again.": "Не получилось. Попробуйте ещё раз.",
-  "Keep videos playing in other tabs": "Продолжать видео в других вкладках",
-  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
-    "Выключено: видео или звук ставятся на паузу при переходе на другую вкладку, кроме режима «картинка в картинке».",
+  "Pause videos when you change space":
+    "Ставить видео на паузу при смене пространства",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "Видео в пространстве, которое вы покидаете, ставятся на паузу. Музыка продолжает играть.",
+  "Floating video when you change tab":
+    "Плавающее видео при смене вкладки",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Воспроизводимое видео переходит в маленький плавающий плеер, когда вы переходите на другую вкладку.",
 };

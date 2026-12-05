@@ -32,6 +32,6 @@ Deno.test("hune-spaces: snapshots", huneSpaces);
 Deno.test("hune-privacy: site to forget", hunePrivacy);
 Deno.test("hune-zoom: levels, point kept under the pointer", huneZoom);
 Deno.test("hune-copy: copyable, cleaner link", huneCopy);
-Deno.test("hune-media: what pauses when a tab is left", huneMedia);
+Deno.test("hune-media: videos paused when a space is left", huneMedia);
 Deno.test("hune-spaces: looks (icon, colour, purpose)", huneSpacesLooks);
 Deno.test("hune-site: permission rows", huneSite);

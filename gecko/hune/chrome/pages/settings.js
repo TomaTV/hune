@@ -467,11 +467,19 @@
         },
         {
           kind: "toggle",
-          label: "Keep videos playing in other tabs",
-          hint: "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.",
-          pref: "hune.media.keepPlayingInBackground",
+          label: "Pause videos when you change space",
+          hint: "The videos of the space you leave pause. Music keeps playing.",
+          pref: "hune.media.pauseVideosOnSpaceSwitch",
+          fallback: true,
+          keywords: "media video music sound pause space switch background",
+        },
+        {
+          kind: "toggle",
+          label: "Floating video when you change tab",
+          hint: "A playing video moves to a small floating player when you go to another tab.",
+          pref: "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled",
           fallback: false,
-          keywords: "media video audio music sound pause background tab switch",
+          keywords: "picture-in-picture pip floating player video tab switch",
         },
         {
           kind: "action",

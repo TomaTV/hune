@@ -565,7 +565,12 @@ globalThis.HuneLocales.zh = {
   "Another backup is running. Try again in a moment.": "另一项备份正在运行。请稍后重试。",
   "Backup is not available in this window.": "此窗口中无法备份。",
   "That did not work. Try again.": "操作失败。请重试。",
-  "Keep videos playing in other tabs": "在其他标签页中继续播放视频",
-  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
-    "关闭时：切换到其他标签页后，视频或声音会暂停，画中画除外。",
+  "Pause videos when you change space":
+    "切换空间时暂停视频",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "你离开的空间中的视频会暂停，音乐继续播放。",
+  "Floating video when you change tab":
+    "切换标签页时使用浮动视频",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "切换到其他标签页时，正在播放的视频会移到一个小的浮动播放器中。",
 };

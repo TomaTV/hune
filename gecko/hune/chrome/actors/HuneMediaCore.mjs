@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 //
-// Which media elements "pause media when the user leaves the tab" pauses,
-// without browser globals so Deno tests can load it (hune/features_test.ts).
+// Which media elements pause when the user leaves their space, without
+// browser globals so Deno tests can load it (hune/features_test.ts).
 
 /**
- * A media element that plays with sound: paused when its tab is left.
- * @param {{ paused: boolean, ended: boolean, muted: boolean, volume: number } | null | undefined} media
+ * A video that is playing: paused when its space is left. Sound alone
+ * (<audio>, or a <video> with no picture) keeps playing: music goes on.
+ * @param {{ localName: string, paused: boolean, ended: boolean, videoWidth?: number } | null | undefined} media
  * @returns {boolean}
  */
-export function pausesOnLeave(media) {
-  return !!media && !media.paused && !media.ended && !media.muted &&
-    media.volume > 0;
+export function pausesOnSpaceLeave(media) {
+  return !!media && media.localName === "video" && !media.paused &&
+    !media.ended && (media.videoWidth ?? 0) > 0;
 }
-

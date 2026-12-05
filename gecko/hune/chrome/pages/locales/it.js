@@ -571,7 +571,12 @@ globalThis.HuneLocales.it = {
     "Un altro backup è in corso. Riprova tra un momento.",
   "Backup is not available in this window.": "Il backup non è disponibile in questa finestra.",
   "That did not work. Try again.": "Non ha funzionato. Riprova.",
-  "Keep videos playing in other tabs": "Continua i video nelle altre schede",
-  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
-    "Disattivato: un video o un suono va in pausa quando passi a un'altra scheda, tranne in picture-in-picture.",
+  "Pause videos when you change space":
+    "Metti in pausa i video quando cambi spazio",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "I video dello spazio che lasci vanno in pausa. La musica continua.",
+  "Floating video when you change tab":
+    "Video fluttuante quando cambi scheda",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Un video in riproduzione passa in un piccolo lettore fluttuante quando vai su un'altra scheda.",
 };

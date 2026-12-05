@@ -574,7 +574,12 @@ globalThis.HuneLocales.es = {
   "Backup is not available in this window.":
     "La copia de seguridad no está disponible en esta ventana.",
   "That did not work. Try again.": "No funcionó. Inténtalo de nuevo.",
-  "Keep videos playing in other tabs": "Seguir reproduciendo vídeos en otras pestañas",
-  "Off: a video or a sound pauses when you switch to another tab, unless it is in picture-in-picture.":
-    "Desactivado: un vídeo o un sonido se pausa al cambiar a otra pestaña, salvo si está en imagen en imagen.",
+  "Pause videos when you change space":
+    "Pausar los vídeos al cambiar de espacio",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "Los vídeos del espacio que dejas se pausan. La música sigue sonando.",
+  "Floating video when you change tab":
+    "Vídeo flotante al cambiar de pestaña",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Un vídeo en reproducción pasa a un pequeño reproductor flotante cuando vas a otra pestaña.",
 };

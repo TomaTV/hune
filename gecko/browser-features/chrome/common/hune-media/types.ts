@@ -5,18 +5,18 @@
 export const ACTOR_NAME = "HuneMedia";
 export const ACTOR_PARENT = "resource://hune-actors/HuneMediaParent.sys.mjs";
 export const ACTOR_CHILD = "resource://hune-actors/HuneMediaChild.sys.mjs";
-/** True: media keeps playing in a tab the user left (Settings > Tabs). */
-export const KEEP_PLAYING_PREF = "hune.media.keepPlayingInBackground";
-/** How long after the switch the left tab is looked at (split view check). */
-export const SETTLE_MS = 300;
+/** True (default): videos pause in the space the user leaves (Settings > Tabs). */
+export const PAUSE_ON_SPACE_PREF = "hune.media.pauseVideosOnSpaceSwitch";
+/** Notified by the spaces service with the new space's id. */
+export const SPACE_CHANGED_TOPIC = "floorp.workspaces.changed";
+/** The tab attribute holding its space's id. */
+export const SPACE_ATTR = "floorpWorkspaceId";
 
 export interface MediaActor {
-  pause(): Promise<number>;
+  pauseVideos(): Promise<number>;
 }
 
 export type MediaTab = XULElement & {
-  selected?: boolean;
-  closing?: boolean;
   pictureinpicture?: boolean;
   linkedBrowser?: {
     browsingContext?: {

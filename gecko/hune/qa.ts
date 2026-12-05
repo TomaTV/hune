@@ -35,9 +35,9 @@
 //               tour with an import from a hand-made Zen profile; then
 //               Ctrl+T and the New tab button each open a tab, again after
 //               a restart (bugs-coeur B1, B3).
-//   media       a sound playing in a tab pauses when another tab is
-//               selected; with Settings' "Keep videos playing" it does not
-//               (B7).
+//   media       switching tab leaves a video playing; switching space
+//               pauses it and music goes on; with the setting off the
+//               video keeps playing (B7).
 //   prelaunch   first web page with Firefox's spare content process on and
 //               off (--prelaunch-rounds sessions each, French): time, blank
 //               pages, memory, a first youtube.com load (B5, #49).
@@ -2654,24 +2654,41 @@ export function quietWav(seconds = 20): Uint8Array<ArrayBuffer> {
   return new Uint8Array(v.buffer as ArrayBuffer);
 }
 
+/** A page that plays a video (a canvas stream, no file) and says so in its title. */
+const VIDEO_PAGE =
+  '<!doctype html><title>loading</title><canvas id="c" width="64" height="48"></canvas><video id="v"></video><script>const c = document.getElementById("c"); const x = c.getContext("2d"); let n = 0; const draw = () => { x.fillStyle = "hsl(" + (n++ * 30 % 360) + ",60%,50%)"; x.fillRect(0, 0, 64, 48); }; draw(); setInterval(draw, 100); const v = document.getElementById("v"); v.srcObject = c.captureStream(10); v.muted = true; v.onplaying = () => document.title = "playing"; v.onpause = () => document.title = "paused"; v.play();</script>';
+
+/** A page that plays music (an <audio>, inaudible) and says so in its title. */
+const AUDIO_PAGE =
+  '<!doctype html><title>loading</title><audio id="a" src="/a.wav" loop autoplay></audio><script>const a = document.getElementById("a"); a.volume = 0.05; a.onplaying = () => document.title = "playing"; a.onpause = () => document.title = "paused";</script>';
+
+/**
+ * B7 as Thomas decided it: switching tab leaves a video alone (Firefox's
+ * picture-in-picture on tab switch stays off by default); switching space
+ * pauses the videos of the space left while music keeps playing; with
+ * Settings' "Pause videos when you change space" off, videos keep playing.
+ */
 async function checkMedia(
   bin: string,
   d: Record<string, unknown>,
   f: Finding[],
 ): Promise<void> {
   const wav = quietWav();
-  // The page writes the media's state in its title, read from the window.
   const server = Deno.serve(
     { hostname: "127.0.0.1", port: 0, onListen() {} },
-    (req) =>
-      new URL(req.url).pathname === "/a.wav"
-        ? new Response(wav, { headers: { "content-type": "audio/wav" } })
-        : new Response(
-          '<!doctype html><title>loading</title><audio id="a" src="/a.wav" loop autoplay></audio><script>const a = document.getElementById("a"); a.volume = 0.05; a.onplaying = () => document.title = "playing"; a.onpause = () => document.title = "paused";</script>',
-          { headers: { "content-type": "text/html" } },
-        ),
+    (req) => {
+      const p = new URL(req.url).pathname;
+      if (p === "/a.wav") {
+        return new Response(wav, { headers: { "content-type": "audio/wav" } });
+      }
+      return new Response(p === "/video" ? VIDEO_PAGE : AUDIO_PAGE, {
+        headers: { "content-type": "text/html" },
+      });
+    },
   );
-  const url = `http://127.0.0.1:${server.addr.port}/`;
+  const base = `http://127.0.0.1:${server.addr.port}`;
+  const video = `${base}/video`;
+  const music = `${base}/audio`;
   const s = await start(bin, {
     prefs: {
       "media.autoplay.default": 0,
@@ -2680,59 +2697,140 @@ async function checkMedia(
     },
   });
   const { m } = s;
+  const where = "browser-features/chrome/common/hune-media/index.ts";
   try {
     await m.setContext("chrome");
-    const title = () =>
+    const title = (url: string) =>
       m.executeScript(
         "const t = [...gBrowser.tabs].find((t) => t.linkedBrowser.currentURI?.spec === arguments[0]); return t?.linkedBrowser.contentTitle ?? '';",
         [url],
       );
-    const run = async (keep: boolean) => {
-      await m.executeScript(
-        "Services.prefs.setBoolPref('hune.media.keepPlayingInBackground', arguments[0]);",
-        [keep],
-      );
-      await m.executeScript(
-        "const old = [...gBrowser.tabs].find((t) => t.linkedBrowser.currentURI?.spec === arguments[0]); if (old) gBrowser.removeTab(old); gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);",
-        [url],
-      );
-      const playing = await poll(title, (t: string) => t === "playing", 15);
-      await m.executeScript(
-        "gBrowser.selectedTab = gBrowser.addTrustedTab('about:blank');",
-      );
-      await sleep(2000);
-      return { before: playing, afterSwitch: await title() };
-    };
-    d.pausedByDefault = await run(false);
-    d.keptPlaying = await run(true);
-    const p = d.pausedByDefault as { before: string; afterSwitch: string };
-    const k = d.keptPlaying as { before: string; afterSwitch: string };
-    if (p.before !== "playing" || k.before !== "playing") {
+    const both = async () => ({
+      video: await title(video),
+      music: await title(music),
+    });
+    const spaceA = await poll(
+      () =>
+        m.executeScript(
+          "return window.workspacesFuncs?.getSelectedWorkspaceID?.() ?? '';",
+        ),
+      Boolean,
+      30,
+    );
+    d.pipOnTabSwitchDefault = await m.executeScript(
+      "return Services.prefs.getBoolPref('media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled', true);",
+    );
+    if (d.pipOnTabSwitchDefault !== false) {
       f.push(finding(
         "media",
-        "the test sound never started",
+        "the floating player on tab switch is on by default",
+        String(d.pipOnTabSwitchDefault),
+        "visible bug",
+        "hune/prefs/hune.js",
+      ));
+    }
+    // Each page in front once: a tab opened in the background does not
+    // start its media until it is shown.
+    await m.executeScript(
+      "gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);",
+      [music],
+    );
+    await poll(() => title(music), (t) => t === "playing", 15);
+    await m.executeScript(
+      "gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);",
+      [video],
+    );
+    d.started = await poll(
+      both,
+      (v: { video: string; music: string }) =>
+        v.video === "playing" && v.music === "playing",
+      20,
+    );
+
+    // 1. Another tab of the same space: nothing changes.
+    await m.executeScript(
+      "gBrowser.selectedTab = gBrowser.addTrustedTab('about:blank');",
+    );
+    await sleep(2000);
+    d.tabSwitch = await both();
+
+    // 2. Another space: the video pauses, the music goes on.
+    const spaceB = await m.executeScript(
+      "return window.workspacesFuncs.createNoNameWorkspace();",
+    );
+    await sleep(2500);
+    d.spaceSwitch = await both();
+
+    // 3. The setting off: back to the first space, the video playing again,
+    // then away: it keeps playing.
+    await m.executeScript(
+      "Services.prefs.setBoolPref('hune.media.pauseVideosOnSpaceSwitch', false); window.workspacesFuncs.changeWorkspace(arguments[0]);",
+      [spaceA],
+    );
+    await sleep(1000);
+    await m.executeScript(
+      "[...gBrowser.tabs].find((t) => t.linkedBrowser.currentURI?.spec === arguments[0])?.linkedBrowser.reload();",
+      [video],
+    );
+    const again = await poll(() => title(video), (t) => t === "playing", 20);
+    await m.executeScript(
+      "window.workspacesFuncs.changeWorkspace(arguments[0]);",
+      [spaceB],
+    );
+    await sleep(2500);
+    d.settingOff = { before: again, ...(await both()) };
+    await m.executeScript(
+      "Services.prefs.clearUserPref('hune.media.pauseVideosOnSpaceSwitch');",
+    );
+
+    const started = d.started as { video: string; music: string };
+    const tab = d.tabSwitch as { video: string; music: string };
+    const space = d.spaceSwitch as { video: string; music: string };
+    const off = d.settingOff as { before: string; video: string };
+    if (started.video !== "playing" || started.music !== "playing") {
+      f.push(finding(
+        "media",
+        "the test video or music never started",
         JSON.stringify(d),
         "visible bug",
       ));
-    } else {
-      if (p.afterSwitch !== "paused") {
-        f.push(finding(
-          "media",
-          "a sound kept playing after switching tab",
-          JSON.stringify(p),
-          "visible bug",
-          "browser-features/chrome/common/hune-media/index.ts",
-        ));
-      }
-      if (k.afterSwitch !== "playing") {
-        f.push(finding(
-          "media",
-          '"Keep videos playing in other tabs" on: the sound paused anyway',
-          JSON.stringify(k),
-          "visible bug",
-          "browser-features/chrome/common/hune-media/index.ts",
-        ));
-      }
+      return;
+    }
+    if (tab.video !== "playing" || tab.music !== "playing") {
+      f.push(finding(
+        "media",
+        "switching tab paused a video or music",
+        JSON.stringify(tab),
+        "visible bug",
+        where,
+      ));
+    }
+    if (space.video !== "paused") {
+      f.push(finding(
+        "media",
+        "a video kept playing in the space left",
+        JSON.stringify(space),
+        "visible bug",
+        where,
+      ));
+    }
+    if (space.music !== "playing") {
+      f.push(finding(
+        "media",
+        "music stopped when the space changed",
+        JSON.stringify(space),
+        "visible bug",
+        where,
+      ));
+    }
+    if (off.before !== "playing" || off.video !== "playing") {
+      f.push(finding(
+        "media",
+        '"Pause videos when you change space" off: the video paused anyway',
+        JSON.stringify(off),
+        "visible bug",
+        where,
+      ));
     }
   } finally {
     await quit(s);

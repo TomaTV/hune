@@ -424,10 +424,13 @@ pref("hune.newtab.weather.city", "");
 // New spaces get their own container (own cookies and sign-ins); the space
 // dialog can pick another one or none (Thomas, 2026-12-03).
 pref("hune.spaces.ownContainer", true);
-// A video or a sound pauses when the user switches to another tab, unless
-// it is in picture-in-picture (hune-media); true keeps it playing, the
-// switch in Settings > Tabs (Thomas, 2026-12-05, bugs-coeur B7).
-pref("hune.media.keepPlayingInBackground", false);
+// Videos and spaces (Thomas, 2026-12-05, bugs-coeur B7), both switches in
+// Settings > Tabs. Switching space pauses the videos playing in the space
+// left; music and picture-in-picture keep playing (hune-media).
+pref("hune.media.pauseVideosOnSpaceSwitch", true);
+// Switching tab leaves a video alone; on, Firefox moves a playing video to
+// its floating player. Off, as in Firefox, until the user wants it.
+pref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", false);
 // Folding a tab folder puts its tabs to sleep (Thomas, 2026-12-03).
 pref("hune.tabs.folderSleep", true);
 // Cookie banners hidden on web pages (hune/chrome/theme/cookies.css): Firefox
