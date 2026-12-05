@@ -347,13 +347,15 @@ command; checked end to end in both modes.
 
 `hune/package.ts --packs` makes a **light package**: WebGPU's shader
 compiler (`dxcompiler.dll`) and the local AI libraries (`onnxruntime.dll`,
-`mozinference.dll`) leave it, gzip-compressed into
-`_dist/hune-package/packs/<sha256>.gz` (the SHA-256 of each uncompressed
-file). Their size and SHA-256 are written into the build itself
-(`HuneBuild.mjs` `PACKS`, and `hune-packs.txt` next to `hune.exe`): no
-release key is involved, and a file of another build is never used.
-Hune fetches the missing ones at its first start (`docs/light.md`,
-"Optional packs"; `docs/connections.md`).
+`mozinference.dll`) leave it, as they are, into
+`_dist/hune-package/packs/<sha256>.dll` (named by each file's SHA-256;
+not compressed, because the installer fetches the same files and Inno
+Setup cannot unpack gzip). Their size and SHA-256 are written into the
+build itself (`HuneBuild.mjs` `PACKS`, and `hune-packs.txt` next to
+`hune.exe`): no release key is involved, and a file of another build is
+never used. A per-user install: Hune fetches the missing ones at its first
+start. An install for all users: the setup fetches them (below).
+Details: `docs/light.md`, "Optional packs"; `docs/connections.md`.
 
 - **Default: full packages.** `PACKS_BY_DEFAULT = false` in
   `hune/package.ts` until the packs are online. To make every build light,
@@ -363,20 +365,26 @@ Hune fetches the missing ones at its first start (`docs/light.md`,
   the artifact `hune-packs` when the package is light. Copy its files as
   they are under `packs/` in the R2 bucket (`https://dl.hunebrowser.app/packs/`,
   `hune.packs.baseUrl`) **before** publishing the release. A build whose
-  runtime did not change has the same packs (same SHA-256, same `.gz`
-  bytes), so most releases upload nothing new; never delete a pack an
-  installed build may still ask for.
+  runtime did not change has the same packs (same SHA-256, same names),
+  so most releases upload nothing new; never delete a pack an installed
+  build may still ask for.
 - **Updates and upgrades keep them.** The zip update moves the old
   folder's pack files with the new list's size and SHA-256 into the new
   folder (install script, `:packs`); the per-file list carries the pack
   list (`packs`) and `planUpdate` keeps pack files with the release's
   SHA-256; the installer's upgrade keeps them too (`IsKeptPack`,
   `GetSHA256OfFile`). Any other copy is removed and fetched again.
-- **Installs for all users.** Program Files cannot be written by Hune, so
-  a light setup installs **per user only** (no "for all users" choice);
-  the full package (zip, or a full setup) serves installs for all users.
-  Open question for Thomas (HANDOFF.md): one light per-user setup and the
-  full zip for administrators, or a second, full setup.
+- **Installs for all users.** One setup for both modes, as Firefox's stub
+  and Chrome's online installer. Program Files cannot be written by Hune,
+  so in an install for all users the setup fetches each missing pack file
+  itself after installing (`hune.iss` `InstallPacks`:
+  `DownloadTemporaryFile` from the build's `hune.packs.baseUrl`, the
+  build's SHA-256 checked, then copied into the folder). A pack it cannot
+  fetch (no network, bucket not filled) is a line in the setup log
+  ("Hune pack not installed: ..."); the install goes on, and WebGPU or
+  local AI stay off until the next upgrade, which tries again. Hune asks
+  for nothing there. For tests, `/PACKSURL=<url>` replaces the address
+  (`hune/installer/smoke.ps1`).
 
 ## How a release is made
 

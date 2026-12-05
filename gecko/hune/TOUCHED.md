@@ -76,7 +76,7 @@ at every package):
 | `updater.exe`, `updater.ini`, `update-settings.ini`, `precomplete`, `removed-files`, `pingsender.exe`, `default-browser-agent.exe`, `browser/confused_fox.pdf` removed (`UNUSED_FILES`, each with its reason) | Unused: updates, telemetry and the default browser agent are off by policy; the PDF only served an "Open with" fallback now off | Install folder |
 | `application.ini` says Hune (not read at start) | What people see when they open it | Install folder |
 | `hune/modules/HuneBuild.mjs` written from `hune/version.json` and `hune/release-public-key.txt` | Version and release key for the updater | Updates |
-| With `package.ts --packs` only (`hune/packs.ts`): `dxcompiler.dll`, `onnxruntime.dll`, `mozinference.dll` taken out into `_dist/hune-package/packs/<sha256>.gz`; `hune-packs.txt` added next to `hune.exe`; their size and SHA-256 in `HuneBuild.mjs` (`PACKS`) | Optional packs fetched at the first start (`docs/light.md`); the default package is full | Optional packs |
+| With `package.ts --packs` only (`hune/packs.ts`): `dxcompiler.dll`, `onnxruntime.dll`, `mozinference.dll` taken out into `_dist/hune-package/packs/<sha256>.dll`; `hune-packs.txt` added next to `hune.exe`; their size and SHA-256 in `HuneBuild.mjs` (`PACKS`) | Optional packs fetched at the first start, or by the setup for all users (`docs/light.md`); the default package is full | Optional packs |
 
 Added by Hune for updates and the install folder:
 

@@ -18,7 +18,6 @@ import {
   PART,
 } from "./chrome/modules/HunePacksCore.mjs";
 import { hex } from "./chrome/modules/HuneUpdateCore.mjs";
-import { gzip } from "./release.ts";
 import { takeOutPacks } from "./packs.ts";
 import { buildModule } from "./apply.ts";
 
@@ -83,7 +82,7 @@ async function fixture(served?: Uint8Array) {
     size: data.length,
     sha256: await sha256(data),
   };
-  const body = await gzip(served ?? data);
+  const body = served ?? data;
   const urls: string[] = [];
   const fetch = (url: string) => {
     urls.push(url);
@@ -112,7 +111,7 @@ Deno.test("CA-02 : a pack whose SHA-256 is the build's is installed", async () =
     });
     assertEquals(r.installed, ["dxcompiler.dll"]);
     assertEquals(r.failed, []);
-    assertEquals(f.urls, [`${BASE}${f.file.sha256}.gz`]);
+    assertEquals(f.urls, [`${BASE}${f.file.sha256}.dll`]);
     assertEquals(
       Deno.readFileSync(path.join(f.root, "dxcompiler.dll")),
       f.data,
@@ -157,7 +156,7 @@ Deno.test("CA-02 : a larger download is cut off, nothing written", async () => {
       io: f.io,
       fetch: f.fetch,
     });
-    assertEquals(r.failed[0].reason, "unpacks larger than the build says");
+    assertEquals(r.failed[0].reason, "larger than the build says");
     assertEquals([...Deno.readDirSync(f.root)], []);
   } finally {
     Deno.removeSync(f.root, { recursive: true });
@@ -304,15 +303,15 @@ Deno.test("pack addresses: the file's SHA-256 under the base", () => {
     size: 3,
     sha256: "c".repeat(64),
   };
-  assertEquals(packUrl(BASE, file), `${BASE}${"c".repeat(64)}.gz`);
+  assertEquals(packUrl(BASE, file), `${BASE}${"c".repeat(64)}.dll`);
   assertEquals(
     packUrl("https://dl.hunebrowser.app/packs", file),
-    `${BASE}${"c".repeat(64)}.gz`,
+    `${BASE}${"c".repeat(64)}.dll`,
   );
   // http on this computer only, for the end-to-end test (hune/qa.ts).
   assertEquals(
     packUrl("http://127.0.0.1:8123/", file),
-    `http://127.0.0.1:8123/${"c".repeat(64)}.gz`,
+    `http://127.0.0.1:8123/${"c".repeat(64)}.dll`,
   );
   assertEquals(packUrl("http://example.org/", file), null);
 });
@@ -351,7 +350,7 @@ Deno.test("pack list: written and read back, anything else refused", () => {
   }
 });
 
-Deno.test("package --packs: files out, gzip named by SHA-256, list in the build", async () => {
+Deno.test("package --packs: files out, named by SHA-256, list in the build", async () => {
   const bin = Deno.makeTempDirSync({ prefix: "hune-packs-bin-" });
   const out = Deno.makeTempDirSync({ prefix: "hune-packs-out-" });
   try {
@@ -378,17 +377,15 @@ Deno.test("package --packs: files out, gzip named by SHA-256, list in the build"
       const data = new TextEncoder().encode(content[f.path]);
       assertEquals(f.size, data.length);
       assertEquals(f.sha256, await sha256(data));
-      const gz = Deno.readFileSync(path.join(out, `${f.sha256}.gz`));
-      const back = new Uint8Array(
-        await new Response(
-          new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip")),
-        ).arrayBuffer(),
+      // As it is (the installer cannot unpack gzip), named by its SHA-256.
+      assertEquals(
+        Deno.readFileSync(path.join(out, `${f.sha256}.dll`)),
+        data,
       );
-      assertEquals(back, data);
     }
     assertEquals(
       [...Deno.readDirSync(out)].map((e) => e.name).sort(),
-      files.map((f) => `${f.sha256}.gz`).sort(),
+      files.map((f) => `${f.sha256}.dll`).sort(),
     );
     assertEquals(
       parsePackList(Deno.readTextFileSync(path.join(bin, "hune-packs.txt"))),
@@ -398,17 +395,13 @@ Deno.test("package --packs: files out, gzip named by SHA-256, list in the build"
       Deno.readTextFileSync(path.join(bin, "hune", "modules", "HuneBuild.mjs")),
       buildModule("0.1.0-gecko.1", "NONE-YET", files),
     );
-    // Same files, same SHA-256 and same bytes: a build that does not change
-    // the runtime uploads nothing new.
-    const gzBefore = Deno.readFileSync(path.join(out, `${files[0].sha256}.gz`));
+    // Same files, same names: a build that does not change the runtime
+    // uploads nothing new.
     for (const [name, text] of Object.entries(content)) {
       Deno.writeTextFileSync(path.join(bin, name), text);
     }
-    await takeOutPacks(bin, out, "0.1.0-gecko.1", "NONE-YET");
-    assertEquals(
-      Deno.readFileSync(path.join(out, `${files[0].sha256}.gz`)),
-      gzBefore,
-    );
+    const again = await takeOutPacks(bin, out, "0.1.0-gecko.1", "NONE-YET");
+    assertEquals(again, files);
   } finally {
     Deno.removeSync(bin, { recursive: true });
     Deno.removeSync(out, { recursive: true });

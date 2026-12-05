@@ -62,8 +62,10 @@ pref("hune.update.attempted", "");
 pref("hune.update.failedVersion", "");
 // Optional packs (docs/light.md "Optional packs"): files a light package
 // (package.ts --packs) leaves out, fetched once at the first start from
-// <baseUrl><sha256>.gz and checked against the SHA-256 written into the
-// build. https only. A full package (the default) fetches nothing.
+// <baseUrl><sha256>.dll and checked against the SHA-256 written into the
+// build. https only. A full package (the default) fetches nothing. The
+// installer reads this default too (hune/installer.ts): a setup for all
+// users fetches the packs from it.
 pref("hune.packs.baseUrl", "https://dl.hunebrowser.app/packs/");
 // Set by Hune: the install folder and pack list last checked by SHA-256.
 pref("hune.packs.checked", "");

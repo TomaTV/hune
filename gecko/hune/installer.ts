@@ -74,14 +74,29 @@ export function checkSource(dir: string): string[] {
 /**
  * The optional packs a light package left out (hune-packs.txt, written by
  * hune/packs.ts) as hune.iss reads them, "sha256:name;...": an upgrade
- * keeps those files when they have this SHA-256, and the setup installs
- * per user only. Empty for a full package.
+ * keeps those files when they have this SHA-256, and an install for all
+ * users fetches them. Empty for a full package.
  */
 export function packsDefine(source: string): string {
   const list = path.join(source, PACK_LIST);
   if (!existsSync(list)) return "";
   return parsePackList(Deno.readTextFileSync(list))
     .map((f) => `${f.sha256}:${f.path}`).join(";");
+}
+
+/**
+ * hune.packs.baseUrl as hune/prefs/hune.js sets it: where an install for
+ * all users fetches the packs (the browser's own default address).
+ */
+export function packsBaseUrl(): string {
+  const prefs = Deno.readTextFileSync(
+    path.join(ROOT, "hune", "prefs", "hune.js"),
+  );
+  const m = /^pref\("hune\.packs\.baseUrl", "([^"]*)"\);/m.exec(prefs);
+  if (!m || !/^https:\/\/[^\s|{}]+$/.test(m[1])) {
+    throw new Error("hune/prefs/hune.js: no https hune.packs.baseUrl");
+  }
+  return m[1];
 }
 
 /** ISCC.exe's arguments: every value hune.iss needs, as /D defines. */
@@ -102,6 +117,7 @@ export function isccArgs(
     HuneWizardSmallImage: ["icon48.png", "icon64.png", "icon128.png"]
       .map((f) => path.join(icons, f)).join(","),
     HunePacks: packsDefine(source),
+    HunePacksUrl: packsBaseUrl(),
   };
   return [
     "/Qp",

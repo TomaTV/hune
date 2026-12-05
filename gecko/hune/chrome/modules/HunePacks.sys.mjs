@@ -8,13 +8,16 @@
 // ("browser-idle-startup", hune.manifest), every pack file this build
 // lists (HuneBuild.mjs PACKS, with its size and SHA-256) that is not in the
 // install folder is downloaded in the background from
-// `<hune.packs.baseUrl><sha256>.gz`, checked against the build's SHA-256
+// `<hune.packs.baseUrl><sha256>.dll`, checked against the build's SHA-256
 // and only then renamed into place (HunePacksCore.mjs). It serves from the
 // next start (WebGPU's compiler is looked for when the GPU process
 // starts). A failure is one warning line per file in the browser console
 // ("[hune-packs]") and is tried again at the next start. Once every file is there, no
 // request is made. A full package (the default) lists no pack and makes
-// no request.
+// no request. An install for all users (Program Files) cannot be written
+// by Hune: its setup fetched the packs (hune/installer/hune.iss), and Hune
+// asks for nothing; a pack the setup could not fetch stays missing until
+// the next upgrade.
 //
 // The SHA-256 of files already there is checked once per build and
 // install folder (hune.packs.checked); otherwise only their size.

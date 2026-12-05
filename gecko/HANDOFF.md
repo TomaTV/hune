@@ -225,13 +225,14 @@ size work, the Windows test workflow, QA fixes. Read JOURNAL.md
    light package (installer 92.3 MB, under Firefox's 96.5 MB, CI run
    47486481560); Hune fetches WebGPU's compiler and the AI libraries at
    its first idle start from `hune.packs.baseUrl`, checked by the SHA-256
-   written into the build; updates and installer upgrades keep them.
-   **Packages stay full by default** until the packs are in the bucket:
-   to switch, upload the `hune-packs` artifact under `packs/` in the R2
-   bucket, then set `PACKS_BY_DEFAULT = true` in `hune/package.ts`
-   (docs/releases.md "Optional packs"). Open question for Thomas:
-   installs for all users with a light setup (below). DevTools stay. No
-   own Gecko runtime (recommendation).
+   written into the build; updates and installer upgrades keep them. One
+   setup for both modes: for all users, the setup fetches the packs
+   itself (`hune.iss` `InstallPacks`). **Packages stay full by default**
+   until the packs are in the bucket: to switch, upload the `hune-packs`
+   artifact under `packs/` in the R2 bucket, then set
+   `PACKS_BY_DEFAULT = true` in `hune/package.ts` (docs/releases.md
+   "Optional packs"). DevTools stay. No own Gecko runtime
+   (recommendation).
 4. Then the rest of PLAN-2026-12-04: issue #4 (runtime daily-1189), the
    #33, #32, #31.
 
@@ -289,12 +290,11 @@ Thomas's decisions, 2026-12-05:
   keeps every pack in the package; packs are fetched at the first start
   (background), not when a page asks. Goal: the smallest installer.
   Built 2026-12-05 on `features/packs-optionnels` (docs/light.md
-  "Optional packs, step 1"). Open: one setup cannot be light and keep
-  every pack for all users; a light setup installs per user only. Asked
-  of Thomas: (a, recommended) the light per-user setup plus the full zip
-  for administrators; (b) a second, full setup with the "for all users"
-  choice; (c) the light setup downloads the packs during an install for
-  all users (needs the network and the packs served uncompressed).
+  "Optional packs, step 1"). All users, Thomas's answer: one setup, as
+  Firefox's stub and Chrome's online installer: an install for all users
+  fetches the packs during setup (log line and no pack on failure, the
+  next upgrade tries again); packs are served uncompressed so the browser
+  and the setup use the same files.
 - Firefox 161.0.1: wait for Floorp's runtime.
 - Startup and memory: go on cutting Floorp modules loaded at startup or
   in every page (OSGlue, NRWebScraper, palette, spaces...), checked one

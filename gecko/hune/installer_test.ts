@@ -14,6 +14,7 @@ import {
   checkSource,
   fileVersion,
   isccArgs,
+  packsBaseUrl,
   packsDefine,
   SCRIPT,
   setupName,
@@ -289,13 +290,52 @@ Deno.test("CA-04 : an installer upgrade keeps this build's pack files only", () 
     Deno.removeSync(dir, { recursive: true });
   }
   // The folder is emptied except the uninstaller and the pack files that
-  // have the build's SHA-256 (IsKeptPack); a light setup is per user only.
+  // have the build's SHA-256 (IsKeptPack).
   assert(ISS.includes("and not IsUninstallerFile(Find.Name)"));
   assert(/and IsKeptPack\(Dir, Find\.Name\)\) then/.test(ISS));
-  assert(ISS.includes("Sha := GetSHA256OfFile(AddBackslash(Dir) + Name);"));
+  assert(ISS.includes("Have := GetSHA256OfFile(AddBackslash(Dir) + Name);"));
   assert(ISS.includes("Rest := '{#HunePacks}';"));
+});
+
+Deno.test("CA-04 : a light setup installs for all users and fetches the packs then", () => {
+  // Both install modes, as a full setup (no "per user only" restriction).
+  const setup = section("Setup");
   assert(
-    /#if HunePacks == ""\r?\nPrivilegesRequiredOverridesAllowed=dialog commandline\r?\n#else[\s\S]*?\nPrivilegesRequiredOverridesAllowed=\r?\n#endif/
+    setup.includes("PrivilegesRequiredOverridesAllowed=dialog commandline"),
+  );
+  assert(!ISS.includes("#if HunePacks"));
+  // All users only: the browser fetches them itself in a per-user install.
+  assert(
+    /\(CurStep = ssPostInstall\) and IsAdminInstallMode then\s+InstallPacks\(ExpandConstant\('\{app\}'\)\);/
       .test(ISS),
   );
+  // The same files as the browser, the build's SHA-256 checked by Inno
+  // Setup before the copy; a failure is a log line, the install goes on.
+  assert(
+    ISS.includes(
+      "DownloadTemporaryFile(Url + Sha + ExtractFileExt(Name), Sha + ExtractFileExt(Name), Sha, nil);",
+    ),
+  );
+  assert(
+    ISS.includes(
+      "Log('Hune pack not installed: ' + Name + ': ' + GetExceptionMessage);",
+    ),
+  );
+  // The address: the build's hune.packs.baseUrl, https only.
+  const prefs = Deno.readTextFileSync(
+    new URL("./prefs/hune.js", import.meta.url),
+  );
+  assertEquals(packsBaseUrl(), "https://dl.hunebrowser.app/packs/");
+  assert(prefs.includes(`pref("hune.packs.baseUrl", "${packsBaseUrl()}");`));
+  assert(
+    isccArgs(VERSION, "C:\\src\\Hune", "C:\\out").includes(
+      `/DHunePacksUrl=${packsBaseUrl()}`,
+    ),
+  );
+  assert(
+    ISS.includes(
+      "Result := ExpandConstant('{param:PACKSURL|{#HunePacksUrl}}');",
+    ),
+  );
+  assert(ISS.includes("(Copy(Result, 1, 8) = 'https://')"));
 });

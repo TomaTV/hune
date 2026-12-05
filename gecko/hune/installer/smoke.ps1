@@ -17,7 +17,8 @@
 param(
   [Parameter(Mandatory = $true)][string]$Setup,
   [string]$Dir = "$env:LOCALAPPDATA\Programs\Hune",
-  # Folder of <sha256>.gz pack files, for a light setup (package.ts --packs).
+  # Folder of <sha256>.dll pack files, for a light setup (package.ts
+  # --packs); its all-users part serves them with Python's http.server.
   [string]$Packs = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -151,10 +152,7 @@ if (Test-Path "$Dir\hune-packs.txt") {
     $p = $_ -split ' '; [pscustomobject]@{ Sha = $p[1]; Size = [long]$p[2]; Name = $p[3] }
   })
   foreach ($f in $list) {
-    $in = [IO.File]::OpenRead((Join-Path $Packs "$($f.Sha).gz"))
-    $out = [IO.File]::Create("$Dir\$($f.Name)")
-    $gz = New-Object IO.Compression.GZipStream($in, [IO.Compression.CompressionMode]::Decompress)
-    $gz.CopyTo($out); $gz.Close(); $out.Close(); $in.Close()
+    Copy-Item (Join-Path $Packs "$($f.Sha)$([IO.Path]::GetExtension($f.Name))") "$Dir\$($f.Name)"
   }
   $other = $list[-1]
   [IO.File]::WriteAllBytes("$Dir\$($other.Name)", [byte[]]::new($other.Size))
@@ -169,6 +167,54 @@ if (Test-Path "$Dir\hune-packs.txt") {
   }
 }
 Uninstall 'after an upgrade'
+
+# A light setup installed for all users (Program Files, which Hune cannot
+# write): the setup fetches the packs itself, here from a local server
+# (/PACKSURL=), checks their SHA-256 and installs them; with the server
+# down an upgrade still installs, keeps the packs already there, leaves
+# out the missing one and says so in its log (CA-04).
+if ($list) {
+  $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator)
+  if (-not $admin) {
+    Write-Host 'skip all users: not an administrator'
+  } else {
+    $AllDir = "$env:ProgramFiles\Hune"
+    $AllKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\${AppId}_is1"
+    $port = 8765
+    $url = "http://127.0.0.1:$port/"
+    $server = Start-Process -FilePath python -ArgumentList @('-m', 'http.server', "$port", '--bind', '127.0.0.1', '--directory', "`"$Packs`"") -PassThru -WindowStyle Hidden
+    try {
+      for ($i = 0; $i -lt 30; $i++) {
+        try { (New-Object Net.Sockets.TcpClient('127.0.0.1', $port)).Close(); break } catch { Start-Sleep -Seconds 1 }
+      }
+      $log = "$env:TEMP\hune-smoke-allusers.log"
+      $allArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ALLUSERS', "/PACKSURL=$url", "/LOG=`"$log`"")
+      Check ((Run $Setup $allArgs) -eq 0) 'all users: install exits 0'
+      Check (Test-Path "$AllDir\hune.exe") 'all users: installed in Program Files'
+      foreach ($f in $list) {
+        Check ((Test-Path "$AllDir\$($f.Name)") -and (Get-FileHash "$AllDir\$($f.Name)" -Algorithm SHA256).Hash.ToLower() -eq $f.Sha) "all users: setup fetched pack file $($f.Name)"
+      }
+      Check ((Get-Content $log -Raw) -match 'Hune pack installed: ') 'all users: setup log names the fetched packs'
+    } finally {
+      Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+    }
+    $gone = $list[0]
+    Remove-Item "$AllDir\$($gone.Name)"
+    $allArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ALLUSERS', "/PACKSURL=$url", "/LOG=`"$log`"")
+    Check ((Run $Setup $allArgs) -eq 0) 'all users: upgrade without the pack server exits 0'
+    Check (Test-Path "$AllDir\hune.exe") 'all users: upgrade installed'
+    Check (-not (Test-Path "$AllDir\$($gone.Name)")) "all users: unreachable $($gone.Name) left out"
+    foreach ($f in $list | Where-Object { $_ -ne $gone }) {
+      Check (Test-Path "$AllDir\$($f.Name)") "all users: upgrade kept pack file $($f.Name)"
+    }
+    Check ((Get-Content $log -Raw) -match [regex]::Escape("Hune pack not installed: $($gone.Name)")) 'all users: setup log says which pack is missing'
+    Check ((Run "$AllDir\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -eq 0) 'all users: uninstall exits 0'
+    for ($i = 0; $i -lt 30 -and (Test-Path $AllDir); $i++) { Start-Sleep -Seconds 1 }
+    Check (-not (Test-Path $AllDir)) 'all users: install folder removed'
+    Check (-not (Test-Path $AllKey)) 'all users: uninstall key removed'
+  }
+}
 } finally {
   if ($madeOtherHtml) { Remove-Item -Path $OtherHtml -Recurse -Force }
 }

@@ -1514,7 +1514,7 @@ async function checkPacksDownload(
     (req) => {
       const name = new URL(req.url).pathname.slice(1);
       requests.push(name);
-      if (!/^[0-9a-f]{64}\.gz$/.test(name)) {
+      if (!/^[0-9a-f]{64}\.[a-z]+$/.test(name)) {
         return new Response("", { status: 404 });
       }
       try {

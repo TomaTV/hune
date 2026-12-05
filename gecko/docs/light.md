@@ -416,11 +416,10 @@ The four questions of step 0, answered by Thomas on 2026-12-05
    update, the per-file update and the installer's upgrade keep the pack
    files that have the new build's SHA-256, and drop any other; a missing
    one is fetched again at the next start.
-3. **An install for all users** cannot write its folder. Resolved: such
-   installs keep every pack in the package. One setup cannot be both
-   light and complete, so a light setup installs per user only, and the
-   full package serves installs for all users (open: which full package,
-   HANDOFF.md).
+3. **An install for all users** cannot write its folder. Resolved (Thomas,
+   later the same day: one setup, as Firefox's stub and Chrome's online
+   installer do): the one light setup installs per user or for all users;
+   for all users the setup itself fetches the packs into Program Files.
 4. **When to fetch WebGPU's pack.** Resolved: in the background at the
    first idle start, not when a page asks.
 
@@ -433,9 +432,11 @@ makes every build light, and `--full` still makes a full one).
 
 - **Packaging** (`hune/packs.ts`). `dxcompiler.dll` (pack `webgpu`),
   `onnxruntime.dll` and `mozinference.dll` (pack `ai`) leave the package
-  into `_dist/hune-package/packs/<sha256>.gz` (gzip of each file, named by
-  the SHA-256 of the uncompressed file: the same bytes and name for every
-  build that does not change the runtime). Size and SHA-256 go into
+  into `_dist/hune-package/packs/<sha256>.dll` (each file as it is, named
+  by its SHA-256: the same name for every build that does not change the
+  runtime). Not compressed: the installer fetches the same files and Inno
+  Setup cannot unpack gzip, so one set serves both (39.1 MB to download
+  once, against 16.1 MB in gzip). Size and SHA-256 go into
   `HuneBuild.mjs` (`PACKS`) and into `hune-packs.txt` next to `hune.exe`
   (`<pack> <sha256> <size> <file>`, read by the install script and the
   installer). DevTools stay (step 0). The CI uploads the folder as the
@@ -443,9 +444,9 @@ makes every build light, and `--full` still makes a full one).
 - **First start** (`hune/chrome/modules/HunePacks.sys.mjs`, logic in
   `HunePacksCore.mjs`). At `browser-idle-startup`, every pack file of the
   build that the install folder lacks is fetched from
-  `<hune.packs.baseUrl><sha256>.gz` (default
+  `<hune.packs.baseUrl><sha256>.dll` (default
   `https://dl.hunebrowser.app/packs/`; https only, or http on 127.0.0.1
-  for tests), unpacked as it arrives into `<file>.hune-part` in the
+  for tests), written as it arrives into `<file>.hune-part` in the
   install folder (never more than the build's size), checked (size and
   SHA-256 of the build), then renamed. A failure (network, HTTP, other
   bytes) installs nothing, writes one warning line ("[hune-packs]") and is
@@ -464,8 +465,16 @@ makes every build light, and `--full` still makes a full one).
   fetched again.
 - **Installer** (`hune/installer/hune.iss`). `installer.ts` passes the pack
   list (`HunePacks`); the upgrade's `ClearFolder` keeps the files whose
-  `GetSHA256OfFile` is the build's. A light setup installs per user only
-  (no "for all users" choice); a full package keeps the usual choice.
+  `GetSHA256OfFile` is the build's. Per user or for all users, as a full
+  setup. **For all users** (Program Files, which Hune cannot write), the
+  setup fetches each missing pack file itself after the install
+  (`InstallPacks`, `ssPostInstall`): `DownloadTemporaryFile` from the
+  build's `hune.packs.baseUrl` (passed by `installer.ts`; `/PACKSURL=` on
+  the command line for tests), which checks the build's SHA-256, then a
+  copy into the folder. A pack it cannot fetch is a line in the setup log
+  and is left out: the install goes on, WebGPU or local AI stay off, and
+  the next upgrade tries again (Hune itself asks for nothing there). Per
+  user, the setup fetches nothing: Hune does at its first start.
 
 Proof:
 

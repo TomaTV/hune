@@ -10,8 +10,11 @@
 // SHA-256, written into the build at packaging (HuneBuild.mjs PACKS, and
 // hune-packs.txt next to hune.exe for the install script and the
 // installer): no key is needed, and a file of another build is never
-// installed. Each file is served gzip-compressed at
-// `<hune.packs.baseUrl><sha256>.gz`, the SHA-256 of the uncompressed file.
+// installed. Each file is served as it is at
+// `<hune.packs.baseUrl><sha256><extension>` (`<sha256>.dll`): the same
+// files for the browser and for the installer, which fetches them itself
+// in an install for all users (hune/installer/hune.iss) and cannot unpack
+// gzip.
 
 import { allowedUrl } from "./HuneUpdateCore.mjs";
 
@@ -96,7 +99,15 @@ export function packUrl(base, file) {
   if (!base) return null;
   const root = base.endsWith("/") ? base : `${base}/`;
   if (!allowedUrl(root)) return null;
-  return new URL(`${file.sha256}.gz`, root).href;
+  return new URL(packName(file), root).href;
+}
+
+/**
+ * The name a pack file is served under: its SHA-256 and its extension.
+ * @param {PackFile} file
+ */
+export function packName(file) {
+  return `${file.sha256}${file.path.slice(file.path.lastIndexOf("."))}`;
 }
 
 /**
@@ -120,9 +131,9 @@ export function packUrl(base, file) {
  */
 
 /**
- * Streams `url` (gzip) into `part`, unpacking on the way, never more than
- * the file's size written: returns the size and SHA-256 of what was
- * written.
+ * Streams `url` into `part`, never more than the file's size written (a
+ * longer answer is cut off at once): returns the size and SHA-256 of what
+ * was written.
  * @param {(url: string, init: RequestInit) => Promise<Response>} fetchFn
  * @param {string} url
  * @param {PackFile} file
@@ -136,19 +147,7 @@ async function downloadPart(fetchFn, url, file, part, io) {
     referrerPolicy: "no-referrer",
   });
   if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-  // gzip of incompressible bytes is a little larger than the bytes.
-  const maxCompressed = file.size + 1024 * 1024;
-  let received = 0;
-  const limit = new TransformStream({
-    transform(chunk, controller) {
-      received += chunk.length;
-      if (received > maxCompressed) {
-        controller.error(new Error("larger than the build says"));
-      } else controller.enqueue(chunk);
-    },
-  });
-  const reader = res.body.pipeThrough(limit)
-    .pipeThrough(new DecompressionStream("gzip")).getReader();
+  const reader = res.body.getReader();
   const hash = io.hasher();
   let total = 0;
   /** @type {Uint8Array[]} */
@@ -172,7 +171,7 @@ async function downloadPart(fetchFn, url, file, part, io) {
     total += value.length;
     if (total > file.size) {
       await reader.cancel().catch(() => {});
-      throw new Error("unpacks larger than the build says");
+      throw new Error("larger than the build says");
     }
     hash.update(value);
     pending.push(value);
