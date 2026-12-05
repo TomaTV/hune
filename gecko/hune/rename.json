@@ -205,6 +205,12 @@
       "reason": "named in a comment and a README about a key Floorp dropped; no code reads it"
     }
   ],
+  "builtOk": [
+    {
+      "pattern": "^floorp\\.(external-browser\\.(link|tab)\\.browser|split-view\\.(layout|move-to-pane)|workspaces\\.(link|tab)\\.target)$",
+      "reason": "menu item ids built from a browser, a layout, a pane or a workspace id: not prefs, never shown"
+    }
+  ],
   "logPrefixes": {
     "[Floorp": "[Hune",
     "[Noraneko": "[Hune",

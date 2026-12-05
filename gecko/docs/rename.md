@@ -35,17 +35,33 @@ patch got there.
 
 ### Profiles made before the rename
 
-`hune/chrome/modules/HunePrefMigration.sys.mjs` runs first in
-`NoranekoStartup.sys.mts`, before any feature reads a pref or a file:
+`hune/chrome/modules/HunePrefMigration.sys.mjs` runs from
+`browser-features/modules/common/migrate-floorp-names.ts`, which is the first
+import of `NoranekoStartup.sys.mts` and of `BrowserGlue.sys.mts`, the two
+earliest modules: ES modules evaluate their imports in order, so nothing that
+reads a pref or a profile file at load time runs before it. It is synchronous
+(a file rename uses `nsIFile`, not `IOUtils`, so that it is finished before a
+feature reads the file). The windows load features later still.
 
 - every user value of a `floorp.*` pref (and of its synced and
-  `extensions.floorp.*` forms) is copied to its `hune.*` name, then the old
-  pref is cleared; a value the user already set under the new name wins;
+  `extensions.floorp.*` forms), of a `noraneko.*` pref and of the renamed
+  `nora.*` prefs is copied to its `hune.*` name, then the old pref is cleared;
+  a value the user already set under the new name wins;
 - the files and the folder of the profile listed above are renamed, unless
-  the new name already exists.
+  the new name already exists; each rename has its own `try`, so one that
+  fails does not stop the others.
+
+A pref that cannot be moved is left where it is and logged, one console line
+each (`[Hune] pref floorp.x not moved: ...`): a value that is not a string, an
+integer or a boolean, a new name that is locked, a setter that throws. A file
+that cannot be renamed is logged the same way.
 
 It is safe to run on every start: with nothing left under the old names it
-does nothing. Tests: `hune/pref_migration_test.ts` (`CA-02 : ...`).
+does nothing. Tests: `hune/pref_migration_test.ts` (`CA-02 : ...`), and the
+`migration` check of `hune/qa.ts` in the Windows CI: a profile whose `user.js`
+sets `floorp.*`, `noraneko.*` and `nora.tests.*` prefs and whose folder holds
+old file names is started; the `hune.*` values and the new file names must be
+there and nothing old left.
 
 ## Kept, and why
 

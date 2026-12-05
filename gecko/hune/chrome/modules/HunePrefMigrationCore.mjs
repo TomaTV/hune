@@ -32,7 +32,9 @@ const BOOL = 128;
  * Moves every user value under an old prefix to its new name and clears the
  * old pref. A value the user already set under the new name wins. Safe to
  * run on every start: with nothing left under the old names it does nothing.
- * Returns how many prefs it moved.
+ * A pref that cannot be moved (a type other than string, int or bool, a
+ * locked new name, a setter that throws) is left where it is and reported to
+ * `log`, one line each. Returns how many prefs it moved.
  * @param {{
  *   getChildList(prefix: string): string[],
  *   prefHasUserValue(name: string): boolean,
@@ -44,33 +46,44 @@ const BOOL = 128;
  *   setIntPref(name: string, value: number): void,
  *   setBoolPref(name: string, value: boolean): void,
  *   clearUserPref(name: string): void,
+ *   prefIsLocked?(name: string): boolean,
  * }} prefs
  * @param {string[][]} [moves]
+ * @param {(line: string) => void} [log]
  * @returns {number}
  */
-export function migratePrefs(prefs, moves = MOVES) {
+export function migratePrefs(prefs, moves = MOVES, log = () => {}) {
   let moved = 0;
   for (const [from, to] of moves) {
     for (const name of prefs.getChildList(from)) {
       if (!prefs.prefHasUserValue(name)) continue;
       const target = to + name.slice(from.length);
-      if (!prefs.prefHasUserValue(target)) {
-        switch (prefs.getPrefType(name)) {
-          case STRING:
-            prefs.setStringPref(target, prefs.getStringPref(name));
-            break;
-          case INT:
-            prefs.setIntPref(target, prefs.getIntPref(name));
-            break;
-          case BOOL:
-            prefs.setBoolPref(target, prefs.getBoolPref(name));
-            break;
-          default:
+      try {
+        if (!prefs.prefHasUserValue(target)) {
+          if (prefs.prefIsLocked?.(target)) {
+            log(`[Hune] pref ${name} not moved: ${target} is locked`);
             continue;
+          }
+          switch (prefs.getPrefType(name)) {
+            case STRING:
+              prefs.setStringPref(target, prefs.getStringPref(name));
+              break;
+            case INT:
+              prefs.setIntPref(target, prefs.getIntPref(name));
+              break;
+            case BOOL:
+              prefs.setBoolPref(target, prefs.getBoolPref(name));
+              break;
+            default:
+              log(`[Hune] pref ${name} not moved: not a string, int or bool`);
+              continue;
+          }
+          moved++;
         }
-        moved++;
+        prefs.clearUserPref(name);
+      } catch (error) {
+        log(`[Hune] pref ${name} not moved: ${error}`);
       }
-      prefs.clearUserPref(name);
     }
   }
   return moved;
@@ -94,21 +107,28 @@ export const FILE_MOVES = [
 
 /**
  * Renames the profile's files and folders that still carry Floorp's name.
- * A file already present under the new name is left alone. Returns the old
- * names it moved.
+ * A file already present under the new name is left alone. Each rename has
+ * its own try: one that fails (a file in use) is reported to `log` and does
+ * not stop the others. Synchronous, so that it is finished before any
+ * feature reads these files. Returns the old names it moved.
  * @param {{
- *   exists(name: string): Promise<boolean>,
- *   move(from: string, to: string): Promise<void>,
+ *   exists(name: string): boolean,
+ *   move(from: string, to: string): void,
  * }} fs  names relative to the profile folder
  * @param {string[][]} [moves]
- * @returns {Promise<string[]>}
+ * @param {(line: string) => void} [log]
+ * @returns {string[]}
  */
-export async function migrateProfileFiles(fs, moves = FILE_MOVES) {
+export function migrateProfileFiles(fs, moves = FILE_MOVES, log = () => {}) {
   const moved = [];
   for (const [from, to] of moves) {
-    if (!(await fs.exists(from)) || (await fs.exists(to))) continue;
-    await fs.move(from, to);
-    moved.push(from);
+    try {
+      if (!fs.exists(from) || fs.exists(to)) continue;
+      fs.move(from, to);
+      moved.push(from);
+    } catch (error) {
+      log(`[Hune] profile file ${from} not renamed: ${error}`);
+    }
   }
   return moved;
 }

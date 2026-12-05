@@ -32,6 +32,8 @@ export interface Table {
   substrings: Record<string, string>;
   kept: Array<{ pattern: string; reason: string }>;
   logPrefixes: Record<string, string>;
+  /** Built names (`"floorp.x." + id`) that are not prefs, with the reason. */
+  builtOk?: Array<{ pattern: string; reason: string }>;
 }
 
 export function loadTable(
@@ -50,6 +52,11 @@ const NAME_RE =
 // Only the names the table renames are looked at.
 const ESCAPED_RE =
   /(?<![\w.\\-])(?:floorp|noraneko|nora)(?:\\\.[A-Za-z0-9_-]+)+/g;
+
+// A name that is built, not written out: "floorp.x." + id, `floorp.x.${id}`.
+// The table cannot tell which prefs such a name makes, so each one is looked
+// at by hand and listed in `builtOk` when it is not a pref.
+const BUILT_RE = /(["'`])((?:floorp|noraneko|nora)\.[\w.-]*)(?:\s*\+|\$\{)/g;
 
 const unescape = (token: string) => token.replaceAll("\\.", ".");
 const escape = (name: string) => name.replaceAll(".", "\\.");
@@ -120,6 +127,17 @@ export function problems(text: string, table: Table): Problem[] {
         line: lineOf(m.index),
         message: `${name} is neither renamed nor kept: add it to ` +
           `"prefs" or "kept" in hune/rename.json`,
+      });
+    }
+  }
+  const builtOk = (table.builtOk ?? []).map((k) => new RegExp(k.pattern));
+  for (const m of text.matchAll(BUILT_RE)) {
+    const name = trimName(m[2]);
+    if (!builtOk.some((re) => re.test(name))) {
+      found.push({
+        line: lineOf(m.index),
+        message: `${name} is built from a variable: write each pref out, ` +
+          `or list it in "builtOk" in hune/rename.json if it is not a pref`,
       });
     }
   }

@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+// Hune: first import, moves Floorp-named prefs and files (docs/rename.md).
+import "../common/migrate-floorp-names.ts";
+
 const { ActorManagerParent } = ChromeUtils.importESModule(
   "resource://gre/modules/ActorManagerParent.sys.mjs",
 );

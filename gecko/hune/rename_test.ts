@@ -49,6 +49,19 @@ Deno.test("CA-03 : the check fails on a console message with Floorp's name", () 
   );
 });
 
+Deno.test("CA-03 : the check fails on a built name", () => {
+  const built = [
+    'const p = "floorp.newFeature." + id;',
+    "const q = `floorp.newFeature.${id}`;",
+    'const r = "noraneko.things." + id;',
+  ];
+  for (const line of built) assert(problems(line, table).length > 0, line);
+  assertEquals(
+    problems("const t = `floorp.workspaces.tab.target.${id}`;", table),
+    [],
+  );
+});
+
 Deno.test("CA-03 : the sources of the repository pass the check", () => {
   const found: string[] = [];
   for (const rel of sources(false)) {

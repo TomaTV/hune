@@ -49,6 +49,7 @@
 // one report holds every step of the CI workflow.
 
 import * as path from "@std/path";
+import { existsSync } from "@std/fs";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
 import {
   PACK_LIST,
@@ -1257,6 +1258,88 @@ async function checkReminder(
   }
 }
 
+/**
+ * A profile made before the rename (docs/rename.md): its user.js sets
+ * `floorp.*`, `noraneko.*` and `nora.*` prefs and its folder holds files
+ * named after Floorp. After a start the features' own names must hold the
+ * same values and nothing old may be left.
+ */
+async function checkMigration(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const profile = Deno.makeTempDirSync({ prefix: "hune-qa-migration-" });
+  Deno.writeTextFileSync(
+    path.join(profile, "floorp-workspaces-sync-v2.json"),
+    '{"qa":"kept"}',
+  );
+  Deno.mkdirSync(path.join(profile, "floorp-os"));
+  Deno.writeTextFileSync(path.join(profile, "floorp-os", "state.json"), "{}");
+  const s = await start(bin, {
+    profile,
+    prefs: {
+      "browser.aboutwelcome.enabled": false,
+      "floorp.commandPalette.width": 777,
+      "floorp.tabs.hoverReload.enabled": true,
+      "floorp.tabs.autoUnload": '{"enabled":false,"qa":1}',
+      "services.sync.prefs.sync.floorp.browser.note.memos": false,
+      "noraneko.downloadbar.enable": true,
+      "nora.tests.run_id": "qa-run",
+    },
+  });
+  const { m } = s;
+  const seen = await m.executeScript(`
+    const p = Services.prefs;
+    const old = ["floorp.", "noraneko.", "nora.tests.",
+      "services.sync.prefs.sync.floorp.", "extensions.floorp."]
+      .flatMap((x) => p.getChildList(x));
+    return {
+      width: p.getIntPref("hune.commandPalette.width", -1),
+      hover: p.getBoolPref("hune.tabs.hoverReload.enabled", false),
+      unload: p.getStringPref("hune.tabs.autoUnload", ""),
+      memos: p.getBoolPref("services.sync.prefs.sync.hune.browser.note.memos", true),
+      download: p.getBoolPref("hune.downloadbar.enable", false),
+      runId: p.getStringPref("hune.tests.run_id", ""),
+      old,
+    };
+  `);
+  d.migrated = seen;
+  const wrong: string[] = [];
+  if (seen.width !== 777) wrong.push("hune.commandPalette.width");
+  if (seen.hover !== true) wrong.push("hune.tabs.hoverReload.enabled");
+  if (seen.unload !== '{"enabled":false,"qa":1}') {
+    wrong.push("hune.tabs.autoUnload");
+  }
+  if (seen.memos !== false) {
+    wrong.push("services.sync.prefs.sync.hune.browser.note.memos");
+  }
+  if (seen.download !== true) wrong.push("hune.downloadbar.enable");
+  if (seen.runId !== "qa-run") wrong.push("hune.tests.run_id");
+  if (seen.old.length > 0) wrong.push(`old prefs left: ${seen.old.join(", ")}`);
+  const exists = (n: string) => existsSync(path.join(profile, n));
+  const files = {
+    oldFile: exists("floorp-workspaces-sync-v2.json"),
+    newFile: exists("hune-workspaces-sync-v2.json"),
+    oldDir: exists("floorp-os"),
+    newDir: exists(path.join("hune-os", "state.json")),
+  };
+  d.files = files;
+  if (files.oldFile || !files.newFile || files.oldDir || !files.newDir) {
+    wrong.push(`profile files: ${JSON.stringify(files)}`);
+  }
+  if (wrong.length > 0) {
+    f.push(finding(
+      "migration",
+      "a profile with Floorp's pref and file names is not carried over",
+      wrong.join("\n"),
+      "blocks daily use",
+      "hune/chrome/modules/HunePrefMigration.sys.mjs",
+    ));
+  }
+  await quit(s);
+}
+
 async function checkNetwork(
   bin: string,
   seconds: number,
@@ -2221,6 +2304,7 @@ async function main(): Promise<void> {
   await go("offline", (d, f) => checkOffline(bin, d, f));
   await go("reminder", (d, f) => checkReminder(bin, d, f));
   await go("prefs", (d, f) => checkPrefs(bin, d, f));
+  await go("migration", (d, f) => checkMigration(bin, d, f));
   await go(
     "network",
     (d, f) => checkNetwork(bin, Number(arg("--network-seconds", "120")), d, f),

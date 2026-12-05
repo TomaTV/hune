@@ -26,7 +26,7 @@ function fakePrefs(user: Record<string, Value>, defaults: string[] = []) {
         n.startsWith(prefix)
       ),
     prefHasUserValue: (n: string) => values.has(n),
-    getPrefType: (n: string) => typeOf(values.get(n) as Value),
+    getPrefType: (n: string): number => typeOf(values.get(n) as Value),
     getStringPref: (n: string) => values.get(n) as string,
     getIntPref: (n: string) => values.get(n) as number,
     getBoolPref: (n: string) => values.get(n) as boolean,
@@ -92,19 +92,18 @@ Deno.test("CA-02 : every renamed pref of rename.json is moved to its table name"
   );
 });
 
-Deno.test("CA-02 : a profile file with Floorp's name is renamed, unless Hune's already exists", async () => {
+Deno.test("CA-02 : a profile file with Floorp's name is renamed, unless Hune's already exists", () => {
   const files = new Set([
     "floorp-workspaces-sync-v2.json",
     "floorp-os",
     "floorp-workspaces-migration.json",
     "hune-workspaces-migration.json",
   ]);
-  const moved = await migrateProfileFiles({
-    exists: (name: string) => Promise.resolve(files.has(name)),
+  const moved = migrateProfileFiles({
+    exists: (name: string) => files.has(name),
     move: (from: string, to: string) => {
       files.delete(from);
       files.add(to);
-      return Promise.resolve();
     },
   });
   assertEquals(moved.sort(), ["floorp-os", "floorp-workspaces-sync-v2.json"]);
@@ -114,4 +113,52 @@ Deno.test("CA-02 : a profile file with Floorp's name is renamed, unless Hune's a
     "hune-workspaces-migration.json",
     "hune-workspaces-sync-v2.json",
   ]);
+});
+
+Deno.test("CA-02 : a file that cannot be renamed is logged and the others still move", () => {
+  const files = new Set(["floorp-os", "floorp-workspaces-sync-v2.json"]);
+  const lines: string[] = [];
+  const moved = migrateProfileFiles(
+    {
+      exists: (name: string) => files.has(name),
+      move: (from: string, to: string) => {
+        if (from === "floorp-workspaces-sync-v2.json") {
+          throw new Error("in use");
+        }
+        files.delete(from);
+        files.add(to);
+      },
+    },
+    undefined,
+    (line: string) => lines.push(line),
+  );
+  assertEquals(moved, ["floorp-os"]);
+  assertEquals(lines.length, 1);
+  assertEquals(lines[0].includes("floorp-workspaces-sync-v2.json"), true);
+});
+
+Deno.test("CA-02 : a pref that cannot be moved is logged, kept, and the others still move", () => {
+  const prefs = fakePrefs({
+    "floorp.os.enabled": true,
+    "floorp.tabs.autoUnload": "x",
+    "floorp.commandPalette.width": 640,
+  });
+  const base = prefs.getPrefType;
+  prefs.getPrefType = (n: string) => n === "floorp.os.enabled" ? 0 : base(n);
+  const locked = Object.assign(prefs, {
+    prefIsLocked: (n: string) => n === "hune.tabs.autoUnload",
+  });
+  const lines: string[] = [];
+  const moved = migratePrefs(
+    locked,
+    undefined,
+    (line: string) => lines.push(line),
+  );
+  assertEquals(moved, 1);
+  assertEquals(Object.fromEntries(prefs.values), {
+    "floorp.os.enabled": true,
+    "floorp.tabs.autoUnload": "x",
+    "hune.commandPalette.width": 640,
+  });
+  assertEquals(lines.length, 2);
 });

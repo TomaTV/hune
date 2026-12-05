@@ -4,6 +4,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+// Hune: first import, moves Floorp-named prefs and files (docs/rename.md).
+import "../common/migrate-floorp-names.ts";
 import {
   effectiveReleaseNotesMode,
   RELEASE_NOTES_PREFS,
@@ -11,24 +13,6 @@ import {
   shouldShowReleaseNotesChoice,
 } from "../common/release-notes.ts";
 import { launchDevPorts } from "../common/dev-port-offset.ts";
-
-// Hune: settings and profile files kept under Floorp's old names move to
-// Hune's, before any code below or any feature reads them (docs/rename.md).
-try {
-  const { migrateFloorpPrefs, migrateFloorpFiles } = ChromeUtils
-    .importESModule(
-      "resource://hune-modules/HunePrefMigration.sys.mjs",
-    ) as {
-      migrateFloorpPrefs: () => number;
-      migrateFloorpFiles: () => Promise<string[]>;
-    };
-  migrateFloorpPrefs();
-  migrateFloorpFiles().catch((error) =>
-    console.error("[Hune] profile file migration failed:", error)
-  );
-} catch (error) {
-  console.error("[Hune] pref migration failed:", error);
-}
 
 /** Launch-local dev port resolver (FDH Gate 2 task 2-B): dev/test URLs of
  * this launch resolve to the ports actually in use, not the base table. */
