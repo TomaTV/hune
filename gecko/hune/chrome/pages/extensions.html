@@ -2,17 +2,43 @@
 <html lang="en" class="ui">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: page-icon: moz-icon:; style-src chrome: 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: page-icon: moz-icon: moz-extension:; style-src chrome: 'unsafe-inline'">
 <title>Extensions</title>
 <link rel="icon" href="chrome://hune-pages/content/favicon.svg">
 <link rel="stylesheet" href="chrome://hune-pages/content/base.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/extensions.css">
 </head>
 <body>
-<!-- hune://extensions (about:hune-extensions): registered, empty until the redesign's
-     T6 fills it (design/refonte/PLAN.md). Until then hune://extensions opens the
-     page named by "until" in browser-features/chrome/common/hune-pages/url.ts. -->
-<main class="hp-inner" id="page"></main>
+<main class="hp-inner" id="page">
+  <div class="hp-head">
+    <div class="titles">
+      <h1>Extensions</h1>
+      <p>What adds to Hune. Each extension can read some pages: install only those you trust.</p>
+    </div>
+    <div class="tools">
+      <div class="seg" role="tablist">
+        <button type="button" role="tab" id="tab-extensions" aria-selected="true">Extensions</button>
+        <button type="button" role="tab" id="tab-mods" aria-selected="false">Mods</button>
+      </div>
+      <button type="button" class="btn" id="find">
+        <svg class="i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Find extensions
+      </button>
+    </div>
+  </div>
+  <section id="view-extensions" role="tabpanel" aria-labelledby="tab-extensions">
+    <div class="group-title" id="count"></div>
+    <div class="list" id="extensions"></div>
+  </section>
+  <section id="view-mods" role="tabpanel" aria-labelledby="tab-mods" hidden>
+    <div class="group-title">Installed</div>
+    <div class="list" id="mods"></div>
+    <div class="group-title">Gallery</div>
+    <div class="list" id="gallery"></div>
+    <p class="note">Mods are CSS files that change Hune's interface or the sites you visit. Yours live in the mods folder.</p>
+  </section>
+</main>
 <script src="chrome://hune-pages/content/i18n.js"></script>
+<script src="chrome://hune-pages/content/extensions-model.js"></script>
 <script src="chrome://hune-pages/content/extensions.js"></script>
 </body>
 </html>

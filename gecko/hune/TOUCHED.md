@@ -141,3 +141,10 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/pages/ui.css` (new, imported by `base.css`), `hune/chrome/pages/{downloads,passwords,extensions}.{html,js}` (new, empty) | Shared components of the redesign, opt-in with `class="ui"`; empty pages for T5 and T6 | Redesign T0 |
 | `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
 | `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |
+
+## Redesign T6: extensions and mods
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-pages/url.ts` (`extensions` route), `hune/routes_test.ts`, `hune/chrome/pages/newtab.js` (route table) | `about:addons` now opens `hune://extensions`: `until` and `pending` removed, the redirect is active | Redesign T6 |
+| `hune/chrome/pages/extensions.{html,js,css}`, `extensions-model.js`, `hune/extensions_test.ts`, `hune/check.ts` (one line) | The page: extensions (on/off, options, private windows, site access, pin, remove, catalogue) and mods tab (from settings) | Redesign T6 |
