@@ -2355,3 +2355,34 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------ find bar */
+
+/* Hune's colours and scheme, day and night. It followed the system's
+   scheme instead: by night on a light Windows, and by day on a dark one,
+   its background was the same tone as Hune's text, so the typed word and
+   the arrows were almost invisible (visual bench, find-bar). */
+:root[hune-theme="day"] findbar {
+  color-scheme: light;
+}
+
+:root[hune-theme="night"] findbar {
+  color-scheme: dark;
+}
+
+:root[hune-theme] findbar {
+  background: var(--hune-panel) !important;
+  color: var(--hune-text) !important;
+  border-top: 1px solid var(--hune-border) !important;
+}
+
+:root[hune-theme] findbar .findbar-textbox {
+  background: var(--hune-field-focus) !important;
+  color: var(--hune-text) !important;
+  border: 1px solid var(--hune-border) !important;
+  border-radius: var(--hune-r-control) !important;
+}
+
+:root[hune-theme] findbar :is(toolbarbutton, .checkbox-label, label, description) {
+  color: var(--hune-text-2) !important;
+}
