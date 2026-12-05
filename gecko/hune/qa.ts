@@ -340,27 +340,62 @@ async function chromeNow(m: MarionetteClient): Promise<number> {
   return await m.executeScript("return Date.now();");
 }
 
-/** Opens url in a new selected tab and switches Marionette to it. */
+/**
+ * Opens url in a new selected tab and switches Marionette to it. The handle
+ * is the new tab's own browsing context id: the last handle of the window is
+ * not always the new tab while an old one is still closing (issue #49).
+ */
 async function openTab(m: MarionetteClient, url: string): Promise<void> {
   await m.setContext("chrome");
-  await m.executeScript(
-    "gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);",
-    [url],
+  const id = String(
+    await m.executeScript(
+      "const t = gBrowser.addTrustedTab(arguments[0]); gBrowser.selectedTab = t; return t.linkedBrowser.browsingContext?.id ?? '';",
+      [url],
+    ),
   );
   const handles: string[] = await m.send("WebDriver:GetWindowHandles");
   await m.send("WebDriver:SwitchToWindow", {
-    handle: handles[handles.length - 1],
+    handle: handles.includes(id) ? id : handles[handles.length - 1],
   });
   await m.setContext("content");
 }
 
 async function closeOtherTabs(m: MarionetteClient): Promise<void> {
   await m.setContext("chrome");
-  await m.executeScript(
-    "for (const t of [...gBrowser.tabs]) if (t !== gBrowser.selectedTab) gBrowser.removeTab(t);",
+  const keep = String(
+    await m.executeScript(
+      "for (const t of [...gBrowser.tabs]) if (t !== gBrowser.selectedTab) gBrowser.removeTab(t, { animate: false }); return gBrowser.selectedBrowser.browsingContext?.id ?? '';",
+    ),
   );
-  const handles: string[] = await m.send("WebDriver:GetWindowHandles");
-  await m.send("WebDriver:SwitchToWindow", { handle: handles[0] });
+  // The next page must not open while a closing tab still holds a handle.
+  const handles: string[] = await poll(
+    () => m.send("WebDriver:GetWindowHandles"),
+    (h: string[]) => Array.isArray(h) && h.length === 1,
+    10,
+  );
+  await m.send("WebDriver:SwitchToWindow", {
+    handle: handles?.includes?.(keep) ? keep : handles[0],
+  });
+}
+
+/** What the PDF tab looks like when it is not drawn (evidence for #49). */
+async function pdfState(m: MarionetteClient): Promise<string> {
+  try {
+    await m.setContext("chrome");
+    const chrome = await m.executeScript(
+      "const b = gBrowser.selectedBrowser; return JSON.stringify({ tabs: gBrowser.tabs.length, uri: b.currentURI?.spec, bc: b.browsingContext?.id, busy: gBrowser.selectedTab.hasAttribute('busy'), remote: b.isRemoteBrowser });",
+    );
+    const handles = await m.send("WebDriver:GetWindowHandles");
+    await m.setContext("content");
+    const content = await m.executeScript(
+      "return JSON.stringify({ href: location.href, ready: document.readyState, viewer: !!document.querySelector('#viewer'), pages: document.querySelectorAll('.page').length });",
+    );
+    return `PDF not drawn: chrome=${chrome} handles=${
+      JSON.stringify(handles)
+    } content=${content}`;
+  } catch (e) {
+    return `PDF not drawn, state unreadable: ${e}`;
+  }
 }
 
 function finding(
@@ -560,6 +595,7 @@ async function checkPages(
           loaded = Boolean(
             await poll(() => m.executeScript(p.ready), Boolean, wait),
           );
+          if (!loaded && p.name === "pdf") error = await pdfState(m);
           title = await m.getTitle();
           await sleep(1500); // late errors and fonts
           shot = path.join("shots", `${p.name}-${label}.png`);
