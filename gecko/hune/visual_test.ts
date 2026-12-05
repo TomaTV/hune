@@ -6,6 +6,7 @@ import { applyChrome } from "./apply.ts";
 import {
   compareFolders,
   MASK_SCRIPT,
+  mergeRuns,
   renderReport,
   type Run,
   shotName,
@@ -296,5 +297,59 @@ Deno.test("visual: a build without --test-page has no hune-test page", () => {
     } finally {
       Deno.removeSync(bin, { recursive: true });
     }
+  }
+});
+
+Deno.test("CA-02 : four shards (theme x scale) merge into one run with every capture and one report", () => {
+  const root = Deno.makeTempDirSync();
+  try {
+    const dirs: string[] = [];
+    for (const theme of ["day", "night"]) {
+      for (const scale of [1, 2]) {
+        const dir = path.join(root, `visual-${theme}-${scale}x`);
+        Deno.mkdirSync(path.join(dir, "shots"), { recursive: true });
+        const name = `history-${theme}-${scale}x.png`;
+        Deno.writeFileSync(path.join(dir, "shots", name), new Uint8Array([1]));
+        const run: Run = {
+          generated: "2026-12-05T00:00:00Z",
+          bin: "x",
+          shots: [{
+            screen: "history",
+            title: "History",
+            group: "pages",
+            theme,
+            scale,
+            file: "shots\\" + name,
+            huneErrors: [],
+            otherErrors: [],
+          }],
+          uncovered: [],
+          changes: {},
+        };
+        Deno.writeTextFileSync(
+          path.join(dir, "visual.json"),
+          JSON.stringify(run),
+        );
+        dirs.push(dir);
+      }
+    }
+    const out = path.join(root, "merged");
+    const shots = mergeRuns(dirs, out);
+    assertEquals(shots.length, 4);
+    for (const s of shots) Deno.statSync(path.join(out, s.file));
+    const html = renderReport({
+      generated: "",
+      bin: "",
+      shots,
+      uncovered: [],
+      changes: {},
+    });
+    for (const s of shots) {
+      assertStringIncludes(html, s.file.replaceAll("\\", "/"));
+    }
+    assertStringIncludes(html, "day and night");
+    assertStringIncludes(html, "100 % and 200 %");
+  } finally {
+    Deno.removeSync(root, { recursive: true });
   }
 });

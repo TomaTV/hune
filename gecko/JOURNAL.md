@@ -2434,3 +2434,15 @@ by one against what Hune uses. The full table is in `docs/light.md`,
   never got its process. This is the most important open point for the
   v1: whether a real Hune on Windows can leave its first pages blank
   (TESTER.md "v1 candidate", item 9; `docs/verification-v1.md` Q7).
+
+## 2026-12-05 — Faster Windows test run (features/ci-rapide)
+
+- `hune-gecko-test.yml` is now four jobs: `build` (package, installer,
+  sizes; the installer is uploaded first), `test` (installs it, every check
+  except the visual bench), `visual` (4 shards, theme x scale, in parallel
+  with `test`) and `visual-merge` (`visual.ts --merge`: one `visual`
+  artifact with one `visual-report.html` and `visual.json`; `--baseline`
+  still works). Before: one job, about 40 minutes (run 47538953247, the
+  bench alone 26 minutes).
+- New input `visual` (default true) on both workflows: `-f visual=false`
+  skips `visual` and `visual-merge`.

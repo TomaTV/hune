@@ -4,14 +4,23 @@
 # workflow: `gh workflow run hune-gecko-windows.yml --ref <branch> -f test=true`
 # (GitHub dispatches only workflows the default branch knows).
 #
-# Builds the package and the installer the same way as
-# hune-gecko-windows.yml, then runs every check headless. A failing check
-# does not stop the others (continue-on-error); each one writes a JSON
-# result into gecko/_dist/hune-qa, merged at the end into qa-report.json
-# by hune/qa.ts report. The job fails at the very end if any check failed.
-# Artifacts: hune-qa (report, screenshots, sizes; 14 days), the portable
-# zip and the installer (14 days). Runs are logged in gecko/JOURNAL.md and
-# their findings in gecko/QA-REPORT.md.
+# Four jobs, to keep a full run near 15 minutes:
+#   build         package, installer, sizes; uploads the installer first.
+#   test          (needs build) installs it and runs every check headless
+#                 except the visual bench. A failing check does not stop the
+#                 others (continue-on-error); each one writes a JSON result
+#                 into gecko/_dist/hune-qa, merged at the end into
+#                 qa-report.json by hune/qa.ts report. The job fails at the
+#                 very end if any check failed.
+#   visual        (needs build) the visual bench as 4 parallel shards, one
+#                 per theme and scale (hune/visual.ts --themes --scales).
+#   visual-merge  (needs visual) joins the shards into one `visual`
+#                 artifact (visual.ts --merge): one report, every screen.
+# `visual: false` skips visual and visual-merge (a fast run when the
+# interface is untouched).
+# Artifacts: hune-qa (report, screenshots, sizes; 14 days), visual, the
+# portable zip and the installer (14 days). Runs are logged in
+# gecko/JOURNAL.md and their findings in gecko/QA-REPORT.md.
 
 name: "Hune Gecko: Windows test"
 
@@ -26,6 +35,10 @@ on:
         description: "Light package (package.ts --packs) and the pack download check"
         type: boolean
         default: false
+      visual:
+        description: "Run the visual bench (4 parallel shards, then one merged visual artifact)"
+        type: boolean
+        default: true
   workflow_call:
     inputs:
       network_seconds:
@@ -34,20 +47,26 @@ on:
       packs:
         type: boolean
         default: false
+      visual:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  build:
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
         working-directory: gecko
     env:
       QA: _dist/hune-qa
+    outputs:
+      exe: ${{ steps.setup.outputs.exe }}
+      zip: ${{ steps.setup.outputs.zip }}
     steps:
       - name: Keep line endings as committed
         working-directory: .
@@ -87,7 +106,8 @@ jobs:
       - name: Build UI and package
         run: deno run -A hune/package.ts --target windows --test-page --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")" ${{ inputs.packs && '--packs' || '' }}
 
-      # The folder to copy into the bucket behind hune.packs.baseUrl.
+      # The folder to copy into the bucket behind hune.packs.baseUrl; the
+      # test job downloads it for the installer smoke test.
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.packs }}
         with:
@@ -113,6 +133,7 @@ jobs:
           echo "exe=$(cat _dist/hune-package/installer-name.txt)" >> "$GITHUB_OUTPUT"
           echo "zip=$(cat _dist/hune-package/package-name.txt)" >> "$GITHUB_OUTPUT"
 
+      # First, so the test and visual jobs start as soon as possible.
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.setup.outputs.exe }}
@@ -135,6 +156,61 @@ jobs:
           if [ -d _dist/hune-package/packs ]; then ls -l _dist/hune-package/packs | tee -a "$QA/sizes.txt"; fi
           head -3 "$QA/sizes.txt"
 
+      # Sizes and installer time, merged into the report by the test job.
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: qa-build
+          path: gecko/_dist/hune-qa
+          retention-days: 1
+          if-no-files-found: warn
+
+  test:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    env:
+      QA: _dist/hune-qa
+    steps:
+      - name: Keep line endings as committed
+        working-directory: .
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x
+          cache: true
+          cache-hash: ${{ hashFiles('gecko/deno.lock') }}
+
+      - name: Install UI dependencies
+        run: deno install
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.exe }}
+          path: gecko/_dist/hune-package
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: qa-build
+          path: gecko/_dist/hune-qa
+
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.packs }}
+        with:
+          name: hune-packs
+          path: gecko/_dist/hune-package/packs
+
       - name: Checks of Hune's TypeScript
         continue-on-error: true
         run: deno run -A hune/qa.ts step check "visible bug" -- deno run -A hune/check.ts
@@ -146,7 +222,7 @@ jobs:
 
       - name: Installer smoke test (install, registration, upgrade, uninstall)
         continue-on-error: true
-        run: deno run -A hune/qa.ts step installer "blocks daily use" -- pwsh -NoProfile -File hune/installer/smoke.ps1 -Setup "_dist/hune-package/${{ steps.setup.outputs.exe }}" -Packs "_dist/hune-package/packs"
+        run: deno run -A hune/qa.ts step installer "blocks daily use" -- pwsh -NoProfile -File hune/installer/smoke.ps1 -Setup "_dist/hune-package/${{ needs.build.outputs.exe }}" -Packs "_dist/hune-package/packs"
 
       - name: HKCU identical after install, upgrade and uninstall
         continue-on-error: true
@@ -160,7 +236,7 @@ jobs:
         shell: pwsh
         run: |
           $dir = "$env:LOCALAPPDATA\Programs\Hune"
-          $p = Start-Process -FilePath "_dist/hune-package/${{ steps.setup.outputs.exe }}" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait -PassThru
+          $p = Start-Process -FilePath "_dist/hune-package/${{ needs.build.outputs.exe }}" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait -PassThru
           if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\hune.exe")) { throw "install failed: $($p.ExitCode)" }
           "dir=$dir" >> $env:GITHUB_OUTPUT
 
@@ -187,21 +263,6 @@ jobs:
       - name: Pages, onboarding, bookmarks, offline start, reminder, prefs, idle network
         continue-on-error: true
         run: deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA" --network-seconds "${{ inputs.network_seconds }}"
-
-      # Every screen, day and night, at 100 % and 200 % (hune/visual.ts,
-      # gecko/TESTER.md "Visual bench"). Menus and panels are captured from
-      # the screen of the runner. Never fails the pass: look at the report.
-      - name: Visual bench (screens, day and night, visual-report.html)
-        continue-on-error: true
-        run: deno run -A hune/visual.ts --bin "${{ steps.install.outputs.dir }}" --out _dist/hune-visual
-
-      - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
-        with:
-          name: visual
-          path: gecko/_dist/hune-visual
-          retention-days: 14
-          if-no-files-found: warn
 
       - name: Optional packs fetched from a local server, WebGPU after a restart (light package)
         if: ${{ inputs.packs }}
@@ -235,3 +296,111 @@ jobs:
         run: |
           echo "at least one check failed: see qa-report.json in the hune-qa artifact"
           exit 1
+
+  # The visual bench in 4 parallel shards (one per theme and scale); run
+  # serially it took 26 minutes. Each shard installs the build and captures
+  # its screens; visual-merge joins them. Never fails the pass: look at the
+  # report.
+  visual:
+    if: ${{ inputs.visual }}
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [day, night]
+        scale: [1, 2]
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    steps:
+      - name: Keep line endings as committed
+        working-directory: .
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x
+          cache: true
+          cache-hash: ${{ hashFiles('gecko/deno.lock') }}
+
+      - name: Install UI dependencies
+        run: deno install
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.exe }}
+          path: gecko/_dist/hune-package
+
+      - name: Install (silent, per user)
+        id: install
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Hune"
+          $p = Start-Process -FilePath "_dist/hune-package/${{ needs.build.outputs.exe }}" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\hune.exe")) { throw "install failed: $($p.ExitCode)" }
+          "dir=$dir" >> $env:GITHUB_OUTPUT
+
+      # Menus and panels are captured from the screen of the runner.
+      - name: Visual bench (${{ matrix.theme }} ${{ matrix.scale }}x)
+        continue-on-error: true
+        run: deno run -A hune/visual.ts --bin "${{ steps.install.outputs.dir }}" --out _dist/hune-visual --themes ${{ matrix.theme }} --scales ${{ matrix.scale }}
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: visual-shard-${{ matrix.theme }}-${{ matrix.scale }}x
+          path: gecko/_dist/hune-visual
+          retention-days: 1
+          if-no-files-found: warn
+
+  visual-merge:
+    if: ${{ !cancelled() && inputs.visual && needs.build.result == 'success' }}
+    needs: [build, visual]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    steps:
+      - name: Keep line endings as committed
+        working-directory: .
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x
+          cache: true
+          cache-hash: ${{ hashFiles('gecko/deno.lock') }}
+
+      - name: Install UI dependencies
+        run: deno install
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: visual-shard-*
+          path: gecko/_dist/shards
+
+      - name: Merge the shards (one report, every screen)
+        run: deno run -A hune/visual.ts --merge _dist/shards/* --out _dist/hune-visual
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: visual
+          path: gecko/_dist/hune-visual
+          retention-days: 14
+          if-no-files-found: warn

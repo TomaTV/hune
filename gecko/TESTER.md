@@ -528,7 +528,10 @@ name is replaced by "Profile N" before a capture, or no capture is taken.
 
 On GitHub (no build on your side): run the Windows workflow with the test
 pass, `gh run list --workflow hune-gecko-windows.yml`, then
-`gh workflow run hune-gecko-windows.yml --ref <branch> -f test=true`. The
+`gh workflow run hune-gecko-windows.yml --ref <branch> -f test=true`
+(the run has `build`, then `test` and four `visual` shards, theme by scale,
+in parallel, then `visual-merge`; add `-f visual=false` to skip the bench
+when the interface is untouched). The
 artifact `visual` holds `visual-report.html` and the captures; download it
 and open `visual-report.html`.
 

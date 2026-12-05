@@ -29,6 +29,10 @@ on:
         description: "Light package: optional packs out of the package (package.ts --packs, docs/light.md)"
         type: boolean
         default: false
+      visual:
+        description: "With test: run the visual bench (false = a faster run, interface untouched)"
+        type: boolean
+        default: true
   push:
     branches: [gecko]
     paths:
@@ -58,6 +62,7 @@ jobs:
     with:
       network_seconds: "120"
       packs: ${{ inputs.packs }}
+      visual: ${{ inputs.visual }}
 
   windows-portable:
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.test }}
