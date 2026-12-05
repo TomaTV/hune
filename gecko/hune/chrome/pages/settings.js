@@ -675,6 +675,8 @@
       ["Ctrl+W", "Close tab"],
       ["Ctrl+Shift+T", "Reopen closed tab"],
       ["Ctrl+Tab", "Recent tabs"],
+      ["Ctrl+Alt+Right", "Next space"],
+      ["Ctrl+Alt+Left", "Previous space"],
       ["Ctrl+L", "Address bar"],
       ["Ctrl+F", "Find in page"],
       ["Ctrl+Shift+O", "Bookmarks"],
@@ -1120,6 +1122,18 @@
         const b = document.createElement("button");
         b.setAttribute("role", "radio");
         b.textContent = engine.name;
+        // The engine's own icon, from its definition (the runtime's search config).
+        try {
+          const url = await engine.getIconURL?.(32);
+          if (url) {
+            const img = document.createElement("img");
+            img.className = "engine-icon";
+            img.alt = "";
+            img.width = img.height = 18;
+            img.src = url;
+            b.prepend(img);
+          }
+        } catch (_) { /* no icon: the name alone */ }
         // Hune's default (policies.json), shown as recommended.
         if (engine.name === "DuckDuckGo") {
           const badge = document.createElement("span");

@@ -107,6 +107,8 @@ globalThis.HuneLocales.ko = {
   "Automatic": "자동",
   "Theme": "테마",
   "System": "시스템",
+  "Next space": "다음 공간",
+  "Previous space": "이전 공간",
   "Compact mode": "컴팩트 모드",
   "Tabs in a sidebar": "사이드바에 탭 표시",
   "Off puts the tabs back in a row at the top.":

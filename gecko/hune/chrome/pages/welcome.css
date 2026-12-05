@@ -140,6 +140,9 @@ button {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 18px;
   border: 1px solid var(--border);
   border-radius: 12px;

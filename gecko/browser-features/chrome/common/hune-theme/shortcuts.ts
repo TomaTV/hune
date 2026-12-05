@@ -22,6 +22,16 @@ export interface Combo {
 
 export type ShortcutChoice = Combo | "off";
 
+/**
+ * Keys Hune adds with no Firefox <key> behind them: the next and previous
+ * space (Ctrl+1 to 9 are Firefox's tabs). Always on, listed in Settings.
+ */
+export const SPACE_KEYS: { id: string; keycode: string; modifiers: string }[] =
+  [
+    { id: "hune-key-space-next", keycode: "VK_RIGHT", modifiers: "accel,alt" },
+    { id: "hune-key-space-prev", keycode: "VK_LEFT", modifiers: "accel,alt" },
+  ];
+
 /** Hune's changeable shortcuts: Firefox's <key> they start on, Hune's own id. */
 export const HUNE_SHORTCUTS: Record<string, { firefox: string; own: string }> =
   {
@@ -81,6 +91,13 @@ export function applyShortcuts(doc: Document): () => void {
     );
     const next = doc.createXULElement("keyset");
     next.id = "hune-keyset";
+    for (const k of SPACE_KEYS) {
+      const key = doc.createXULElement("key");
+      key.id = k.id;
+      key.setAttribute("keycode", k.keycode);
+      key.setAttribute("modifiers", k.modifiers);
+      next.append(key);
+    }
     for (const [action, ids] of Object.entries(HUNE_SHORTCUTS)) {
       const choice = choices[action];
       const firefox = doc.getElementById(ids.firefox);

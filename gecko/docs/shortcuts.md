@@ -10,6 +10,7 @@ prototype (removed, in the git history). On macOS read Cmd for Ctrl.
 | Ctrl+K | Command palette: open tabs, history, bookmarks, commands, search. A page that uses Ctrl+K itself (insert link) keeps it | `hune-theme` (takes over Firefox's `key_search`, `keys.ts`) |
 | F2 | Command palette (Floorp's default, kept) | Floorp `keyboard-shortcut` |
 | Ctrl+B | Compact mode: hide the tab sidebar and/or the top bar (setting "Compact mode hides"), reveal them at the window edge. A page that uses Ctrl+B itself (bold in an editor) keeps it | `hune-theme` (takes over Firefox's `viewBookmarksSidebarKb`; prefs `hune.compact.enabled`, `hune.compact.mode`) |
+| Ctrl+Alt+Right / Ctrl+Alt+Left | Next / previous space (Ctrl+1 to 9 stay Firefox's tab keys). A page that uses the combination keeps it. Also listed in Settings > Shortcuts | `hune-theme` (`SPACE_KEYS` in `shortcuts.ts`, run by `index.ts`) |
 | Ctrl+Alt+wheel (or pinch) | Zoom on a spot of the page; the wheel then moves around, Escape or Ctrl+0 goes back to 100 % (also "Zoom here" in the page's context menu) | `hune-zoom` (actor `HuneZoom`) |
 
 Ctrl+K, Ctrl+B and Ctrl+H can be changed or turned off in Settings >
