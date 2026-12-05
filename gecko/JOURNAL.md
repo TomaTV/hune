@@ -2447,6 +2447,21 @@ by one against what Hune uses. The full table is in `docs/light.md`,
 - New input `visual` (default true) on both workflows: `-f visual=false`
   skips `visual` and `visual-merge`.
 
+## 2026-12-05 — Import from Zen and other browsers (features/import-zen)
+
+- History: 90 days by default, "Everything" as a choice; read 4,000 rows at
+  a time (newest first, `HuneImportCore.mjs`) and inserted in batches of
+  500 with a hand-back between steps, so the page keeps drawing and the
+  count climbs. Before: 180 days, up to 200,000 rows read at once.
+- Passwords: the CSV step starts as "skipped" (grey dot); the file picker
+  opens only from the "Choose the passwords file" button.
+- Extensions: a Firefox-family profile's `extensions.json` gives a ticked
+  list, installed from addons.mozilla.org by `HuneImportExtensions.sys.mjs`
+  only after a click (the page's policy allows no network). Chromium
+  extensions are listed by name; Firefox's migrator no longer installs them.
+- Tests: `hune/import_test.ts` (hand-made fixtures). The visual bench plants
+  a hand-made Zen profile on the CI runner so the offer shows in the report.
+
 ## 2026-12-05 - Core bugs from Thomas's first use (features/bugs-coeur)
 
 Thomas's notes on the v1 candidate (CI run 47551529996), items B1 to B7
