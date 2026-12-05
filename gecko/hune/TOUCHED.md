@@ -141,3 +141,11 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/pages/ui.css` (new, imported by `base.css`), `hune/chrome/pages/{downloads,passwords,extensions}.{html,js}` (new, empty) | Shared components of the redesign, opt-in with `class="ui"`; empty pages for T5 and T6 | Redesign T0 |
 | `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
 | `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |
+
+## Redesign T5: history, bookmarks, downloads, passwords
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-pages/url.ts`, `hune-pages/test/hunePages.test.ts`, `hune/routes_test.ts`, `hune/chrome/pages/newtab.js` (route table, two lines) | `about:downloads` and `about:logins` now redirect to Hune's pages (`until` and `pending` removed from the two routes) | Redesign T5 |
+| `hune/chrome/pages/{history,bookmarks,downloads,passwords}.{html,js}`, `library.{js,css}`, `library-core.js` (new), `hune/library_test.ts` (new) and `hune/check.ts` (one step for it) | The four library pages redrawn on `ui.css`; `library.js` keeps `nav` and `entry` for the memory page until T7 | Redesign T5 |
+| `hune/qa.ts` (`LOGINS_CHECK`), `hune/visual.ts` (`seedLibrary`, `LISTED`, four screens) | The QA and the bench look at Hune's passwords page; the bench fills the four pages with handmade content | Redesign T5 |

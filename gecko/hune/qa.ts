@@ -537,13 +537,12 @@ const PREFERENCES_CHECK = `
   return "";
 `;
 
-/** about:logins: nothing about Sync or breach alerts in the intro. */
+/** about:logins is Hune's passwords page: drawn, nothing about Sync or breach alerts. */
 const LOGINS_CHECK = `
-  const intro = document.querySelector("login-intro");
-  const text = (intro?.shadowRoot?.textContent ?? "").replace(/\\s+/g, " ");
-  if (!text.includes("Hune") && arguments[0].startsWith("en")) return "intro not drawn: " + text.slice(0, 80);
-  const bad = text.match(/breach|firefox|mozilla|floorp|sign in|turn on sync/i);
-  return bad ? "intro still says '" + bad[0] + "'" : "";
+  if (!document.querySelector(".hp-head h1")) return "Hune's passwords page is not drawn";
+  const text = document.body.textContent.replace(/\\s+/g, " ");
+  const bad = text.match(/breach|firefox|mozilla|floorp|sign in|turn on sync|lockwise/i);
+  return bad ? "the page still says '" + bad[0] + "'" : "";
 `;
 
 function pageList(pdfUrl: string): PageSpec[] {

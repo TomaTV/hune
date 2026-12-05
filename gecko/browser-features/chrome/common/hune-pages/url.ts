@@ -44,14 +44,12 @@ export const HUNE_ROUTES: Record<string, HuneRoute> = {
   downloads: {
     about: "about:hune-downloads",
     file: "downloads.html",
-    pending: { "about:downloads": "T5" },
-    until: "about:downloads",
+    redirects: ["about:downloads"],
   },
   passwords: {
     about: "about:hune-passwords",
     file: "passwords.html",
-    pending: { "about:logins": "T5" },
-    until: "about:logins",
+    redirects: ["about:logins"],
   },
   extensions: {
     about: "about:hune-extensions",

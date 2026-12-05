@@ -27,7 +27,11 @@ function testHuneToAbout(): void {
   assertEquals(huneToAbout("hune://nope"), null, "unknown page");
   assertEquals(huneToAbout("hune://constructor"), null, "not a prototype key");
   assertEquals(huneToAbout("hune://history"), "about:history", "history");
-  assertEquals(huneToAbout("hune://passwords"), "about:logins", "passwords");
+  assertEquals(
+    huneToAbout("hune://passwords"),
+    "about:hune-passwords",
+    "passwords",
+  );
   assertEquals(huneToAbout("https://hune.example"), null, "not hune://");
   assertEquals(huneToAbout("hune settings"), null, "a search");
 }
