@@ -127,26 +127,34 @@
       return /\.[a-z]{2,}$/i.test(host);
     }
   }
-  // hune://name opens about:name. Same table as
-  // browser-features/chrome/common/hune-pages/url.ts (the address bar).
+  // hune://name/section opens the page's about: address. Same routes as
+  // browser-features/chrome/common/hune-pages/url.ts (the address bar);
+  // hune/routes_test.ts checks that they agree.
   const HUNE_PAGES = {
-    settings: "settings",
-    config: "config",
-    newtab: "newtab",
-    welcome: "welcome",
-    hub: "settings",
-    history: "history",
-    bookmarks: "bookmarks",
-    downloads: "downloads",
-    passwords: "logins",
-    extensions: "addons",
-    memory: "usage",
+    settings: "about:settings",
+    history: "about:history",
+    bookmarks: "about:bookmarks",
+    downloads: "about:downloads",
+    passwords: "about:logins",
+    extensions: "about:addons",
+    memory: "about:usage",
+    config: "about:config",
+    test: "about:hune-test",
+    newtab: "about:newtab",
+    welcome: "about:welcome",
+    hub: "about:settings",
   };
   async function target(text) {
-    const hune = /^hune:\/{0,2}([a-z-]+)\/?([?#].*)?$/i.exec(text);
+    const hune =
+      /^hune:\/{0,2}([a-z-]+)((?:\/[\w-]+)*)\/?(\?[^#\s]*)?(#\S*)?$/i.exec(
+        text,
+      );
     const name = hune?.[1].toLowerCase();
     const page = name && Object.hasOwn(HUNE_PAGES, name) && HUNE_PAGES[name];
-    if (page) return `about:${page}${hune[2] ?? ""}`;
+    if (page) {
+      const section = hune[2].slice(1).toLowerCase();
+      return page + (hune[3] ?? "") + (section ? `#${section}` : hune[4] ?? "");
+    }
     if (looksLikeAddress(text)) {
       return /^[a-z][a-z0-9+.-]*:/i.test(text) && !/^localhost:/i.test(text)
         ? text

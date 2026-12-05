@@ -2,7 +2,9 @@
 //
 // Appended at the end of browser/defaults/preferences/hune.js (the
 // runtime's firefox.js, renamed) by hune/apply.ts, so these values win over
-// Firefox's and Floorp's defaults.
+// Firefox's and Floorp's defaults. The redesign's area files (topbar.js,
+// sidebar.js, pages.js, firstrun.js, space-theme.js) follow it, in the
+// order of PREF_FILES in hune/apply.ts.
 // They are defaults, not locks: the user can change any of them in settings
 // or hune://config.
 //

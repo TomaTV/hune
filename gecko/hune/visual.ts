@@ -920,11 +920,26 @@ export const MASK_SCRIPT = `
  */
 async function maskProfiles(c: Ctx): Promise<void> {
   try {
-    await c.m.setContext("content");
-    const r = await within(5000, c.m.executeScript(MASK_SCRIPT)) as {
-      importer: boolean;
-      left: string[];
-    };
+    // A popup can take the page's browsing context for a moment (the menu
+    // captures on the CI): try again before giving up. Names left behind
+    // are never retried.
+    let r: { importer: boolean; left: string[] } | undefined;
+    for (let attempt = 1;; attempt++) {
+      try {
+        await c.m.setContext("content");
+        r = await within(5000, c.m.executeScript(MASK_SCRIPT)) as {
+          importer: boolean;
+          left: string[];
+        };
+        break;
+      } catch (e) {
+        if (attempt >= 4 || !/no such window|discarded/i.test(String(e))) {
+          throw e;
+        }
+        await c.m.setContext("chrome");
+        await sleep(700);
+      }
+    }
     if (r?.left?.length) {
       throw new Error("profile names left in the importer");
     }

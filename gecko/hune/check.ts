@@ -22,6 +22,8 @@ const STEPS: [string, string[]][] = [
     ["check", SLOPPY, ...FEATURES.map((f) => `${f}/index.ts`), ...TOOLS],
   ],
   ["feature tests", ["test", "-A", SLOPPY, "hune/features_test.ts"]],
+  ["apply tests", ["test", "-A", "hune/apply_test.ts"]],
+  ["route tests", ["test", "-A", "hune/routes_test.ts"]],
   ["release tests", ["test", "-A", "hune/release_test.ts"]],
   ["update tests", ["test", "-A", "hune/update_test.ts"]],
   ["upstream tests", ["test", "-A", "hune/upstream_test.ts"]],

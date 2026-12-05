@@ -1,6 +1,10 @@
 /* Shared base of Hune's settings and welcome pages: fonts, colours and the
    small parts they reuse (the new tab page has its own newtab.css). */
 
+/* The redesign's tokens and components (opt-in with class="ui"); first, so
+   the rules below keep their weight. */
+@import url("chrome://hune-pages/content/ui.css");
+
 @font-face {
   font-family: "Red Hat Display";
   src: url("chrome://hune-fonts/content/RedHatDisplay.ttf") format("truetype");

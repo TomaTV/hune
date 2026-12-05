@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //
-// Checks that every default in hune/prefs/hune.js is the value the running
+// Checks that every default in hune/prefs/*.js is the value the running
 // browser actually has on its default branch. Firefox's pref parser stops
 // at the first syntax error in a file and keeps going silently, so a typo
 // can drop every Hune pref below it (this happened: G9, JOURNAL.md).
@@ -10,9 +10,12 @@
 //   deno run -A hune/prefcheck.ts            # exit 1 on any mismatch
 
 import * as path from "@std/path";
+import { huneprefs } from "./apply.ts";
 
 const HUNE_DIR = path.dirname(path.fromFileUrl(import.meta.url));
-const text = Deno.readTextFileSync(path.join(HUNE_DIR, "prefs", "hune.js"));
+
+// Every pref file, in the order apply.ts appends them.
+const text = huneprefs();
 
 type Value = string | number | boolean;
 
@@ -41,7 +44,7 @@ lines.forEach((line, i) => {
   if (!line.startsWith("pref")) return;
   const m = /^pref\("([^"]+)",\s*(.+)\);\s*(\/\/.*)?$/.exec(line);
   if (!m) {
-    problems.push(`hune.js:${i + 1}: not a one-line pref("name", value);`);
+    problems.push(`prefs:${i + 1}: not a one-line pref("name", value);`);
     return;
   }
   const raw = m[2].trim();
@@ -51,7 +54,7 @@ lines.forEach((line, i) => {
   else if (/^'.*'$/.test(raw)) value = raw.slice(1, -1).replace(/\\'/g, "'");
   else if (/^".*"$/.test(raw)) value = JSON.parse(raw);
   else {
-    problems.push(`hune.js:${i + 1}: value not understood: ${raw}`);
+    problems.push(`prefs:${i + 1}: value not understood: ${raw}`);
     return;
   }
   expected[m[1]] = value; // the last definition wins, as in Firefox

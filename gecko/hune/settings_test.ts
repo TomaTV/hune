@@ -253,8 +253,16 @@ Deno.test("CA-02 : the hub is not packaged and about:hub opens Hune's settings",
     ),
   );
   assert(!startup.includes("chrome://noraneko-settings"));
+  // Registered from the route table (redesign T0, hune/routes_test.ts).
+  const routes = await Deno.readTextFile(
+    new URL(
+      "../browser-features/chrome/common/hune-pages/url.ts",
+      import.meta.url,
+    ),
+  );
   assert(
-    /customAboutPages\.hub = huneSettings;/.test(startup),
+    startup.includes("huneAboutPages()") &&
+      /settings: \{[^}]*redirects: \["about:hub"\]/.test(routes),
     "about:hub no longer leads to Hune's settings",
   );
 

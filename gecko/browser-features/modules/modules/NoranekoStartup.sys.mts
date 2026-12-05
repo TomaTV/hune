@@ -13,6 +13,7 @@ import {
   shouldShowReleaseNotesChoice,
 } from "../common/release-notes.ts";
 import { launchDevPorts } from "../common/dev-port-offset.ts";
+import { huneAboutPages } from "../../chrome/common/hune-pages/url.ts";
 
 /** Launch-local dev port resolver (FDH Gate 2 task 2-B): dev/test URLs of
  * this launch resolve to the ports actually in use, not the base table. */
@@ -473,23 +474,23 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
     customAboutPages.welcome = huneWelcome;
   }
 
-  // Hune: its own settings page (hune/chrome/pages/settings.html) as
-  // about:settings, which Firefox only uses as an alias of about:preferences.
-  // Firefox's full preferences stay at about:preferences.
-  const huneSettings = "chrome://hune-pages/content/settings.html";
-  if (await isResourceAvailable(huneSettings)) {
-    customAboutPages.settings = huneSettings;
-    // Floorp's hub is gone (issue #51): about:hub opens the same page.
-    customAboutPages.hub = huneSettings;
-  }
-
-  // Hune: its own history and bookmarks pages, in place of Firefox's
-  // sidebar panels and Library window; and its memory page as about:usage
-  // (hune://memory), leaving Firefox's technical about:memory as it is.
-  for (const name of ["history", "bookmarks", "usage", "hune-test"]) {
-    const page = `chrome://hune-pages/content/${name}.html`;
-    if (await isResourceAvailable(page)) customAboutPages[name] = page;
-  }
+  // Hune: its own pages (hune/chrome/pages/), from the route table of
+  // hune-pages/url.ts: settings as about:settings (in Firefox only an alias
+  // of about:preferences), history and bookmarks in place of Firefox's
+  // sidebar panels and Library window, the memory page as about:usage
+  // (Firefox's technical about:memory stays), and the Firefox or Floorp
+  // pages each one replaces once ready (Floorp's hub is gone, issue #51:
+  // about:hub opens the settings).
+  const hunePages = Object.entries(huneAboutPages()).map(([name, file]) => ({
+    name,
+    page: `chrome://hune-pages/content/${file}`,
+  }));
+  const available = await Promise.all(
+    hunePages.map(({ page }) => isResourceAvailable(page)),
+  );
+  hunePages.forEach(({ name, page }, i) => {
+    if (available[i]) customAboutPages[name] = page;
+  });
 
   // Check and fallback for Dev Mode
   if (!(await isResourceAvailable(customAboutPages.welcome))) {

@@ -1,0 +1,417 @@
+/* Hune browser chrome theme, the top bar: address bar, toolbar buttons, window controls, site panel, extensions in the address field and their panel, bookmarks bar.
+ * Part of hune.css (see its header), split by area in the redesign's T0
+ * (design/refonte/PLAN.md, "Files each task owns"). Moved as it was. */
+
+/* ------------------------------------------------------------ address bar */
+
+/* A wide, centred field (the prototype's), not a full-width bar. */
+:root[hune-theme] #urlbar-container {
+  justify-content: center !important;
+}
+
+:root[hune-theme]:not([hune-urlbar-placed]) #urlbar-container {
+  flex: 1 1 auto !important;
+  max-width: none !important;
+  margin-inline: auto !important;
+}
+
+/* Before the field is placed over the page (hune-theme/topbar.ts), a
+   plain centred width. Once placed, the container has its measured width
+   and margin, and the field fills it. */
+:root[hune-theme]:not([hune-urlbar-placed]) #urlbar-container > #urlbar,
+:root[hune-theme]:not([hune-urlbar-placed]) #urlbar:not([breakout-extend]) {
+  max-width: min(720px, 60vw) !important;
+}
+
+:root[hune-theme]:not([hune-urlbar-placed]) #urlbar-container {
+  min-width: min(720px, 60vw) !important;
+}
+
+:root[hune-theme][hune-urlbar-placed] #urlbar-container {
+  padding-inline: 0 !important;
+  flex: none !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+/* Firefox's "remote control" stripes (Marionette, automated tests only)
+   are dropped; the robot icon in the field stays as the cue. */
+:root[hune-theme][remotecontrol] #urlbar > .urlbar-background {
+  background-image: none !important;
+}
+
+:root[hune-theme] #urlbar-background,
+:root[hune-theme] #urlbar > .urlbar-background {
+  border-radius: var(--hune-r-control) !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  background-color: var(--hune-field) !important;
+  background-image: none !important;
+}
+
+/* Focused: a lifted card with a hairline, no coloured ring. */
+:root[hune-theme] #urlbar:is([focused], [open]) > :is(#urlbar-background, .urlbar-background) {
+  background-color: var(--hune-field-focus) !important;
+  border-color: var(--hune-border) !important;
+  box-shadow: 0 10px 32px var(--hune-card-shadow) !important;
+  outline: none !important;
+}
+
+:root[hune-theme] #urlbar[open] > :is(#urlbar-background, .urlbar-background) {
+  border-radius: var(--hune-r-tile) !important;
+}
+
+:root[hune-theme] #urlbar-input,
+:root[hune-theme] #urlbar-scheme {
+  text-align: start;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] #urlbar-input::placeholder {
+  color: var(--hune-muted) !important;
+  opacity: 1 !important;
+}
+
+/* Few icons in the field: on the left the site's safety (the shield),
+   on the right copy and the star (on hover, the star stays once the page
+   is saved) and the extensions. Zoom, reader view and translation are in
+   the main menu (hune-theme/appmenu.ts); picture-in-picture is in the
+   video itself. */
+:root[hune-theme] #urlbar :is(#reader-mode-button, #translations-button, #urlbar-zoom-button, #picture-in-picture-button, #pageActionButton, #share-button, #taskbar-tabs-button, #split-view-button) {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ toolbar buttons */
+
+:root[hune-theme] toolbarbutton .toolbarbutton-icon,
+:root[hune-theme] toolbarbutton .toolbarbutton-badge-stack {
+  border-radius: 10px !important;
+  transition: background-color .15s var(--hune-ease-soft);
+}
+
+/* Back and forward only when they can act (the prototype's rule). */
+:root[hune-theme] #back-button[disabled="true"],
+:root[hune-theme] #forward-button[disabled="true"] {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ Floorp parts */
+
+:root[hune-theme] .titlebar-buttonbox-container {
+  margin-inline-start: 10px;
+}
+
+/* Window controls: quiet until hovered, on Hune's radius. */
+:root[hune-theme] .titlebar-buttonbox {
+  gap: 2px;
+}
+
+:root[hune-theme] .titlebar-button {
+  appearance: none !important;
+  border-radius: 10px !important;
+  margin-block: 6px !important;
+  padding: 7px 12px !important;
+  background-color: transparent !important;
+  color: var(--hune-text-2) !important;
+}
+
+:root[hune-theme] .titlebar-button > .toolbarbutton-icon {
+  background-color: transparent !important;
+  fill: currentColor !important;
+}
+
+:root[hune-theme] .titlebar-button:hover {
+  background-color: var(--hune-hover) !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .titlebar-button:hover:active {
+  background-color: var(--hune-press) !important;
+}
+
+/* A pressed toolbar button (the sidebar toggle) is a tint, not a block. */
+:root[hune-theme] #nav-bar toolbarbutton[checked] > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background-color: var(--hune-hover) !important;
+}
+
+/* Address field: fewer things. Copy and the star stay, quiet until
+   hovered. */
+:root[hune-theme] #hune-copy-button[hidden] {
+  display: none !important;
+}
+
+:root[hune-theme] #hune-copy-button > .urlbar-icon {
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='context-fill' stroke-width='1.4' stroke-linejoin='round'%3E%3Crect x='5.2' y='5.2' width='8.6' height='8.6' rx='2'/%3E%3Cpath d='M10.8 5.2V4a1.8 1.8 0 0 0-1.8-1.8H4A1.8 1.8 0 0 0 2.2 4v5A1.8 1.8 0 0 0 4 10.8h1.2'/%3E%3C/svg%3E");
+}
+
+:root[hune-theme] #urlbar :is(#hune-copy-button, #star-button-box) {
+  transition: opacity .15s var(--hune-ease-soft);
+}
+
+:root[hune-theme] #urlbar:not(:hover, [focused]) :is(#hune-copy-button, #star-button-box:not([starred])) {
+  opacity: 0;
+}
+
+/* The note under the address field after a copy. */
+#hune-copy-toast {
+  position: fixed;
+  z-index: 2147482500;
+  transform: translateX(-100%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: var(--hune-surface, #F3E7D6);
+  color: var(--hune-text);
+  border: 1px solid var(--hune-tab-active-ring);
+  box-shadow: 0 14px 36px var(--hune-card-shadow, rgba(40, 25, 10, .18));
+  font: 500 13px/1.3 var(--hune-font, sans-serif);
+  animation: hune-launcher-in .16s var(--hune-ease-soft);
+}
+
+#hune-copy-toast[hidden] {
+  display: none;
+}
+
+#hune-copy-toast > button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--hune-press);
+  color: var(--hune-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#hune-copy-toast > button[hidden] {
+  display: none;
+}
+
+#hune-copy-toast > button:hover {
+  background: color-mix(in srgb, var(--hune-dusk) 22%, transparent);
+}
+
+:root[hune-theme] .titlebar-close:hover {
+  background-color: var(--hune-close-hover) !important;
+  color: #FFF8F2 !important;
+}
+
+/* ------------------------------------------------------------ site panel */
+
+/* Hune's section of the site panel (hune-site): the permissions the site
+   holds. The panel is about safety only. */
+#hune-site-section {
+  display: grid;
+  gap: 4px;
+  margin: 4px 8px 8px;
+  font: 400 13px/1.3 var(--hune-font);
+  color: var(--hune-text);
+}
+
+#hune-site-section[hidden],
+#hune-site-section [hidden] { display: none !important; }
+
+#hune-site-section button {
+  appearance: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+#hune-site-section .hune-site-title {
+  margin: 6px 4px 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hune-muted);
+}
+
+#hune-site-section .hune-site-perms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#hune-site-section .hune-site-perms li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 4px;
+  border-radius: 10px;
+}
+
+#hune-site-section .hune-site-perms li:hover { background: var(--hune-hover); }
+
+#hune-site-section .hune-site-perm { flex: 1; font-weight: 500; }
+#hune-site-section .hune-site-state { color: var(--hune-muted); }
+
+#hune-site-section .hune-site-remove {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background-color: transparent;
+  position: relative;
+}
+
+#hune-site-section .hune-site-remove::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background-color: var(--hune-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+#hune-site-section .hune-site-remove:hover { background-color: var(--hune-press); }
+#hune-site-section .hune-site-remove:hover::before { background-color: var(--hune-text); }
+
+#hune-site-section button:focus-visible {
+  outline: 2px solid var(--hune-dusk);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------ extensions in the address field */
+
+/* The extensions button sits at the right end of the field (moved there by
+   hune-theme/layout.ts), the size of the field's own icons. */
+:root[hune-theme] #urlbar #unified-extensions-button {
+  margin: 0 2px 0 0 !important;
+  padding: 0 !important;
+  align-self: center;
+  -moz-context-properties: fill, fill-opacity;
+  fill: var(--hune-muted);
+}
+
+:root[hune-theme] #urlbar #unified-extensions-button > .toolbarbutton-badge-stack {
+  padding: 5px !important;
+  border-radius: 9px !important;
+}
+
+:root[hune-theme] #urlbar #unified-extensions-button:hover > .toolbarbutton-badge-stack {
+  background-color: color-mix(in srgb, var(--hune-text) 8%, transparent) !important;
+}
+
+:root[hune-theme] #urlbar #unified-extensions-button[open] > .toolbarbutton-badge-stack {
+  background-color: color-mix(in srgb, var(--hune-text) 12%, transparent) !important;
+}
+
+/* ------------------------------------------------------------ bookmarks bar */
+
+/* A quiet row under the address bar: Red Hat Display, small pills. */
+/* The tab list starts right under the top bar: the bookmarks bar only
+   holds bookmarks over the page, so its left part is free. */
+:root[hune-theme][hune-urlbar-placed] #sidebar-container {
+  margin-top: calc(-1 * var(--hune-bookmarks-h, 0px)) !important;
+  position: relative;
+  z-index: 1;
+}
+
+/* Right under the address field and exactly as wide (hune-theme/topbar.ts
+   sets the two variables). */
+:root[hune-theme] #PersonalToolbar {
+  --hune-bookmarks-height: 30px;
+  min-height: var(--hune-bookmarks-height) !important;
+  max-height: var(--hune-bookmarks-height) !important;
+  padding: 0 12px 4px !important;
+}
+
+:root[hune-theme][hune-urlbar-placed] #PersonalToolbar {
+  /* -1px: the first button's 1px margin, so its edge meets the field's. */
+  padding-inline-start: calc(var(--hune-url-left) - 1px) !important;
+  padding-inline-end: 0 !important;
+}
+
+:root[hune-theme][hune-urlbar-placed] #PersonalToolbar > #personal-toolbar-empty,
+:root[hune-theme][hune-urlbar-placed] #PersonalToolbar > #personal-bookmarks {
+  max-width: var(--hune-url-width) !important;
+}
+
+:root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item {
+  margin: 0 1px !important;
+  padding: 3px 9px !important;
+  min-height: 24px !important;
+  border-radius: 9px !important;
+  color: var(--hune-text-2) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+  transition: background-color .15s var(--hune-ease-soft);
+}
+
+:root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item:hover,
+:root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item[open] {
+  background: color-mix(in srgb, var(--hune-text) 7%, transparent) !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] #PersonalToolbar toolbarbutton.bookmark-item > .toolbarbutton-icon {
+  /* The size the favicon files are drawn for: 16px, never scaled. */
+  width: 16px !important;
+  height: 16px !important;
+  margin-inline-end: 6px !important;
+  image-rendering: auto;
+  object-fit: contain;
+}
+
+/* An empty bar shows nothing: no hint, and the row shrinks to a sliver. */
+:root[hune-theme] #personal-toolbar-empty {
+  display: none !important;
+}
+
+:root[hune-theme] #PersonalToolbar:has(#personal-toolbar-empty:not([hidden])) {
+  --hune-bookmarks-height: 4px;
+  padding-block: 0 !important;
+}
+
+/* Compact mode hides the bookmarks bar with the top bar (compact mode
+   section). */
+
+/* On Hune's own pages the identity chip is the logo alone: the name next to
+   it repeats what the window already says. */
+:root[hune-theme] #identity-box.chromeUI #identity-icon-label {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ site panel */
+
+/* Firefox 161's site panel (the shield) shows Firefox's own illustration on
+   a violet card: Hune drops the illustration and tints the card with its
+   own colours. */
+:root[hune-theme] :is(#trustpanel-graphic-image, #trustpanel-graphic-image-legacy) {
+  display: none !important;
+}
+
+:root[hune-theme] #trustpanel-graphic-section {
+  background: var(--hune-tile) !important;
+  color: var(--hune-text) !important;
+  border-radius: var(--hune-r-card, 16px) !important;
+}
+
+:root[hune-theme] #trustpanel-graphic-section :is(.trustpanel-header, #trustpanel-description) {
+  color: inherit !important;
+}
+
+/* ------------------------------------------------------------ extensions panel */
+
+/* With no extension: Hune's gust line in place of Firefox's illustration
+   (words set by hune-theme/layout.ts). */
+#unified-extensions-empty-state > img.extensions-onboardingpanel-state {
+  display: none !important;
+}
+
+#unified-extensions-empty-state::before {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 8px auto 4px;
+  border-radius: 18px;
+  background-color: var(--hune-dusk);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 15c4-5 8-5 12-2s5 2 6 1M3 19c4-3 8-3 12-1M7 9c3-3 6-3 9-1'/%3E%3C/svg%3E") center / 40px no-repeat;
+}

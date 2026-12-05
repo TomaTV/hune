@@ -127,3 +127,17 @@ Added by Hune for updates and the install folder:
 | `bridge/startup/src/about-preferences.ts` (`initGeneralCategoryIcon`, end of file) | The first settings pane (Firefox's "Account and sync", named "General" in Hune) gets the General icon, not the account avatar | Finishing v1 |
 | `hune/fluent-text.ts` (new), `hune/locales.ts` (one call), `hune/fluent_text_test.ts` (new) | Hune's wording for Firefox messages in the 12 packaged languages: passwords intro and remove-all dialog (no Sync, no breach alerts), "General" for the first settings pane, "New tab" in English. `hune/chrome/theme/pages.css` also hides the policy banner (`#policies-container-content`) | Finishing v1 |
 | `hune/qa.ts` (`PREFERENCES_CHECK`, `LOGINS_CHECK`, `check` on two pages) | The QA checks the settings and passwords pages show none of the above | Finishing v1 |
+
+## Redesign T0: foundation
+
+Each later task of the redesign adds its own section below
+(`design/refonte/PLAN.md`, "Files each task owns").
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` (Hune pages list, one import) | Hune's pages registered from the route table of `hune-pages/url.ts` (`huneAboutPages()`), checked in parallel: settings, hub, history, bookmarks, usage, hune-test, and the empty `about:hune-downloads`, `about:hune-passwords`, `about:hune-extensions` | Redesign T0 |
+| `browser-features/chrome/common/hune-pages/{url.ts,index.ts}`, `hune/routes_test.ts` (in `check.ts`), `hune/qa.ts` `routes`, `hune/chrome/pages/newtab.js` (route table) | Final route table: `hune://<name>/<section>`; the address bar shows the hune:// address; redirects from Firefox's pages (about:preferences waits for T4, about:downloads and about:logins for T5, about:addons for T6) | Redesign T0 |
+| `hune/chrome/theme/hune.css` → `tokens.css`, `frame.css`, `topbar.css`, `sidebar.css`, `menus.css`, `compact.css`, `misc.css`, `space-theme.css` | The chrome theme split by area, a pure move; `hune.css` only imports them (`hune/finitions_test.ts` reads them) | Redesign T0 |
+| `hune/chrome/pages/ui.css` (new, imported by `base.css`), `hune/chrome/pages/{downloads,passwords,extensions}.{html,js}` (new, empty) | Shared components of the redesign, opt-in with `class="ui"`; empty pages for T5 and T6 | Redesign T0 |
+| `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
+| `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |

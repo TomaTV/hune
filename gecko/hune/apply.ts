@@ -20,8 +20,31 @@ import {
 export type Target = "windows" | "linux";
 
 const HUNE_DIR = path.dirname(path.fromFileUrl(import.meta.url));
-const PREF_BEGIN = "// --- Hune prefs begin (hune/prefs/hune.js) ---";
+const PREF_BEGIN = "// --- Hune prefs begin (hune/prefs/*.js) ---";
 const PREF_END = "// --- Hune prefs end ---";
+
+/**
+ * Hune's pref files (hune/prefs/), in the order they are appended: hune.js,
+ * then one file per area of the redesign (design/refonte/PLAN.md, T0), so
+ * each task adds prefs to its own file. A later definition wins.
+ */
+export const PREF_FILES = [
+  "hune.js",
+  "topbar.js",
+  "sidebar.js",
+  "pages.js",
+  "firstrun.js",
+  "space-theme.js",
+];
+
+/** Every pref file of `dir`, in PREF_FILES order, as one text. */
+export function huneprefs(dir: string = path.join(HUNE_DIR, "prefs")): string {
+  return PREF_FILES.map((name) =>
+    `// --- prefs/${name} ---\n` +
+    Deno.readTextFileSync(path.join(dir, name)).replaceAll("\r\n", "\n")
+      .trimEnd()
+  ).join("\n\n");
+}
 
 export interface ApplyOptions {
   target: Target;
@@ -30,6 +53,8 @@ export interface ApplyOptions {
   log?: (message: string) => void;
   /** Keep the component sheet (about:hune-test): test builds only. */
   testPage?: boolean;
+  /** Where the pref files are (tests); hune/prefs by default. */
+  prefsDir?: string;
 }
 
 function copyFile(from: string, to: string): void {
@@ -495,17 +520,18 @@ function huneDefaults(binDir: string): string {
   return huneJs;
 }
 
-function applyPrefs(binDir: string, options: ApplyOptions): void {
+export function applyPrefs(binDir: string, options: ApplyOptions): void {
   const log = options.log ?? console.log;
   const huneJs = huneDefaults(binDir);
   let text = Deno.readTextFileSync(huneJs);
-  const begin = text.indexOf(PREF_BEGIN);
+  // The marker's prefix: builds before the split named hune/prefs/hune.js.
+  const begin = text.indexOf("// --- Hune prefs begin");
   if (begin >= 0) {
     const end = text.indexOf(PREF_END, begin);
     text = text.slice(0, begin).trimEnd() + "\n" +
       (end >= 0 ? text.slice(end + PREF_END.length) : "");
   }
-  const prefs = Deno.readTextFileSync(path.join(HUNE_DIR, "prefs", "hune.js"));
+  const prefs = huneprefs(options.prefsDir);
   text =
     `${text.trimEnd()}\n\n${PREF_BEGIN}\n${prefs.trimEnd()}\n${PREF_END}\n`;
   Deno.writeTextFileSync(huneJs, text);

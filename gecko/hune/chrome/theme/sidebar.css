@@ -1,0 +1,836 @@
+/* Hune browser chrome theme, the sidebar: vertical tabs, day headings, spaces switcher, space card, essentials, tab badges, split tabs.
+ * Part of hune.css (see its header), split by area in the redesign's T0
+ * (design/refonte/PLAN.md, "Files each task owns"). Moved as it was. */
+
+/* ------------------------------------------------------------ vertical tabs */
+
+:root[hune-theme] sidebar-main {
+  padding-inline: 6px 0 !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab {
+  padding-inline: 4px !important;
+  padding-block: 1px !important;
+  min-height: 0 !important;
+}
+
+/* One rhythm in the tab list: rows of 34px, 2px apart; the selected pill
+   and "New tab" share their edges, icons and day headings one column. */
+:root[hune-theme] #vertical-tabs .tab-stack,
+:root[hune-theme] #vertical-tabs .tab-background {
+  min-height: 34px !important;
+}
+
+:root[hune-theme] #vertical-tabs .tab-background {
+  margin-inline: 0 !important;
+  margin-block: 0 !important;
+}
+
+:root[hune-theme] #vertical-tabs .tab-content {
+  padding-inline: 14px 6px !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:not([selected], [multiselected]):hover .tab-background {
+  background-color: var(--hune-hover) !important;
+}
+
+/* The close button only on the selected or hovered tab. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:not([selected], :hover) .tab-close-button {
+  visibility: hidden !important;
+}
+
+:root[hune-theme] .tabbrowser-tab .tab-background {
+  border-radius: var(--hune-r-control) !important;
+  box-shadow: none !important;
+  border: none !important;
+  transition: background-color .15s var(--hune-ease-soft);
+}
+
+:root[hune-theme] .tabbrowser-tab:is([selected], [multiselected]) .tab-background {
+  background-color: var(--hune-tab-active) !important;
+  /* Flat: the tab sits in the list, not over it. */
+  box-shadow: 0 0 0 1px var(--hune-tab-active-ring) !important;
+}
+
+:root[hune-theme] .tabbrowser-tab .tab-label {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--hune-text-2) !important;
+}
+
+/* The selected tab's icons (site, close) in the theme's ink: Firefox gives
+   them the system's selection colour, dark on a dark night. */
+:root[hune-theme] .tabbrowser-tab:is([selected], [visuallyselected]) .tab-content {
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .tabbrowser-tab[selected] .tab-label {
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .tab-close-button {
+  border-radius: 8px !important;
+}
+
+:root[hune-theme] .tab-close-button:hover {
+  background-color: var(--hune-close-hover) !important;
+  fill: var(--hune-on-accent) !important;
+  color: var(--hune-on-accent) !important;
+}
+
+
+/* "New tab" sits at the top of the list, as in the prototype. */
+:root[hune-theme] #vertical-tabs #tabbrowser-arrowscrollbox {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+:root[hune-theme] #vertical-tabs #tabbrowser-arrowscrollbox-periphery {
+  order: -1 !important;
+  margin-bottom: 4px !important;
+}
+
+/* When the list overflows, Firefox swaps in a second button after the
+   scrolling list: keep it at the top too. */
+:root[hune-theme] #vertical-tabs #tabbrowser-tabs > :is(#tabbrowser-arrowscrollbox, #tabbrowser-tab-a11y-desc) {
+  order: 1 !important;
+}
+
+:root[hune-theme] #vertical-tabs #vertical-tabs-newtab-button {
+  margin-block: 0 4px !important;
+}
+
+:root[hune-theme] #vertical-tabs :is(#tabs-newtab-button, #vertical-tabs-newtab-button) {
+  margin-inline: 4px !important;
+  padding-inline: 14px !important;
+  min-height: 34px !important;
+  border-radius: var(--hune-r-control) !important;
+  color: var(--hune-text-2) !important;
+  font-weight: 500 !important;
+}
+
+/* No promotional card in the tab list. */
+:root[hune-theme] #drag-to-pin-promo-card {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ day headings */
+
+/* "Today" / "Earlier" above the first tab of each group (set by the
+   hune-theme feature from the tabs' last use). */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group] {
+  margin-top: 26px !important;
+  position: relative;
+  overflow: visible !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group]::before {
+  content: attr(hune-group);
+  position: absolute;
+  inset-inline-start: 18px;
+  top: -20px;
+  font: 600 10.5px/1 var(--hune-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hune-muted);
+  pointer-events: none;
+}
+
+/* "Earlier · n asleep": the heading opens and closes the fold of old
+   sleeping tabs. While closed, those tabs leave the list; when the tab
+   carrying the heading is one of them, only its heading stays. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group-fold]::before {
+  pointer-events: none;
+  cursor: default;
+}
+
+/* Its chevron: points right while folded, down while open. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group-fold]::after {
+  content: "";
+  position: absolute;
+  top: -21px;
+  inset-inline-end: 14px;
+  width: 12px;
+  height: 12px;
+  background-color: var(--hune-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.8 7.7 6l-3.2 3.2'/%3E%3C/svg%3E") center / 12px no-repeat;
+  transition: transform .18s var(--hune-ease-soft);
+  pointer-events: none;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group-fold="open"]::after {
+  transform: rotate(90deg);
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group-fold]:hover::after {
+  background-color: var(--hune-text);
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[hune-group-fold]:hover::before {
+  color: var(--hune-text);
+}
+
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper]:not([hune-group]) {
+  display: none !important;
+}
+
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper][hune-group] {
+  min-height: 0 !important;
+  height: 0 !important;
+  padding-block: 0 !important;
+}
+
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper][hune-group] > *,
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper][hune-group] .tab-stack * {
+  visibility: hidden !important;
+}
+
+:root[hune-theme][hune-earlier-folded] #vertical-tabs .tabbrowser-tab[hune-sleeper][hune-group]:not([hune-group-fold])::after {
+  display: none !important;
+}
+
+/* Favicons only (sidebar collapsed): a short rule in place of the words. */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab[hune-group] {
+  margin-top: 14px !important;
+}
+
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab[hune-group]::before {
+  content: "";
+  inset-inline-start: 18px;
+  top: -9px;
+  width: 16px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--hune-muted) 45%, transparent);
+}
+
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-launcher-splitter {
+  display: none !important;
+}
+
+/* A thin strip at the left edge keeps the hidden sidebar reachable. */
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container {
+  background-color: var(--hune-frame) !important;
+}
+
+/* ------------------------------------------------------------ spaces switcher */
+
+/* Bottom left of the sidebar: the current space's name and one dot per
+   space (hune-spaces feature), as in the Servo prototype. */
+:root[hune-theme] #sidebar-container {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+:root[hune-theme] #sidebar-container > sidebar-main {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+:root[hune-theme] #hune-spaces {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 6px 8px 12px;
+  padding: 8px 4px 0 6px;
+  font: 500 13px/1 var(--hune-font);
+  color: var(--hune-text-2);
+}
+
+:root[hune-theme] #hune-spaces[hidden] {
+  display: none;
+}
+
+:root[hune-theme] #hune-spaces button {
+  appearance: none;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: start;
+  padding: 6px 4px;
+  border-radius: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-name:hover {
+  background: var(--hune-hover);
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--hune-muted) 45%, transparent);
+  transition: width .25s var(--hune-ease-wind), background-color .2s var(--hune-ease-soft);
+  position: relative;
+}
+
+/* A 6px dot is too small to hit: its click area reaches 22px high and a
+   little beyond its sides. */
+:root[hune-theme] #hune-spaces .hune-spaces-dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px -2px;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dot[aria-current="true"] {
+  width: 18px;
+  background: var(--hune-dusk);
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-add {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  color: var(--hune-muted);
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-add svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-add:hover {
+  background: var(--hune-hover);
+  color: var(--hune-text);
+}
+
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #hune-spaces {
+  margin-bottom: 10px;
+}
+
+/* The space's icon before its name, dots in each space's colour. */
+:root[hune-theme] #hune-spaces .hune-spaces-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-name svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--hune-space, currentColor);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dot[style*="--dot"] {
+  background: color-mix(in srgb, var(--dot) 45%, transparent);
+}
+
+:root[hune-theme] #hune-spaces .hune-spaces-dot[aria-current="true"] {
+  background: var(--dot, var(--hune-dusk));
+}
+
+/* Favicons only (sidebar collapsed): the space's icon alone, centred
+   under the favicons; a click still goes to the next space. */
+:root[hune-theme]:has(#tabbrowser-tabs[orient="vertical"]:not([expanded])) #hune-spaces {
+  justify-content: flex-start;
+  margin-inline: 6px;
+  padding-inline: 12px 0;
+}
+
+:root[hune-theme]:has(#tabbrowser-tabs[orient="vertical"]:not([expanded])) #hune-spaces :is(.hune-spaces-name > span, .hune-spaces-dots, .hune-spaces-add) {
+  display: none !important;
+}
+
+/* The window in the colour of its space: a light tint of the frame, the
+   sidebar's glow and a mark on the selected tab. Spaces without a chosen
+   look keep the sand (day) or the night. */
+:root[hune-theme="day"][hune-space-tinted]:not([privatebrowsingmode]) {
+  --hune-frame: color-mix(in srgb, var(--hune-space) 12%, #F1E4D1);
+  --hune-glow: color-mix(in srgb, var(--hune-space) 26%, transparent);
+}
+
+:root[hune-theme="night"][hune-space-tinted]:not([privatebrowsingmode]) {
+  --hune-space-night: color-mix(in srgb, var(--hune-space) 72%, #FFFFFF);
+  --hune-frame: color-mix(in srgb, var(--hune-space) 9%, #121016);
+  --hune-glow: color-mix(in srgb, var(--hune-space) 18%, transparent);
+}
+
+:root[hune-theme="night"][hune-space-tinted]:not([privatebrowsingmode]) #hune-spaces {
+  --hune-space: var(--hune-space-night);
+}
+
+/* The selected tab takes the space's colour as its background (no mark on
+   its edge); the badges laid over its icon follow (--hune-tab-active). */
+:root[hune-theme="day"][hune-space-tinted]:not([privatebrowsingmode]) {
+  --hune-tab-active: color-mix(in srgb, var(--hune-space) 15%, #FFFCF7);
+  --hune-tab-active-ring: color-mix(in srgb, var(--hune-space) 22%, transparent);
+}
+
+:root[hune-theme="night"][hune-space-tinted]:not([privatebrowsingmode]) {
+  --hune-tab-active: color-mix(in srgb, var(--hune-space-night) 20%, #24202A);
+  --hune-tab-active-ring: color-mix(in srgb, var(--hune-space-night) 20%, transparent);
+}
+
+/* A space's container shows in the space's colour; the tab's container
+   line is left out, the window already says which space this is. */
+:root[hune-theme][hune-space-tinted] #userContext-label,
+:root[hune-theme][hune-space-tinted] #userContext-indicator {
+  color: var(--hune-space) !important;
+  fill: var(--hune-space) !important;
+}
+
+:root[hune-theme="night"][hune-space-tinted] :is(#userContext-label, #userContext-indicator) {
+  color: var(--hune-space-night) !important;
+  fill: var(--hune-space-night) !important;
+}
+
+:root[hune-theme][hune-space-tinted] #vertical-tabs .tab-context-line {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ space card */
+
+#hune-space-card {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--hune-frame) 35%, transparent);
+  backdrop-filter: blur(10px);
+  animation: hsc-in .22s var(--hune-ease-soft) both;
+  font: 400 14px/1.4 var(--hune-font);
+  color: var(--hune-text);
+}
+
+#hune-space-card.closing {
+  animation: hsc-out .16s var(--hune-ease-soft) both;
+}
+
+@keyframes hsc-in { from { opacity: 0; } }
+@keyframes hsc-out { to { opacity: 0; } }
+
+#hune-space-card .hsc-card {
+  --hsc-color: var(--hune-dusk);
+  width: min(460px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 28px;
+  background: var(--hune-panel);
+  box-shadow: 0 0 0 1px var(--hune-card-ring), 0 30px 80px -20px var(--hune-card-shadow);
+  animation: hsc-rise .32s var(--hune-ease-wind) both;
+}
+
+@keyframes hsc-rise { from { transform: translateY(14px) scale(.98); } }
+
+#hune-space-card .hsc-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+#hune-space-card .hsc-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hsc-color) 18%, transparent);
+  color: var(--hsc-color);
+  transition: background-color .2s var(--hune-ease-soft), color .2s var(--hune-ease-soft);
+}
+
+:root[hune-theme="night"] #hune-space-card .hsc-badge {
+  color: color-mix(in srgb, var(--hsc-color) 72%, #FFFFFF);
+}
+
+#hune-space-card svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#hune-space-card .hsc-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#hune-space-card .hsc-name {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--hune-border);
+  border-radius: 14px;
+  background: var(--hune-field-focus);
+  color: var(--hune-text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+#hune-space-card .hsc-name:focus {
+  border-color: color-mix(in srgb, var(--hsc-color) 60%, var(--hune-border));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--hsc-color) 16%, transparent);
+}
+
+#hune-space-card .hsc-label {
+  margin: 16px 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--hune-muted);
+}
+
+#hune-space-card button {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+#hune-space-card .hsc-purposes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#hune-space-card .hsc-chip {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--hune-border);
+  border-radius: 16px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#hune-space-card .hsc-chip:hover { background: var(--hune-hover); }
+
+#hune-space-card .hsc-chip[aria-checked="true"] {
+  border-color: var(--hsc-color);
+  background: color-mix(in srgb, var(--hsc-color) 14%, transparent);
+}
+
+#hune-space-card .hsc-icons {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+#hune-space-card .hsc-icon {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hune-hover);
+  color: var(--hune-text-2);
+}
+
+#hune-space-card .hsc-icon svg { width: 20px; height: 20px; }
+#hune-space-card .hsc-icon:hover { background: var(--hune-press); }
+
+#hune-space-card .hsc-icon[aria-checked="true"] {
+  background: color-mix(in srgb, var(--hsc-color) 18%, transparent);
+  color: var(--hune-text);
+  box-shadow: inset 0 0 0 1.5px var(--hsc-color);
+}
+
+#hune-space-card .hsc-colors {
+  display: flex;
+  gap: 10px;
+}
+
+#hune-space-card .hsc-color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  transition: transform .15s var(--hune-ease-soft), box-shadow .15s var(--hune-ease-soft);
+}
+
+#hune-space-card .hsc-color:hover { transform: scale(1.1); }
+
+#hune-space-card .hsc-color[aria-checked="true"] {
+  box-shadow: 0 0 0 3px var(--hune-panel), 0 0 0 5px var(--swatch);
+}
+
+#hune-space-card :is(.hsc-chip, .hsc-icon, .hsc-color, .hsc-ok, .hsc-cancel, .hsc-more):focus-visible {
+  outline: 2px solid var(--hsc-color);
+  outline-offset: 2px;
+}
+
+#hune-space-card .hsc-own {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--hune-hover);
+}
+
+#hune-space-card .hsc-own input {
+  margin: 2px 0 0;
+  accent-color: var(--hsc-color);
+}
+
+#hune-space-card .hsc-own > span {
+  display: grid;
+  gap: 2px;
+}
+
+#hune-space-card .hsc-own strong { font-weight: 600; }
+
+#hune-space-card .hsc-hint {
+  font-size: 12px;
+  color: var(--hune-muted);
+}
+
+#hune-space-card .hsc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+#hune-space-card .hsc-more {
+  margin-inline-end: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--hune-muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#hune-space-card .hsc-cancel,
+#hune-space-card .hsc-ok {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+#hune-space-card .hsc-cancel { background: transparent; }
+#hune-space-card .hsc-cancel:hover { background: var(--hune-hover); }
+
+#hune-space-card .hsc-ok {
+  background: var(--hune-accent);
+  color: var(--hune-on-accent);
+}
+
+/* ------------------------------------------------------------ essentials */
+
+/* Pinned tabs are Hune's Essentials: shown in every space (Firefox never
+   hides a pinned tab), small tinted tiles at the top of the list. */
+:root[hune-theme] #vertical-tabs #pinned-tabs-container {
+  --tab-pinned-min-width-expanded: 48px !important;
+  padding-inline: 4px !important;
+  gap: 6px !important;
+  position: relative;
+}
+
+:root[hune-theme] #vertical-tabs #pinned-tabs-container:has(.tabbrowser-tab) {
+  margin-top: 22px !important;
+  margin-bottom: 8px !important;
+}
+
+:root[hune-theme] #vertical-tabs #pinned-tabs-container:has(.tabbrowser-tab)::before {
+  content: attr(hune-label);
+  position: absolute;
+  inset-inline-start: 18px;
+  top: -18px;
+  font: 600 10.5px/1 var(--hune-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hune-muted);
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned] {
+  padding: 0 !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned] .tab-background {
+  min-height: 44px !important;
+  border-radius: var(--hune-r-control) !important;
+  background-color: var(--hune-tile) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned]:nth-child(3n + 2) .tab-background {
+  background-color: var(--hune-tile-2) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned]:nth-child(3n + 3) .tab-background {
+  background-color: var(--hune-tile-3) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned][selected] .tab-background {
+  box-shadow: 0 0 0 1.5px var(--hune-text-2) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pinned] .tab-content {
+  padding: 0 !important;
+  justify-content: center !important;
+}
+
+/* ------------------------------------------------------------ tab badges */
+
+/* Sound and sleep are small badges at the top right of the favicon, so they
+   read the same in the full tab list and in compact mode (favicons only).
+   Firefox's overlay image carries them: a click on the sound badge mutes or
+   unmutes, as Firefox does. A sleeping tab (not loaded: it gave its memory
+   back) shows a small clock and is quieter; it plays no sound, so the two
+   never meet. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab .tab-audio-button {
+  display: none !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:is([soundplaying], [muted], [activemedia-blocked]) .tab-icon-overlay {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  inset: -6px auto auto 9px !important;
+  width: 13px !important;
+  height: 13px !important;
+  margin: 0 !important;
+  padding: 1.5px !important;
+  border-radius: 50% !important;
+  background-color: var(--hune-frame) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hune-text) 10%, transparent) !important;
+  -moz-context-properties: fill !important;
+  fill: var(--hune-text) !important;
+  z-index: 1;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[selected] .tab-icon-overlay {
+  /* The selected pill's colour laid over the frame, as under the badge. */
+  background: linear-gradient(var(--hune-tab-active), var(--hune-tab-active)), var(--hune-frame) !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[soundplaying]:not([muted]) .tab-icon-overlay {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='context-fill'%3E%3Cpath d='M2 6h2.4L8 3v10L4.4 10H2z'/%3E%3Cpath d='M10.6 5.4a3.6 3.6 0 0 1 0 5.2M12.4 3.6a6.2 6.2 0 0 1 0 8.8' fill='none' stroke='context-fill' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:is([muted], [activemedia-blocked]) .tab-icon-overlay {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='context-fill'%3E%3Cpath d='M2 6h2.4L8 3v10L4.4 10H2z'/%3E%3Cpath d='M10.5 6l4 4M14.5 6l-4 4' fill='none' stroke='context-fill' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned]) .tab-icon-image {
+  filter: grayscale(1);
+  opacity: .5;
+}
+
+:root[hune-theme] #vertical-tabs .tabbrowser-tab[pending]:not([pinned]) .tab-label {
+  opacity: .62;
+}
+
+/* A sleeping tab: a small moon at the end of its row, where the close
+   button shows on hover. */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] .tabbrowser-tab[pending]:not([pinned], :hover, [selected]) .tab-content::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-inline: 4px 6px;
+  background-color: var(--hune-muted);
+  opacity: .8;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12.8 9.6A5.2 5.2 0 0 1 6.4 3.2a5.2 5.2 0 1 0 6.4 6.4z'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+/* Firefox narrows the favicon's space when its sound overlay shows; the
+   badge sits over the favicon, so the title stays where it was. */
+:root[hune-theme] #vertical-tabs .tabbrowser-tab:not([pinned]) .tab-icon-image {
+  margin-inline-end: 7.5px !important;
+}
+
+/* Selected text in the window's fields: the dusk tint (sunset by day,
+   violet by night) in place of the system blue. */
+:root[hune-theme] :is(#urlbar-input, .searchbar-textbox, input, textarea)::selection {
+  background-color: color-mix(in srgb, var(--hune-dusk) 30%, transparent);
+  color: var(--hune-text);
+}
+
+/* ------------------------------------------------------------ split tabs */
+
+/* Tabs shown side by side in the page stay one per row in the tab list,
+   held together by a tinted card and a thin line from favicon to favicon. */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] tab-split-view-wrapper {
+  grid-template-columns: 1fr !important;
+  gap: 2px !important;
+  position: relative;
+  background-color: color-mix(in srgb, var(--hune-text) 5%, transparent) !important;
+  border-radius: 14px !important;
+}
+
+/* Favicons in line with the other tabs' (the card's inset is taken back). */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] tab-split-view-wrapper .tab-content {
+  padding-inline-start: 10px !important;
+}
+
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] tab-split-view-wrapper .tabbrowser-tab {
+  margin-inline: calc(-1 * var(--split-view-tab-strip-inset)) !important;
+  padding-inline: var(--split-view-tab-strip-inset) !important;
+}
+
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"] tab-split-view-wrapper .tabbrowser-tab > .tab-stack {
+  border: 0 !important;
+}
+
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"][expanded] tab-split-view-wrapper .tabbrowser-tab + .tabbrowser-tab > .tab-stack::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 17.25px;
+  top: -9px;
+  height: 12px;
+  width: 1.5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--hune-muted) 55%, transparent);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Favicons only: Firefox centres the split's favicons in a narrow card;
+   move them onto the column of the other favicons. */
+:root[hune-theme] #tabbrowser-tabs[orient="vertical"]:not([expanded]) tab-split-view-wrapper .tab-icon-stack {
+  margin-inline-start: 6px !important;
+}
