@@ -1,9 +1,10 @@
 # Redesign: implementation plan
 
 From the mock-ups in this folder (open `index.html`) to Hune's code in
-`gecko/`. Thomas approved the redesign on 2026-12-05, after a second pass
-(denser history and bookmarks, icon buttons with tooltips, full-height
-peek, a real "Retirer" button, a calmer passwords detail).
+`gecko/`. Thomas approved the redesign on 2026-12-05, after two review
+passes. Bookmarks, passwords, extensions, the main menu, first launch and
+night mode are approved as a first version: do not change them beyond
+this plan.
 
 ## Decisions
 
@@ -32,6 +33,31 @@ Thomas's answers (2026-12-05):
   retry, options, edit, new folder) is an icon button with a tooltip; the
   main action of a page or one that needs a word stays text.
 
+Second review (2026-12-05):
+
+- **Peek.** In compact mode the sidebar slides over the page card with
+  exactly its height (same top, same bottom); it never covers the top bar.
+- **Address in the sidebar.** Kept. In that mode the top bar can be normal,
+  reduced (32 px) or hidden (its buttons move to the head of the sidebar,
+  the Windows buttons appear at the top edge on hover).
+- **Address on top.** Its alignment (left, centre, right) and width are
+  settings in Appearance. Default alignment: to decide with Thomas when
+  the top bar is reviewed (left is the mock-up's proposal).
+- **Space icons.** Each space has an icon, chosen in Settings and in the
+  theme panel; the space bar can show icons instead of dots.
+- **History.** A History submenu in the main menu (show all, reopen the
+  last closed tab, recently closed tabs, recent pages, clear recent
+  history), and several lines selected and deleted at once in
+  `hune://history`.
+- **Space theme (what matters most to Thomas).** A panel, opened from the
+  space bar and from Settings › Appearance, sets per space: icon, plain
+  colour or gradient with its orientation, frost (blur, transparency), a
+  glow in the bottom-left corner, and controls that follow the colour
+  (active tab, current space, toggles, primary buttons). Mock-up
+  `07-space-theme.html`, task T12.
+- **Design system.** Thomas likes it; a large improvement pass comes
+  later (T13).
+
 Sizes: **S** under half a day, **M** one to two days, **L** three days or
 more. Every task ends with `deno run -A hune/check.ts` and
 `deno task test:host` passing (in `gecko/`), its screens added to the
@@ -48,12 +74,14 @@ T0 foundation ──┬─ T1 top bar ───────────┐
                 ├─ T5 library pages ─────┼─ T9 translations
                 ├─ T6 extensions ────────┼─ T10 visual bench
                 ├─ T7 memory ────────────┼─ T11 remove Firefox page styles
-                └─ T8 first launch ──────┘
+                ├─ T8 first launch ──────┤
+                └─ T12 space theme ──────┘   later: T13 design system pass
 ```
 
-T0 runs alone because it moves shared files. T1 to T8 then run in
+T0 runs alone because it moves shared files. T1 to T8 and T12 then run in
 parallel: each owns its files and touches no file of another. T9, T10 and
-T11 run after the others are merged.
+T11 run after the others are merged. T13 comes after the first public
+build.
 
 ## Rules that keep the tasks apart
 
@@ -92,9 +120,10 @@ parallel. No visible change except fonts.
   dependency notes.
 - Split `hune/chrome/theme/hune.css` by its existing sections, as a pure
   move, into `frame.css`, `topbar.css`, `sidebar.css`, `menus.css`,
-  `compact.css` and `misc.css`, imported in that order by `hune.css`.
+  `compact.css` and `misc.css`, imported in that order by `hune.css`;
+  plus an empty `space-theme.css` for T12.
 - Split `hune/prefs/hune.js` into `hune.js` plus empty `topbar.js`,
-  `sidebar.js`, `pages.js`, `firstrun.js`; `hune/apply.ts` appends them
+  `sidebar.js`, `pages.js`, `firstrun.js`, `space-theme.js`; `hune/apply.ts` appends them
   in a fixed order (with its test).
 - `browser-features/chrome/common/hune-pages/url.ts`: final route table:
   `hune://settings/<section>`, `hune://history`, `hune://bookmarks`,
@@ -128,6 +157,12 @@ Decisions).
   glyphs, Windows 11 Snap Layouts on maximise), no custom drawing.
 - Right-click on the top bar opens `#hune-layout-menu` (built by T2), not
   the Windows system menu (Alt+Space keeps it).
+- Address bar on top: alignment (left, centre, right) and width from
+  `hune.urlbar.align` and `hune.urlbar.maxWidth` (set in Settings ›
+  Appearance).
+- Top bar reduced (32 px) or hidden when the address is in the sidebar
+  (`hune.topbar.mode`); hidden: the Windows buttons appear at the top edge
+  on hover.
 
 ## T2. Sidebar, spaces and compact mode (L)
 
@@ -141,20 +176,23 @@ Owns: `hune-theme/layout.ts`, `index.ts`, `controller.ts`, `keys.ts`,
   no resize line, no invisible bar above the spaces.
 - Space bar: name, one dot per space in its colour, a click switches,
   hover shows name and Ctrl+1…9 (new shortcuts), long dot for the current
-  space. Space colour washes the whole window (no cut-off gradient); its
-  direction is a space setting.
+  space. Option: each space's icon instead of its dot. Each space stores
+  an icon and its look (T12 writes them through T2's exported API).
 - `#hune-layout-menu` (right-click on the sidebar and, through T1, the top
   bar): compact mode off / hide sidebar / hide top bar too, sidebar
-  left/right, address on top/in the sidebar. Nothing else in that menu:
-  no tab commands, no shortcut hints. Styled in `sidebar.css`.
-- Compact mode: the page takes the full width; the sidebar peeks from the
-  window edge over the whole window height, top bar included, so no part
-  of the page shows above or below it. One animation at a time; duration from
+  left/right, address on top/in the sidebar, and, only when the address is
+  in the sidebar, top bar normal / reduced / hidden. Nothing else in that
+  menu: no tab commands, no shortcut hints. Styled in `sidebar.css`.
+- Compact mode: the page takes the full width; the sidebar peeks over the
+  page card with exactly its height (same top, same bottom), never over
+  the top bar. One animation at a time; duration from
   `hune.ui.animationMs` (0, 160, 240, 320; default 240).
 - Sidebar on the right: mirror the layout.
 - Address in the sidebar (option, default on top): the address bar moves
-  to the head of the sidebar, domain only until focused; the top bar keeps
-  its buttons. T2 moves the address field; T1 styles it.
+  to the head of the sidebar, domain only until focused. With the top bar
+  hidden, its buttons (sidebar toggle, back, reload, menu) move to the
+  head of the sidebar. T2 moves the address field and the buttons; T1
+  styles them.
 - Leaving a space pauses its videos (music keeps playing), unless the
   setting says to keep everything playing.
 
@@ -167,6 +205,8 @@ Owns: `hune-theme/appmenu.ts`, `theme/menus.css`, its test.
   row, find, print, more tools · theme row, memory (live total), settings,
   help · quit. "Redémarrer pour mettre à jour" on top when an update is
   ready.
+- History is a submenu: show all history (Ctrl+H), reopen the last closed
+  tab, recently closed tabs, recent pages, clear recent history.
 - Firefox's app menu (PanelUI) and its Help submenu are never shown.
 
 ## T4. Settings (L)
@@ -197,7 +237,11 @@ Owns: `hune/chrome/pages/settings.{html,js,css}`,
   (off). The behaviour itself is T2's (space switch) and the bugs-coeur
   task's (tab switch).
 - Address bar position (on top / in the sidebar) in Appearance, the same
-  pref as T2's layout menu.
+  pref as T2's layout menu; with it, the address bar's alignment and
+  width, and the top bar mode (normal, reduced, hidden).
+- Spaces in Tabs and spaces: an icon per space, "show space icons in the
+  space bar", and a "Thème…" button that opens T12's panel; Appearance
+  links to the same panel.
 
 ## T5. History, bookmarks, downloads, passwords (L)
 
@@ -208,7 +252,9 @@ and the new `downloads.*`, `passwords.*`.
   no library nav between pages.
 - History: dense 32 px lines (time, icon, title, domain, space dot) under
   day headings, no cards; one space/period select; clear behind a trash
-  icon; open and delete icons on hover.
+  icon; open and delete icons on hover. Several lines at once: a select
+  button, Ctrl+click or Shift+click shows boxes, and the header becomes
+  "N sélectionnées · Tout désélectionner · Supprimer".
 - Bookmarks: dense folder tree and 32 px lines; new folder and
   import/export as icon buttons; edit and delete icons on hover; favicons
   drawn from a 32 px source.
@@ -279,3 +325,34 @@ sizes); `hune://test` covers panel, menus, colours (feedback 26).
 Owns: `hune/chrome/theme/pages.css`. Drop the rules for Firefox pages
 that are now redirected (preferences, add-ons, passwords, downloads,
 Floorp hub); keep error pages, `about:config` and reader view.
+
+## T12. Space theme panel (L, in parallel with T1 to T8, starts with a spike)
+
+Owns: a new `browser-features/chrome/common/hune-space-theme/`,
+`theme/space-theme.css`, `prefs/space-theme.js`, their tests. Reads and
+writes each space's icon and look only through T2's exported API.
+
+- Spike (S, first): on Floorp's Firefox 161 runtime, check that the window
+  frame can be translucent over the desktop with the Windows 11 backdrop
+  (`widget.windows.mica` and related prefs, or a transparent chrome
+  background) without C++, and what it costs in memory and GPU. Write the
+  result in `gecko/JOURNAL.md`. If it cannot, frost falls back to a blur
+  of the space's own gradient.
+- The panel of `07-space-theme.html`, opened from the space bar (click on
+  the space name, or right-click › "Thème et fond…") and from Settings:
+  icon, plain colour or two-colour gradient with presets and a custom
+  colour, orientation (dial and eight quick directions), blur and
+  transparency, the bottom-left glow, controls that follow the colour.
+  Changes apply live.
+- The colours drive CSS variables on the window (`--g1`, `--g2`,
+  `--angle`, `--sp-ink`, `--glow`); the chrome and Hune's pages read
+  them. Text contrast is checked for every preset, day and night (4.5:1
+  for text).
+- Switching space crossfades the look within the user's animation
+  duration; no other motion at the same time.
+
+## T13. Design system, large pass (later, after the first public build)
+
+Thomas likes the current sheet (`06-design-system.html`) and wants a
+larger improvement pass later: to be scoped with him then. Until then
+every task uses the tokens and components of T0 as they are.

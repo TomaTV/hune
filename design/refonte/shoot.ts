@@ -9,17 +9,18 @@
 const HERE = new URL(".", import.meta.url);
 
 const SCREENS: [string, (string | null)[]][] = [
-  ["01-main-window", [null, "compact", "peek", "context", "right", "address-side"]],
+  ["01-main-window", [null, "compact", "peek", "context", "right", "address-side", "address-side-slim", "address-side-hidden", "address-side-menu"]],
   ["02-first-launch", ["1", "2", "3", "4", "5", "6"]],
   ["03-settings", ["general", "appearance", "tabs", "search", "privacy"]],
-  ["04-main-menu", [null]],
-  ["05-history", [null]],
+  ["04-main-menu", [null, "history"]],
+  ["05-history", [null, "select"]],
   ["05-bookmarks", [null]],
   ["05-downloads", [null]],
   ["05-passwords", [null]],
   ["05-extensions", [null]],
   ["05-memory", [null]],
   ["06-design-system", [null]],
+  ["07-space-theme", ["1", "2", "3"]],
 ];
 const SIZES: [number, number][] = [[1920, 1080], [1366, 768]];
 const THEMES = ["day", "night"];

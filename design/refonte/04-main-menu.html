@@ -10,6 +10,8 @@
   .mainmenu { top: 40px; right: 146px; width: 300px; }
   .zoom { display: flex; align-items: center; gap: 2px; }
   .zoom .v { width: 48px; text-align: center; font: 500 var(--t-sm)/1 var(--font-mono); color: var(--text-2); }
+  .submenu { top: 143px; right: 450px; width: 340px; }
+  .submenu .mi .fav { margin: 0 0 0 1px; }
   .mem { font: 500 var(--t-sm)/1 var(--font-mono); color: var(--muted); }
 </style>
 </head>
@@ -18,12 +20,13 @@
 
 <section class="notes">
   <h2>4. Main menu</h2>
+  <p class="states">States: <a href="?">menu</a><a href="?state=history">History submenu</a></p>
   <h3>Why</h3>
   <p>Today there are two menus (Hune's and Firefox's hamburger panel) and Settings sits at the very top (feedback 23). One menu now, ordered by how often each thing is used: make something new, find something you had, act on this page, then Hune itself, then quit. Settings moves to the Hune group near the bottom, where people look for it in most desktop apps; <kbd>Ctrl+,</kbd> opens it from anywhere.</p>
   <h3>Order and content</h3>
   <ol>
     <li><b>New:</b> new tab, new window, new private window.</li>
-    <li><b>Your things:</b> history, bookmarks, downloads, passwords, extensions: each opens its Hune page in a tab.</li>
+    <li><b>Your things:</b> history, bookmarks, downloads, passwords, extensions: each opens its Hune page in a tab. History is a submenu (Thomas's second review, as in Zen or Firefox): show all history, reopen the last closed tab, recently closed tabs, recent pages, clear recent history.</li>
     <li><b>This page:</b> zoom (inline: minus, value, plus, full screen), find in page, print, and "Plus d'outils" (save page, translate, reader view, developer tools).</li>
     <li><b>Hune:</b> theme (three icons inline), memory with its live total, settings, help and what's new.</li>
     <li><b>Quit.</b></li>
@@ -48,7 +51,7 @@
       ${mi("window", "Nouvelle fenêtre", "Ctrl+N")}
       ${mi("private", "Nouvelle fenêtre privée", "Ctrl+Maj+P")}
       <div class="msep"></div>
-      ${mi("clock", "Historique", "Ctrl+H", "", "hover")}
+      ${mi("clock", "Historique", "", `<span style="color:var(--muted)">${icon("chevr", "s14")}</span>`, "hover")}
       ${mi("bookmark", "Marque-pages", "Ctrl+Maj+O")}
       ${mi("download", "Téléchargements", "Ctrl+J")}
       ${mi("key", "Mots de passe")}
@@ -66,10 +69,29 @@
       <div class="msep"></div>
       ${mi("power", "Quitter Hune", "Ctrl+Maj+Q")}
     </div>`;
+  const page = (f, g, t) => `<div class="mi">${fav(f, g)}<span class="t" style="overflow:hidden;text-overflow:ellipsis">${t}</span></div>`;
+  const sub = `
+    <div class="menu submenu">
+      ${mi("clock", "Afficher tout l'historique", "Ctrl+H")}
+      ${mi("undo", "Rouvrir le dernier onglet fermé", "Ctrl+Maj+T", "", STATE === "history" ? "hover" : "")}
+      <div class="msep"></div>
+      <div class="mhead">Onglets fermés récemment</div>
+      ${page("rose", "globe", "Farines anciennes, guide")}
+      ${page("sage", "calendar", "Réunion d'équipe, notes")}
+      ${page("dusk", "globe", "Phares de Bretagne, la liste")}
+      <div class="msep"></div>
+      <div class="mhead">Pages récentes</div>
+      ${page("sand", "gust", "Pourquoi les dunes chantent")}
+      ${page("rose", "note", "Retours de test du 5 décembre")}
+      ${page("sage", "note", "Feuille de route v1")}
+      ${page("sand", "globe", "Horaires des marées, Saint-Malo")}
+      <div class="msep"></div>
+      ${mi("trash", "Effacer l'historique récent…")}
+    </div>`;
   huneWindow({
     url: `<b>carnetsdudesert.fr</b>/phenomenes/dunes-chantantes`,
     content: demoArticle(),
-    overlay: menu,
+    overlay: menu + (STATE === "history" ? sub : ""),
     menuOpen: true,
   });
 </script>

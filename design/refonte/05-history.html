@@ -11,6 +11,9 @@
   .hp-head { margin-bottom: 16px; }
   .hp-head .field { width: 240px; }
   .hp-head .select { min-width: 0; height: var(--h-md); }
+  .selbar { display: flex; align-items: center; gap: 8px; }
+  .selbar b { font-weight: 500; margin-right: 8px; }
+  .drow .check { margin-right: 2px; }
 </style>
 </head>
 <body>
@@ -25,6 +28,7 @@
     <li>One line per visit: time (mono), site icon, title, domain muted, space dot. About twice as many visits on screen as the first mock-up.</li>
     <li>Filters are one select (period, space); clearing is an icon button with its tooltip.</li>
     <li>Hovering a line shows its two actions as icons (open in a new tab, delete); right-click has the rest.</li>
+    <li>Several at once (Thomas's second review): the select button, Ctrl+click or Shift+click turns on boxes; the header becomes "3 sélectionnées · Tout désélectionner · Supprimer". State <a href="?state=select">select</a>.</li>
   </ul>
   <h3>Replaces (Firefox / Floorp UI)</h3>
   <ul><li>Firefox's Library window (History), the history sidebar, the "Clear recent history" dialog (now a Hune sheet behind the trash button), Hune's current <code>chrome://hune-history</code> with its library nav.</li></ul>
@@ -33,9 +37,12 @@
 <script src="shell.js"></script>
 <script>
   const dot = (sp) => `<span class="dot on" style="--ink: var(--sp-${sp}-ink); width:14px"><i style="width:6px; height:6px"></i></span>`;
-  const row = ([time, f, g, t, d, sp], hovered) => `
-    <div class="drow${hovered ? " hovered" : ""}"><span class="time">${time}</span>${fav(f, g)}<span class="t">${t}</span><span class="d">${d}</span>
-      ${hovered ? `<span class="acts">${ibtn("plus", "Ouvrir dans un nouvel onglet", { cls: "xs" })}${ibtn("trash", "Retirer de l'historique", { cls: "xs", show: true, dir: "left" })}</span>` : ""}${dot(sp)}</div>`;
+  const SEL = STATE === "select";
+  const picked = new Set([1, 2, 5]);
+  const box = (on) => `<span class="check${on ? " on" : ""}">${on ? icon("check", "s14") : ""}</span>`;
+  const row = ([time, f, g, t, d, sp], hovered, i = -1) => `
+    <div class="drow${hovered && !SEL ? " hovered" : ""}${SEL && picked.has(i) ? " sel" : ""}">${SEL ? box(picked.has(i)) : ""}<span class="time">${time}</span>${fav(f, g)}<span class="t">${t}</span><span class="d">${d}</span>
+      ${hovered && !SEL ? `<span class="acts">${ibtn("plus", "Ouvrir dans un nouvel onglet", { cls: "xs" })}${ibtn("trash", "Retirer de l'historique", { cls: "xs", show: true, dir: "left" })}</span>` : ""}${dot(sp)}</div>`;
   const today = [
     ["18:42", "sand", "gust", "Pourquoi les dunes chantent", "carnetsdudesert.fr", "sand"],
     ["18:30", "rose", "note", "Retours de test du 5 décembre", "notes.local", "sage"],
@@ -57,7 +64,7 @@
   ];
   const body = `
     <div class="dhead">Aujourd'hui <span>jeudi 5 décembre</span></div>
-    ${today.map((r, i) => row(r, i === 1)).join("")}
+    ${today.map((r, i) => row(r, i === 1, i)).join("")}
     <div class="dhead">Hier <span>mercredi 4 décembre</span></div>
     ${yesterday.map((r) => row(r)).join("")}`;
   huneWindow({
@@ -67,7 +74,9 @@
     active: "history",
     content: hunePageLayout({
       title: "Historique",
-      tools: `<div class="field">${icon("search", "s14")}Rechercher</div><span class="select">Tous les espaces ${icon("chevd", "s14")}</span>${ibtn("trash", "Effacer l'historique…", { cls: "boxed md" })}`,
+      tools: SEL
+        ? `<span class="selbar"><b>3 sélectionnées</b><span class="btn quiet">Tout désélectionner</span><span class="btn danger">${icon("trash", "s14")}Supprimer</span></span>`
+        : `<div class="field">${icon("search", "s14")}Rechercher</div><span class="select">Tous les espaces ${icon("chevd", "s14")}</span>${ibtn("check", "Sélectionner plusieurs", { cls: "boxed md" })}${ibtn("trash", "Effacer l'historique…", { cls: "boxed md" })}`,
       body,
     }),
   });

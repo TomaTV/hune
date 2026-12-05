@@ -37,17 +37,18 @@
 <script>
   const T = THEME;
   const SCREENS = [
-    ["1", "Main window", "01-main-window", "Two zones only: the sidebar for tabs, folders and spaces; one top row for the page. Native Windows caption buttons, no stray lines, a right-click menu for compact mode and sidebar side.", [[null, "Sidebar"], ["compact", "Compact"], ["peek", "Compact, peek"], ["context", "Right-click menu"], ["right", "Sidebar right"], ["address-side", "Address in the sidebar"]]],
+    ["1", "Main window", "01-main-window", "Two zones only: the sidebar for tabs, folders and spaces; one top row for the page. Native Windows caption buttons, no stray lines, a right-click menu for compact mode and sidebar side.", [[null, "Sidebar"], ["compact", "Compact"], ["peek", "Compact, peek"], ["context", "Right-click menu"], ["right", "Sidebar right"], ["address-side", "Address in the sidebar"], ["address-side-slim", "… top bar reduced"], ["address-side-hidden", "… top bar hidden"], ["address-side-menu", "… right-click menu"]]],
     ["2", "First launch", "02-first-launch", "A dedicated window before the browser: theme, language, import, search engine, ad blocking, first spaces.", [["1", "Theme"], ["2", "Language"], ["3", "Import"], ["4", "Search"], ["5", "Ad blocking"], ["6", "Spaces"]]],
     ["3", "Settings", "03-settings", "One section per page at hune://settings/&lt;section&gt;; every user-facing option of about:preferences folded in.", [["general", "General"], ["appearance", "Appearance"], ["tabs", "Tabs and spaces"], ["search", "Search"], ["privacy", "Privacy"]]],
-    ["4", "Main menu", "04-main-menu", "One menu, ordered by use: new, your things, this page, Hune, quit. Settings near the bottom.", [[null, "Menu"]]],
-    ["5a", "History", "05-history", "Grouped by day, every space, one search, two filters.", [[null, "History"]]],
+    ["4", "Main menu", "04-main-menu", "One menu, ordered by use: new, your things, this page, Hune, quit. Settings near the bottom. History opens a submenu of recent and closed tabs.", [[null, "Menu"], ["history", "History submenu"]]],
+    ["5a", "History", "05-history", "Dense, grouped by day, every space; several lines can be selected and deleted at once.", [[null, "History"], ["select", "Several selected"]]],
     ["5b", "Bookmarks", "05-bookmarks", "Folders and their content in one page; no bookmarks bar.", [[null, "Bookmarks"]]],
     ["5c", "Downloads", "05-downloads", "By day, one action per row, progress in the dusk colour.", [[null, "Downloads"]]],
     ["5d", "Passwords", "05-passwords", "List and one login at a time; on this computer only.", [[null, "Passwords"]]],
     ["5e", "Extensions", "05-extensions", "Replaces about:addons; uBlock Origin listed like any extension; mods in the same page.", [[null, "Extensions"]]],
     ["5f", "Memory", "05-memory", "Says it counts every space, breaks the total down by space, every action in place.", [[null, "Memory"]]],
     ["6", "Design system", "06-design-system", "Type scale, heights, radii, borders, colours, icons. Nothing else is allowed.", [[null, "Sheet"]]],
+    ["7", "Space theme", "07-space-theme", "Per space: icon, plain or gradient background with its orientation, frost, a glow in the bottom-left corner, controls that follow the colour.", [["1", "Personnel"], ["2", "Travail"], ["3", "Lecture"]]],
   ];
   document.getElementById("list").innerHTML = SCREENS.map(([n, t, f, why, states]) => {
     const shots = states.map(([s, label]) => {

@@ -31,6 +31,7 @@
     <li>"Définir par défaut" opens Windows' default apps page (B2), not File Explorer.</li>
     <li>New: animation duration (feedback 13), space colour and gradient direction (V5).</li>
     <li>Video (B7), Thomas's choice, in Tabs and spaces: leaving a space pauses its videos while music keeps playing (on by default); a floating player when changing tab (off by default, so changing tab leaves the video alone).</li>
+    <li>After Thomas's second review: address bar alignment (left, centre, right) and width; the top bar reduced or hidden when the address is in the sidebar; an icon per space, shown in the space bar instead of the dots if wanted; an entry to the space theme panel (screen 7).</li>
     <li>Search engines show their real logos, loaded at run time from the engine's favicon, never stored in the repository.</li>
   </ul>
   <h3>about:preferences folded in</h3>
@@ -102,7 +103,13 @@
       group("Disposition", [
         r("Barre latérale", "", seg(["À gauche", "À droite"], 0)),
         r("Barre d'adresse", "Dans la barre du haut, ou en tête de la barre latérale.", seg(["En haut", "Sur le côté"], 0)),
+        r("Alignement", "Où commence la barre d'adresse quand elle est en haut.", seg(["Gauche", "Centre", "Droite"], 0), "sub"),
+        r("Largeur", "Jusqu'à 1 120 px", `<span class="range" style="--v: 70%"><i></i><b></b></span>`, "sub"),
+        r("Barre du haut", "Quand l'adresse est sur le côté : réduite à 32 px ou masquée pour laisser la place à la page.", seg(["Normale", "Réduite", "Masquée"], 0), "sub"),
         r("Mode compact", "Aussi dans le menu du clic droit sur la barre latérale.", sel("Désactivé")),
+      ]),
+      group("Thème des espaces", [
+        r("Couleur, dégradé, givré et lueur", "Réglés pour chaque espace, depuis la barre latérale ou ici.", btn("Personnaliser…", "sm")),
       ]),
       group("Animations", [
         r("Durée des animations", "Barre latérale, mode compact, changement d'espace. Une seule chose bouge à la fois.", seg(["Aucune", "Rapide", "Normale", "Douce"], 2)),
@@ -132,8 +139,9 @@
         r("Prévenir avant de fermer plusieurs onglets", "", tog(false)),
       ]),
       group("Espaces", [
-        r(`<span style="display:flex;align-items:center;gap:8px"><span class="dot on" style="--ink: var(--sp-sand-ink); width:auto"><i></i></span>Personnel</span>`, "Sable, dégradé vers le bas à droite · Ctrl+1", btn("Modifier", "sm")),
-        r(`<span style="display:flex;align-items:center;gap:8px"><span class="dot on" style="--ink: var(--sp-sage-ink); width:auto"><i></i></span>Travail</span>`, "Sauge, couleur unie · Ctrl+2 · connexions séparées", btn("Modifier", "sm")),
+        r(`<span style="display:flex;align-items:center;gap:8px"><span class="dot icon on" style="--ink: var(--sp-sand-ink)">${icon("home")}</span>Personnel</span>`, "Sable, dégradé vers le bas à droite · Ctrl+1", `<span style="display:flex;gap:6px"><span class="select" style="min-width:0;height:28px" title="Icône de l'espace">${icon("home", "s14")}${icon("chevd", "s14")}</span>${btn("Thème…", "sm")}</span>`),
+        r(`<span style="display:flex;align-items:center;gap:8px"><span class="dot icon on" style="--ink: var(--sp-sage-ink)">${icon("briefcase")}</span>Travail</span>`, "Sauge, couleur unie · Ctrl+2 · connexions séparées", `<span style="display:flex;gap:6px"><span class="select" style="min-width:0;height:28px" title="Icône de l'espace">${icon("briefcase", "s14")}${icon("chevd", "s14")}</span>${btn("Thème…", "sm")}</span>`),
+        r("Montrer les icônes des espaces en bas de la barre latérale", "À la place des pastilles de couleur.", tog(true)),
         r("Chaque nouvel espace a ses propres connexions", "Cookies séparés : vous pouvez être connecté à deux comptes.", tog(false)),
       ]),
     ],

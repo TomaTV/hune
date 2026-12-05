@@ -236,11 +236,11 @@ kbd, .kbd { font: 500 var(--t-xs)/1 var(--font-mono); color: var(--muted); lette
 .sidebar { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding: var(--s-1) var(--s-2) var(--s-2) var(--s-2); }
 .win.side-right .sidebar { grid-column: 2; }
 .win.compact .sidebar { display: none; }
-/* Peek: the sidebar slides over the window from its edge, full height, top bar included */
+/* Peek: the sidebar slides over the page card, exactly its height: same top, same bottom, never over the top bar */
 .win.peek .sidebar {
   grid-area: auto; /* containing block = the whole window, not the grid row */
-  position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: var(--sb-w);
-  background: var(--frame); border-radius: 0 var(--r-tile) var(--r-tile) 0; box-shadow: var(--shadow-2); padding-top: var(--s-2);
+  position: absolute; z-index: 5; top: var(--h-top); bottom: 8px; left: 8px; width: var(--sb-w);
+  background: var(--frame); border-radius: var(--r-tile); box-shadow: var(--shadow-2); padding-top: var(--s-2);
 }
 .win.peek .sidebar::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(160deg, color-mix(in oklab, var(--sp) 70%, transparent), transparent 70%); pointer-events: none; }
 
@@ -250,6 +250,52 @@ kbd, .kbd { font: 500 var(--t-xs)/1 var(--font-mono); color: var(--muted); lette
 }
 .win.side-right .pagecard { grid-column: 1; margin: 0 0 8px 8px; }
 .win.compact .pagecard, .win.peek .pagecard { margin: 0 8px 8px 8px; }
+
+/* Address in the sidebar: the top bar can be slim (32 px) or hidden */
+.win.top-slim { --h-top: 32px; }
+.win.top-slim .topbar .ib { width: 24px; height: 24px; }
+.win.top-hidden { grid-template-rows: 0 minmax(0, 1fr); }
+.win.top-hidden .topbar { display: none; }
+.win.top-hidden .pagecard { margin-top: 8px; }
+.win.top-hidden .sidebar { padding-top: 8px; }
+.sb-nav { display: flex; align-items: center; gap: 2px; height: var(--h-md); margin-bottom: 4px; flex: none; }
+.sb-nav .grow { flex: 1; }
+.caption-float {
+  position: absolute; z-index: 6; top: 0; right: 0; height: 32px; display: flex;
+  background: var(--raised); border-radius: 0 0 0 var(--r-control); box-shadow: var(--shadow-2);
+}
+.caption-float .caption span { width: 40px; }
+
+/* Address bar alignment and width (Settings › Appearance) */
+.win.addr-left .tb-center { justify-content: flex-start; }
+.win.addr-right .tb-center { justify-content: flex-end; }
+.win[data-addr-w] .urlbar { max-width: var(--addr-w); }
+
+/* Space theme: background colour or gradient, frost, glow, controls that follow */
+.win.themed {
+  background:
+    radial-gradient(circle at 0% 100%, color-mix(in oklab, var(--glow) var(--glow-pct), transparent) 0, transparent 34%),
+    linear-gradient(var(--angle), color-mix(in oklab, var(--g1) var(--opacity), transparent), color-mix(in oklab, var(--g2) var(--opacity), transparent));
+  backdrop-filter: blur(var(--blur));
+}
+.win.themed .sb-row.active, .win.themed .pin.active { background: color-mix(in oklab, var(--sp-ink) 14%, var(--selected)); }
+.win.themed .urlbar { background: color-mix(in oklab, var(--page) 55%, transparent); }
+.win.themed .dot.on i { background: var(--sp-ink); }
+.win.themed .btn.primary, .win.themed .toggle.on { background: var(--sp-ink); color: var(--on-accent); }
+.win.themed .toggle.on::after { background: var(--page); }
+.win.themed .radio.on { box-shadow: inset 0 0 0 5px var(--sp-ink); }
+.desk-under { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; filter: blur(2px); }
+
+/* Space icons in the space bar (option) */
+.dot.icon { width: 26px; height: 26px; border-radius: var(--r-sm); color: var(--ink); opacity: .6; }
+.dot.icon.on { width: 26px; opacity: 1; background: color-mix(in oklab, var(--ink) 16%, transparent); }
+.dot.icon svg.i { width: 14px; height: 14px; }
+
+/* Range slider */
+.range { position: relative; width: 180px; height: 20px; flex: none; }
+.range::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 3px; border-radius: 2px; background: var(--line-strong); }
+.range i { position: absolute; left: 0; top: 9px; height: 3px; border-radius: 2px; background: var(--accent); width: var(--v); }
+.range b { position: absolute; top: 2px; left: calc(var(--v) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--page); box-shadow: 0 0 0 1.5px var(--accent), 0 1px 3px rgba(0,0,0,.2); }
 
 /* Sidebar content */
 .sb-row {

@@ -23,6 +23,13 @@ const ICONS = {
   chevd: '<path d="M3.5 6L8 10.5 12.5 6"/>',
   folder: '<path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/>',
   search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
+  home: '<path d="M2.5 7.5L8 3l5.5 4.5V13a.5.5 0 0 1-.5.5H9.5V10h-3v3.5H3a.5.5 0 0 1-.5-.5z"/>',
+  briefcase: '<rect x="2" y="5" width="12" height="8.5" rx="1.5"/><path d="M5.5 5V3.5h5V5M2 9h12"/>',
+  book: '<path d="M8 4.5C6.5 3.3 4.5 3 2.5 3.2v9.3c2-.2 4 .1 5.5 1.3 1.5-1.2 3.5-1.5 5.5-1.3V3.2C11.5 3 9.5 3.3 8 4.5zM8 4.5v9.3"/>',
+  leaf: '<path d="M3 13c0-6 3.5-9.5 10-10 0 6.5-3.5 10-10 10z"/><path d="M3 13l5.5-5.5"/>',
+  music: '<path d="M6 12.5V4l7-1.5v8.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="11" r="1.5"/>',
+  code2: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 7L4.5 8.5 6 10M10 7l1.5 1.5L10 10"/>',
+  heart: '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3c0 3.9-5.5 7.2-5.5 7.2z"/>',
   pencil: '<path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/>',
   folderplus: '<path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/><path d="M8 6.5v4M6 8.5h4"/>',
   external: '<path d="M9.5 2.5h4v4M13.5 2.5L8 8"/><path d="M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/>',
@@ -97,9 +104,9 @@ function caption(buttons = ["min", "max", "close"]) {
 }
 
 const SPACES = [
-  { id: "perso", name: "Personnel", sp: "sand", key: "1" },
-  { id: "travail", name: "Travail", sp: "sage", key: "2" },
-  { id: "lecture", name: "Lecture", sp: "rose", key: "3" },
+  { id: "perso", name: "Personnel", sp: "sand", key: "1", icon: "home" },
+  { id: "travail", name: "Travail", sp: "sage", key: "2", icon: "briefcase" },
+  { id: "lecture", name: "Lecture", sp: "rose", key: "3", icon: "book" },
 ];
 
 const TABS = [
@@ -118,15 +125,27 @@ const TABS = [
  * Builds the main window into #win.
  * opts: url (html string), mono (address in mono), active (tab id), hunePage ({id, t}),
  * mode ("normal" | "compact" | "peek"), side ("left" | "right"), loading, overlay (html),
- * content (html for the page card), space (index), tip (dot index to show a tooltip on)
+ * content (html for the page card), space (index), tip (dot index to show a tooltip on),
+ * addrSide (address in the sidebar), urlShort, topbar ("normal" | "slim" | "hidden", with addrSide),
+ * spaceIcons (icons instead of dots), theme ({g1, g2, angle, opacity, blur, glow}), tabs (list)
  */
 function huneWindow(opts) {
-  const o = Object.assign({ mode: "normal", side: "left", space: 0, active: "dunes" }, opts);
+  const o = Object.assign({ mode: "normal", side: "left", space: 0, active: "dunes", topbar: "normal" }, opts);
   const space = SPACES[o.space];
   const win = document.getElementById("win");
-  win.className = `win ${o.mode} side-${o.side}`;
+  win.className = `win ${o.mode} side-${o.side} top-${o.topbar}${o.theme ? " themed" : ""}`;
   win.style.setProperty("--sp", `var(--sp-${space.sp})`);
-  win.style.setProperty("--sp-ink", `var(--sp-${space.sp}-ink)`);
+  win.style.setProperty("--sp-ink", o.theme?.ink ?? `var(--sp-${space.sp}-ink)`);
+  if (o.theme) {
+    const t = o.theme;
+    win.style.setProperty("--g1", t.g1);
+    win.style.setProperty("--g2", t.g2);
+    win.style.setProperty("--angle", `${t.angle}deg`);
+    win.style.setProperty("--opacity", `${t.opacity}%`);
+    win.style.setProperty("--blur", `${t.blur}px`);
+    win.style.setProperty("--glow", t.ink);
+    win.style.setProperty("--glow-pct", t.glow ? "55%" : "0%");
+  }
 
   const row = (t) => {
     const active = t.id === o.active ? " active" : "";
@@ -136,7 +155,7 @@ function huneWindow(opts) {
   };
   let list = "";
   if (o.hunePage) list += row({ id: o.hunePage.id, t: o.hunePage.t, fav: ["hune"] });
-  for (const item of TABS) {
+  for (const item of o.tabs ?? TABS) {
     if (item.folder) {
       list += `<div class="sb-row folder">${icon(item.open ? "chevd" : "chevr", "s14")}<span class="t">${item.folder}</span>${item.open ? "" : `<span class="n">${item.n}</span>`}</div>`;
       if (item.open) list += `<div class="sb-indent">${item.tabs.map(row).join("")}</div>`;
@@ -147,7 +166,9 @@ function huneWindow(opts) {
     const on = i === o.space ? " on" : "";
     const hov = i === o.tip ? " hover" : "";
     const tip = i === o.tip ? `<span class="tip">${s.name}<kbd>Ctrl+${s.key}</kbd></span>` : "";
-    return `<span class="dot${on}${hov}" style="--ink: var(--sp-${s.sp}-ink)"><i></i>${tip}</span>`;
+    const ink = o.theme && i === o.space ? o.theme.ink : `var(--sp-${s.sp}-ink)`;
+    if (o.spaceIcons) return `<span class="dot icon${on}" style="--ink: ${ink}" title="${s.name}">${icon(s.icon)}${tip}</span>`;
+    return `<span class="dot${on}${hov}" style="--ink: ${ink}"><i></i>${tip}</span>`;
   }).join("");
 
   const bar = (addr, cls = "") => `<div class="urlbar ${cls}">
@@ -159,9 +180,14 @@ function huneWindow(opts) {
   // Address bar on top (default) or at the head of the sidebar (option).
   const url = o.addrSide ? '<div class="tb-center"></div>' : `<div class="tb-center">${bar(o.url)}</div>`;
   const sideUrl = o.addrSide ? bar(o.urlShort ?? o.url, "side") : "";
+  // With the top bar hidden, its buttons move to the head of the sidebar.
+  const sideNav = o.topbar === "hidden"
+    ? `<div class="sb-nav"><span class="ib">${icon("sidebar")}</span><span class="grow"></span><span class="ib">${icon("back")}</span><span class="ib">${icon("reload")}</span><span class="ib">${icon("more")}</span></div>`
+    : "";
 
   const sidebar = `
     <aside class="sidebar">
+      ${sideNav}
       ${sideUrl}
       <div class="sb-row new">${icon("plus")}<span class="t">Nouvel onglet</span><kbd>Ctrl+T</kbd></div>
       <div class="pins">
@@ -171,7 +197,7 @@ function huneWindow(opts) {
       </div>
       <div class="tabs">${list}</div>
       <div class="spacebar">
-        <span class="name">${icon("layers", "s14")}${space.name}</span>
+        <span class="name">${icon(o.spaceIcons ? space.icon : "layers", "s14")}${space.name}</span>
         <span class="dots">${dots}</span>
         <span class="ib xs">${icon("plus", "s14")}</span>
       </div>
@@ -182,14 +208,16 @@ function huneWindow(opts) {
     ? `<div class="tb-start"><span class="ib">${icon("sidebar")}</span><span class="grow"></span><span class="ib">${navButtons}</span><span class="ib">${icon("reload")}</span></div>`
     : `<div class="tb-start"><span class="ib">${icon("sidebar")}</span><span class="ib">${navButtons}</span><span class="ib">${icon("reload")}</span></div>`;
 
-
   const toggleEnd = o.side === "right" && o.mode === "normal" ? `<span class="ib">${icon("sidebar")}</span>` : "";
   const end = `<div class="tb-end">${toggleEnd}<span class="ib${o.menuOpen ? " on" : ""}">${icon("more")}</span>${caption()}</div>`;
+  // Hidden top bar: the Windows buttons appear when the pointer reaches the top edge (shown here).
+  const floatCaption = o.topbar === "hidden" ? `<div class="caption-float">${caption()}</div>` : "";
 
   win.innerHTML = `
     <header class="topbar">${o.side === "right" && o.mode === "normal" ? `<div class="tb-start"><span class="ib">${navButtons}</span><span class="ib">${icon("reload")}</span></div>` : start}${url}${end}</header>
     ${sidebar}
     <main class="pagecard">${o.content ?? ""}</main>
+    ${floatCaption}
     ${o.overlay ?? ""}`;
 }
 
