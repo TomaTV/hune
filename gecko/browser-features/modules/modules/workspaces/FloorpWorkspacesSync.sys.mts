@@ -116,7 +116,7 @@ const retired = new Set<string>();
 const captureErrors = new Map<string, string>();
 const statePath = PathUtils.join(
   PathUtils.profileDir,
-  "floorp-workspaces-sync-v2.json",
+  "hune-workspaces-sync-v2.json",
 );
 const file = new JSONFile({
   path: statePath,
@@ -297,7 +297,7 @@ let accountEpoch = 0;
 let accountAbort = new AbortController();
 let providerAbort = new AbortController();
 function workspacesEnabled(): boolean {
-  return Services.prefs.getBoolPref("floorp.workspaces.enabled", true);
+  return Services.prefs.getBoolPref("hune.workspaces.enabled", true);
 }
 function assertWorkspacesEnabled(): void {
   if (!workspacesEnabled()) {
@@ -396,7 +396,7 @@ async function legacyMigrationInput(accountUid: string): Promise<{
   let value: unknown;
   try {
     value = await IOUtils.readJSON(
-      PathUtils.join(PathUtils.profileDir, "floorp-workspaces-sync.json"),
+      PathUtils.join(PathUtils.profileDir, "hune-workspaces-sync.json"),
     );
   } catch (error) {
     if (error instanceof DOMException && error.name === "NotFoundError") {
@@ -448,7 +448,7 @@ async function legacyMigrationInput(accountUid: string): Promise<{
   };
 }
 function deviceId(): string {
-  const pref = "floorp.workspaces.sync.device-id";
+  const pref = "hune.workspaces.sync.device-id";
   const previous = Services.prefs.getStringPref(pref, "");
   if (isWorkspaceSyncId(previous)) return previous;
   const value = Services.uuid.generateUUID().toString().replace(/[{}]/g, "");
@@ -527,7 +527,7 @@ Services.obs.addObserver(() => {
     );
   }
 }, "weave:service:sync:start");
-Services.prefs.addObserver("floorp.workspaces.enabled", () => {
+Services.prefs.addObserver("hune.workspaces.enabled", () => {
   registrationChanged();
   if (!workspacesEnabled()) {
     // Native Sync only checks enabled before starting its network request.

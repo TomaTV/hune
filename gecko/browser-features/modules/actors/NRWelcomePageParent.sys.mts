@@ -48,7 +48,7 @@ function openExternalLinkInBrowser(
     });
     return true;
   } catch (error) {
-    console.error("[noraneko] openExternalLinkInBrowser failed", error);
+    console.error("[hune] openExternalLinkInBrowser failed", error);
     return false;
   }
 }

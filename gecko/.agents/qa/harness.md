@@ -38,13 +38,13 @@ profile=$(mktemp -d "${TMPDIR:-/tmp}/floorp-qa.XXXXXX")
 qa launch --profile "$profile" \
            --binary /Applications/Floorp.app/Contents/MacOS/floorp \
            --os-port 58263 --marionette-port 28293 \
-           --pref floorp.workspaces.enabled=true \
+           --pref hune.workspaces.enabled=true \
            --pref some.int.pref=42 --pref some.bool.pref=true
 ```
 
 - 現在のユーザーが所有する使い捨てプロファイルに `user.js` を書き、detached で起動する。
   プロファイルが既存の場合は他ユーザーに権限のないディレクトリ(`0700`)を使う。
-- `floorp.os.enabled=true`・固定 bearer token・marionette を自動設定。
+- `hune.os.enabled=true`・固定 bearer token・marionette を自動設定。
   **起動時の token は戻り値 JSON と `<profile>/qa-instance.json`・`user.js` に記録される。**
 - `--pref name=value` は繰り返し可。`true/false`/整数は型付き、他は文字列になる。
 - qa-drive はトークンの公開先を検証用プロファイルに限定するため、`nora.dev.os_server.profile_token_file`
@@ -79,7 +79,7 @@ qa os POST /tabs/instances --profile "$profile" --os-port 58263 \
 ### eval / shot — Marionette (dev/stage ビルドのみ)
 
 ```bash
-qa eval 'Services.prefs.getStringPref("floorp.workspaces.v4.store","")' \
+qa eval 'Services.prefs.getStringPref("hune.workspaces.v4.store","")' \
      --marionette-port 28293 --context chrome
 qa eval 'document.title' --marionette-port 28293 --context content
 qa shot --out evidence/shot-01.png --marionette-port 28293

@@ -67,7 +67,7 @@ function testTabOpenPositionConstructorHandlesMissingReactiveContext(): void {
 }
 
 function testTabOpenPositionSyncsPrefWithDefault(): void {
-  const prefName = "floorp.browser.tabs.openNewTabPosition";
+  const prefName = "hune.browser.tabs.openNewTabPosition";
   const originalPref = Services.prefs.getIntPref(prefName, -1);
 
   try {
@@ -87,7 +87,7 @@ function testTabOpenPositionSyncsPrefWithDefault(): void {
 }
 
 function testTabOpenPositionSyncsPrefWithAtEnd(): void {
-  const prefName = "floorp.browser.tabs.openNewTabPosition";
+  const prefName = "hune.browser.tabs.openNewTabPosition";
   const originalPref = Services.prefs.getIntPref(prefName, -1);
 
   try {
@@ -107,7 +107,7 @@ function testTabOpenPositionSyncsPrefWithAtEnd(): void {
 }
 
 function testTabOpenPositionSyncsPrefWithAtStart(): void {
-  const prefName = "floorp.browser.tabs.openNewTabPosition";
+  const prefName = "hune.browser.tabs.openNewTabPosition";
   const originalPref = Services.prefs.getIntPref(prefName, -1);
 
   try {
@@ -127,7 +127,7 @@ function testTabOpenPositionSyncsPrefWithAtStart(): void {
 }
 
 function testTabOpenPositionSyncsPrefWithAfterCurrent(): void {
-  const prefName = "floorp.browser.tabs.openNewTabPosition";
+  const prefName = "hune.browser.tabs.openNewTabPosition";
   const originalPref = Services.prefs.getIntPref(prefName, -1);
 
   try {
@@ -147,7 +147,7 @@ function testTabOpenPositionSyncsPrefWithAfterCurrent(): void {
 }
 
 function testTabOpenPositionReactsToConfigChanges(): void {
-  const prefName = "floorp.browser.tabs.openNewTabPosition";
+  const prefName = "hune.browser.tabs.openNewTabPosition";
   const originalPref = Services.prefs.getIntPref(prefName, -1);
 
   try {
@@ -194,7 +194,7 @@ function testTabOpenPositionReactsToConfigChanges(): void {
 }
 
 function testTabOpenPositionHandlesBoundaryValues(): void {
-  const prefName = "floorp.browser.tabs.openNewTabPosition";
+  const prefName = "hune.browser.tabs.openNewTabPosition";
   const originalPref = Services.prefs.getIntPref(prefName, -1);
 
   try {
@@ -239,7 +239,7 @@ function testTabOpenPositionHandlesBoundaryValues(): void {
 }
 
 function testTabOpenPositionHandlesMultipleInstances(): void {
-  const prefName = "floorp.browser.tabs.openNewTabPosition";
+  const prefName = "hune.browser.tabs.openNewTabPosition";
   const originalPref = Services.prefs.getIntPref(prefName, -1);
 
   try {

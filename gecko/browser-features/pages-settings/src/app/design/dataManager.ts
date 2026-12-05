@@ -12,18 +12,18 @@ import {
   VERTICAL_TABS_PREF,
 } from "#features-chrome/common/designs/utils/tabbar-style-sync.ts";
 
-const SPLIT_VIEW_DND_CREATE_PREF = "floorp.splitView.dragToSplitCreate.enabled";
+const SPLIT_VIEW_DND_CREATE_PREF = "hune.splitView.dragToSplitCreate.enabled";
 const DEFAULT_SPLIT_VIEW_DND_CREATE = false;
 
 /** The single pref every design setting lives in. */
-const DESIGN_CONFIGS_PREF = "floorp.design.configs";
+const DESIGN_CONFIGS_PREF = "hune.design.configs";
 
 /**
  * The 25 chrome-extras toggles ("UI 拡張設定").
  *
  * These used to be stored as individual `userChrome.*` bool prefs, which is why
  * they only worked on the Lepton-family designs. They now live in
- * `floorp.design.configs` → `uiCustomization.chromeExtras`, so `style-manager.ts`
+ * `hune.design.configs` → `uiCustomization.chromeExtras`, so `style-manager.ts`
  * can apply them on every design. `getOldChromeExtrasConfig()` seeds this from
  * the old prefs on the first run after the upgrade.
  */
@@ -81,7 +81,7 @@ export async function getChromeExtras(): Promise<ChromeExtrasSettings> {
 }
 
 /**
- * Merge the chrome-extras toggles back into `floorp.design.configs`.
+ * Merge the chrome-extras toggles back into `hune.design.configs`.
  *
  * A read-modify-write of just this category: the rest of the design config is
  * owned by `saveDesignSettings()` below, which spreads `oldData.uiCustomization`

@@ -3,7 +3,7 @@
 // deno-lint-ignore no-unused-vars
 async function runScenario() {
   if (
-    !Services.prefs.getBoolPref("floorp.workspaces.sync.manual-test", false)
+    !Services.prefs.getBoolPref("hune.workspaces.sync.manual-test", false)
   ) throw new Error("Dedicated test profile required");
   const win = Services.wm.getMostRecentWindow("navigator:browser");
   const { WorkspacesSyncController, createRoot, testingStore } = ChromeUtils
@@ -45,7 +45,7 @@ async function runScenario() {
     isDefault: null,
   };
   const actualStore = JSON.parse(
-    Services.prefs.getStringPref("floorp.workspaces.v4.store"),
+    Services.prefs.getStringPref("hune.workspaces.v4.store"),
   );
   actualStore.data = actualStore.data.map((
     [id, value],
@@ -56,7 +56,7 @@ async function runScenario() {
       : value,
   ]);
   Services.prefs.setStringPref(
-    "floorp.workspaces.v4.store",
+    "hune.workspaces.v4.store",
     JSON.stringify(actualStore),
   );
   await new Promise((resolve) => win.setTimeout(resolve, 20));

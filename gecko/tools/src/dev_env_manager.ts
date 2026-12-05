@@ -52,7 +52,7 @@ user_pref("security.allow_parent_unrestricted_js_loads", true);
 user_pref("security.sandbox.content.level", 1);
 user_pref("remote.active-protocols", 1);
 user_pref("browser.newtabpage.enabled", true);
-user_pref("floorp.mcp.enabled", true);
+user_pref("hune.mcp.enabled", true);
 // Local launch profile isolation; runtime also checks the startup mode.
 user_pref("${PROFILE_TOKEN_PREF}", true);
 // Dev-only Floorp OS-Server port, shifted by the launch offset (KAN-135).
@@ -90,7 +90,7 @@ function clearStaleLaunchPrefs(profileDir: string): void {
       !trimmed.startsWith('user_pref("marionette.port"') &&
       // KAN-135: a reused profile must not keep a stale shifted OS-Server
       // port from a previous launch of this profile.
-      !trimmed.startsWith('user_pref("floorp.os.server.port"');
+      !trimmed.startsWith('user_pref("hune.os.server.port"');
   });
   if (kept.length === content.split("\n").length) return;
   try {

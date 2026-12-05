@@ -31,7 +31,7 @@ refresh, disable/re-enable, removal, or expiry updates running windows. If the
 manifest was fetched before the experiment's start, reaching that boundary fills
 only its missing assignment using the existing participation and rollout rules;
 it does not refetch the manifest or reinitialize other experiments. Disabling
-`floorp.contextMenu.enabled` also releases the runtime without deleting the
+`hune.contextMenu.enabled` also releases the runtime without deleting the
 layout.
 
 Clearing the Flasco cache stops customization until a successful
@@ -74,7 +74,7 @@ restores the native menus while retaining your saved configuration.
 
 The feature affects browser-owned menus. Website menus, extension-owned items,
 and protected native entries retain their own behavior. Configuration is saved
-in `floorp.contextMenu.config`; `floorp.contextMenu.enabled` controls whether
+in `hune.contextMenu.config`; `hune.contextMenu.enabled` controls whether
 the reversible visibility and ordering overlay is applied.
 
 The runtime controller lives in

@@ -24,7 +24,7 @@ async function testFirstNavigationUsesCachedContainer(): Promise<void> {
   const url = `http://127.0.0.1:65534/pwa-initial-context-test/${
     id.replace(/[{}]/g, "")
   }`;
-  const assignmentPref = "floorp.experiments.assignments.v1";
+  const assignmentPref = "hune.experiments.assignments.v1";
   const hadAssignmentPref = Services.prefs.prefHasUserValue(assignmentPref);
   const oldAssignmentPref = Services.prefs.getStringPref(assignmentPref, "{}");
   const oldAssignments = Experiments.assignments;

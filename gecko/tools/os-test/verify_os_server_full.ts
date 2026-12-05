@@ -1529,7 +1529,7 @@ export async function main(argv: string[] = Deno.args): Promise<number> {
   clearResults();
 
   console.log(`Verifying Floorp OS Server API at ${runtime.baseUrl}`);
-  console.log("Ensure floorp.os.enabled is true in about:config");
+  console.log("Ensure hune.os.enabled is true in about:config");
   console.log("-".repeat(50));
 
   const uploadFilePath = await createTempUploadFile();

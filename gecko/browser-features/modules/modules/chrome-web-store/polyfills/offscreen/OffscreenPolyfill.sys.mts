@@ -60,7 +60,7 @@ const OFFSCREEN_LOAD_TIMEOUT_MS = 10000;
 /**
  * Firefox preference key for debug mode
  */
-const DEBUG_PREF_KEY = "extensions.floorp.debug";
+const DEBUG_PREF_KEY = "extensions.hune.debug";
 
 // =============================================================================
 // Types
@@ -364,7 +364,7 @@ class OffscreenPolyfillImpl implements OffscreenAPI {
    */
   private log(...args: unknown[]): void {
     if (this.debugMode) {
-      console.log("[Floorp Offscreen Polyfill]", ...args);
+      console.log("[Hune Offscreen Polyfill]", ...args);
     }
   }
 }
@@ -388,7 +388,7 @@ export function installOffscreenPolyfill(options?: {
 }): boolean {
   // Check if we're in a browser extension context
   if (typeof chrome === "undefined") {
-    console.warn("[Floorp Offscreen Polyfill] Not in Chrome extension context");
+    console.warn("[Hune Offscreen Polyfill] Not in Chrome extension context");
     return false;
   }
 
@@ -396,7 +396,7 @@ export function installOffscreenPolyfill(options?: {
   if (chrome.offscreen && !options?.force) {
     if (options?.debug) {
       console.log(
-        "[Floorp Offscreen Polyfill] Native Offscreen API detected, skipping polyfill",
+        "[Hune Offscreen Polyfill] Native Offscreen API detected, skipping polyfill",
       );
     }
     return false;
@@ -418,7 +418,7 @@ export function installOffscreenPolyfill(options?: {
   }
 
   if (options?.debug) {
-    console.log("[Floorp Offscreen Polyfill] Successfully installed");
+    console.log("[Hune Offscreen Polyfill] Successfully installed");
   }
 
   return true;

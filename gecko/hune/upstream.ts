@@ -23,6 +23,7 @@
 
 import * as path from "@std/path";
 import { existsSync } from "@std/fs";
+import { loadTable, rewriteBytes, type Table } from "./rename.ts";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -197,6 +198,15 @@ function read(file: string): Uint8Array | null {
   }
 }
 
+function renamedRead(
+  file: string,
+  rel: string,
+  table: Table,
+): Uint8Array | null {
+  const bytes = read(file);
+  return bytes === null ? null : rewriteBytes(rel, bytes, table);
+}
+
 function same(a: Uint8Array | null, b: Uint8Array | null): boolean {
   if (a === null || b === null) return a === b;
   if (a.length !== b.length) return false;
@@ -276,6 +286,7 @@ async function update(ref: string, write: boolean): Promise<number> {
     ]),
   ].sort();
   const ignored = await ignoredByHune(paths);
+  const table = loadTable();
 
   const counts: Record<Action, number> = {
     unchanged: 0,
@@ -290,8 +301,10 @@ async function update(ref: string, write: boolean): Promise<number> {
   let huneEdits = 0;
   for (const p of paths) {
     if (ignored.has(p)) continue;
-    const base = read(path.join(baseDir, p));
-    const theirs = read(path.join(theirsDir, p));
+    // Floorp's names are renamed as Hune renamed them (rename.ts), or every
+    // renamed line would conflict.
+    const base = renamedRead(path.join(baseDir, p), p, table);
+    const theirs = renamedRead(path.join(theirsDir, p), p, table);
     const oursPath = path.join(ROOT, p);
     const ours = read(oursPath);
     if (!same(ours, base)) huneEdits++;

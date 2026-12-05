@@ -44,7 +44,7 @@ let observationStage = 'startup';
       configuredNewTabURL: win.BROWSER_NEW_TAB_URL,
       homepage: Services.prefs.getStringPref('browser.startup.homepage', ''),
       activeWorkspace: win.workspacesFuncs?.getSelectedWorkspaceID?.() ?? null,
-      pendingExit: Services.prefs.getBoolPref('floorp.workspaces.pending-exit-from-workspace-empty', false),
+      pendingExit: Services.prefs.getBoolPref('hune.workspaces.pending-exit-from-workspace-empty', false),
       tabs: Array.from(browser?.tabs ?? []).map(tab => {
         const currentURI = browser.getBrowserForTab(tab)?.currentURI?.spec ?? null;
         let url = currentURI;
@@ -102,12 +102,12 @@ let observationStage = 'startup';
         selected: tab === gb.selectedTab,
       };
     }),
-    pendingExit: Services.prefs.getBoolPref('floorp.workspaces.pending-exit-from-workspace-empty', false),
+    pendingExit: Services.prefs.getBoolPref('hune.workspaces.pending-exit-from-workspace-empty', false),
   });
   if (cfg.action === 'prepare') {
     observationStage = 'prepare';
     check(cfg.case === 'normal' || cfg.case === 'workspace-exit', 'Exact case identity required');
-    const configName = 'floorp.workspaces.v4.config';
+    const configName = 'hune.workspaces.v4.config';
     const config = JSON.parse(Services.prefs.getStringPref(configName, '{}'));
     Services.prefs.setStringPref(configName, JSON.stringify({...config, exitOnLastTabClose: cfg.case === 'workspace-exit'}));
     Services.prefs.setBoolPref('browser.tabs.closeWindowWithLastTab', true);

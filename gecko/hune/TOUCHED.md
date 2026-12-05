@@ -27,7 +27,7 @@ Floorp release, these are the only files that can conflict.
 | `browser-features/pages-{settings,newtab}/src/assets/favicon/favicon.svg` | Hune icon | G1 |
 | `browser-features/chrome/common/modal-parent/components/browser.tsx` | Modal browser remote only in dev: in production its chrome:// page runs in the parent, and the throwaway web process the remote browser started kept Gecko's script cache from being written (`docs/light.md`, start) | Start time |
 | `browser-features/modules/modules/BrowserGlue.sys.mts` (end of file) | Actors trimmed to what Hune uses: `NRProgressiveWebApp` and `NRWebPanelClipboard` (every frame, features out of the bundle) not registered; `NRWebScraper` registered only with Floorp OS (`registerFloorpOSActors`); hub-only actors match `about:hub*` instead of `about:*`; Floorp new tab and welcome actors no longer match `about:*` (`docs/light.md`, Floorp modules) | Start time, memory |
-| `browser-features/modules/modules/NoranekoStartup.sys.mts` | Floorp OS (`OSGlue`, `os-server`, `OSAutomotor-manager`, `NRWebScraper`) loaded only in a profile where `floorp.os.enabled` or `floorp.mcp.enabled` was set; Floorp's announcements feed not loaded while off | Start time, memory |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | Floorp OS (`OSGlue`, `os-server`, `OSAutomotor-manager`, `NRWebScraper`) loaded only in a profile where `hune.os.enabled` or `hune.mcp.enabled` was set; Floorp's announcements feed not loaded while off | Start time, memory |
 | `browser-features/chrome/common/command-palette/service.ts` | Command catalogue for the settings page cached at idle, not during window startup | Start time |
 | `browser-features/modules/actors/test/JSWindowActorRemoteType.test.mts` | Expected actor list without the three actors above | Start time, memory |
 
@@ -81,6 +81,19 @@ at every package):
 | `application.ini` says Hune (not read at start) | What people see when they open it | Install folder |
 | `hune/modules/HuneBuild.mjs` written from `hune/version.json` and `hune/release-public-key.txt` | Version and release key for the updater | Updates |
 | With `package.ts --packs` only (`hune/packs.ts`): `dxcompiler.dll`, `onnxruntime.dll`, `mozinference.dll` taken out into `_dist/hune-package/packs/<sha256>.dll`; `hune-packs.txt` added next to `hune.exe`; their size and SHA-256 in `HuneBuild.mjs` (`PACKS`) | Optional packs fetched at the first start, or by the setup for all users (`docs/light.md`); the default package is full | Optional packs |
+
+Renamed by `hune/rename.ts` from `hune/rename.json` (`docs/rename.md`): the `floorp.*` prefs
+become `hune.*`, and log messages starting `[Hune` / `[Hune` become `[Hune`. Files touched, by group:
+
+| Files | What changed | Milestone |
+| --- | --- | --- |
+| `browser-features/**` (chrome features, modules, actors, pages, tests) | `floorp.*` pref names, log prefixes | Rename |
+| `browser-features/modules/modules/{remote-notifications,workspaces,os-automotor}/*` | profile file and folder names `floorp-*` become `hune-*` | Rename |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | runs the pref and profile file migration first | Rename |
+| `bridge/startup/src/*`, `libs/pwa/*`, `libs/shared/*`, `static/gecko/pref/*` | pref names, log prefixes | Rename |
+| `tools/**`, `.agents/qa/**` | pref names in the tools that drive the browser and in its host tests | Rename |
+| `docs/**` | pref names in the documents | Rename |
+| `hune/package.ts`, `hune/upstream.ts`, `hune/check.ts` | runtime patches' prefs renamed after they apply; Floorp's releases renamed before a merge; `rename.ts --check` and its tests in `check.ts` | Rename |
 
 Added by Hune for updates and the install folder:
 

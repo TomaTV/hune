@@ -124,7 +124,7 @@ const directServicesFunctions: NotesPrefFunctions = {
     return Promise.resolve(Services.prefs.getIntPref(prefName));
   },
   getStringPref: (prefName) => {
-    if (prefName === "floorp.browser.note.memos") {
+    if (prefName === "hune.browser.note.memos") {
       return Promise.resolve(notesStorage!.getSnapshot().value);
     }
     if (Services.prefs.getPrefType(prefName) !== Services.prefs.PREF_STRING) {
@@ -141,7 +141,7 @@ const directServicesFunctions: NotesPrefFunctions = {
     return Promise.resolve();
   },
   setStringPref: (prefName, value) => {
-    if (prefName === "floorp.browser.note.memos") {
+    if (prefName === "hune.browser.note.memos") {
       notesStorage!.writeLocal(value);
     } else {
       Services.prefs.setStringPref(prefName, value);

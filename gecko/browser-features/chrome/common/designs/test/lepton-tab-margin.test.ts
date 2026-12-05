@@ -20,7 +20,7 @@ async function settle(): Promise<void> {
 }
 
 async function withNativeTabs(check: (tab: XULElement) => Promise<void>) {
-  const designPref = "floorp.design.configs";
+  const designPref = "hune.design.configs";
   const savedDesign = Services.prefs.getStringPref(designPref);
   const hadDesign = Services.prefs.prefHasUserValue(designPref);
   const prefs = ["sidebar.verticalTabs", "browser.uidensity"];

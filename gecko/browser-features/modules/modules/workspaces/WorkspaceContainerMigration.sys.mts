@@ -32,7 +32,7 @@ const CONTROL_COLLECTION = "floorp-workspaces-migration";
 const CONTROL_ID = "e8d1a249-86cb-4464-a898-901d2de7a937";
 const JOURNAL_PATH = PathUtils.join(
   PathUtils.profileDir,
-  "floorp-workspaces-migration.json",
+  "hune-workspaces-migration.json",
 );
 const log = Log.repository.getLogger("Sync.Engine.FloorpWorkspaceMigration");
 

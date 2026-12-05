@@ -20,7 +20,7 @@
  *     Lepton never read, so it never did anything.
  *
  * This module is the new home. The settings values live in the regular design
- * config (`floorp.design.configs` → `uiCustomization.chromeExtras`), and the CSS
+ * config (`hune.design.configs` → `uiCustomization.chromeExtras`), and the CSS
  * lives in `chrome-extras-css/*.css` with every pref gate removed.
  * `ui-custom/styles/style-manager.ts` decides, in JS, which sheets to inject —
  * so the feature works on **every** design.
@@ -203,7 +203,7 @@ export const CHROME_EXTRAS_STYLE_ID = "floorp-chrome-extras";
  * The design config remains authoritative; the Runtime's component CSS reads
  * this mirror because the browser.xhtml stylesheet cannot reach those nodes. */
 export const CHROME_EXTRAS_SIDEBAR_HEADER_PREF =
-  "floorp.chrome-extras.hidden-sidebar-header";
+  "hune.chrome-extras.hidden-sidebar-header";
 
 /** Per-toggle sheets, with the Lepton icon paths already resolved. */
 export const CHROME_EXTRAS_CSS: Record<ChromeExtrasKey, string> = {

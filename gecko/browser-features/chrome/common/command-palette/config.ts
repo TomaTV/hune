@@ -17,26 +17,26 @@ import type {
   SelectableCommand,
 } from "./types.ts";
 
-export const COMMAND_PALETTE_ENABLED_PREF = "floorp.commandPalette.enabled";
-export const COMMAND_PALETTE_RECENT_PREF = "floorp.commandPalette.recentCommands";
-export const COMMAND_PALETTE_FREQUENCY_PREF = "floorp.commandPalette.commandFrequency";
-export const COMMAND_PALETTE_WIDTH_PREF = "floorp.commandPalette.width";
-export const COMMAND_PALETTE_MAX_HEIGHT_PREF = "floorp.commandPalette.maxHeight";
-export const COMMAND_PALETTE_OFFSET_TOP_PREF = "floorp.commandPalette.offsetTop";
-export const COMMAND_PALETTE_HORIZONTAL_ALIGN_PREF = "floorp.commandPalette.horizontalAlign";
-export const COMMAND_PALETTE_FONT_SIZE_PREF = "floorp.commandPalette.fontSize";
-export const COMMAND_PALETTE_SHOW_TABS_PREF = "floorp.commandPalette.showTabs";
-export const COMMAND_PALETTE_SHOW_HISTORY_PREF = "floorp.commandPalette.showHistory";
-export const COMMAND_PALETTE_SHOW_BOOKMARKS_PREF = "floorp.commandPalette.showBookmarks";
-export const COMMAND_PALETTE_CATEGORY_PRIORITY_PREF = "floorp.commandPalette.categoryPriority";
+export const COMMAND_PALETTE_ENABLED_PREF = "hune.commandPalette.enabled";
+export const COMMAND_PALETTE_RECENT_PREF = "hune.commandPalette.recentCommands";
+export const COMMAND_PALETTE_FREQUENCY_PREF = "hune.commandPalette.commandFrequency";
+export const COMMAND_PALETTE_WIDTH_PREF = "hune.commandPalette.width";
+export const COMMAND_PALETTE_MAX_HEIGHT_PREF = "hune.commandPalette.maxHeight";
+export const COMMAND_PALETTE_OFFSET_TOP_PREF = "hune.commandPalette.offsetTop";
+export const COMMAND_PALETTE_HORIZONTAL_ALIGN_PREF = "hune.commandPalette.horizontalAlign";
+export const COMMAND_PALETTE_FONT_SIZE_PREF = "hune.commandPalette.fontSize";
+export const COMMAND_PALETTE_SHOW_TABS_PREF = "hune.commandPalette.showTabs";
+export const COMMAND_PALETTE_SHOW_HISTORY_PREF = "hune.commandPalette.showHistory";
+export const COMMAND_PALETTE_SHOW_BOOKMARKS_PREF = "hune.commandPalette.showBookmarks";
+export const COMMAND_PALETTE_CATEGORY_PRIORITY_PREF = "hune.commandPalette.categoryPriority";
 export const COMMAND_PALETTE_MAX_RESULTS_PER_CATEGORY_PREF =
-  "floorp.commandPalette.maxResultsPerCategory";
-export const COMMAND_PALETTE_MAX_BOOKMARK_SUGGESTIONS_PREF = "floorp.commandPalette.maxBookmarkSuggestions";
-export const COMMAND_PALETTE_MAX_HISTORY_SUGGESTIONS_PREF = "floorp.commandPalette.maxHistorySuggestions";
-export const COMMAND_PALETTE_MAX_TABS_RESULTS_PREF = "floorp.commandPalette.maxTabsResults";
-export const COMMAND_PALETTE_SHORTCUTS_PREF = "floorp.commandPalette.shortcuts";
+  "hune.commandPalette.maxResultsPerCategory";
+export const COMMAND_PALETTE_MAX_BOOKMARK_SUGGESTIONS_PREF = "hune.commandPalette.maxBookmarkSuggestions";
+export const COMMAND_PALETTE_MAX_HISTORY_SUGGESTIONS_PREF = "hune.commandPalette.maxHistorySuggestions";
+export const COMMAND_PALETTE_MAX_TABS_RESULTS_PREF = "hune.commandPalette.maxTabsResults";
+export const COMMAND_PALETTE_SHORTCUTS_PREF = "hune.commandPalette.shortcuts";
 export const COMMAND_PALETTE_SELECTABLE_COMMANDS_PREF =
-  "floorp.commandPalette.selectableCommands";
+  "hune.commandPalette.selectableCommands";
 
 export type CommandPaletteHorizontalAlign = "center" | "left" | "right";
 

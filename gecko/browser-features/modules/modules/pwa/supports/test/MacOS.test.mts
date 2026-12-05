@@ -94,7 +94,7 @@ export async function runAllTests(): Promise<void> {
       name:
         `legacy install and repair preserve ${markerDirectory} native metadata with the feature disabled`,
       async fn() {
-        const pref = "floorp.browser.nativeApp.appShim.enabled";
+        const pref = "hune.browser.nativeApp.appShim.enabled";
         const hadValue = Services.prefs.prefHasUserValue(pref);
         const oldValue = Services.prefs.getBoolPref(pref, false);
         const root = PathUtils.join(

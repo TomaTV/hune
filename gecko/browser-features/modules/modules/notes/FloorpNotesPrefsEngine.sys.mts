@@ -17,7 +17,7 @@ const { PrefsEngine: NativePrefsEngine } = ChromeUtils.importESModule(
 const { Utils } = ChromeUtils.importESModule(
   "resource://services-sync/util.sys.mjs",
 );
-const NOTES_PREF = "floorp.browser.note.memos";
+const NOTES_PREF = "hune.browser.note.memos";
 const CONTROL_PREF = `services.sync.prefs.sync.${NOTES_PREF}`;
 interface NotesPrefRecord {
   id: string;
@@ -90,7 +90,7 @@ class NotesPrefStore extends NativePrefsEngine.prototype._storeObj {
           await super.update({ id: record.id, value: values });
         } catch (fallbackError) {
           console.error(
-            "[Floorp Notes] Failed to apply unrelated preferences.",
+            "[Hune Notes] Failed to apply unrelated preferences.",
             fallbackError,
           );
         }

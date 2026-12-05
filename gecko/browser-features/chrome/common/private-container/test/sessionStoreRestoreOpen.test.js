@@ -60,7 +60,7 @@ const { SessionStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 );
 
-const WORKSPACE_STORE_PREF = "floorp.workspaces.v4.store";
+const WORKSPACE_STORE_PREF = "hune.workspaces.v4.store";
 const NORMAL_A = "data:text/plain,floorp-sessionstore-normal-a";
 const NORMAL_B = "data:text/plain,floorp-sessionstore-normal-b";
 const NORMAL_C = "data:text/plain,floorp-sessionstore-normal-c";

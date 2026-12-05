@@ -5,7 +5,7 @@
 
 import { rpc } from "../../lib/rpc/rpc.ts";
 
-export const IDLE_MEMORY_RECLAIM_PREF = "floorp.memory.idleReclaim";
+export const IDLE_MEMORY_RECLAIM_PREF = "hune.memory.idleReclaim";
 
 export interface IdleMemoryReclaimSettings {
   enabled: boolean;
@@ -137,8 +137,8 @@ export async function saveIdleMemoryReclaimSettings(
   );
 }
 
-export const TAB_AUTO_UNLOAD_PREF = "floorp.tabs.autoUnload";
-export const LEGACY_TAB_SLEEP_EXCLUSION_PREF = "floorp.tabs.sleep.exclusion";
+export const TAB_AUTO_UNLOAD_PREF = "hune.tabs.autoUnload";
+export const LEGACY_TAB_SLEEP_EXCLUSION_PREF = "hune.tabs.sleep.exclusion";
 
 export interface TabAutoUnloadSettings {
   enabled: boolean;

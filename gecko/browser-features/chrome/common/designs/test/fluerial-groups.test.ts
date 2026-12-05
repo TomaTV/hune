@@ -23,7 +23,7 @@ async function testNativeGroupLines(checkHover: boolean): Promise<void> {
   const verticalPref = "sidebar.verticalTabs";
   const hadVerticalPref = Services.prefs.prefHasUserValue(verticalPref);
   const wasVertical = Services.prefs.getBoolPref(verticalPref, false);
-  const designPref = "floorp.design.configs";
+  const designPref = "hune.design.configs";
   const hadDesignPref = Services.prefs.prefHasUserValue(designPref);
   const savedDesign = Services.prefs.getStringPref(designPref, "{}");
   // Load the Fluerial tab styles over native Firefox tabs: a detached DOM

@@ -51,7 +51,7 @@
   };
 
   // Floorp's inactivity unloading is one JSON pref.
-  const UNLOAD_PREF = "floorp.tabs.autoUnload";
+  const UNLOAD_PREF = "hune.tabs.autoUnload";
   function readUnload() {
     try {
       return JSON.parse(prefs.getStringPref(UNLOAD_PREF, "{}"));
@@ -679,7 +679,7 @@
   }
 
   /**
-   * The sites whose tabs never go to sleep: floorp.tabs.autoUnload's
+   * The sites whose tabs never go to sleep: hune.tabs.autoUnload's
    * excludePatterns, which the inactivity timer skips and which mark the
    * tabs undiscardable for Firefox's low-memory unloader too.
    */
@@ -1055,8 +1055,8 @@
     // Floorp's own shortcut keys (command palette on F2...), read the
     // same way its module does.
     try {
-      const cfg = JSON.parse(prefs.getStringPref("floorp.keyboardshortcut.config", "{}"));
-      if (prefs.getBoolPref("floorp.keyboardshortcut.enabled", true)) {
+      const cfg = JSON.parse(prefs.getStringPref("hune.keyboardshortcut.config", "{}"));
+      if (prefs.getBoolPref("hune.keyboardshortcut.enabled", true)) {
         for (const sc of Object.values(cfg.shortcuts ?? {})) {
           const m = sc.modifiers ?? {};
           const mods = [m.ctrl && "control", m.meta && "meta", m.alt && "alt", m.shift && "shift"]

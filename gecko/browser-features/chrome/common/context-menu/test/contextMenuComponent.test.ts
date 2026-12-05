@@ -1562,7 +1562,7 @@ export async function runAllTests(): Promise<void> {
   ];
 
   const { runTests } = await import("../../../test/utils/test_harness.ts");
-  const policyPref = "floorp.experiments.participationPolicy";
+  const policyPref = "hune.experiments.participationPolicy";
   const hadPolicy = Services.prefs.prefHasUserValue(policyPref);
   const policy = Services.prefs.getStringPref(policyPref, "default");
   Services.prefs.setStringPref(policyPref, "never");

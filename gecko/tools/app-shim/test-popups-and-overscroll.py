@@ -55,7 +55,7 @@ def main():
     prefs = {"marionette.port": port, "browser.shell.checkDefaultBrowser": False,
              "browser.aboutwelcome.enabled": False, "browser.startup.homepage_override.mstone": "ignore",
              "browser.startup.page": 0, "browser.startup.homepage": "about:blank",
-             "floorp.browser.nativeApp.appShim.enabled": True,
+             "hune.browser.nativeApp.appShim.enabled": True,
              "browser.sessionstore.resume_from_crash": False, "app.update.enabled": False,
              "datareporting.policy.dataSubmissionEnabled": False, "apz.test.logging_enabled": True}
     (profile / "user.js").write_text("\n".join(f"user_pref({json.dumps(k)}, {json.dumps(v)});" for k, v in prefs.items()) + "\n")

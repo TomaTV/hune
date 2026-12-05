@@ -19,8 +19,8 @@ import {
   writes,
 } from "../../../../libs/ui/test/page-fixture.ts";
 
-const MODE = "floorp.releaseNotes.mode";
-const CONFIRMED = "floorp.releaseNotes.choiceConfirmed";
+const MODE = "hune.releaseNotes.mode";
+const CONFIRMED = "hune.releaseNotes.choiceConfirmed";
 const selector = (mode: string) => `input[type=radio][value="${mode}"]`;
 const savedChoices = () =>
   writes.filter((write) => [MODE, CONFIRMED].includes(write.method));

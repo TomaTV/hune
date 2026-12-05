@@ -63,11 +63,11 @@ const done = arguments[arguments.length - 1];
     });
   };
   const id = "context_menu_customization";
-  const policy = "floorp.experiments.participationPolicy";
-  const master = "floorp.contextMenu.enabled";
-  const configPref = "floorp.contextMenu.config";
+  const policy = "hune.experiments.participationPolicy";
+  const master = "hune.contextMenu.enabled";
+  const configPref = "hune.contextMenu.config";
   const savedConfig = Services.prefs.getStringPref(configPref);
-  const source = "floorp.experiments.manifestUrl";
+  const source = "hune.experiments.manifestUrl";
   const entry = (rollout = 100, extra = {}) => ({
     id,
     rollout,
@@ -332,9 +332,9 @@ def main():
         "browser.startup.homepage": "about:blank", "browser.startup.homepage_override.mstone": "ignore",
         "browser.sessionstore.resume_from_crash": False, "app.update.enabled": False,
         "datareporting.policy.dataSubmissionEnabled": False,
-        "floorp.experiments.manifestUrl": 'data:application/json,%7B%22experiments%22%3A%5B%5D%7D',
-        "floorp.experiments.participationPolicy": "default", "floorp.contextMenu.enabled": True,
-        "floorp.contextMenu.config": json.dumps({"schemaVersion": 1, "surfaces": {
+        "hune.experiments.manifestUrl": 'data:application/json,%7B%22experiments%22%3A%5B%5D%7D',
+        "hune.experiments.participationPolicy": "default", "hune.contextMenu.enabled": True,
+        "hune.contextMenu.config": json.dumps({"schemaVersion": 1, "surfaces": {
             "browser.tabs": {"base": {"root": {"order": ["tab.reload", "tab.close"],
                 "hidden": ["tab.close"]}}, "profiles": {}}
         }}, separators=(",", ":")),

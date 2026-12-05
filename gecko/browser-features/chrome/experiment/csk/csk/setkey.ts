@@ -32,7 +32,7 @@ export const [cskData, setCSKData] = createSignal(
   //TODO: safely catch
   zCSKData.parse(
     JSON.parse(
-      Services.prefs.getStringPref("floorp.browser.nora.csk.data", "{}"),
+      Services.prefs.getStringPref("hune.browser.nora.csk.data", "{}"),
     ),
   ),
 );
@@ -50,7 +50,7 @@ export function cskDatumToString(data: CSKData, key: keyof CSKData) {
 
 createEffect(() => {
   Services.prefs.setStringPref(
-    "floorp.browser.nora.csk.data",
+    "hune.browser.nora.csk.data",
     JSON.stringify(cskData()),
   );
   Services.obs.notifyObservers(

@@ -8,7 +8,7 @@ import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import i18next from "i18next";
 import zenModeStyle from "./zen-mode.css?inline";
 
-export const ZEN_MODE_PREF = "floorp.zenmode.enabled";
+export const ZEN_MODE_PREF = "hune.zenmode.enabled";
 export const ZEN_MODE_STYLE_ID = "floorp-zen-mode-style";
 
 const EDGE_THRESHOLD = 10;

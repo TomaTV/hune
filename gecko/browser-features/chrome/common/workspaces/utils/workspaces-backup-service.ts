@@ -472,7 +472,7 @@ const countSkipped = (outcomes: RestoreTabOutcome[]): number =>
  * Periodic workspace backup service.
  *
  * One instance exists per browser window. Scheduled runs are idempotent across
- * windows through the `floorp.workspaces.backup.lastRun` pref: every instance
+ * windows through the `hune.workspaces.backup.lastRun` pref: every instance
  * checks the timestamp immediately before capturing. The timestamp is written
  * before capture, which means a crash during capture can delay the next run by
  * one interval; that trade-off is preferred over concurrent duplicate backups.

@@ -28,7 +28,7 @@ function testWorkspacePrefNamesHaveExpectedPrefix(): void {
 
   for (const pref of prefNames) {
     assert(
-      pref.startsWith("floorp.workspaces"),
+      pref.startsWith("hune.workspaces"),
       `invalid pref prefix: ${pref}`,
     );
   }

@@ -8,7 +8,7 @@ import type {
 } from "./appLifecycleTypes.ts";
 
 export const KEEP_WEB_APPS_RUNNING_PREF =
-  "floorp.browser.nativeApp.keepRunningAfterBrowserQuit";
+  "hune.browser.nativeApp.keepRunningAfterBrowserQuit";
 export const DEFAULT_KEEP_WEB_APPS_RUNNING = true;
 export const APP_LIFECYCLE_PROTOCOL_VERSION = 1;
 

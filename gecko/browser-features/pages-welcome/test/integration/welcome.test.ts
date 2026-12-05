@@ -21,7 +21,7 @@ import {
 } from "../../../../libs/ui/test/page-fixture.ts";
 import { state } from "./bridge.ts";
 const THEME = "layout.css.prefers-color-scheme.content-override";
-const MODE = "floorp.releaseNotes.mode";
+const MODE = "hune.releaseNotes.mode";
 async function step(path: string, selector: string) {
   await input("nav select", path);
   await until(
@@ -76,7 +76,7 @@ export async function runPageTests() {
         );
       }
       assertEquals(
-        prefs.get("floorp.browser.welcome.page.shown"),
+        prefs.get("hune.browser.welcome.page.shown"),
         true,
         "Shown marker",
       );
@@ -319,7 +319,7 @@ export async function runPageTests() {
       );
       assertEquals(prefs.get(MODE), "support", "Support choice applied");
       assertEquals(
-        prefs.get("floorp.releaseNotes.choiceConfirmed"),
+        prefs.get("hune.releaseNotes.choiceConfirmed"),
         true,
         "Choice confirmed",
       );

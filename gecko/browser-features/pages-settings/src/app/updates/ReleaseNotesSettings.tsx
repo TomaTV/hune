@@ -14,7 +14,7 @@ import {
   RELEASE_NOTES_SUPPORT_URL,
 } from "../../../../modules/common/release-notes.ts";
 
-const MODE_PREF = "floorp.releaseNotes.mode";
+const MODE_PREF = "hune.releaseNotes.mode";
 const MODES = ["disabled", "blocking", "support"] as const;
 type Mode = (typeof MODES)[number];
 

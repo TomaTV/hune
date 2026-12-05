@@ -1,7 +1,7 @@
 import { rpc } from "../../lib/rpc/rpc.ts";
 import type { BackupSettingsFormData } from "../../types/pref.ts";
 
-const WORKSPACES_BACKUP_CONFIG_PREF = "floorp.workspaces.backup.config";
+const WORKSPACES_BACKUP_CONFIG_PREF = "hune.workspaces.backup.config";
 
 // Keep these limits in sync with normalizeBackupConfig in
 // chrome/common/workspaces/utils/workspaces-backup-helpers.ts and with the
@@ -119,7 +119,7 @@ async function getBackupConfig(): Promise<WorkspaceBackupConfig> {
  */
 export async function getWorkspacesEnabled(): Promise<boolean> {
   try {
-    const value = await rpc.getBoolPref("floorp.workspaces.enabled");
+    const value = await rpc.getBoolPref("hune.workspaces.enabled");
     return value ?? true;
   } catch (error) {
     console.error(

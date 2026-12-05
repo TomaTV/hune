@@ -14,7 +14,7 @@ import {
 } from "../../../src/app/design/dataManager.ts";
 
 const NATIVE_PREF = "sidebar.verticalTabs";
-const SPLIT_PREF = "floorp.splitView.dragToSplitCreate.enabled";
+const SPLIT_PREF = "hune.splitView.dragToSplitCreate.enabled";
 
 // The colocated browser runner uses rpc.ts's real direct Services route.
 // Persisting the second style models another window's edit, not a GUI race.

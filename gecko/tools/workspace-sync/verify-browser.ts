@@ -236,9 +236,9 @@ await Deno.writeTextFile(
   join(profile, "user.js"),
   [
     `user_pref("marionette.port", ${port});`,
-    'user_pref("floorp.workspaces.sync.manual-test", true);',
+    'user_pref("hune.workspaces.sync.manual-test", true);',
     'user_pref("browser.shell.checkDefaultBrowser", false);',
-    'user_pref("floorp.browser.welcome.page.shown", true);',
+    'user_pref("hune.browser.welcome.page.shown", true);',
     'user_pref("browser.startup.homepage_override.mstone", "ignore");',
     'user_pref("services.sync.engine.floorp-workspaces-v2", true);',
   ].join("\n"),
@@ -283,7 +283,7 @@ try {
   await client.setContext("chrome");
   await client.send("WebDriver:SetTimeouts", { script: 45_000 });
   await client.executeScript(
-    `if(!Services.prefs.getBoolPref("floorp.workspaces.sync.manual-test",false))throw new Error("Dedicated test profile required");if(Services.dirsvc.get("ProfD",Ci.nsIFile).path!==arguments[1])throw new Error("Unexpected browser profile");const file=Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);file.initWithPath(arguments[0]);Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler).setSubstitution("floorp-workspace-sync-validation",Services.io.newFileURI(file));`,
+    `if(!Services.prefs.getBoolPref("hune.workspaces.sync.manual-test",false))throw new Error("Dedicated test profile required");if(Services.dirsvc.get("ProfD",Ci.nsIFile).path!==arguments[1])throw new Error("Unexpected browser profile");const file=Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);file.initWithPath(arguments[0]);Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler).setSubstitution("floorp-workspace-sync-validation",Services.io.newFileURI(file));`,
     [scratch, realProfile],
   );
   const results = [];

@@ -81,7 +81,7 @@ Deno.test(
     // the dev-only OS-Server port pref (KAN-135) is present even at offset 0
     assertStringIncludes(
       await generateUserJs(true),
-      'user_pref("floorp.os.server.port", 5175);',
+      'user_pref("hune.os.server.port", 5175);',
     );
   },
 );
@@ -100,7 +100,7 @@ Deno.test(
           'user_pref("browser.startup.homepage", "https://example.com");',
           'user_pref("marionette.port", 5280);',
           'user_pref("nora.dev.port_offset", 100);',
-          'user_pref("floorp.os.server.port", 5275);',
+          'user_pref("hune.os.server.port", 5275);',
         ].join("\n"),
       );
 
@@ -143,12 +143,12 @@ Deno.test(
     // offset 0 (and an omitted offset) bind the dev-only in-span port 5175
     assertStringIncludes(
       await generateUserJs(true),
-      'user_pref("floorp.os.server.port", 5175);',
+      'user_pref("hune.os.server.port", 5175);',
     );
     // nonzero offsets shift it inside the same dev span
     assertStringIncludes(
       await generateUserJs(true, 100),
-      'user_pref("floorp.os.server.port", 5275);',
+      'user_pref("hune.os.server.port", 5275);',
     );
     // the default and ladder offsets stay away from the packaged production
     // default 58261

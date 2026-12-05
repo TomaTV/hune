@@ -6,7 +6,7 @@
 /**
  * the name of the preference that stores the workspaces data.
  */
-export const WORKSPACE_DATA_PREF_NAME = "floorp.workspaces.v4.store";
+export const WORKSPACE_DATA_PREF_NAME = "hune.workspaces.v4.store";
 /**
  * the attribute name of tabs that stores the workspace id.
  */
@@ -18,17 +18,17 @@ export const WORKSPACE_TAB_MOVED_EVENT = "floorp-workspace-tab-moved";
  */
 export const WORKSPACE_LAST_SHOW_ID = "floorpWorkspaceLastShowId";
 
-export const WORKSPACE_ENABLED_PREF_NAME = "floorp.workspaces.enabled";
+export const WORKSPACE_ENABLED_PREF_NAME = "hune.workspaces.enabled";
 
-export const WORKSPACED_CONFIG_PREF_NAME = "floorp.workspaces.v4.config";
+export const WORKSPACED_CONFIG_PREF_NAME = "hune.workspaces.v4.config";
 
 /** JSON backup configuration, kept separate from the strict v4 config codec. */
 export const WORKSPACE_BACKUP_CONFIG_PREF_NAME =
-  "floorp.workspaces.backup.config";
+  "hune.workspaces.backup.config";
 
 /** Epoch milliseconds of the last automatic/manual backup run. */
 export const WORKSPACE_BACKUP_LAST_RUN_PREF_NAME =
-  "floorp.workspaces.backup.lastRun";
+  "hune.workspaces.backup.lastRun";
 
 /**
  * Observer topic used to request workspace initialization.
@@ -45,4 +45,4 @@ export const WORKSPACES_CHANGED_OBSERVER_TOPIC = "floorp.workspaces.changed";
  * used to collapse duplicated startup "new" tabs on next launch.
  */
 export const WORKSPACE_PENDING_EXIT_PREF_NAME =
-  "floorp.workspaces.pending-exit-from-workspace-empty";
+  "hune.workspaces.pending-exit-from-workspace-empty";

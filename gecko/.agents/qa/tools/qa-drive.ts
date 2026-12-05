@@ -328,10 +328,10 @@ async function readInstance(profile: string): Promise<InstanceRecord> {
 // browser read a different value than the one recorded in qa-instance.json,
 // so later os/stop/status calls would target the wrong token or port.
 const RESERVED_PREFS: Record<string, string> = {
-  "floorp.os.enabled": "--no-os-server",
-  "floorp.mcp.enabled": "(disabled by launch)",
-  "floorp.os.server.token": "--token",
-  "floorp.os.server.port": "--os-port",
+  "hune.os.enabled": "--no-os-server",
+  "hune.mcp.enabled": "(disabled by launch)",
+  "hune.os.server.token": "--token",
+  "hune.os.server.port": "--os-port",
   [PROFILE_TOKEN_PREF]: "(always enabled by launch)",
   "marionette.enabled": "--no-marionette",
   "marionette.port": "--marionette-port",
@@ -382,11 +382,11 @@ async function cmdLaunch(opts: Record<string, string | boolean>, multi: Record<s
   const systemAccess = opts["system-access"] === true;
 
   const prefLines: string[] = [
-    `user_pref("floorp.os.enabled", ${useOsServer});`,
-    `user_pref("floorp.mcp.enabled", false);`,
+    `user_pref("hune.os.enabled", ${useOsServer});`,
+    `user_pref("hune.mcp.enabled", false);`,
     `user_pref(${JSON.stringify(PROFILE_TOKEN_PREF)}, true);`,
-    `user_pref("floorp.os.server.port", ${osPort});`,
-    `user_pref("floorp.os.server.token", ${JSON.stringify(token)});`,
+    `user_pref("hune.os.server.port", ${osPort});`,
+    `user_pref("hune.os.server.token", ${JSON.stringify(token)});`,
     `user_pref("browser.shell.checkDefaultBrowser", false);`,
     `user_pref("browser.sessionstore.resume_from_crash", false);`,
     `user_pref("datareporting.policy.dataSubmissionEnabled", false);`,
@@ -552,7 +552,7 @@ async function cmdLaunch(opts: Record<string, string | boolean>, multi: Record<s
   }
   if (useOsServer && !osReady) {
     result.warning =
-      "os-server did not answer an authenticated request within 40s — the port may be owned by another instance, or floorp.os.enabled is not active";
+      "os-server did not answer an authenticated request within 40s — the port may be owned by another instance, or hune.os.enabled is not active";
   }
   out(result as JsonValue);
 }

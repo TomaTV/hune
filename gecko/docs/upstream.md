@@ -70,6 +70,9 @@ After `--write`, on the `gecko` branch:
    `hune/strings.ts`.
 2. `deno run -A hune/strings.ts` then `--check`: new Floorp strings get
    Hune's name.
+   Then `deno run -A hune/rename.ts --check` (`--apply` first if it lists renamed
+   prefs that are back): new Floorp prefs and log prefixes get Hune's name
+   (`docs/rename.md`).
 3. `deno install`, `deno run -A hune/check.ts`, `deno task test:host`.
 4. `deno run -A hune/package.ts --target linux`: the log must show every
    `[hune] runtime fix` applied (or say why one was skipped) and the

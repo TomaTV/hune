@@ -120,7 +120,7 @@ export async function saveNewTabSettings(
       };
 
       await rpc.setStringPref(
-        "floorp.newtab.configs",
+        "hune.newtab.configs",
         JSON.stringify(newSettings),
       );
     })();
@@ -136,7 +136,7 @@ export async function saveNewTabSettings(
 
 export async function getNewTabSettings(): Promise<NewTabSettings> {
   try {
-    const result = await rpc.getStringPref("floorp.newtab.configs");
+    const result = await rpc.getStringPref("hune.newtab.configs");
     if (!result) {
       return DEFAULT_SETTINGS;
     }

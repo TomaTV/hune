@@ -148,7 +148,7 @@ async function waitFor(check: () => boolean, label: string): Promise<void> {
 }
 
 async function testNativeWindowCloseReleasesManifestObserver(): Promise<void> {
-  const pref = "floorp.browser.ssb.enabled";
+  const pref = "hune.browser.ssb.enabled";
   const hadPref = Services.prefs.prefHasUserValue(pref);
   const previous = Services.prefs.getBoolPref(pref, true);
   const openWindow = (globalThis as unknown as { OpenBrowserWindow(): Window })

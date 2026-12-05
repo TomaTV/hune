@@ -209,10 +209,10 @@ def main():
                   {"id": other_id, "type": "web", "width": 400,
                    "url": base + "?initial-other", "userAgent": False, "userContextId": 0}]
         client.script("""
-            Services.prefs.setStringPref('floorp.panelSidebar.config',JSON.stringify({
+            Services.prefs.setStringPref('hune.panelSidebar.config',JSON.stringify({
                 globalWidth:400, autoUnload:false, position_start:false,
                 displayed:true, webExtensionRunningEnabled:false}));
-            Services.prefs.setStringPref('floorp.panelSidebar.data',JSON.stringify({data:arguments[0]}));
+            Services.prefs.setStringPref('hune.panelSidebar.data',JSON.stringify({data:arguments[0]}));
         """, panels)
 
         def pointer(selector, button=0):
@@ -337,7 +337,7 @@ def main():
         reload_normal("normal-while-mobile-off")
         navigate(panel_id, "disabled", desktop_ua)
         reload_panel(panel_id, "disabled", desktop_ua)
-        settings = client.script("return JSON.parse(Services.prefs.getStringPref('floorp.panelSidebar.data')).data;")
+        settings = client.script("return JSON.parse(Services.prefs.getStringPref('hune.panelSidebar.data')).data;")
         require(next(panel for panel in settings if panel["id"] == panel_id)["userAgent"] is False,
                 "Mobile OFF was not saved in real panel settings")
 
@@ -346,7 +346,7 @@ def main():
         request("initial-mobile", MOBILE_UA, previous)
         enabled = ready(panel_id, True, "initial-mobile")
         require(enabled["id"] != disabled["id"], "Mobile ON did not retire the desktop browser")
-        settings = client.script("return JSON.parse(Services.prefs.getStringPref('floorp.panelSidebar.data')).data;")
+        settings = client.script("return JSON.parse(Services.prefs.getStringPref('hune.panelSidebar.data')).data;")
         require(next(panel for panel in settings if panel["id"] == panel_id)["userAgent"] is True,
                 "Mobile ON was not saved in real panel settings")
         reload_normal("normal-after-mobile-reenabled")
@@ -358,7 +358,7 @@ def main():
         report["retiredBrowserIds"] = [initial["id"], disabled["id"], enabled["id"]]
         report["normalBrowserId"] = client.script(f"return {STATE}.normal.linkedBrowser.browserId;")
         require(report["normalBrowserId"] not in report["retiredBrowserIds"], "Normal tab reused a retired panel ID")
-        settings = client.script("return JSON.parse(Services.prefs.getStringPref('floorp.panelSidebar.data')).data;")
+        settings = client.script("return JSON.parse(Services.prefs.getStringPref('hune.panelSidebar.data')).data;")
         require(all(panel["id"] != panel_id for panel in settings), "Deleted panel remains in saved settings")
         require(host.poll() is None, "Browser exited during the HTTP regression")
         report["status"] = "passed"

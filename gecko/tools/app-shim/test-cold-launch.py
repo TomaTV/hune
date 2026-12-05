@@ -323,8 +323,8 @@ def main():
                  "browser.aboutwelcome.enabled": False, "browser.warnOnQuit": False,
                  "browser.tabs.warnOnClose": False, "browser.sessionstore.resume_from_crash": False,
                  "datareporting.policy.dataSubmissionEnabled": False,
-                 "floorp.browser.nativeApp.appShim.enabled": True,
-                 "floorp.browser.nativeApp.keepRunningAfterBrowserQuit": False}
+                 "hune.browser.nativeApp.appShim.enabled": True,
+                 "hune.browser.nativeApp.keepRunningAfterBrowserQuit": False}
         (profile / "user.js").write_text("\n".join(
             f"user_pref({json.dumps(key)}, {json.dumps(value)});" for key, value in prefs.items()
         ) + "\n")

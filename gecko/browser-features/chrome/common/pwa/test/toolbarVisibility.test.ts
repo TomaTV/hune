@@ -16,7 +16,7 @@ export async function runAllTests(): Promise<void> {
     name:
       "legacy false, new defaults and live preference changes control the whole toolbar",
     fn() {
-      const pref = "floorp.browser.ssb.config";
+      const pref = "hune.browser.ssb.config";
       const hadPref = Services.prefs.prefHasUserValue(pref);
       const oldValue = Services.prefs.getStringPref(pref, "{}");
       const doc = document;

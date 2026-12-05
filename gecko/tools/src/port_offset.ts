@@ -27,7 +27,7 @@ import {
 export const OS_SERVER_PRODUCTION_DEFAULT_PORT = 58261;
 
 /** Launch-profile pref the OS-Server reads its listening port from. */
-export const OS_SERVER_PORT_PREF = "floorp.os.server.port";
+export const OS_SERVER_PORT_PREF = "hune.os.server.port";
 
 /**
  * Dev-only Floorp OS-Server port (KAN-135): an unused gap inside the frozen

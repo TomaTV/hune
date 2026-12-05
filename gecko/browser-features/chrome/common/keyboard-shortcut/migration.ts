@@ -10,7 +10,7 @@ import {
   ZEN_MODE_ACTION,
 } from "./defaults.ts";
 
-const LEGACY_PREF = "floorp.browser.nora.csk.data";
+const LEGACY_PREF = "hune.browser.nora.csk.data";
 
 interface LegacyModifiers {
   alt: boolean;

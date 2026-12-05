@@ -716,9 +716,9 @@ function getBookmarkWorkspaceUserContextId(win: Window): number | null {
     if (workspace?.canOpenWorkspaceTab() === false) return null;
     if (
       !workspace &&
-      Services.prefs.getBoolPref("floorp.workspaces.enabled", true) &&
+      Services.prefs.getBoolPref("hune.workspaces.enabled", true) &&
       Services.prefs.getBoolPref(
-        "floorp.workspaces.containerSync.enabled",
+        "hune.workspaces.containerSync.enabled",
         false,
       )
     ) return null;
@@ -736,7 +736,7 @@ function getBookmarkWorkspaceUserContextId(win: Window): number | null {
       : 0;
   } catch {
     return Services.prefs.getBoolPref(
-        "floorp.workspaces.containerSync.enabled",
+        "hune.workspaces.containerSync.enabled",
         false,
       )
       ? null

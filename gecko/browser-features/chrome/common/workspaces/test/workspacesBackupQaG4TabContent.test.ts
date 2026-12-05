@@ -650,7 +650,7 @@ async function testAllUnsafeWorkspacesFile(): Promise<void> {
       track(crafted);
       const allTabs = browserWindows().flatMap((w) => gb(w).tabs);
       const dataBefore = Services.prefs.getStringPref(
-        "floorp.workspaces.v4.store",
+        "hune.workspaces.v4.store",
         "",
       );
       const result = await backup.restoreBackup(crafted);
@@ -659,7 +659,7 @@ async function testAllUnsafeWorkspacesFile(): Promise<void> {
       assertEquals(result.error, "empty-backup", "H-16 empty-backup");
       for (const t of allTabs) assert(t.isConnected, "H-16 nothing closed");
       assertEquals(
-        Services.prefs.getStringPref("floorp.workspaces.v4.store", ""),
+        Services.prefs.getStringPref("hune.workspaces.v4.store", ""),
         dataBefore,
         "H-16 workspace store unchanged",
       );

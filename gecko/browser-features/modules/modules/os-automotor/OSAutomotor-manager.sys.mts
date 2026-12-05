@@ -54,15 +54,15 @@ const { Subprocess } = ChromeUtils.importESModule(
 
 const GITHUB_FRONTEND_RELEASE_URL =
   "https://github.com/Floorp-Projects/Floorp-OS-Automator-Frontend/releases/download";
-const FLOORP_OS_ENABLED_PREF = "floorp.os.enabled";
-const FLOORP_OS_BINARY_PATH_PREF = "floorp.os.binaryPath";
-const FLOORP_OS_VERSION_PREF = "floorp.os.version";
+const FLOORP_OS_ENABLED_PREF = "hune.os.enabled";
+const FLOORP_OS_BINARY_PATH_PREF = "hune.os.binaryPath";
+const FLOORP_OS_VERSION_PREF = "hune.os.version";
 const CURRENT_VERSION = "v0.13.3";
 const CURRENT_FRONTEND_VERSION = "v0.13.3";
-const FLOORP_FRONTEND_BINARY_PATH_PREF = "floorp.os.frontendBinaryPath";
-const FLOORP_FRONTEND_VERSION_PREF = "floorp.os.frontendVersion";
-const FLOORP_OS_INIAD_API_KEY_PREF = "floorp.os.iniad.apiKey";
-const FLOORP_OS_DIR_NAME = "floorp-os";
+const FLOORP_FRONTEND_BINARY_PATH_PREF = "hune.os.frontendBinaryPath";
+const FLOORP_FRONTEND_VERSION_PREF = "hune.os.frontendVersion";
+const FLOORP_OS_INIAD_API_KEY_PREF = "hune.os.iniad.apiKey";
+const FLOORP_OS_DIR_NAME = "hune-os";
 const RUNTIME_STATE_FILE_NAME = "runtime-state.json";
 
 interface PlatformInfo {
@@ -97,7 +97,7 @@ class OSAutomotorManager {
    */
   private async initialize(): Promise<void> {
     try {
-      console.log("[Floorp OS] OSAutomotor initialize starting...");
+      console.log("[Hune OS] OSAutomotor initialize starting...");
       await this.recoverFromUncleanShutdown();
       this.setupShutdownObserver();
 
@@ -106,10 +106,10 @@ class OSAutomotorManager {
         FLOORP_OS_ENABLED_PREF,
         false,
       );
-      console.log(`[Floorp OS] floorp.os.enabled = ${isEnabled}`);
+      console.log(`[Hune OS] hune.os.enabled = ${isEnabled}`);
 
       if (isEnabled) {
-        console.log("[Floorp OS] Starting Floorp OS...");
+        console.log("[Hune OS] Starting Floorp OS...");
         await this.ensureBinaryInstalled();
         await this.startFloorpOS();
         // Ensure and start frontend web server
@@ -117,15 +117,15 @@ class OSAutomotorManager {
           await this.ensureFrontendInstalled();
           await this.startFrontend();
         } catch (e) {
-          console.error("[Floorp OS] Failed to initialize frontend:", e);
+          console.error("[Hune OS] Failed to initialize frontend:", e);
         }
-        console.log("[Floorp OS] Floorp OS initialization complete.");
+        console.log("[Hune OS] Floorp OS initialization complete.");
       } else {
-        console.log("[Floorp OS] Floorp OS is disabled, skipping startup.");
+        console.log("[Hune OS] Floorp OS is disabled, skipping startup.");
       }
       this._initialized = true;
     } catch (error) {
-      console.error("[Floorp OS] Initialization failed:", error);
+      console.error("[Hune OS] Initialization failed:", error);
       // Mark as initialized even on failure to prevent repeated attempts
       this._initialized = true;
       throw error;
@@ -142,13 +142,13 @@ class OSAutomotorManager {
 
     this._shutdownObserver = () => {
       console.log(
-        "[Floorp OS] Browser shutdown detected, stopping processes...",
+        "[Hune OS] Browser shutdown detected, stopping processes...",
       );
       // Use synchronous-style cleanup - stopFloorpOS is async but we fire-and-forget
       // because quit-application-granted doesn't wait for async operations
       this.stopFloorpOS().catch((error) => {
         console.error(
-          "[Floorp OS] Error stopping processes on shutdown:",
+          "[Hune OS] Error stopping processes on shutdown:",
           error,
         );
       });
@@ -158,7 +158,7 @@ class OSAutomotorManager {
       this._shutdownObserver,
       "quit-application-granted",
     );
-    console.log("[Floorp OS] Shutdown observer registered.");
+    console.log("[Hune OS] Shutdown observer registered.");
   }
 
   /**
@@ -258,7 +258,7 @@ class OSAutomotorManager {
     const platformInfo = this.getPlatformInfo();
 
     if (!platformInfo.supported) {
-      console.error("[Floorp OS] Current platform is not supported");
+      console.error("[Hune OS] Current platform is not supported");
       throw new Error("Platform not supported");
     }
 
@@ -276,8 +276,8 @@ class OSAutomotorManager {
       const response = await fetch(downloadUrl);
       if (!response.ok) {
         const errorMsg = `Failed to download: HTTP ${response.status} ${response.statusText}`;
-        console.error(`[Floorp OS] ${errorMsg}`);
-        console.error(`[Floorp OS] Download URL: ${downloadUrl}`);
+        console.error(`[Hune OS] ${errorMsg}`);
+        console.error(`[Hune OS] Download URL: ${downloadUrl}`);
         throw new Error(errorMsg);
       }
 
@@ -299,13 +299,13 @@ class OSAutomotorManager {
       Services.prefs.setStringPref(FLOORP_OS_BINARY_PATH_PREF, binaryPath);
       Services.prefs.setStringPref(FLOORP_OS_VERSION_PREF, CURRENT_VERSION);
     } catch (error) {
-      console.error("[Floorp OS] Failed to download binary:", error);
+      console.error("[Hune OS] Failed to download binary:", error);
       // On failure during setup, reset installation to initial state
       try {
         await this.resetInstallation();
       } catch (e) {
         console.error(
-          "[Floorp OS] Failed to reset after binary download error:",
+          "[Hune OS] Failed to reset after binary download error:",
           e,
         );
       }
@@ -321,7 +321,7 @@ class OSAutomotorManager {
 
     if (!platformInfo.supported || !platformInfo.frontendBinaryName) {
       console.error(
-        "[Floorp OS] Current platform does not support frontend or no frontend name",
+        "[Hune OS] Current platform does not support frontend or no frontend name",
       );
       throw new Error("Frontend not supported");
     }
@@ -338,8 +338,8 @@ class OSAutomotorManager {
       const response = await fetch(downloadUrl);
       if (!response.ok) {
         const errorMsg = `Failed to download frontend: HTTP ${response.status} ${response.statusText}`;
-        console.error(`[Floorp OS] ${errorMsg}`);
-        console.error(`[Floorp OS] Download URL: ${downloadUrl}`);
+        console.error(`[Hune OS] ${errorMsg}`);
+        console.error(`[Hune OS] Download URL: ${downloadUrl}`);
         throw new Error(errorMsg);
       }
 
@@ -363,13 +363,13 @@ class OSAutomotorManager {
         CURRENT_FRONTEND_VERSION,
       );
     } catch (error) {
-      console.error("[Floorp OS] Failed to download frontend:", error);
+      console.error("[Hune OS] Failed to download frontend:", error);
       // On failure during setup, reset installation to initial state
       try {
         await this.resetInstallation();
       } catch (e) {
         console.error(
-          "[Floorp OS] Failed to reset after frontend download error:",
+          "[Hune OS] Failed to reset after frontend download error:",
           e,
         );
       }
@@ -414,7 +414,7 @@ class OSAutomotorManager {
 
     if (!binaryExists) {
       const error = new Error("Binary not found");
-      console.error("[Floorp OS] Binary not found at:", binaryPath);
+      console.error("[Hune OS] Binary not found at:", binaryPath);
       throw error;
     }
 
@@ -446,7 +446,7 @@ class OSAutomotorManager {
         corePid: this.getProcessPid(process),
       });
     } catch (error) {
-      console.error("[Floorp OS] Failed to start binary:", error);
+      console.error("[Hune OS] Failed to start binary:", error);
       throw error;
     }
   }
@@ -463,7 +463,7 @@ class OSAutomotorManager {
     const frontendExists = await IOUtils.exists(frontendPath);
 
     if (!frontendExists) {
-      console.error("[Floorp OS] Frontend binary not found at:", frontendPath);
+      console.error("[Hune OS] Frontend binary not found at:", frontendPath);
       throw new Error("Frontend binary not found");
     }
 
@@ -483,7 +483,7 @@ class OSAutomotorManager {
         frontendPid: this.getProcessPid(process),
       });
     } catch (error) {
-      console.error("[Floorp OS] Failed to start frontend:", error);
+      console.error("[Hune OS] Failed to start frontend:", error);
       throw error;
     }
   }
@@ -515,13 +515,13 @@ class OSAutomotorManager {
     try {
       // Ensure auth token exists before enabling
       const existingToken = Services.prefs.getStringPref(
-        "floorp.os.server.token",
+        "hune.os.server.token",
         "",
       );
       if (!existingToken) {
         const generated = Services.uuid.generateUUID().toString()
           .replace(/[{}]/g, "");
-        Services.prefs.setStringPref("floorp.os.server.token", generated);
+        Services.prefs.setStringPref("hune.os.server.token", generated);
       }
 
       // Download and verify binary first
@@ -535,7 +535,7 @@ class OSAutomotorManager {
         await this.startFrontend();
       } catch (e) {
         // Non-fatal for enabling OS — log and continue; we still mark enabled only when core succeeded
-        console.error("[Floorp OS] Failed to start frontend during enable:", e);
+        console.error("[Hune OS] Failed to start frontend during enable:", e);
       }
 
       // Only set enabled to true if everything succeeded
@@ -543,11 +543,11 @@ class OSAutomotorManager {
     } catch (error) {
       // Make sure enabled is set to false on error
       Services.prefs.setBoolPref(FLOORP_OS_ENABLED_PREF, false);
-      console.error("[Floorp OS] Failed to enable:", error);
+      console.error("[Hune OS] Failed to enable:", error);
       try {
         await this.resetInstallation();
       } catch (e) {
-        console.error("[Floorp OS] Failed to reset after enable error:", e);
+        console.error("[Hune OS] Failed to reset after enable error:", e);
       }
       throw error;
     }
@@ -603,13 +603,13 @@ class OSAutomotorManager {
     try {
       await this.stopFrontend();
     } catch (e) {
-      console.error("[Floorp OS] Error stopping frontend during reset:", e);
+      console.error("[Hune OS] Error stopping frontend during reset:", e);
     }
 
     try {
       await this.stopFloorpOS();
     } catch (e) {
-      console.error("[Floorp OS] Error stopping core binary during reset:", e);
+      console.error("[Hune OS] Error stopping core binary during reset:", e);
     }
 
     // Remove files and directory under profile
@@ -623,7 +623,7 @@ class OSAutomotorManager {
       } catch (e) {
         // Continue even if specific file removal fails
         console.error(
-          "[Floorp OS] Failed to remove frontend file during reset:",
+          "[Hune OS] Failed to remove frontend file during reset:",
           e,
         );
       }
@@ -634,7 +634,7 @@ class OSAutomotorManager {
         await IOUtils.remove(binaryPath, { ignoreAbsent: true });
       } catch (e) {
         console.error(
-          "[Floorp OS] Failed to remove core binary during reset:",
+          "[Hune OS] Failed to remove core binary during reset:",
           e,
         );
       }
@@ -647,16 +647,16 @@ class OSAutomotorManager {
         });
       } catch (e) {
         console.error(
-          "[Floorp OS] Failed to remove floorp-os directory during reset:",
+          "[Hune OS] Failed to remove floorp-os directory during reset:",
           e,
         );
       }
     } catch (e) {
-      console.error("[Floorp OS] Error during filesystem cleanup:", e);
+      console.error("[Hune OS] Error during filesystem cleanup:", e);
     }
 
     // MCP may still own a live server: preserve its credential and advertisement.
-    const preserveMcpToken = Services.prefs.getBoolPref("floorp.mcp.enabled", false);
+    const preserveMcpToken = Services.prefs.getBoolPref("hune.mcp.enabled", false);
 
     // Clear preferences
     try {
@@ -671,7 +671,7 @@ class OSAutomotorManager {
           Services.prefs.clearUserPref(FLOORP_OS_BINARY_PATH_PREF);
         }
       } catch (e) {
-        console.error("[Floorp OS] Failed to clear binary path pref:", e);
+        console.error("[Hune OS] Failed to clear binary path pref:", e);
       }
 
       try {
@@ -679,7 +679,7 @@ class OSAutomotorManager {
           Services.prefs.clearUserPref(FLOORP_OS_VERSION_PREF);
         }
       } catch (e) {
-        console.error("[Floorp OS] Failed to clear binary version pref:", e);
+        console.error("[Hune OS] Failed to clear binary version pref:", e);
       }
 
       try {
@@ -687,7 +687,7 @@ class OSAutomotorManager {
           Services.prefs.clearUserPref(FLOORP_FRONTEND_BINARY_PATH_PREF);
         }
       } catch (e) {
-        console.error("[Floorp OS] Failed to clear frontend path pref:", e);
+        console.error("[Hune OS] Failed to clear frontend path pref:", e);
       }
 
       try {
@@ -695,31 +695,31 @@ class OSAutomotorManager {
           Services.prefs.clearUserPref(FLOORP_FRONTEND_VERSION_PREF);
         }
       } catch (e) {
-        console.error("[Floorp OS] Failed to clear frontend version pref:", e);
+        console.error("[Hune OS] Failed to clear frontend version pref:", e);
       }
 
       try {
-        if (!preserveMcpToken && Services.prefs.prefHasUserValue("floorp.os.server.token")) {
-          Services.prefs.clearUserPref("floorp.os.server.token");
+        if (!preserveMcpToken && Services.prefs.prefHasUserValue("hune.os.server.token")) {
+          Services.prefs.clearUserPref("hune.os.server.token");
         }
       } catch (e) {
-        console.error("[Floorp OS] Failed to clear server token pref:", e);
+        console.error("[Hune OS] Failed to clear server token pref:", e);
       }
     } catch (e) {
-      console.error("[Floorp OS] Error clearing prefs during reset:", e);
+      console.error("[Hune OS] Error clearing prefs during reset:", e);
     }
     if (!preserveMcpToken) {
       try {
         await cleanupTokenFile();
       } catch {
-        console.error("[Floorp OS] Failed to clean up owned token file");
+        console.error("[Hune OS] Failed to clean up owned token file");
       }
     }
     try {
       await this.clearRuntimeState();
     } catch (e) {
       console.error(
-        "[Floorp OS] Failed to clear runtime state during reset:",
+        "[Hune OS] Failed to clear runtime state during reset:",
         e,
       );
     }
@@ -777,7 +777,7 @@ class OSAutomotorManager {
     void process.wait().then(
       (result: SubprocessResult) => {
         const exitCode = result.exitCode;
-        const message = `[Floorp OS][${label}] exited with code ${exitCode}`;
+        const message = `[Hune OS][${label}] exited with code ${exitCode}`;
         if (exitCode === 0) {
           console.info(message);
         } else {
@@ -794,7 +794,7 @@ class OSAutomotorManager {
       },
       (error: unknown) => {
         console.error(
-          `[Floorp OS] Failed waiting for ${label} process:`,
+          `[Hune OS] Failed waiting for ${label} process:`,
           error,
         );
       },
@@ -819,13 +819,13 @@ class OSAutomotorManager {
           if (output.length === 0) {
             continue;
           }
-          console.log(`[Floorp OS][${label}] ${output}`);
+          console.log(`[Hune OS][${label}] ${output}`);
         }
       } catch (error: unknown) {
-        console.error(`[Floorp OS] Failed reading ${label}:`, error);
+        console.error(`[Hune OS] Failed reading ${label}:`, error);
       }
     })().catch((error: unknown) => {
-      console.error(`[Floorp OS] Unexpected error capturing ${label}:`, error);
+      console.error(`[Hune OS] Unexpected error capturing ${label}:`, error);
     });
   }
 
@@ -837,9 +837,9 @@ class OSAutomotorManager {
     try {
       await process.kill();
       await process.wait();
-      console.info(`[Floorp OS] ${label} stopped successfully.`);
+      console.info(`[Hune OS] ${label} stopped successfully.`);
     } catch (error) {
-      console.error(`[Floorp OS] Failed to stop ${label}:`, error);
+      console.error(`[Hune OS] Failed to stop ${label}:`, error);
     }
   }
 
@@ -887,7 +887,7 @@ class OSAutomotorManager {
         return;
       }
     } catch (error) {
-      console.error("[Floorp OS] Failed to read current process ID:", error);
+      console.error("[Hune OS] Failed to read current process ID:", error);
     }
 
     // Safe Check: Verify process name before killing
@@ -900,7 +900,7 @@ class OSAutomotorManager {
 
       if (!expectedName) {
         console.warn(
-          `[Floorp OS] No expected binary name for ${kind}, skipping safe kill.`,
+          `[Hune OS] No expected binary name for ${kind}, skipping safe kill.`,
         );
         return;
       }
@@ -908,13 +908,13 @@ class OSAutomotorManager {
       const isProcessMatch = await this.verifyProcessName(pid, expectedName);
       if (!isProcessMatch) {
         console.warn(
-          `[Floorp OS] Process ${pid} does not match expected name ${expectedName}. Skipping kill to prevent data loss.`,
+          `[Hune OS] Process ${pid} does not match expected name ${expectedName}. Skipping kill to prevent data loss.`,
         );
         return;
       }
     } catch (error) {
       console.error(
-        `[Floorp OS] Error verifying process ${pid} for ${kind}:`,
+        `[Hune OS] Error verifying process ${pid} for ${kind}:`,
         error,
       );
       return;
@@ -937,11 +937,11 @@ class OSAutomotorManager {
       });
       await process.wait();
       console.info(
-        `[Floorp OS] Ensured ${kind} process (pid=${pid}) is terminated`,
+        `[Hune OS] Ensured ${kind} process (pid=${pid}) is terminated`,
       );
     } catch (error) {
       console.error(
-        `[Floorp OS] Failed to terminate ${kind} process by pid ${pid}:`,
+        `[Hune OS] Failed to terminate ${kind} process by pid ${pid}:`,
         error,
       );
     }
@@ -1006,7 +1006,7 @@ class OSAutomotorManager {
         );
       }
     } catch (e) {
-      console.error(`[Floorp OS] Failed to verify process name for ${pid}:`, e);
+      console.error(`[Hune OS] Failed to verify process name for ${pid}:`, e);
       return false;
     }
   }
@@ -1038,7 +1038,7 @@ class OSAutomotorManager {
       this._runtimeState = state;
       return state;
     } catch (error) {
-      console.error("[Floorp OS] Failed to read runtime state:", error);
+      console.error("[Hune OS] Failed to read runtime state:", error);
       return null;
     }
   }
@@ -1050,7 +1050,7 @@ class OSAutomotorManager {
         await IOUtils.makeDirectory(floorpOSDir);
       }
     } catch (error) {
-      console.error("[Floorp OS] Failed to ensure floorp-os directory:", error);
+      console.error("[Hune OS] Failed to ensure floorp-os directory:", error);
       return;
     }
     const statePath = this.getRuntimeStatePath();
@@ -1059,7 +1059,7 @@ class OSAutomotorManager {
     try {
       await IOUtils.write(statePath, content, { mode: "overwrite" });
     } catch (error) {
-      console.error("[Floorp OS] Failed to write runtime state:", error);
+      console.error("[Hune OS] Failed to write runtime state:", error);
     }
   }
 
@@ -1091,7 +1091,7 @@ class OSAutomotorManager {
       await IOUtils.remove(statePath, { ignoreAbsent: true });
       this._runtimeState = null;
     } catch (error) {
-      console.error("[Floorp OS] Failed to clear runtime state file:", error);
+      console.error("[Hune OS] Failed to clear runtime state file:", error);
     }
   }
 }

@@ -187,8 +187,8 @@ const prefs: Record<string, string | number | boolean> = {
   "browser.tabs.groups.enabled": true,
   "sidebar.revamp": false,
   "sidebar.verticalTabs": false,
-  "floorp.tabstacks.enabled": true,
-  "floorp.workspaces.enabled": false,
+  "hune.tabstacks.enabled": true,
+  "hune.workspaces.enabled": false,
   "nora.dev.allow_http_loader": true,
   "security.chrome_baseline_csp.enabled": false,
   "security.disallow_privileged_https_script_loads": false,
@@ -528,9 +528,9 @@ function fixtureScript(windowIndex: number): string {
        inBackground:true}));
     const stack = gb.addTabGroup(tabs.slice(0,2), {label:"2890 stack ${windowIndex}"});
     const plain = gb.addTabGroup(tabs.slice(2), {label:"2890 native ${windowIndex}"});
-    const kinds = JSON.parse(Services.prefs.getStringPref("floorp.tabstacks.groupKinds", "{}"));
+    const kinds = JSON.parse(Services.prefs.getStringPref("hune.tabstacks.groupKinds", "{}"));
     kinds[plain.id] = "group";
-    Services.prefs.setStringPref("floorp.tabstacks.groupKinds", JSON.stringify(kinds));
+    Services.prefs.setStringPref("hune.tabstacks.groupKinds", JSON.stringify(kinds));
     gb.selectedTab = tabs[0];
     gb.removeTabs(old, {animate:false});
     return true;

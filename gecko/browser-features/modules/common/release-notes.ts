@@ -4,10 +4,10 @@ export const RELEASE_NOTES_SUPPORT_URL =
 export const RELEASE_NOTES_MODES = ["disabled", "blocking", "support"] as const;
 export type ReleaseNotesMode = (typeof RELEASE_NOTES_MODES)[number];
 export const RELEASE_NOTES_PREFS = {
-  mode: "floorp.releaseNotes.mode",
-  confirmed: "floorp.releaseNotes.choiceConfirmed",
-  audience: "floorp.releaseNotes.audience",
-  promptShown: "floorp.releaseNotes.promptShown",
+  mode: "hune.releaseNotes.mode",
+  confirmed: "hune.releaseNotes.choiceConfirmed",
+  audience: "hune.releaseNotes.audience",
+  promptShown: "hune.releaseNotes.promptShown",
 } as const;
 
 export function isReleaseNotesMode(value: unknown): value is ReleaseNotesMode {

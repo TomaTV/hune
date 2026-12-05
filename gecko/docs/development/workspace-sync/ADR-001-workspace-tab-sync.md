@@ -6,7 +6,7 @@ physical Mac-to-Windows round-trip acceptance passed.
 Floorp Desktop uses Firefox Sync's authenticated, encrypted transport for an
 independent `floorp-workspaces` collection. The engine version is `1`; its
 switch is `services.sync.engine.floorp-workspaces`. It is enabled by default,
-but does not run while `floorp.workspaces.enabled` is false. Signing into a
+but does not run while `hune.workspaces.enabled` is false. Signing into a
 Mozilla Account and enabling Firefox Sync are prerequisites for transport.
 
 A workspace's context menu has **Sync This Workspace and Its Tabs**. This is a

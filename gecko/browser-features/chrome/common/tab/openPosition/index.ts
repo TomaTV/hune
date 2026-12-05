@@ -11,7 +11,7 @@ export class TabOpenPosition {
     createEffect(() => {
       const option = config().tab.tabOpenPosition;
       Services.prefs.setIntPref(
-        "floorp.browser.tabs.openNewTabPosition",
+        "hune.browser.tabs.openNewTabPosition",
         option,
       );
     });

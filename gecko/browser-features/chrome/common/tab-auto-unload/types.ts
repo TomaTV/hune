@@ -48,11 +48,11 @@ export interface TabAutoUnloadStats {
   unloadCount: number;
 }
 
-export const TAB_AUTO_UNLOAD_PREF = "floorp.tabs.autoUnload";
-export const TAB_AUTO_UNLOAD_STATS_PREF = "floorp.tabs.autoUnload.stats";
+export const TAB_AUTO_UNLOAD_PREF = "hune.tabs.autoUnload";
+export const TAB_AUTO_UNLOAD_STATS_PREF = "hune.tabs.autoUnload.stats";
 
 /** Pref written by the old Design page feature. */
-export const LEGACY_TAB_SLEEP_EXCLUSION_PREF = "floorp.tabs.sleep.exclusion";
+export const LEGACY_TAB_SLEEP_EXCLUSION_PREF = "hune.tabs.sleep.exclusion";
 
 export const DEFAULT_SETTINGS: TabAutoUnloadSettings = {
   enabled: false,

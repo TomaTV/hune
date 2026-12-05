@@ -83,7 +83,7 @@
   function autoSlept() {
     try {
       return JSON.parse(
-        defaults.getStringPref("floorp.tabs.autoUnload.stats", "{}"),
+        defaults.getStringPref("hune.tabs.autoUnload.stats", "{}"),
       ).unloadCount ?? 0;
     } catch (_) {
       return 0;
@@ -113,7 +113,7 @@
   }
 
   // Sites that never sleep (Settings > Tabs & spaces), the same list.
-  const UNLOAD_PREF = "floorp.tabs.autoUnload";
+  const UNLOAD_PREF = "hune.tabs.autoUnload";
   function readUnload() {
     try {
       return JSON.parse(Services.prefs.getStringPref(UNLOAD_PREF, "{}"));

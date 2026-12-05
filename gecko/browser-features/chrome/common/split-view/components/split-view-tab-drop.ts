@@ -39,7 +39,7 @@ import {
 const TAB_DROP_TYPE = "application/x-moz-tabbrowser-tab";
 const NEW_WINDOW_ZONE_ID = "floorp-new-window-drop-zone";
 const PREF_SPLIT_VIEW_DND_CREATION_ENABLED =
-  "floorp.splitView.dragToSplitCreate.enabled";
+  "hune.splitView.dragToSplitCreate.enabled";
 
 let activeZone: DropZone = "right";
 let isTabDragging = false;

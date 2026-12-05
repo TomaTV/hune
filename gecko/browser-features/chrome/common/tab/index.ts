@@ -26,7 +26,7 @@ export default class Tab extends NoraComponentBase {
     try {
       // Show upgrade guide only for users who upgraded from Floorp 11
       const isFromVersion11 = Services.prefs.getBoolPref(
-        "floorp.browser.isVersion11",
+        "hune.browser.isVersion11",
         false,
       );
 
@@ -41,7 +41,7 @@ export default class Tab extends NoraComponentBase {
           gBrowser.selectedTab = t;
 
           // Reset the flag so it does not show again
-          Services.prefs.setBoolPref("floorp.browser.isVersion11", false);
+          Services.prefs.setBoolPref("hune.browser.isVersion11", false);
         }
       }
     } catch (error) {

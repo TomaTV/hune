@@ -96,7 +96,7 @@ browser relocation are additional release requirements.
 
 ## Quit behavior
 
-`floorp.browser.nativeApp.keepRunningAfterBrowserQuit` defaults to `true`:
+`hune.browser.nativeApp.keepRunningAfterBrowserQuit` defaults to `true`:
 
 | Action                                 | Result                                                                        |
 | -------------------------------------- | ----------------------------------------------------------------------------- |
@@ -138,7 +138,7 @@ deno task app-shim:test
 The universal option requires the relevant SDK/toolchain support. A local
 architecture build is not evidence that both architectures have been tested.
 
-Enable `floorp.browser.nativeApp.appShim.enabled` only in a disposable test
+Enable `hune.browser.nativeApp.appShim.enabled` only in a disposable test
 profile using the matching source-built Runtime. The default remains `false`.
 
 ## Validation

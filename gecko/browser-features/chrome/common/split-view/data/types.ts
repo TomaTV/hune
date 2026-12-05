@@ -118,10 +118,10 @@ export const DEFAULT_PANE_SIZES: SplitViewPaneSizes = {
   gridRowRatio: 0.5,
 };
 
-export const PREF_SPLIT_VIEW_CONFIG = "floorp.splitView.config";
-export const PREF_SPLIT_VIEW_PANE_SIZES = "floorp.splitView.paneSizes";
+export const PREF_SPLIT_VIEW_CONFIG = "hune.splitView.config";
+export const PREF_SPLIT_VIEW_PANE_SIZES = "hune.splitView.paneSizes";
 /** JSON: { groups: { groupId: string; layout: SplitViewLayout }[] } — per-group layout for future multi-split. */
-export const PREF_SPLIT_VIEW_SESSION_STATE = "floorp.splitView.sessionState";
+export const PREF_SPLIT_VIEW_SESSION_STATE = "hune.splitView.sessionState";
 
 /** Session-persisted DOM attribute: tabs sharing one split view use the same value. */
 export const SPLIT_VIEW_GROUP_ATTRIBUTE = "floorpSplitViewGroupId";

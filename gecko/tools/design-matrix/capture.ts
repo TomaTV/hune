@@ -94,7 +94,7 @@ function userPrefs(
     "remote.prefs.recommended": false,
     "browser.startup.homepage_override.mstone": "ignore",
     "browser.newtab.preload": false,
-    "floorp.design.configs": JSON.stringify({
+    "hune.design.configs": JSON.stringify({
       globalConfigs: { userInterface: design },
       uiCustomization: { disableFloorpStart: true },
     }),
@@ -104,9 +104,9 @@ function userPrefs(
     "startup.homepage_welcome_url": "",
     "startup.homepage_welcome_url.additional": "",
     "browser.aboutwelcome.enabled": false,
-    "floorp.browser.welcome.page.shown": true,
-    "floorp.releaseNotes.choiceConfirmed": true,
-    "floorp.releaseNotes.promptShown": true,
+    "hune.browser.welcome.page.shown": true,
+    "hune.releaseNotes.choiceConfirmed": true,
+    "hune.releaseNotes.promptShown": true,
     "browser.shell.checkDefaultBrowser": false,
     "app.update.disabledForTesting": true,
     "browser.uitour.enabled": false,
@@ -339,7 +339,7 @@ ${WAIT_FOR}
 
 const SCRIPT_STATUS = `return {
   ready: !!(window.gBrowserInit && gBrowserInit.delayedStartupFinished),
-  config: Services.prefs.getStringPref("floorp.design.configs", ""),
+  config: Services.prefs.getStringPref("hune.design.configs", ""),
   appVersion: Services.appinfo.version,
   platformVersion: Services.appinfo.platformVersion,
   buildID: Services.appinfo.appBuildID,
@@ -379,7 +379,7 @@ const SCRIPT_ENABLE_THEME = asyncScript(`
 const SCRIPT_APPLIED = `
 let userInterface = null;
 try {
-  userInterface = JSON.parse(Services.prefs.getStringPref("floorp.design.configs", "{}"))
+  userInterface = JSON.parse(Services.prefs.getStringPref("hune.design.configs", "{}"))
     ?.globalConfigs?.userInterface ?? null;
 } catch (_) {}
 return {

@@ -9,7 +9,7 @@ and #3100 (`:-moz-lwtheme` selectors) were only found by users.
 ## What it captures
 
 For each design (`lepton`, `photon`, `protonfix`, `proton`, `fluerial`, set
-through `floorp.design.configs` → `globalConfigs.userInterface`) and each theme:
+through `hune.design.configs` → `globalConfigs.userInterface`) and each theme:
 
 | theme        | what it is                                                                 |
 | ------------ | -------------------------------------------------------------------------- |

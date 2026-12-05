@@ -11,7 +11,7 @@ import type { ExperimentsClient as Client } from "../../../../modules/modules/ex
 import { ContextMenuRuntime } from "../runtime.ts";
 
 const EXPERIMENT_ID = "context_menu_customization";
-const POLICY_PREF = "floorp.experiments.participationPolicy";
+const POLICY_PREF = "hune.experiments.participationPolicy";
 
 async function waitUntil(
   condition: () => boolean,
@@ -38,15 +38,15 @@ async function testClientRuntimeBoundaries(
   const { ExperimentsClient } = ChromeUtils.importESModule(
     "resource://noraneko/modules/experiments/Experiments.sys.mjs",
   ) as { ExperimentsClient: new () => Client };
-  const prefix = "floorp.experiments.";
+  const prefix = "hune.experiments.";
   const saved = new Map<string, string>();
   for (const name of Services.prefs.getChildList(prefix)) {
     if (Services.prefs.prefHasUserValue(name)) {
       saved.set(name, Services.prefs.getStringPref(name));
     }
   }
-  const enabledPref = "floorp.contextMenu.enabled";
-  const configPref = "floorp.contextMenu.config";
+  const enabledPref = "hune.contextMenu.enabled";
+  const configPref = "hune.contextMenu.config";
   const hadEnabled = Services.prefs.prefHasUserValue(enabledPref);
   const oldEnabled = Services.prefs.getBoolPref(enabledPref, true);
   const hadConfig = Services.prefs.prefHasUserValue(configPref);
@@ -76,9 +76,9 @@ async function testClientRuntimeBoundaries(
     Services.prefs.setBoolPref(enabledPref, true);
     Services.prefs.setStringPref(configPref, config);
     Services.prefs.setStringPref(POLICY_PREF, policy);
-    Services.prefs.setStringPref("floorp.experiments.assignments.v1", "{}");
-    Services.prefs.setStringPref("floorp.experiments.disabled", "[]");
-    Services.prefs.setStringPref("floorp.experiments.forceEnrolled", "[]");
+    Services.prefs.setStringPref("hune.experiments.assignments.v1", "{}");
+    Services.prefs.setStringPref("hune.experiments.disabled", "[]");
+    Services.prefs.setStringPref("hune.experiments.forceEnrolled", "[]");
     const start = Date.now() + 1500;
     const end = start + 5000;
     const manifest = {
@@ -102,7 +102,7 @@ async function testClientRuntimeBoundaries(
       ],
     };
     Services.prefs.setStringPref(
-      "floorp.experiments.manifestUrl",
+      "hune.experiments.manifestUrl",
       `data:application/json,${encodeURIComponent(JSON.stringify(manifest))}`,
     );
     await client.init({ installId: "context-menu-boundary-test" });
@@ -299,7 +299,7 @@ async function testClientNotificationsAndPolicies(): Promise<void> {
   const { ExperimentsClient } = ChromeUtils.importESModule(
     "resource://noraneko/modules/experiments/Experiments.sys.mjs",
   ) as { ExperimentsClient: new () => Client };
-  const prefix = "floorp.experiments.";
+  const prefix = "hune.experiments.";
   const saved = new Map<string, string>();
   for (const name of Services.prefs.getChildList(prefix)) {
     if (Services.prefs.prefHasUserValue(name)) {
@@ -335,10 +335,10 @@ async function testClientNotificationsAndPolicies(): Promise<void> {
     });
   });
   try {
-    Services.prefs.setStringPref("floorp.experiments.manifestUrl", manifestUri);
-    Services.prefs.setStringPref("floorp.experiments.assignments.v1", "{}");
-    Services.prefs.setStringPref("floorp.experiments.disabled", "[]");
-    Services.prefs.setStringPref("floorp.experiments.forceEnrolled", "[]");
+    Services.prefs.setStringPref("hune.experiments.manifestUrl", manifestUri);
+    Services.prefs.setStringPref("hune.experiments.assignments.v1", "{}");
+    Services.prefs.setStringPref("hune.experiments.disabled", "[]");
+    Services.prefs.setStringPref("hune.experiments.forceEnrolled", "[]");
     Services.prefs.setStringPref(POLICY_PREF, "default");
     await client.init({ installId: "context-menu-flasco-test" });
     assertEquals(
@@ -397,12 +397,12 @@ async function testClientNotificationsAndPolicies(): Promise<void> {
       "always opts in outside rollout",
     );
     const retainedAssignment = Services.prefs.getStringPref(
-      "floorp.experiments.assignments.v1",
+      "hune.experiments.assignments.v1",
     );
     await new Promise<void>((resolve) => globalThis.setTimeout(resolve, 25));
     client.enableExperiment(EXPERIMENT_ID);
     assertEquals(
-      Services.prefs.getStringPref("floorp.experiments.assignments.v1"),
+      Services.prefs.getStringPref("hune.experiments.assignments.v1"),
       retainedAssignment,
       "enabling an already enabled experiment does not rewrite its assignment",
     );
@@ -431,7 +431,7 @@ async function testClientNotificationsAndPolicies(): Promise<void> {
     Services.prefs.setStringPref(POLICY_PREF, "default");
     await client.init({ installId: "context-menu-flasco-test" });
     Services.prefs.setStringPref(
-      "floorp.experiments.manifestUrl",
+      "hune.experiments.manifestUrl",
       "data:application/json,invalid",
     );
     await client.init({ installId: "context-menu-flasco-test" });
@@ -461,7 +461,7 @@ async function testClientNotificationsAndPolicies(): Promise<void> {
       null,
       "re-enable without a manifest invalidates the retained assignment",
     );
-    Services.prefs.setStringPref("floorp.experiments.manifestUrl", manifestUri);
+    Services.prefs.setStringPref("hune.experiments.manifestUrl", manifestUri);
     await client.init({ installId: "context-menu-flasco-test" });
     assertEquals(
       client.getAllExperiments()[0].currentVariantId,

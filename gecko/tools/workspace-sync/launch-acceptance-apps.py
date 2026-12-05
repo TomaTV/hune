@@ -51,7 +51,7 @@ def validate_setup(setup_file, setup, selected_name=None):
         prefs = (profile / "user.js").read_text()
         for required in (
             'user_pref("remote.prefs.recommended", false);',
-            f'user_pref("floorp.workspaces.sync.acceptance-profile", "{name}");',
+            f'user_pref("hune.workspaces.sync.acceptance-profile", "{name}");',
             f'user_pref("marionette.port", {item["marionettePort"]});',
         ):
             if required not in prefs:

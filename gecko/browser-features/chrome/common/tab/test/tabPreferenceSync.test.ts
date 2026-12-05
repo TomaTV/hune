@@ -73,7 +73,7 @@ function testTabDoubleClickCloseSyncsPrefWhenConstructed(): void {
 }
 
 function testTabOpenPositionSyncsPrefWhenConstructed(): void {
-  const prefName = "floorp.browser.tabs.openNewTabPosition";
+  const prefName = "hune.browser.tabs.openNewTabPosition";
   const originalPref = Services.prefs.getIntPref(prefName, -1);
 
   try {

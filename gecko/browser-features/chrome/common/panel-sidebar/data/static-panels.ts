@@ -94,7 +94,7 @@ function getConditionalPanels(): StaticPanelData {
   // Floorp OS が有効な場合にパネルを追加
   try {
     const floorpOSEnabled = Services.prefs.getBoolPref(
-      "floorp.os.enabled",
+      "hune.os.enabled",
       false,
     );
     if (floorpOSEnabled) {

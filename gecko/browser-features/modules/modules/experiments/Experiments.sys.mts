@@ -13,26 +13,26 @@
 // Convert procedural module into a small class so callers can create instances
 // (useful for tests or future multiple-context scenarios).
 
-const ASSIGNMENTS_PREF = "floorp.experiments.assignments.v1";
-const INSTALLID_PREF = "floorp.experiments.installId";
+const ASSIGNMENTS_PREF = "hune.experiments.assignments.v1";
+const INSTALLID_PREF = "hune.experiments.installId";
 // Optional pref to override the experiments manifest URL. Useful for local testing.
-const MANIFEST_URL_PREF = "floorp.experiments.manifestUrl";
-const CONFIG_CACHE_PREFIX = "floorp.experiments.config."; // + experimentId + ":" + variantId
+const MANIFEST_URL_PREF = "hune.experiments.manifestUrl";
+const CONFIG_CACHE_PREFIX = "hune.experiments.config."; // + experimentId + ":" + variantId
 // User preference for experiment participation policy: "default", "always", or "never"
-const PARTICIPATION_POLICY_PREF = "floorp.experiments.participationPolicy";
+const PARTICIPATION_POLICY_PREF = "hune.experiments.participationPolicy";
 // Stored value of the last participation policy used for assignments
-const LAST_POLICY_PREF = "floorp.experiments.lastPolicy";
+const LAST_POLICY_PREF = "hune.experiments.lastPolicy";
 // List of experiment IDs that the user has explicitly disabled
-const DISABLED_EXPERIMENTS_PREF = "floorp.experiments.disabled";
+const DISABLED_EXPERIMENTS_PREF = "hune.experiments.disabled";
 // List of experiment IDs that the user has force-enrolled (overriding rollout)
-const FORCE_ENROLLED_EXPERIMENTS_PREF = "floorp.experiments.forceEnrolled";
+const FORCE_ENROLLED_EXPERIMENTS_PREF = "hune.experiments.forceEnrolled";
 
 // IMPORTANT: The experiments manifest URL is defined inside this module.
 // Edit this constant when you want to change the source for experiments.
 // This enforces that the fetch target is controlled by the shipping code
 // rather than passed in at runtime.
 // Hune: no remote experiments by default. A manifest URL can still be set
-// with the floorp.experiments.manifestUrl pref for local testing.
+// with the hune.experiments.manifestUrl pref for local testing.
 const DEFAULT_EXPERIMENTS_URL = "";
 
 const { setTimeout, clearTimeout } = ChromeUtils.importESModule(

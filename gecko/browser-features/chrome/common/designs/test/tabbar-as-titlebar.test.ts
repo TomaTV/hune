@@ -340,7 +340,7 @@ async function testLegacyMigrationKeepsTheSavedTitlebarChoice(): Promise<void> {
       "the migrated choice remains enabled",
     );
     const persisted: unknown = JSON.parse(
-      Services.prefs.getStringPref("floorp.design.configs"),
+      Services.prefs.getStringPref("hune.design.configs"),
     );
     assert(
       zFloorpDesignConfigs.is(persisted),

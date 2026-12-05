@@ -355,7 +355,7 @@ def main():
         if profile.exists() or profile.is_symlink():raise ValueError('Previous synthetic profile survived case boundary')
         profile.mkdir(parents=True,mode=0o700);nonce=uuid.uuid4().hex
         write_json(profile/'qa3-restart-profile.json',{'nonce':nonce,'case':caseid,'head':head});os.chmod(profile/'qa3-restart-profile.json',0o600)
-        (profile/'prefs.js').write_text('user_pref("floorp.workspaces.enabled", true);\nuser_pref("browser.startup.page", 3);\nuser_pref("marionette.port", 2828);\n')
+        (profile/'prefs.js').write_text('user_pref("hune.workspaces.enabled", true);\nuser_pref("browser.startup.page", 3);\nuser_pref("marionette.port", 2828);\n')
         return nonce,profile_identity(profile)
     def boot(label,control,proc=None,record=None,scope_receipt=None,evidence_output=None):
         nonlocal native_track,native_root

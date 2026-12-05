@@ -4,7 +4,7 @@ import { Switch } from "../../../../libs/ui/switch.tsx";
 import { rpc } from "../lib/rpc/rpc.ts";
 import styles from "../setup.module.css";
 
-const BACKUP_CONFIG_PREF = "floorp.workspaces.backup.config";
+const BACKUP_CONFIG_PREF = "hune.workspaces.backup.config";
 
 interface BackupConfig {
   enabled: boolean;

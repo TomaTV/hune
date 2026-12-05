@@ -5,7 +5,7 @@ import type { ExperimentsModule } from "../experiments/types.ts";
 declare const ChromeUtils: { importESModule(uri: string): unknown };
 
 export const EXPERIMENTS_CHANGED_EVENT = "floorp-experiments-changed";
-export const EXPERIMENTS_POLICY_PREF = "floorp.experiments.participationPolicy";
+export const EXPERIMENTS_POLICY_PREF = "hune.experiments.participationPolicy";
 
 export function notifyExperimentsChanged(): void {
   globalThis.dispatchEvent(new Event(EXPERIMENTS_CHANGED_EVENT));

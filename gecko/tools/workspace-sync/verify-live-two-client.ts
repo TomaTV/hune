@@ -541,7 +541,7 @@ try {
       const receiver = clients.get(b.name)!;
       for (let attempt = 0; attempt < 300; attempt++) {
         reopened = await receiver.executeScript(
-          `if(Services.dirsvc.get("ProfD",Ci.nsIFile).path!==arguments[0]||Services.prefs.getStringPref("floorp.workspaces.sync.acceptance-profile","")!==arguments[1])throw new Error("Dedicated QA profile mismatch");const state=Services.wm.getMostRecentWindow("navigator:browser").__floorpQaLastContainerReopen;return state?.operationId===arguments[2]?state:null;`,
+          `if(Services.dirsvc.get("ProfD",Ci.nsIFile).path!==arguments[0]||Services.prefs.getStringPref("hune.workspaces.sync.acceptance-profile","")!==arguments[1])throw new Error("Dedicated QA profile mismatch");const state=Services.wm.getMostRecentWindow("navigator:browser").__floorpQaLastContainerReopen;return state?.operationId===arguments[2]?state:null;`,
           [b.profile, b.name, reopenOperationId],
         ) as LiveReopenResult | null;
         if (reopened?.complete) break;

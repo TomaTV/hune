@@ -82,7 +82,7 @@ async function nativeInstallerLifecycle(): Promise<void> {
       capabilities.transactionalInstall === true,
     "native service must report implemented capabilities; tests do not override them",
   );
-  const pref = "floorp.browser.nativeApp.appShim.enabled";
+  const pref = "hune.browser.nativeApp.appShim.enabled";
   const hadValue = Services.prefs.prefHasUserValue(pref);
   const oldValue = Services.prefs.getBoolPref(pref, false);
   const root = PathUtils.join(
@@ -369,7 +369,7 @@ export async function runAllTests(): Promise<void> {
     name:
       "opt-in with incomplete Runtime does not create bundles or profile metadata",
     async fn() {
-      const pref = "floorp.browser.nativeApp.appShim.enabled";
+      const pref = "hune.browser.nativeApp.appShim.enabled";
       const hadValue = Services.prefs.prefHasUserValue(pref);
       const oldValue = Services.prefs.getBoolPref(pref, false);
       const root = PathUtils.join(

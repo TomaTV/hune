@@ -12,6 +12,24 @@ import {
 } from "../common/release-notes.ts";
 import { launchDevPorts } from "../common/dev-port-offset.ts";
 
+// Hune: settings and profile files kept under Floorp's old names move to
+// Hune's, before any code below or any feature reads them (docs/rename.md).
+try {
+  const { migrateFloorpPrefs, migrateFloorpFiles } = ChromeUtils
+    .importESModule(
+      "resource://hune-modules/HunePrefMigration.sys.mjs",
+    ) as {
+      migrateFloorpPrefs: () => number;
+      migrateFloorpFiles: () => Promise<string[]>;
+    };
+  migrateFloorpPrefs();
+  migrateFloorpFiles().catch((error) =>
+    console.error("[Hune] profile file migration failed:", error)
+  );
+} catch (error) {
+  console.error("[Hune] pref migration failed:", error);
+}
+
 /** Launch-local dev port resolver (FDH Gate 2 task 2-B): dev/test URLs of
  * this launch resolve to the ports actually in use, not the base table. */
 const launchDevPort = launchDevPorts();
@@ -59,7 +77,7 @@ function installFloorpIPProtectionUIEarly(): boolean {
     return FloorpIPProtectionUI.installEarly();
   } catch (error) {
     console.error(
-      "[FloorpIPProtectionUI] Failed to install the early runtime adapter:",
+      "[HuneIPProtectionUI] Failed to install the early runtime adapter:",
       error,
     );
     return false;
@@ -93,7 +111,7 @@ function getComponentRegistrar(): nsIComponentRegistrar | null {
     }
     return maybeQI.call(cm, Ci.nsIComponentRegistrar) as nsIComponentRegistrar;
   } catch (e) {
-    console.error("[NoranekoStartup] Failed to get nsIComponentRegistrar:", e);
+    console.error("[HuneStartup] Failed to get nsIComponentRegistrar:", e);
     return null;
   }
 }
@@ -121,7 +139,7 @@ function initializeVersionInfo(): void {
 
   const nowVersion = AppConstants.MOZ_APP_VERSION_DISPLAY;
   const oldVersionPref = Services.prefs.getStringPref(
-    "floorp.startup.oldVersion",
+    "hune.startup.oldVersion",
     undefined,
   );
 
@@ -135,19 +153,19 @@ function initializeVersionInfo(): void {
       releaseNotesAudience(
         isFirstRun,
         oldVersionPref,
-        Services.prefs.getBoolPref("floorp.browser.welcome.page.shown", false),
+        Services.prefs.getBoolPref("hune.browser.welcome.page.shown", false),
       ),
     );
   }
 
-  Services.prefs.setStringPref("floorp.startup.oldVersion", nowVersion);
+  Services.prefs.setStringPref("hune.startup.oldVersion", nowVersion);
 }
 
 // Hune: Floorp OS (local automation server and its helpers) is off and
 // hidden in Hune. Its modules, the hidden frame of WebScraperServices and
 // the NRWebScraper actor of every page load only in a profile where it was
 // turned on, now or later (docs/light.md).
-const FLOORP_OS_PREFS = ["floorp.os.enabled", "floorp.mcp.enabled"];
+const FLOORP_OS_PREFS = ["hune.os.enabled", "hune.mcp.enabled"];
 
 function floorpOSUsed(): boolean {
   return FLOORP_OS_PREFS.some((pref) =>
@@ -206,7 +224,7 @@ export function onFinalUIStartup(): void {
   );
 
   // Hune: Floorp's announcements feed is off (hune.js); not even loaded.
-  if (!Services.prefs.getBoolPref("floorp.notifications.enabled", true)) {
+  if (!Services.prefs.getBoolPref("hune.notifications.enabled", true)) {
     return;
   }
   try {
@@ -217,13 +235,13 @@ export function onFinalUIStartup(): void {
     };
     FloorpRemoteNotificationService.init().catch((error) => {
       console.error(
-        "[NoranekoStartup] remote notification startup failed:",
+        "[HuneStartup] remote notification startup failed:",
         error,
       );
     });
   } catch (error) {
     console.error(
-      "[NoranekoStartup] remote notification module load failed:",
+      "[HuneStartup] remote notification module load failed:",
       error,
     );
   }
@@ -253,7 +271,7 @@ async function openReleaseNotesInRecentWindow(): Promise<void> {
   ) as Window | null;
 
   if (!recentWindow) {
-    console.warn("[NoranekoStartup] No recent window found");
+    console.warn("[HuneStartup] No recent window found");
     return;
   }
 
@@ -279,7 +297,7 @@ async function openReleaseNotesInRecentWindow(): Promise<void> {
           const id = funcs.getSelectedWorkspaceID();
           if (id) return id;
         } catch (e) {
-          console.error("[NoranekoStartup] Failed to get workspace ID", e);
+          console.error("[HuneStartup] Failed to get workspace ID", e);
         }
       }
       await new Promise((r) => setTimeout(r, 100));
@@ -295,13 +313,13 @@ async function openReleaseNotesInRecentWindow(): Promise<void> {
       newTab.setAttribute(WORKSPACE_TAB_ATTRIBUTION_ID, currentWorkspaceID);
     } catch (e) {
       console.error(
-        "[NoranekoStartup] Failed to set workspace for release notes tab",
+        "[HuneStartup] Failed to set workspace for release notes tab",
         e,
       );
     }
   } else {
     console.warn(
-      "[NoranekoStartup] Workspaces service not ready or no ID found, tab may open in default workspace.",
+      "[HuneStartup] Workspaces service not ready or no ID found, tab may open in default workspace.",
     );
   }
 
@@ -404,7 +422,7 @@ async function isResourceAvailable(url: string): Promise<boolean> {
     const response = await fetch(url);
     return response.ok;
   } catch (error) {
-    console.error(`[noraneko] Failed to check resource: ${url}`, error);
+    console.error(`[hune] Failed to check resource: ${url}`, error);
     return false;
   }
 }
@@ -438,7 +456,7 @@ async function checkNewtabUserPreference(): Promise<boolean> {
   }
 
   const result = Services.prefs.getStringPref(
-    "floorp.design.configs",
+    "hune.design.configs",
     undefined,
   );
 
@@ -580,7 +598,7 @@ async function registerCustomAboutPages(): Promise<void> {
 
     const registrar = getComponentRegistrar();
     if (!registrar) {
-      console.error("[NoranekoStartup] Failed to get nsIComponentRegistrar");
+      console.error("[HuneStartup] Failed to get nsIComponentRegistrar");
       continue;
     }
     registrar.registerFactory(
@@ -616,7 +634,7 @@ function registerSsbCommandLineHandler(): void {
     const registrar = getComponentRegistrar();
     if (!registrar) {
       console.error(
-        "[NoranekoStartup] Failed to get nsIComponentRegistrar for SSB handler",
+        "[HuneStartup] Failed to get nsIComponentRegistrar for SSB handler",
       );
       return;
     }
@@ -659,7 +677,7 @@ async function initializeExperiments() {
       );
       SsbRestart.init();
     } catch (error) {
-      console.error("[NoranekoStartup] PWA restart setup failed:", error);
+      console.error("[HuneStartup] PWA restart setup failed:", error);
     }
   }
   await registerCustomAboutPages();
