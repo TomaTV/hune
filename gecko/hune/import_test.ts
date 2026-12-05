@@ -481,4 +481,6 @@ Deno.test("CA-03 : the install offer, the history choice and the extension names
   }
   // No colour of its own: the importer uses the page's tokens.
   assert(js.includes("HuneImportExtensions"));
+  // A system module has no setTimeout: the page gives the timer.
+  assert(js.includes("yieldNow: () => new Promise((r) => setTimeout(r, 0))"));
 });

@@ -537,6 +537,8 @@
       },
       insertMany: (pages) => PlacesUtils.history.insertMany(pages),
       insert: (page) => PlacesUtils.history.insert(page),
+      // The page's timer: a system module has no setTimeout of its own.
+      yieldNow: () => new Promise((r) => setTimeout(r, 0)),
       onProgress,
     });
   }
