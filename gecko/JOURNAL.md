@@ -2559,9 +2559,17 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   363 ms, 684 MB (677 to 734), 0 blank; youtube.com until loaded 1.57 s
   off, 1.59 s on. So the spare costs nothing measurable there and about
   20 to 30 MB here; the first page is not faster at this scale. The point
-  is #49: in the same run, with the spare on, the pages check needed no
-  new session at all (`restart-*` entries: 0, against 5 in 16 French or
-  German sessions in the four runs of the v1 verification). One run, so a
-  sign rather than a proof; the `prelaunch` and `pages` checks keep
-  watching. Thomas's black YouTube page was not reproduced: none of the
-  first loads here was slow, with or without the spare.
+  is #49. With the spare on, the pages check needed a new session 0 times
+  (run 47561755141), once (run 47564800132, `restart-de-night-pdf`: no
+  `file` process) and 0 times (run 47566855478), in 4 French or German
+  sessions each: 1 in 12, against 5 in 16 in the four runs of the v1
+  verification. Fewer, not gone: the spare is a `web` process, and a PDF
+  or a local file needs a `file` one, which still starts on demand. Later
+  runs: off 323 and 348 ms, 659 and 667 MB; on 332 and 357 ms, 682 and
+  680 MB; 0 blank. Thomas's black YouTube page was not reproduced: none
+  of the first loads here was slow, with or without the spare.
+- **Final Windows run** (314d081, `-f test=true`), all jobs green, 21 of
+  21 checks (with `newtab`, `media`, `prelaunch`):
+  https://github.com/TomaTV/hune/actions/runs/47566855478. The run before
+  (1364d1f) had the test job green and the visual bench's popup sessions
+  failing on the tour loading in their tab; fixed in `hune/visual.ts`.
