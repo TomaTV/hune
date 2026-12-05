@@ -621,6 +621,31 @@ artifact being about 200 bytes more than its file; here the file is
 101,964,482 bytes): the two new modules and the pack code, the same
 files otherwise.
 
+#### Floorp's hub taken out (issue #51)
+
+The useful rows of Floorp's hub moved into Hune's settings (`docs/hub.md`),
+then `pages-settings` stopped being packaged and the hub's actors were
+deleted (`NRWorkspaces` stays, for the backup). `about:hub` and
+`hune://hub` open Hune's settings.
+
+Measured on CI, `hune-gecko-windows.yml` with `test=true`, same full
+package. Before: run 47516901110 (71c760e, the tip of `gecko` before the
+inventory merge, no code change since). After: run 47522986180 (c22d29b,
+`features/hub-reprise`). Installer and zip are the artifacts' sizes (an
+artifact is about 200 bytes more than its file); unpacked is
+`hune/sizes.ts` on the folder.
+
+| | Before | After | Change |
+| --- | --- | --- | --- |
+| Installer | 101,966,770 bytes (102.0 MB) | 96,099,794 bytes (96.1 MB) | **-5.87 MB** |
+| Zip | 150,809,461 bytes (150.8 MB) | 144,383,465 bytes (144.4 MB) | -6.43 MB |
+| Unpacked | 372.2 MB, 12,696 files | 363.6 MB, 12,467 files | -8.6 MB, -229 files |
+
+`noraneko/pages-settings` alone was 8.45 MB in 198 files before (the
+estimate in `docs/hub.md` was 7 to 9 MB unpacked and about 3 MB on the
+installer: the installer lost more, the fonts and chunks compress less
+than guessed).
+
 #### An own Gecko runtime build (research, nothing compiled)
 
 `xul.dll` is 174.9 MB unpacked, 74.1 MB in the zip: half the download.
