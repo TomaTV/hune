@@ -57,6 +57,17 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 
 ## Broken or unverified
 
+- **Real test to do (rename, `docs/rename.md`):** on a real Windows profile
+  that has `floorp.*` settings, start the new build and check that (a) the
+  settings are still there under `hune.*` in `hune://config` and nothing is
+  left under `floorp.`, `noraneko.` (and `hune.tests.`); (b) the runtime's own
+  JavaScript, patched by `tools/patches`, reads `hune.workspaces.*`
+  and `hune.releaseNotes.*` (turn workspaces on and see them work: the
+  rewrite in `package.ts` is tested on files, not on the real runtime);
+  (c) nothing in the prebuilt runtime outside those patches still reads a
+  `floorp.*` pref (the CI check only sees prefs a fresh profile creates).
+  Also (d) the Command palette's "Open Hub" entry now opens `about:settings`.
+
 - **2026-12-04, not seen on screen:** Ctrl+Tab's selected preview now has
   Hune's detail colour instead of the blue border (thumbnails black under
   Xvfb); the space edit dialog in Hune's colours (not opened headless:

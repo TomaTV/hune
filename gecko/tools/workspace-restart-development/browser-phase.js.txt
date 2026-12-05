@@ -32,7 +32,7 @@ let observationStage = 'startup';
     const browser = win.gBrowser;
     let bootstrapIsolation = null;
     try {
-      const raw = JSON.parse(Services.prefs.getStringPref('nora.tests.state', ''));
+      const raw = JSON.parse(Services.prefs.getStringPref('hune.tests.state', ''));
       bootstrapIsolation = {runId:raw.runId, status:raw.status, aborted:raw.aborted,
         resultsCount:Array.isArray(raw.results) ? raw.results.length : null,
         discoveredCount:Array.isArray(raw.discoveredFiles) ? raw.discoveredFiles.length : null,
@@ -65,7 +65,7 @@ let observationStage = 'startup';
   check(cfg.control?.filter?.length === 1 && cfg.control.filter[0] === 'tools/workspace-restart-development/no-autodiscovered-suites.test.ts', 'Exact nonempty bootstrap isolation selector required');
   let bootstrap;
   await wait(() => {
-    const raw = Services.prefs.getStringPref('nora.tests.state', '');
+    const raw = Services.prefs.getStringPref('hune.tests.state', '');
     if (!raw) return false;
     bootstrap = JSON.parse(raw);
     check(bootstrap.runId === cfg.control.runId, 'This native boot consumed its own bootstrap control');

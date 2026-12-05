@@ -164,11 +164,11 @@ function seedControlPrefs(
   runId: string,
   filter: string[],
 ): void {
-  prefs.values.set("nora.tests.run_id", runId);
-  prefs.values.set("nora.tests.filter", JSON.stringify(filter));
-  prefs.values.set("nora.tests.filter.count", String(filter.length));
+  prefs.values.set("hune.tests.run_id", runId);
+  prefs.values.set("hune.tests.filter", JSON.stringify(filter));
+  prefs.values.set("hune.tests.filter.count", String(filter.length));
   filter.forEach((entry, index) => {
-    prefs.values.set(`nora.tests.filter.${index}`, entry);
+    prefs.values.set(`hune.tests.filter.${index}`, entry);
   });
 }
 
@@ -196,7 +196,7 @@ Deno.test("current browser test control is consumed exactly once", async () => {
       assertEquals([...consumed.requestedTestFiles], filter);
       assertEquals(prefs.values.get("floorp.unrelated"), "keep");
       assertEquals(
-        [...prefs.values.keys()].some((name) => name.startsWith("nora.tests.")),
+        [...prefs.values.keys()].some((name) => name.startsWith("hune.tests.")),
         false,
       );
       assertEquals(prefs.saveCount, 1);
@@ -280,7 +280,7 @@ Deno.test("stale or mismatched browser test control becomes a full run", async (
         assertEquals(consumed.requestedTestFiles.size, 0, variant);
         assertEquals(
           [...prefs.values.keys()].some((name) =>
-            name.startsWith("nora.tests.")
+            name.startsWith("hune.tests.")
           ),
           false,
           variant,
@@ -364,7 +364,7 @@ Deno.test("browser control cleanup attempts both invalidation channels", async (
       },
     );
     assertEquals(
-      [...prefs.values.keys()].some((name) => name.startsWith("nora.tests.")),
+      [...prefs.values.keys()].some((name) => name.startsWith("hune.tests.")),
       false,
     );
   } finally {

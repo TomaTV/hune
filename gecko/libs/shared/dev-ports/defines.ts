@@ -70,7 +70,7 @@ export const DEV_PORT_MAX = Math.max(
  * The separate dev-only OS-Server preference is written even at offset 0
  * (KAN-135); it is not a trusted page origin or an entry in this table.
  */
-export const DEV_PORT_OFFSET_PREF = "nora.dev.port_offset";
+export const DEV_PORT_OFFSET_PREF = "hune.dev.port_offset";
 
 /**
  * The numeric span of the dev/test port table. Any two launches whose offsets

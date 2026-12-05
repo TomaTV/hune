@@ -41,7 +41,7 @@ Deno.test(
 
     assertStringIncludes(
       userJs,
-      'user_pref("nora.dev.allow_http_loader", true);',
+      'user_pref("hune.dev.allow_http_loader", true);',
     );
     assertEquals(countOccurrences(userJs, BASELINE_CSP_PREF), 1);
     assertEquals(/network\.lna\./.test(userJs), false);
@@ -55,7 +55,7 @@ Deno.test(
 
     assertStringIncludes(
       userJs,
-      'user_pref("nora.dev.allow_http_loader", false);',
+      'user_pref("hune.dev.allow_http_loader", false);',
     );
     assertEquals(countOccurrences(userJs, BASELINE_CSP_PREF), 0);
     assertEquals(/network\.lna\./.test(userJs), false);
@@ -75,7 +75,7 @@ Deno.test(
     );
     assertEquals(/marionette\.port/.test(await generateUserJs(true)), false);
     assertEquals(
-      /nora\.dev\.port_offset/.test(await generateUserJs(true)),
+      /hune\.dev\.port_offset/.test(await generateUserJs(true)),
       false,
     );
     // the dev-only OS-Server port pref (KAN-135) is present even at offset 0
@@ -99,7 +99,7 @@ Deno.test(
         [
           'user_pref("browser.startup.homepage", "https://example.com");',
           'user_pref("marionette.port", 5280);',
-          'user_pref("nora.dev.port_offset", 100);',
+          'user_pref("hune.dev.port_offset", 100);',
           'user_pref("hune.os.server.port", 5275);',
         ].join("\n"),
       );
@@ -107,14 +107,14 @@ Deno.test(
       savePrefs(profileDir, { allowBrowserHttpLoader: true, portOffset: 0 });
       const prefs = Deno.readTextFileSync(prefsPath);
       assertEquals(/marionette\.port/.test(prefs), false);
-      assertEquals(/nora\.dev\.port_offset/.test(prefs), false);
-      assertEquals(/floorp\.os\.server\.port/.test(prefs), false);
+      assertEquals(/hune\.dev\.port_offset/.test(prefs), false);
+      assertEquals(/hune\.os\.server\.port/.test(prefs), false);
       assertStringIncludes(
         prefs,
         'user_pref("browser.startup.homepage", "https://example.com");',
       );
       assertEquals(
-        /nora\.dev\.port_offset/.test(
+        /hune\.dev\.port_offset/.test(
           Deno.readTextFileSync(path.join(profileDir, "user.js")),
         ),
         false,
@@ -130,7 +130,7 @@ Deno.test(
   async () => {
     const userJs = await generateUserJs(true, 100);
 
-    assertStringIncludes(userJs, 'user_pref("nora.dev.port_offset", 100);');
+    assertStringIncludes(userJs, 'user_pref("hune.dev.port_offset", 100);');
     // browserRemote (5180) + offset 100: Marionette cannot overlap the
     // concurrent offset-0 worktree or this launch's Vite servers.
     assertStringIncludes(userJs, 'user_pref("marionette.port", 5280);');
@@ -153,13 +153,13 @@ Deno.test(
     // the default and ladder offsets stay away from the packaged production
     // default 58261
     assertEquals(
-      /floorp\.os\.server\.port", 58261/.test(
+      /hune\.os\.server\.port", 58261/.test(
         await generateUserJs(true),
       ),
       false,
     );
     assertEquals(
-      /floorp\.os\.server\.port", 58261/.test(
+      /hune\.os\.server\.port", 58261/.test(
         await generateUserJs(true, 100),
       ),
       false,

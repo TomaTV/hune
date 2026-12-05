@@ -88,7 +88,7 @@ Complete the port in this order:
     `DEFAULT_NMA_TRUSTED_CONFIG.allowedRepositories`
   - Update `NMA_PATHS.FILE_PATTERN` to match Floorp's archive naming convention
 
-- [ ] **Rename `PREF_HASH_STATE` in `core.ts`** from `"noraneko.nma.hash_state"`
+- [ ] **Rename `PREF_HASH_STATE` in `core.ts`** from `"hune.nma.hash_state"`
   to `"floorp.nma.hash_state"` — see critical notes below
 
 ---
@@ -107,7 +107,7 @@ Three things that must be correct for NMA to work safely:
    unverified modules to be loaded.
 
 3. **Pref key collision** — if `PREF_HASH_STATE` stays as
-   `"noraneko.nma.hash_state"`, Floorp and noraneko share the same preference
+   `"hune.nma.hash_state"`, Floorp and noraneko share the same preference
    on any system where both are installed. Rename to `"floorp.nma.hash_state"`
    before enabling NMA in production.
 

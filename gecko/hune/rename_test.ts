@@ -85,7 +85,7 @@ Deno.test("no table entry renames to a name another entry owns", () => {
   const targets = Object.values(table.prefs);
   assertEquals(new Set(targets).size, targets.length);
   for (const from of Object.keys(table.prefs)) {
-    assert(from.startsWith("floorp."), from);
+    assert(/^(floorp|noraneko|nora)\./.test(from), from);
     assert(table.prefs[from].startsWith("hune."), from);
   }
 });

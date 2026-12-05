@@ -17,7 +17,7 @@
 function devSettingsUrl(pathname: string): string {
   let offset = 0;
   try {
-    const value = Services.prefs.getIntPref("nora.dev.port_offset", 0);
+    const value = Services.prefs.getIntPref("hune.dev.port_offset", 0);
     if (Number.isInteger(value) && value >= 0) {
       offset = value;
     }
@@ -257,7 +257,7 @@ function openFloorpHub(): void {
     "navigator:browser",
   ) as FirefoxWindow;
   logFloorpHub("Opening Floorp Hub tab in browser window.");
-  win.gBrowser.selectedTab = win.gBrowser.addTab("about:hub", {
+  win.gBrowser.selectedTab = win.gBrowser.addTab("about:settings", {
     relatedToCurrent: true,
     triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
   });
@@ -825,7 +825,7 @@ function createFloorpStartWarning(): void {
       "navigator:browser",
     ) as FirefoxWindow;
     win.gBrowser.selectedTab = win.gBrowser.addTab(
-      "about:hub#/features/design",
+      "about:settings",
       {
         relatedToCurrent: true,
         triggeringPrincipal: Services.scriptSecurityManager

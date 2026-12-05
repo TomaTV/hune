@@ -86,9 +86,9 @@ class Isolation(unittest.TestCase):
     def test_control_preserves_original_session_and_workspace_prefs(self):
         with tempfile.TemporaryDirectory() as tmp:
             profile=Path(tmp);saved=profile/'sessionstore.jsonlz4';saved.write_bytes(b'original clean bytes')
-            prefs=profile/'prefs.js';prefs.write_text('user_pref("hune.workspaces.v4.store", "original");\nuser_pref("nora.tests.filter.9", "stale");\n')
+            prefs=profile/'prefs.js';prefs.write_text('user_pref("hune.workspaces.v4.store", "original");\nuser_pref("hune.tests.filter.9", "stale");\n')
             before=run.digest(saved);a,values=run.write_boot_control(profile,'normal',1,42)
-            self.assertEqual(values['nora.tests.filter.count'],'1');self.assertEqual(json.loads(values['nora.tests.filter']),[run.ISOLATION_TARGET])
+            self.assertEqual(values['hune.tests.filter.count'],'1');self.assertEqual(json.loads(values['hune.tests.filter']),[run.ISOLATION_TARGET])
             self.assertIn('hune.workspaces.v4.store',prefs.read_text());self.assertNotIn('stale',prefs.read_text());self.assertEqual(before,run.digest(saved))
             b,_=run.write_boot_control(profile,'normal',2,42);self.assertNotEqual(a['runId'],b['runId']);self.assertEqual(before,run.digest(saved))
     def test_empty_foreign_expired_or_broad_control_reject(self):

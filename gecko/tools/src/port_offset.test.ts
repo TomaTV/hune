@@ -118,13 +118,13 @@ Deno.test("start log reports the launch Marionette port and OS-Server URL", () =
   assertEquals(MARIONETTE_DEFAULT_PORT, 2828);
   assertEquals(
     describeLaunchPorts(0),
-    "port-offset=0 marionette=2828 os-server=http://127.0.0.1:5175 pref=nora.dev.port_offset",
+    "port-offset=0 marionette=2828 os-server=http://127.0.0.1:5175 pref=hune.dev.port_offset",
   );
   // Non-zero offsets shift the 5180 base (Gate 2: offset 100 -> 5280).
   assertEquals(launchMarionettePort(100), 5280);
   assertEquals(
     describeLaunchPorts(100),
-    "port-offset=100 marionette=5280 os-server=http://127.0.0.1:5275 pref=nora.dev.port_offset",
+    "port-offset=100 marionette=5280 os-server=http://127.0.0.1:5275 pref=hune.dev.port_offset",
   );
 });
 

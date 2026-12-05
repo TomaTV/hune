@@ -116,7 +116,7 @@ const watchdog=setTimeout(()=>{throw new Error('Fixture completion deadline');},
     const state={runId:'probe',status:'done',results:kind==='contaminated'?[{}]:[],discoveredFiles:[],aborted:false};
     const win={setTimeout(fn,delay){timers.push({fn,delay});}};
     const Services={dirsvc:{get(){return {path:kind==='foreign'?'/foreign':cfg.profile};}},appinfo:{processID:321,version:'157.0.1',appBuildID:'20261007125927'},
-      wm:{getMostRecentWindow(){return win;}},prefs:{getStringPref(name){reads++;return name==='nora.tests.state'?JSON.stringify(state):'loaded';}},startup:{quit(){}}};
+      wm:{getMostRecentWindow(){return win;}},prefs:{getStringPref(name){reads++;return name==='hune.tests.state'?JSON.stringify(state):'loaded';}},startup:{quit(){}}};
     let done;const result=new Promise(resolve=>done=resolve);
     vm.runInNewContext('(function(){'+scripts.preflight+'}).apply(null,[cfg,done]);',{cfg,done,Services,Components:{interfaces:{nsIFile:{},nsIAppStartup:{eAttemptQuit:1}}},Date:{now:()=>1000}},{timeout:1000});
     const value=await result;

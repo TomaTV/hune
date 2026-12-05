@@ -189,7 +189,7 @@ const prefs: Record<string, string | number | boolean> = {
   "sidebar.verticalTabs": false,
   "hune.tabstacks.enabled": true,
   "hune.workspaces.enabled": false,
-  "nora.dev.allow_http_loader": true,
+  "hune.dev.allow_http_loader": true,
   "security.chrome_baseline_csp.enabled": false,
   "security.disallow_privileged_https_script_loads": false,
   "security.allow_parent_unrestricted_js_loads": true,

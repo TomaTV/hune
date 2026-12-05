@@ -136,12 +136,21 @@
     "floorp.workspaces.sync.manual-test": "hune.workspaces.sync.manual-test",
     "floorp.workspaces.v4.config": "hune.workspaces.v4.config",
     "floorp.workspaces.v4.store": "hune.workspaces.v4.store",
-    "floorp.zenmode.enabled": "hune.zenmode.enabled"
+    "floorp.zenmode.enabled": "hune.zenmode.enabled",
+    "nora.dev.allow_http_loader": "hune.dev.allow_http_loader",
+    "nora.dev.port_offset": "hune.dev.port_offset",
+    "nora.loader.initialized": "hune.loader.initialized",
+    "noraneko.downloadbar.enable": "hune.downloadbar.enable",
+    "noraneko.features.all": "hune.features.all",
+    "noraneko.features.enabled": "hune.features.enabled",
+    "noraneko.nma.hash_state": "hune.nma.hash_state",
+    "noraneko.statusbar.enable": "hune.statusbar.enable"
   },
   "prefixes": {
     "floorp.releaseNotes": "hune.releaseNotes",
     "floorp.panelSidebar": "hune.panelSidebar",
-    "floorp.experiments": "hune.experiments"
+    "floorp.experiments": "hune.experiments",
+    "nora.tests": "hune.tests"
   },
   "substrings": {
     "extensions.floorp.debug": "extensions.hune.debug"
@@ -168,16 +177,32 @@
       "reason": "session store attribute keys written by the runtime's tab state patch (tools/patches): not prefs, kept so saved sessions still restore"
     },
     {
-      "pattern": "^floorp\\.nma\\.hash_state$",
-      "reason": "named in a comment and a README about a key Floorp dropped; no code reads it"
-    },
-    {
       "pattern": "^floorp\\.(defs|reads|mentions|setAttribute|test|unrelated|head_sha|repository|workflow_run_id)(\\.|$)",
       "reason": "variables and fixtures of Floorp's host-side tests and release tooling, not prefs of the browser"
     },
     {
       "pattern": "^floorp\\.test\\.locked\\.",
       "reason": "fake pref names in a host-side test of the test runner"
+    },
+    {
+      "pattern": "^nora\\.startup\\.",
+      "reason": "the bootstrap protocol between the startup bridge and the runtime: nora.startup.mode is read by the runtime's native profile token service (native/windows-profile-token), which Hune cannot recompile; the others are kept with it"
+    },
+    {
+      "pattern": "^nora\\.dev\\.os_server\\.",
+      "reason": "read by the same native service (native/windows-profile-token)"
+    },
+    {
+      "pattern": "^nora\\.version\\.txt$",
+      "reason": "a file name in the build, not a pref"
+    },
+    {
+      "pattern": "^noraneko\\.(jar|manifest|org|tsx)$",
+      "reason": "file names and a domain, not prefs"
+    },
+    {
+      "pattern": "^floorp\\.nma\\.hash_state$",
+      "reason": "named in a comment and a README about a key Floorp dropped; no code reads it"
     }
   ],
   "logPrefixes": {

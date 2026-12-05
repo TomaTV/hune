@@ -4,7 +4,7 @@
  * Host-side module that collects browser test results from disk.
  *
  * The browser-side entry point (loader/test/index.ts) writes structured
- * results to the Firefox pref "nora.tests.state" and flushes it to
+ * results to the Firefox pref "hune.tests.state" and flushes it to
  * the profile's prefs.js file. This module polls that file until the
  * test status is "done" or a timeout is reached.
  */
@@ -52,13 +52,13 @@ interface TestState {
   error?: string;
 }
 
-// Regex to extract the "nora.tests.state" pref value from prefs.js.
+// Regex to extract the "hune.tests.state" pref value from prefs.js.
 // Firefox writes string prefs as: user_pref("name", "value") where
 // value may contain \" for quotes and \\ for backslashes.
 // Uses [\s\S] instead of . so the match spans multiple lines in case
 // Firefox wraps a long pref value.
 const PREF_REGEX =
-  /user_pref\("nora\.tests\.state",\s*"((?:[^"\\]|\\[\s\S])*)"\)/;
+  /user_pref\("hune\.tests\.state",\s*"((?:[^"\\]|\\[\s\S])*)"\)/;
 
 function normalizePrefsJsHexEscapesForJson(raw: string): string {
   let output = "";
@@ -93,7 +93,7 @@ function normalizePrefsJsHexEscapesForJson(raw: string): string {
 }
 
 /**
- * Collect browser test results by reading the `nora.tests.state` pref
+ * Collect browser test results by reading the `hune.tests.state` pref
  * from the profile's `prefs.js` file on disk.
  *
  * This does **not** require a Marionette connection and works even if

@@ -25,7 +25,7 @@ import {
 const STARTUP_MODE = Services.prefs.getStringPref("nora.startup.mode", "");
 const ALLOW_DEVELOPMENT_PLUGIN_STORE =
   (STARTUP_MODE === "dev" || STARTUP_MODE === "test") &&
-  Services.prefs.getBoolPref("nora.dev.allow_http_loader", false);
+  Services.prefs.getBoolPref("hune.dev.allow_http_loader", false);
 
 // =============================================================================
 // Types

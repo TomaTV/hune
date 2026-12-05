@@ -98,7 +98,7 @@ def validate_boot_control(control,now_ms):
     if type(expires) is not int or expires<=now_ms or expires>now_ms+300000:raise ValueError('Fresh bounded bootstrap control lease required')
 
 def control_pref_values(control):
-    return {'nora.tests.filter':json.dumps(control['filter']),'nora.tests.filter.count':'1','nora.tests.filter.0':ISOLATION_TARGET,'nora.tests.run_id':control['runId'],'nora.tests.state':''}
+    return {'hune.tests.filter':json.dumps(control['filter']),'hune.tests.filter.count':'1','hune.tests.filter.0':ISOLATION_TARGET,'hune.tests.run_id':control['runId'],'hune.tests.state':''}
 
 def control_evidence(control):
     return {'control':control,'matchingPrefs':control_pref_values(control),'purpose':'BOOTSTRAP_ISOLATION_ZERO_COLOCATED_SUITES_NOT_A_QA_CASE'}
@@ -110,13 +110,13 @@ def write_boot_control(profile,caseid,number,run):
     validate_boot_control(control,now)
     values=control_pref_values(control)
     prefs=profile/'prefs.js';original=prefs.read_text()
-    original=re.sub(r'^user_pref\("nora\.tests\.(?:filter(?:\.(?:count|\d+))?|run_id|state)",.*\);\s*$', '',original,flags=re.M)
+    original=re.sub(r'^user_pref\("hune\.tests\.(?:filter(?:\.(?:count|\d+))?|run_id|state)",.*\);\s*$', '',original,flags=re.M)
     prefs.write_text(original.rstrip()+'\n'+''.join('user_pref('+json.dumps(k)+', '+json.dumps(v)+');\n' for k,v in values.items()))
     path=profile/'nora-tests-control.json';write_json(path,control);os.chmod(path,0o600)
     if json.loads(path.read_text())!=control:raise ValueError('Original bootstrap control read-back differs')
     readback={}
     for line in prefs.read_text().splitlines():
-        m=re.fullmatch(r'user_pref\(("nora\.tests\.[^"]+"), (.*)\);',line)
+        m=re.fullmatch(r'user_pref\(("hune\.tests\.[^"]+"), (.*)\);',line)
         if m:readback[json.loads(m[1])]=json.loads(m[2])
     if readback!=values:raise ValueError('Original bootstrap control prefs read-back differs')
     return control,{k:readback[k] for k in values}

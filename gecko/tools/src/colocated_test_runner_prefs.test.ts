@@ -10,21 +10,21 @@ Deno.test("replaceStringPref appends pref on a fresh line", () => {
   assertEquals(
     replaceStringPref(
       'user_pref("existing.pref", "value");',
-      "nora.tests.filter",
+      "hune.tests.filter",
       "[]",
     ),
-    'user_pref("existing.pref", "value");\nuser_pref("nora.tests.filter", "[]");\n',
+    'user_pref("existing.pref", "value");\nuser_pref("hune.tests.filter", "[]");\n',
   );
 });
 
 Deno.test("replaceStringPref replaces an existing pref", () => {
   assertEquals(
     replaceStringPref(
-      'user_pref("nora.tests.filter", "old");\nuser_pref("other.pref", "value");\n',
-      "nora.tests.filter",
+      'user_pref("hune.tests.filter", "old");\nuser_pref("other.pref", "value");\n',
+      "hune.tests.filter",
       '["browser-features/chrome/test/example.test.js"]',
     ),
-    'user_pref("other.pref", "value");\nuser_pref("nora.tests.filter", "[\\"browser-features/chrome/test/example.test.js\\"]");\n',
+    'user_pref("other.pref", "value");\nuser_pref("hune.tests.filter", "[\\"browser-features/chrome/test/example.test.js\\"]");\n',
   );
 });
 

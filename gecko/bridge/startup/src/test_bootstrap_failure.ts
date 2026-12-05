@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-const TEST_RUN_ID_PREF = "nora.tests.run_id";
-const TEST_STATE_PREF = "nora.tests.state";
+const TEST_RUN_ID_PREF = "hune.tests.run_id";
+const TEST_STATE_PREF = "hune.tests.state";
 const STARTUP_ERROR_LIMIT = 300;
 
 export interface TestBootstrapPrefs {

@@ -153,7 +153,7 @@ def main():
                 platformBuildID:Services.appinfo.platformBuildID,
                 version2:NoranekoConstants.version2, buildID2:NoranekoConstants.buildID2,
                 startupMode:Services.prefs.getStringPref('nora.startup.mode',''),
-                httpLoaderAllowed:Services.prefs.getBoolPref('nora.dev.allow_http_loader',false),
+                httpLoaderAllowed:Services.prefs.getBoolPref('hune.dev.allow_http_loader',false),
                 sandboxLevel:Services.prefs.getIntPref('security.sandbox.content.level')};
         """)
         report["identity"] = identity

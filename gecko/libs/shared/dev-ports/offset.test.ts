@@ -265,5 +265,5 @@ Deno.test("readDevPortOffset clamps non-admissible pref values to 0", () => {
 
 // sanity: the offset pref name is stable API
 Deno.test("offset pref name", () => {
-  assertEquals(DEV_PORT_OFFSET_PREF, "nora.dev.port_offset");
+  assertEquals(DEV_PORT_OFFSET_PREF, "hune.dev.port_offset");
 });

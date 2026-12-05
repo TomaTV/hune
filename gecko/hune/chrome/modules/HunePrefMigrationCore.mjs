@@ -14,6 +14,13 @@ export const MOVES = [
   ["floorp.", "hune."],
   ["services.sync.prefs.sync.floorp.", "services.sync.prefs.sync.hune."],
   ["extensions.floorp.", "extensions.hune."],
+  ["noraneko.", "hune."],
+  // Not "nora.": nora.startup.* is read by the runtime's native code and
+  // keeps its name (hune/rename.json, "kept").
+  ["nora.tests.", "hune.tests."],
+  ["nora.loader.", "hune.loader."],
+  ["nora.dev.port_offset", "hune.dev.port_offset"],
+  ["nora.dev.allow_http_loader", "hune.dev.allow_http_loader"],
 ];
 
 // nsIPrefBranch's PREF_STRING, PREF_INT and PREF_BOOL.

@@ -9,7 +9,7 @@ checks it (`--check`, part of `hune/check.ts`).
 
 | What | From | To | Where it shows |
 | --- | --- | --- | --- |
-| Prefs | 137 names `floorp.*` (`prefs` in `rename.json`), and the prefixes `floorp.releaseNotes`, `floorp.panelSidebar`, `floorp.experiments` | `hune.*` | `about:config` / `hune://config` |
+| Prefs | 145 names in all: `floorp.*`, `noraneko.*` and `nora.*` (`nora.dev.port_offset`, `nora.dev.allow_http_loader`, `nora.loader.initialized`, ...) in `prefs` of `rename.json`, and the prefixes `floorp.releaseNotes`, `floorp.panelSidebar`, `floorp.experiments`, `nora.tests` | `hune.*` | `about:config` / `hune://config` |
 | Synced pref | `services.sync.prefs.sync.floorp.*` | `services.sync.prefs.sync.hune.*` | `about:config` |
 | Debug pref | `extensions.floorp.debug` | `extensions.hune.debug` | `about:config` |
 | Log messages | strings starting with `[Floorp`, `[Noraneko`, `[noraneko]`, `Floorp Hub:` (`logPrefixes`) | `[Hune`, `[hune]`, `Hune Hub:` | browser console (Ctrl+Shift+J) |
@@ -66,20 +66,32 @@ does nothing. Tests: `hune/pref_migration_test.ts` (`CA-02 : ...`).
   existing sessions.
 - **Floorp's domains** (`floorp.app`, ...): upstream links, and the host the
   QA tools check.
-- **`nora.*` and `noraneko.*` prefs** (`nora.startup.mode`,
-  `noraneko.features.enabled`, `noraneko.downloadbar.enable`, ...). They are
-  bootstrap prefs shared with the runtime patches in `.github/patches/`
-  (Floorp's own CI, not Hune's). Not done: see the open question below.
+- **`nora.startup.*` and `nora.dev.os_server.*`**: the bootstrap protocol
+  between the startup bridge and the runtime. `nora.startup.mode` and
+  `nora.dev.os_server.profile_token_file` are read by native code of the
+  runtime (`native/windows-profile-token`), which Hune cannot recompile; the
+  other `nora.startup.*` prefs are kept with them. Listed in `kept`.
 
-### Open: visible internal addresses
+### Visible internal addresses
 
-`about:hub` and `chrome://noraneko-settings/` (the pages of Floorp's hub)
-appear in the address bar and the history when someone opens them.
-`about:hub` is an about-module of the prebuilt runtime (native code), so it
-cannot be renamed without compiling Gecko; `chrome://noraneko-*` is the name
-of the chrome package that the packaged runtime's `about:hub` redirects to.
-Neither is renamed. Hune's own pages (`hune://settings`, `hune://newtab`,
-`hune://welcome`, `hune://config`) are what a user reaches in daily use.
+`about:hub` (Floorp's settings hub) is an about-module of the prebuilt
+runtime (native code): its name cannot change without compiling Gecko, and
+`chrome://noraneko-*` is the chrome package it redirects to. They are not
+renamed, but no normal path opens them any more:
+
+- the "Open Hub" command of the palette, the gesture of the same name, and
+  the two buttons of `about:preferences` (already hidden by Hune's theme)
+  open `about:settings`, Hune's settings (`hune://settings`), instead;
+- the Hub panel menu is not in the bundle, and Floorp's welcome page is replaced by Hune's;
+- notifications are off, and their feed cannot open it.
+
+Still reachable by typing the address only: `about:hub` and
+`hune://hub` (which is an alias of it), and `chrome://noraneko-settings/`,
+`chrome://noraneko-welcome/` and the other `chrome://noraneko-*` addresses.
+`chrome://noraneko-modal-child/` is the one exception that is not typed: it
+is the dialog Hune opens to edit a space, which has no address bar. Hune's
+pages use `hune://settings`, `hune://newtab`, `hune://welcome`,
+`hune://config`.
 
 ## After a Floorp merge
 

@@ -115,7 +115,7 @@ function strOpt(opts: Record<string, string | boolean>, key: string): string | u
 // -- os-server helpers ----------------------------------------------------------
 
 function extractToken(prefsText: string): string | undefined {
-  const match = prefsText.match(/^\s*user_pref\("floorp\.os\.server\.token",\s*("(?:[^"\\]|\\.)*")\);/m);
+  const match = prefsText.match(/^\s*user_pref\("hune\.os\.server\.token",\s*("(?:[^"\\]|\\.)*")\);/m);
   if (!match) return undefined;
   return JSON.parse(match[1]);
 }

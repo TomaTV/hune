@@ -23,25 +23,25 @@ type StatusBarGlobals = typeof globalThis & {
 
 export class StatusBarManager {
   _showStatusBar = createSignal(
-    Services.prefs.getBoolPref("noraneko.statusbar.enable", false),
+    Services.prefs.getBoolPref("hune.statusbar.enable", false),
   );
   showStatusBar = this._showStatusBar[0];
   setShowStatusBar = this._showStatusBar[1];
   constructor() {
     //? this effect will not called when pref is changed to same value.
     Services.prefs.addObserver(
-      "noraneko.statusbar.enable",
+      "hune.statusbar.enable",
       this.observerStatusbarPref,
     );
     onCleanup(() => {
       Services.prefs.removeObserver(
-        "noraneko.statusbar.enable",
+        "hune.statusbar.enable",
         this.observerStatusbarPref,
       );
     });
     createEffect(() => {
       Services.prefs.setBoolPref(
-        "noraneko.statusbar.enable",
+        "hune.statusbar.enable",
         this.showStatusBar(),
       );
     });
@@ -175,7 +175,7 @@ export class StatusBarManager {
   //if we use just method, `this` will be broken
   private observerStatusbarPref = () => {
     this.setShowStatusBar((_prev) => {
-      return Services.prefs.getBoolPref("noraneko.statusbar.enable");
+      return Services.prefs.getBoolPref("hune.statusbar.enable");
     });
   };
 }

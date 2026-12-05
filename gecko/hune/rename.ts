@@ -40,11 +40,19 @@ export function loadTable(
   return JSON.parse(Deno.readTextFileSync(file));
 }
 
-// A `floorp.` name: not the tail of a longer dotted name (blog.floorp.app,
+// A `floorp.`, `noraneko.` or `nora.` name: not the tail of a longer dotted name (blog.floorp.app,
 // one.ablaze.floorp.pwa.x), except behind services.sync.prefs.sync. which
 // names the synced pref itself.
 const NAME_RE =
-  /(?:(?<![\w.-])|(?<=services\.sync\.prefs\.sync\.))floorp\.[A-Za-z_][\w.-]*/g;
+  /(?:(?<![\w.-])|(?<=services\.sync\.prefs\.sync\.))(?:floorp|noraneko|nora)\.[A-Za-z_][\w.-]*/g;
+
+// The same names written inside a regular expression: floorp\.os\.enabled.
+// Only the names the table renames are looked at.
+const ESCAPED_RE =
+  /(?<![\w.\\-])(?:floorp|noraneko|nora)(?:\\\.[A-Za-z0-9_-]+)+/g;
+
+const unescape = (token: string) => token.replaceAll("\\.", ".");
+const escape = (name: string) => name.replaceAll(".", "\\.");
 
 /** The name a match stands for, without the sentence punctuation after it. */
 function trimName(token: string): string {
@@ -69,6 +77,10 @@ export function rewrite(text: string, table: Table): string {
     const name = trimName(token);
     const to = renamed(name, table);
     return to === null ? token : to + token.slice(name.length);
+  });
+  out = out.replace(ESCAPED_RE, (token) => {
+    const to = renamed(unescape(token), table);
+    return to === null ? token : escape(to);
   });
   for (const [from, to] of Object.entries(table.substrings)) {
     out = out.replaceAll(from, to);
@@ -108,6 +120,16 @@ export function problems(text: string, table: Table): Problem[] {
         line: lineOf(m.index),
         message: `${name} is neither renamed nor kept: add it to ` +
           `"prefs" or "kept" in hune/rename.json`,
+      });
+    }
+  }
+  for (const m of text.matchAll(ESCAPED_RE)) {
+    const to = renamed(unescape(m[0]), table);
+    if (to !== null) {
+      found.push({
+        line: lineOf(m.index),
+        message: `${unescape(m[0])} is back, it is ${to} ` +
+          `(run hune/rename.ts --apply)`,
       });
     }
   }
@@ -159,6 +181,8 @@ const SKIP_FILES = [
   "hune/chrome/modules/HunePrefMigrationCore.mjs",
   "hune/pref_migration_test.ts",
   "docs/rename.md",
+  // Lists the old prefixes on purpose: no pref may carry them in a fresh build.
+  "hune/qa.ts",
   // Runs code taken from a runtime patch, which keeps Floorp's names until
   // package.ts renames them in the patched runtime.
   "tools/src/workspace_external_containers_patch.test.ts",

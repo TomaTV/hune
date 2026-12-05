@@ -13,7 +13,7 @@ import {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const PREF_KEY = "noraneko.statusbar.enable";
+const PREF_KEY = "hune.statusbar.enable";
 
 function withPrefRestore(run: () => void | Promise<void>): void {
   const originalValue = Services.prefs.getBoolPref(PREF_KEY, false);

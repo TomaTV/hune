@@ -271,7 +271,7 @@ async function browserPhase(
     prefs: {
       /** @param {string} key */
       getStringPref: (key) =>
-        key === "nora.tests.state"
+        key === "hune.tests.state"
           ? JSON.stringify(bootstrap)
           : key === "nora.startup.test"
           ? "loaded"

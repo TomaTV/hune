@@ -14,7 +14,7 @@
  *              include the Floorp repository (e.g. "nyanrus/Floorp") before
  *              enabling signature verification in production.
  * TODO(Floorp): When porting core.ts, rename PREF_HASH_STATE from
- *              "noraneko.nma.hash_state" to "floorp.nma.hash_state" to
+ *              "hune.nma.hash_state" to "floorp.nma.hash_state" to
  *              avoid pref key collision with noraneko.
  */
 

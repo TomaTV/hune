@@ -21,7 +21,7 @@ function localPathToResourceURI(path: string) {
 const STARTUP_MODE = Services.prefs.getStringPref("nora.startup.mode", "");
 const ALLOW_DEVELOPMENT_WEB_ACTORS =
   (STARTUP_MODE === "dev" || STARTUP_MODE === "test") &&
-  Services.prefs.getBoolPref("nora.dev.allow_http_loader", false);
+  Services.prefs.getBoolPref("hune.dev.allow_http_loader", false);
 const DEVELOPMENT_LOCALHOST_MATCHES = ALLOW_DEVELOPMENT_WEB_ACTORS
   ? ["*://localhost/*"]
   : [];

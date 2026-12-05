@@ -264,7 +264,7 @@ Deno.test("browser test control is versioned, expiring, and cleared by owner", a
     await Deno.writeTextFile(
       `${profileDir}/prefs.js`,
       'user_pref("floorp.unrelated", "keep");\n' +
-        'user_pref("nora.tests.filter.9", "stale");\n',
+        'user_pref("hune.tests.filter.9", "stale");\n',
     );
 
     const runId = "current-run";
@@ -287,9 +287,9 @@ Deno.test("browser test control is versioned, expiring, and cleared by owner", a
     );
     const writtenPrefs = await Deno.readTextFile(`${profileDir}/prefs.js`);
     assertEquals(writtenPrefs.includes('user_pref("floorp.unrelated"'), true);
-    assertEquals(writtenPrefs.includes(`user_pref("nora.tests.run_id"`), true);
+    assertEquals(writtenPrefs.includes(`user_pref("hune.tests.run_id"`), true);
     assertEquals(
-      writtenPrefs.includes(`user_pref("nora.tests.filter.0"`),
+      writtenPrefs.includes(`user_pref("hune.tests.filter.0"`),
       true,
     );
 
@@ -302,7 +302,7 @@ Deno.test("browser test control is versioned, expiring, and cleared by owner", a
     clearBrowserTestControlPrefs(runId, profileDir);
     const cleanedPrefs = await Deno.readTextFile(`${profileDir}/prefs.js`);
     assertEquals(cleanedPrefs.includes('user_pref("floorp.unrelated"'), true);
-    assertEquals(cleanedPrefs.includes("nora.tests."), false);
+    assertEquals(cleanedPrefs.includes("hune.tests."), false);
     await assertRejects(
       () => Deno.stat(`${profileDir}/nora-tests-control.json`),
       Deno.errors.NotFound,

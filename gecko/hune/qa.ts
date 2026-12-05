@@ -1371,7 +1371,9 @@ async function checkPrefs(
   // No pref carries Floorp's name (hune/rename.ts, docs/rename.md): about:config
   // lists the defaults and every pref a feature has written by now.
   const floorpPrefs: string[] = await m.executeScript(`
-    return ["floorp.", "extensions.floorp.", "services.sync.prefs.sync.floorp."]
+    return ["floorp.", "extensions.floorp.", "services.sync.prefs.sync.floorp.",
+      "noraneko.", "nora.tests.", "nora.loader.", "nora.dev.port_offset",
+      "nora.dev.allow_http_loader"]
       .flatMap((p) => Services.prefs.getChildList(p));
   `);
   d.floorpPrefs = floorpPrefs;

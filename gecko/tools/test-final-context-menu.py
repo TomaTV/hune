@@ -36,7 +36,7 @@ const done = arguments[arguments.length - 1];
     buildID2: NoranekoConstants.buildID2,
     startupMode: Services.prefs.getStringPref("nora.startup.mode", ""),
     httpLoaderAllowed: Services.prefs.getBoolPref(
-      "nora.dev.allow_http_loader",
+      "hune.dev.allow_http_loader",
       false,
     ),
     sandboxLevel: Services.prefs.getIntPref("security.sandbox.content.level"),

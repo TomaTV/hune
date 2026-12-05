@@ -530,7 +530,7 @@ async function cold(binary: string): Promise<void> {
     "browser.sessionstore.resume_from_crash": false,
     "browser.shell.checkDefaultBrowser": false,
     "browser.startup.homepage_override.mstone": "ignore",
-    "nora.dev.allow_http_loader": true,
+    "hune.dev.allow_http_loader": true,
     "security.chrome_baseline_csp.enabled": false,
     "security.disallow_privileged_https_script_loads": false,
     "security.allow_parent_unrestricted_js_loads": true,

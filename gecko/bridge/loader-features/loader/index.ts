@@ -23,7 +23,7 @@ console.log("[hune] Initializing scripts...");
 export default async function initScripts() {
   console.log("[hune] initScripts called");
   try {
-    Services.prefs.setStringPref("nora.loader.initialized", String(Date.now()));
+    Services.prefs.setStringPref("hune.loader.initialized", String(Date.now()));
   } catch (e) {
     console.error("[hune] Failed to set loader initialized marker:", e);
   }
@@ -49,7 +49,7 @@ export default async function initScripts() {
 
   // Get enabled features from preferences
   const enabled_features = JSON.parse(
-    Services.prefs.getStringPref("noraneko.features.enabled", "{}"),
+    Services.prefs.getStringPref("hune.features.enabled", "{}"),
   ) as typeof MODULES_KEYS;
 
   // Load enabled modules
@@ -63,13 +63,13 @@ function setPrefFeatures(all_features_keys: typeof MODULES_KEYS) {
   // Set up preferences for features
   const prefs = Services.prefs.getDefaultBranch(null as unknown as string);
   prefs.setStringPref(
-    "noraneko.features.all",
+    "hune.features.all",
     JSON.stringify(all_features_keys),
   );
-  Services.prefs.lockPref("noraneko.features.all");
+  Services.prefs.lockPref("hune.features.all");
 
   prefs.setStringPref(
-    "noraneko.features.enabled",
+    "hune.features.enabled",
     JSON.stringify(all_features_keys),
   );
 }
