@@ -94,3 +94,13 @@ export function isPaletteShortcut(e: {
 export function parseCompactMode(value: unknown): "full" | "top" | "left" {
   return value === "top" || value === "left" ? value : "full";
 }
+
+/** Default length, in ms, of the layout motion (hune.ui.animation.duration). */
+export const ANIMATION_DEFAULT_MS = 220;
+
+/** The motion's length in ms: 0 (off) to 1000; anything else is the default. */
+export function parseAnimationMs(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(1000, Math.max(0, Math.round(value)))
+    : ANIMATION_DEFAULT_MS;
+}

@@ -10,6 +10,7 @@
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { onCleanup } from "solid-js";
+import Workspaces from "../workspaces/index.ts";
 import {
   applyDefaultToolbar,
   earlierFoldToggle,
@@ -21,13 +22,20 @@ import {
   removeSpacesTopBarButton,
 } from "./layout.ts";
 import { tr } from "./locale.ts";
+import { isUntouched } from "../hune-launcher/keys.ts";
 import { sleepingTitles } from "./sleeping-titles.ts";
 import { takeKeyCommands } from "./keys.ts";
 import { applyShortcuts } from "./shortcuts.ts";
 import { alignTopBar } from "./topbar.ts";
 import { huneAppMenu } from "./appmenu.ts";
-import { parseCompactMode, parseMode, resolveTheme } from "./controller.ts";
 import {
+  parseAnimationMs,
+  parseCompactMode,
+  parseMode,
+  resolveTheme,
+} from "./controller.ts";
+import {
+  ANIMATION_PREF,
   COMPACT_ATTR,
   COMPACT_MODE_ATTR,
   COMPACT_MODE_PREF,
@@ -113,18 +121,53 @@ export default class HuneTheme extends NoraComponentBase {
         Services.prefs.setIntPref(CONTENT_SCHEME_PREF, content);
       }
     };
-    const applyCompact = () => {
-      root.setAttribute(
-        COMPACT_ATTR,
-        String(Services.prefs.getBoolPref(COMPACT_PREF, false)),
-      );
-      root.setAttribute(
-        COMPACT_MODE_ATTR,
-        parseCompactMode(
-          Services.prefs.getStringPref(COMPACT_MODE_PREF, "full"),
-        ),
+    const applyAnimation = () => {
+      const raw = Services.prefs.getIntPref(ANIMATION_PREF, -1);
+      root.style.setProperty(
+        "--hune-anim",
+        `${parseAnimationMs(raw < 0 ? undefined : raw)}ms`,
       );
     };
+    let compactNow: string | null = null;
+    const applyCompact = () => {
+      const enabled = String(Services.prefs.getBoolPref(COMPACT_PREF, false));
+      const mode = parseCompactMode(
+        Services.prefs.getStringPref(COMPACT_MODE_PREF, "full"),
+      );
+      const change = () => {
+        root.setAttribute(COMPACT_ATTR, enabled);
+        root.setAttribute(COMPACT_MODE_ATTR, mode);
+      };
+      const key = `${enabled}/${mode}`;
+      const doc = document as Document & {
+        startViewTransition?: (update: () => void) => {
+          finished: Promise<void>;
+        };
+      };
+      const ms = parseFloat(root.style.getPropertyValue("--hune-anim")) || 0;
+      const reduce = !!win.matchMedia("(prefers-reduced-motion: reduce)")
+        ?.matches;
+      // Sidebar to compact and back is one cross-fade of the whole window,
+      // as long as the duration pref says (hune.css "layout motion").
+      if (
+        compactNow !== null && compactNow !== key && ms > 0 && !reduce &&
+        doc.startViewTransition
+      ) {
+        try {
+          root.setAttribute("hune-layout-switching", "");
+          const t = doc.startViewTransition(change);
+          const done = () => root.removeAttribute("hune-layout-switching");
+          t.finished.then(done, done);
+        } catch {
+          root.removeAttribute("hune-layout-switching");
+          change();
+        }
+      } else {
+        change();
+      }
+      compactNow = key;
+    };
+    applyAnimation();
     applyTheme();
     applyCompact();
 
@@ -133,6 +176,8 @@ export default class HuneTheme extends NoraComponentBase {
     Services.prefs.addObserver(THEME_MODE_PREF, themeObserver);
     Services.prefs.addObserver(COMPACT_PREF, compactObserver);
     Services.prefs.addObserver(COMPACT_MODE_PREF, compactObserver);
+    const animationObserver = { observe: applyAnimation };
+    Services.prefs.addObserver(ANIMATION_PREF, animationObserver);
     dark?.addEventListener("change", applyTheme);
 
     // Ctrl+K: Floorp's command palette (also on F2), in place of
@@ -152,6 +197,10 @@ export default class HuneTheme extends NoraComponentBase {
       "hune-key-palette": togglePalette,
       viewBookmarksSidebarKb: toggleCompact,
       "hune-key-compact": toggleCompact,
+      "hune-key-space-next": () =>
+        Workspaces.getCtx(win)?.changeWorkspaceToNext(),
+      "hune-key-space-prev": () =>
+        Workspaces.getCtx(win)?.changeWorkspaceToPrevious(),
     });
     const shortcutsBack = applyShortcuts(document);
 
@@ -243,19 +292,53 @@ export default class HuneTheme extends NoraComponentBase {
       !Services.prefs.getBoolPref(ONBOARDING_SHOWN_PREF, false)
     ) {
       Services.prefs.setBoolPref(ONBOARDING_SHOWN_PREF, true);
-      win.setTimeout(() => {
+      const openWelcome = (tries: number): void => {
+        type FirstTab = {
+          linkedBrowser?: {
+            currentURI?: { spec: string };
+            webProgress?: { isLoadingDocument: boolean };
+            fixupAndLoadURIString: (url: string, opts: object) => void;
+          };
+        };
         const g = (globalThis as unknown as {
           gBrowser?: {
+            tabs: FirstTab[];
             selectedTab: unknown;
             addTab: (url: string, opts: object) => unknown;
           };
         }).gBrowser;
         if (!g) return;
+        const principal = Services.scriptSecurityManager.getSystemPrincipal();
+        // The welcome tour opens in the empty first tab: one tab on first
+        // run, not "New tab" and "Welcome" (bugs-coeur B3). The tab itself
+        // stays (same tab, same handle for whatever holds it). A first tab
+        // with a page, or one already loading somewhere (Hune opened from a
+        // link), stays as it is and the tour gets its own tab.
+        const first = g.tabs.length === 1 ? g.tabs[0] : null;
+        const browser = first?.linkedBrowser;
+        // Still loading its start page: look again a moment later.
+        if (
+          browser?.webProgress?.isLoadingDocument &&
+          isUntouched(browser.currentURI?.spec) && tries < 10
+        ) {
+          win.setTimeout(() => openWelcome(tries + 1), 500);
+          return;
+        }
+        if (
+          browser && isUntouched(browser.currentURI?.spec) &&
+          !browser.webProgress?.isLoadingDocument
+        ) {
+          g.selectedTab = first;
+          browser.fixupAndLoadURIString("about:welcome", {
+            triggeringPrincipal: principal,
+          });
+          return;
+        }
         g.selectedTab = g.addTab("about:welcome", {
-          triggeringPrincipal: Services.scriptSecurityManager
-            .getSystemPrincipal(),
+          triggeringPrincipal: principal,
         });
-      }, 1500);
+      };
+      win.setTimeout(() => openWelcome(0), 1500);
     }
 
     onCleanup(() => {
@@ -277,6 +360,8 @@ export default class HuneTheme extends NoraComponentBase {
       Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);
       Services.prefs.removeObserver(COMPACT_PREF, compactObserver);
       Services.prefs.removeObserver(COMPACT_MODE_PREF, compactObserver);
+      Services.prefs.removeObserver(ANIMATION_PREF, animationObserver);
+      root.style.removeProperty("--hune-anim");
       dark?.removeEventListener("change", applyTheme);
       keysBack();
       shortcutsBack();

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: design system</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  body { background: var(--bg); }
+  .sheet { padding: 28px 40px 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .sheet > header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 16px; }
+  .sheet > header h1 { margin: 0; font: 600 var(--t-xl)/var(--l-xl) var(--font-sans); }
+  .sheet > header p { margin: 0; color: var(--muted); }
+  .box { background: var(--page); border-radius: var(--r-card); padding: 20px; box-shadow: var(--shadow-1); min-width: 0; }
+  .box h2 { margin: 0 0 14px; font: 600 var(--t-sm)/var(--l-sm) var(--font-sans); color: var(--muted); }
+  .ts { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; }
+  .ts .m { font: 400 var(--t-xs)/1.3 var(--font-mono); color: var(--muted); text-align: right; white-space: nowrap; }
+  .ts > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .sw div { font-size: var(--t-sm); color: var(--text-2); min-width: 0; }
+  .sw i { display: block; height: 36px; border-radius: var(--r-sm); margin-bottom: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+  .sw code { display: block; font: 400 10px/1.3 var(--font-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .hts { display: flex; align-items: flex-end; gap: 10px; }
+  .hts div { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 400 var(--t-xs)/1.2 var(--font-mono); color: var(--muted); text-align: center; }
+  .hts i { display: block; width: 44px; border-radius: var(--r-xs); background: var(--hover); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .radii { display: flex; gap: 10px; align-items: flex-end; }
+  .radii div { display: flex; flex-direction: column; gap: 6px; align-items: center; font: 400 var(--t-xs)/1.2 var(--font-mono); color: var(--muted); text-align: center; }
+  .radii i { display: block; width: 64px; height: 56px; background: var(--tint-sand); }
+  .icons { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; color: var(--icon); }
+  .icons span { height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--hover); }
+  dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: var(--t-ui); }
+  dt { font: 500 var(--t-xs)/18px var(--font-mono); color: var(--muted); }
+  dd { margin: 0; color: var(--text-2); }
+  .rules { margin: 0; padding-left: 16px; color: var(--text-2); font-size: var(--t-ui); line-height: 1.55; }
+  .wide { grid-column: span 2; }
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet"></div>
+
+<section class="notes">
+  <h2>6. Design system</h2>
+  <h3>Why</h3>
+  <p>Thomas found sizes, fonts, type sizes, buttons, outlines, heights and colours inconsistent between pages (feedback 21). This sheet is the whole vocabulary: <code>refonte.css</code> extends <code>.da/tokens.css</code> with a type scale, heights, two small radii, interface colours and shadows, and every mock-up uses only these. Implementation copies these tokens into one stylesheet shared by the chrome and every <code>hune://</code> page.</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>One UI size: 13 px for everything in the chrome (tabs, menus, address, buttons), 14 px in page rows. Today it varies between 12 and 16 px.</li>
+    <li>One height scale (24, 28, 32, 40, 44, 48), one radius per role, one border colour used in three places only.</li>
+    <li>No serif italic titles; Instrument Serif stays out of the interface.</li>
+    <li>JetBrains Mono is used for addresses of Hune pages, shortcuts and numbers; it must be bundled with Hune (OFL) like Red Hat Display, today only the latter ships.</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>Firefox's in-content design system (about:preferences, about:addons, about:logins styles, moz-button, moz-toggle), Floorp's Tailwind/DaisyUI page styles, Hune's per-page CSS (<code>base.css</code>, <code>settings.css</code>, <code>library.css</code>, <code>welcome.css</code>…) which each redefine sizes.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const type = [
+    ["32 / 38 · 600", "--t-2xl", "Premier lancement", 32, 600],
+    ["22 / 28 · 600", "--t-xl", "Titre de page", 22, 600],
+    ["16 / 22 · 600", "--t-lg", "Titre de groupe", 16, 600],
+    ["14 / 20 · 400", "--t-body", "Ligne de réglage, texte des pages", 14, 400],
+    ["13 / 18 · 400–500", "--t-ui", "Onglets, menus, boutons, adresse", 13, 400],
+    ["12 / 16 · 400–600", "--t-sm", "Aide, métadonnées, titres de liste", 12, 400],
+    ["11 / 14 · mono", "--t-xs", "Ctrl+Maj+T · 612 Mo", 11, 400, true],
+  ];
+  const ui = [["--frame", "Cadre"], ["--page", "Page"], ["--raised", "Menus"], ["--field", "Champ"], ["--hover", "Survol"], ["--line", "Trait"], ["--line-strong", "Contour fort"], ["--icon", "Icônes"], ["--text", "Texte"], ["--text-2", "Texte 2"], ["--muted", "Discret"], ["--accent", "Action"], ["--dusk", "Détail, focus"], ["--danger", "Danger"], ["--ok", "Bon"], ["--on-accent", "Sur action"]];
+  const spaces = [["sand", "Sable"], ["sage", "Sauge"], ["rose", "Rose"], ["dusk", "Crépuscule"]];
+  document.getElementById("sheet").innerHTML = `
+    <header><h1>Système de design de Hune</h1><p>Basé sur <span class="mono">.da/tokens.css</span>, étendu dans <span class="mono">design/refonte/refonte.css</span>. Rien d'autre n'est permis.</p></header>
+
+    <div class="box">
+      <h2>Échelle de texte · Red Hat Display</h2>
+      <div class="ts">${type.map(([m, tok, s, px, w, mono]) => `<div style="font: ${w} ${px}px/1.25 ${mono ? "var(--font-mono)" : "var(--font-sans)"}">${s}</div><span class="m">${m}<br>${tok}</span>`).join("")}</div>
+    </div>
+
+    <div class="box">
+      <h2>Couleurs de l'interface</h2>
+      <div class="sw">${ui.map(([v, n]) => `<div><i style="background: var(${v})"></i>${n}<code>${v}</code></div>`).join("")}</div>
+    </div>
+
+    <div class="box">
+      <h2>Boutons et contrôles</h2>
+      <div class="line"><span class="btn primary">Continuer</span><span class="btn">Gérer</span><span class="btn quiet">Passer</span><span class="btn danger">Supprimer</span></div>
+      <div class="line"><span class="btn sm">Petit 28</span><span class="btn">Normal 32</span><span class="btn lg">Grand 40</span><span class="btn primary xl">Lancement 48</span></div>
+      <div class="line">${ibtn("reload", "Recharger", { size: "" })}<span class="ib on">${icon("sidebar")}</span>${ibtn("trash", "Effacer la liste", { cls: "boxed md", size: "", show: true })}<span class="ib xs">${icon("x", "s14")}</span><span class="toggle on"></span><span class="toggle"></span><span class="check on">${icon("check", "s14")}</span><span class="check"></span><span class="radio on"></span><span class="radio"></span></div>
+      <div class="line"><span class="field" style="width:180px">${icon("search", "s14")}Rechercher</span><span class="select" style="min-width:140px">Français ${icon("chevd", "s14")}</span></div>
+      <div class="line"><span class="seg"><span class="on">Jour</span><span>Nuit</span></span><span class="chip on">Tout</span><span class="chip">Hier</span><span class="tag ok">Activé</span><span class="tag warn">Réutilisé</span><kbd>Ctrl+T</kbd></div>
+    </div>
+
+    <div class="box">
+      <h2>Hauteurs</h2>
+      <div class="hts">
+        ${[[24, "xs", "icône petite"], [28, "sm", "icône, puce"], [32, "md", "bouton, champ, onglet"], [40, "lg", "ligne de liste"], [44, "top", "barre du haut"], [48, "xl", "lancement"]].map(([h, n, u]) => `<div><i style="height:${h}px"></i>${h}<br>${n}<br><span style="font-family:var(--font-sans)">${u}</span></div>`).join("")}
+      </div>
+      <h2 style="margin-top:18px">Rayons</h2>
+      <div class="radii">
+        ${[[6, "case, kbd"], [8, "onglet, item"], [12, "bouton, menu"], [16, "page, tuile"], [24, "carte"], [28, "panneau"]].map(([r, u]) => `<div><i style="border-radius:${r}px"></i>${r}<br><span style="font-family:var(--font-sans)">${u}</span></div>`).join("")}
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>Traits et ombres</h2>
+      <ul class="rules">
+        <li>Un seul trait : 1 px <span class="mono">--line</span>, seulement entre les lignes d'une liste, autour d'un champ et pour séparer les groupes d'un menu.</li>
+        <li>Jamais de trait entre le cadre et la page, ni autour de la barre latérale, ni sous la barre du haut.</li>
+        <li>La page se détache par sa couleur et <span class="mono">--shadow-1</span> ; menus et barre latérale flottante par <span class="mono">--shadow-2</span>.</li>
+        <li>Focus clavier : anneau 2 px <span class="mono">--dusk</span>, décalé de 2 px.</li>
+        <li>Action évidente (copier, effacer, dossier, réessayer, options) : bouton icône avec infobulle. Action principale de la page ou qui demande un mot : texte.</li>
+      </ul>
+      <h2 style="margin-top:18px">Couleurs d'espace</h2>
+      <div class="sw">${spaces.map(([s, n]) => `<div><i style="background: linear-gradient(135deg, var(--sp-${s}) 60%, var(--sp-${s}-ink) 60%)"></i>${n}<code>--sp-${s}</code></div>`).join("")}</div>
+    </div>
+
+    <div class="box">
+      <h2>Mesures et mouvement</h2>
+      <dl>
+        <dt>44</dt><dd>barre du haut, boutons de Windows 46 × 44</dd>
+        <dt>248</dt><dd>barre latérale (réglable de 200 à 320)</dd>
+        <dt>8</dt><dd>marge de la page autour du cadre</dd>
+        <dt>880</dt><dd>largeur max. du contenu des pages Hune</dd>
+        <dt>1120</dt><dd>largeur max. de la barre d'adresse</dd>
+        <dt>120 ms</dt><dd>survol, appui</dd>
+        <dt>200 ms</dt><dd>menus, bulles</dd>
+        <dt>240 ms</dt><dd>barre latérale, mode compact, espaces ; réglable 0 / 160 / 240 / 320</dd>
+      </dl>
+    </div>
+
+    <div class="box wide">
+      <h2>Icônes · trait 1,5 px sur une grille de 16, dessins originaux</h2>
+      <div class="icons">${Object.keys(ICONS).map((k) => `<span title="${k}">${icon(k)}</span>`).join("")}</div>
+    </div>
+    <div class="box">
+      <h2>Espacement</h2>
+      <div class="hts">${[4, 8, 12, 16, 24, 32, 48].map((s) => `<div><i style="height:${s}px; width:${s}px"></i>${s}</div>`).join("")}</div>
+    </div>`;
+</script>
+</body>
+</html>

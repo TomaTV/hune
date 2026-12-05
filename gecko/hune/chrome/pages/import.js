@@ -764,6 +764,67 @@
 
   // ---------------------------------------------------------- interface
 
+  // The browser's own icon, read from its installed program at run time
+  // (moz-icon:// asks Windows for the .exe's icon: nothing is copied into
+  // Hune). Windows only; elsewhere, or when the program is not where the
+  // browser installs by default, a neutral mark (below) stands in.
+  const EXE = {
+    firefox: ["%PF%\\Mozilla Firefox\\firefox.exe"],
+    librewolf: ["%PF%\\LibreWolf\\librewolf.exe"],
+    zen: ["%PF%\\Zen Browser\\zen.exe", "%LAD%\\Programs\\Zen Browser\\zen.exe"],
+    waterfox: ["%PF%\\Waterfox\\waterfox.exe"],
+    chrome: ["%PF%\\Google\\Chrome\\Application\\chrome.exe", "%PF86%\\Google\\Chrome\\Application\\chrome.exe", "%LAD%\\Google\\Chrome\\Application\\chrome.exe"],
+    chromium: ["%LAD%\\Chromium\\Application\\chrome.exe"],
+    "chromium-edge": ["%PF86%\\Microsoft\\Edge\\Application\\msedge.exe", "%PF%\\Microsoft\\Edge\\Application\\msedge.exe"],
+    brave: ["%PF%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe", "%LAD%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"],
+    vivaldi: ["%LAD%\\Vivaldi\\Application\\vivaldi.exe", "%PF%\\Vivaldi\\Application\\vivaldi.exe"],
+    opera: ["%LAD%\\Programs\\Opera\\opera.exe"],
+    "opera-gx": ["%LAD%\\Programs\\Opera GX\\opera.exe"],
+  };
+  async function browserIcon(key) {
+    if (OS !== "WINNT") return null;
+    const vars = {
+      "%PF%": Services.env.get("ProgramFiles"),
+      "%PF86%": Services.env.get("ProgramFiles(x86)"),
+      "%LAD%": Services.env.get("LOCALAPPDATA"),
+    };
+    for (const template of EXE[key] ?? []) {
+      const base = vars[template.match(/^%\w+%/)[0]];
+      if (!base) continue;
+      const path = base + template.replace(/^%\w+%/, "");
+      try {
+        if (!(await IOUtils.exists(path))) continue;
+        const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+        file.initWithPath(path);
+        return `moz-icon://${Services.io.newFileURI(file).spec}?size=32`;
+      } catch (_) { /* try the next place */ }
+    }
+    return null;
+  }
+  /** A plain globe in the ink colour, for a browser whose icon is not found. */
+  function neutralMark() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "22");
+    svg.setAttribute("height", "22");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.6");
+    svg.setAttribute("stroke-linecap", "round");
+    for (const [tag, attrs] of [
+      ["circle", { cx: 12, cy: 12, r: 9 }],
+      ["path", { d: "M3 12h18" }],
+      ["path", { d: "M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z" }],
+    ]) {
+      const n = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      svg.append(n);
+    }
+    return svg;
+  }
+
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -826,8 +887,17 @@
       b.type = "button";
       b.setAttribute("role", "radio");
       b.dataset.family = source.family;
-      const avatar = el("span", "imp-avatar", source.name.slice(0, 1));
+      const avatar = el("span", "imp-avatar");
       avatar.dataset.tone = String(i % 3);
+      avatar.append(neutralMark());
+      browserIcon(source.key).then((url) => {
+        if (!url) return;
+        const img = document.createElement("img");
+        img.alt = "";
+        img.width = img.height = 24;
+        img.src = url;
+        avatar.replaceChildren(img);
+      });
       const text = el("span", "imp-text");
       text.append(el("span", "imp-name", source.name));
       const p = source.profiles[0];

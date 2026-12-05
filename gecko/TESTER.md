@@ -6,6 +6,8 @@ estimates. When a check fails, write the exact error in
 
 ## v1 candidate: what only you can check (a few hours of real use)
 
+> This list will be redone after the redesign (`design/refonte/PLAN.md`), for the single installer tested at the end.
+
 Everything a script can see was checked on 2026-12-05
 (`docs/verification-v1.md`). Left for you, in order:
 

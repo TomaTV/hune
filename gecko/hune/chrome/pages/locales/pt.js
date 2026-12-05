@@ -109,6 +109,8 @@ globalThis.HuneLocales.pt = {
   "Automatic": "Automático",
   "Theme": "Tema",
   "System": "Sistema",
+  "Next space": "Espaço seguinte",
+  "Previous space": "Espaço anterior",
   "Compact mode": "Modo compacto",
   "Tabs in a sidebar": "Abas em um painel lateral",
   "Off puts the tabs back in a row at the top.":
@@ -591,4 +593,12 @@ globalThis.HuneLocales.pt = {
     "Não está em addons.mozilla.org",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
     "Estas extensões do Chromium não podem passar para o Hune. Procure as mesmas em addons.mozilla.org.",
+  "Pause videos when you change space":
+    "Pausar vídeos ao mudar de espaço",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "Os vídeos do espaço que você deixa são pausados. A música continua.",
+  "Floating video when you change tab":
+    "Vídeo flutuante ao mudar de aba",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Um vídeo em reprodução vai para um pequeno player flutuante quando você muda para outra aba.",
 };

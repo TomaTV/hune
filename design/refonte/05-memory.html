@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: memory</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .hp-inner { max-width: 920px; }
+  .total { border-radius: var(--r-card); background: var(--surface); padding: 24px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; }
+  :root[data-theme="night"] .total { background: var(--raised); }
+  .big { font: 600 44px/1 var(--font-sans); letter-spacing: -.02em; }
+  .big small { font-size: 20px; font-weight: 500; margin-left: 4px; color: var(--text-2); }
+  .total .what { color: var(--text-2); font-size: var(--t-body); line-height: var(--l-body); }
+  .total .what .mono { color: var(--muted); font-size: var(--t-sm); }
+  .stack { grid-column: 1 / -1; display: flex; gap: 3px; height: 10px; margin-top: 12px; }
+  .stack i { display: block; border-radius: 3px; }
+  .legend { grid-column: 1 / -1; display: flex; gap: 20px; flex-wrap: wrap; color: var(--text-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; }
+  .legend b { font: 500 var(--t-sm)/1 var(--font-mono); color: var(--muted); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+  .gh { display: flex; align-items: center; gap: 8px; margin: 24px 0 8px; font: 600 var(--t-sm)/var(--l-sm) var(--font-sans); color: var(--text); }
+  .gh .mono { font-weight: 500; color: var(--muted); }
+  .gh .sp { flex: 1; }
+  .row .mb { font: 500 var(--t-sm)/1 var(--font-mono); color: var(--text-2); width: 64px; text-align: right; }
+  .row.asleep .main .t { color: var(--muted); }
+  .explain { border-radius: var(--r-tile); background: var(--tint-sand); color: var(--tint-sand-ink); padding: 16px; margin-top: 24px; font-size: var(--t-ui); line-height: 1.55; }
+  .explain b { display: block; font-size: var(--t-body); margin-bottom: 6px; color: var(--text); }
+  .explain ul { margin: 0; padding-left: 16px; color: var(--text-2); }
+</style>
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>5f. Memory, <code>hune://memory</code></h2>
+  <h3>Why</h3>
+  <p>Light on memory is a promise of Hune, so this page has to be trusted. It counted every space without saying so, and its links to History or Bookmarks left the page (feedback 22). Now the first thing it says is what the number covers, it breaks the total down by space, and every action happens here: put a tab or a whole space to sleep. No link leads to another page.</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>One total, with what it includes in plain words, then a bar split by space plus "Hune et extensions".</li>
+    <li>Each space lists its tabs, awake first, with their memory and a moon icon button (tooltip "Mettre en veille") on hover; sleeping tabs show "en veille".</li>
+    <li>A side panel explains how it is counted (Windows' private memory, the same number as Task Manager, summed over every Hune process).</li>
+    <li>The four coloured stat cards and the library nav are gone. All figures on this mock-up are invented; no real figure is published before it is measured (AGENTS.md).</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>about:processes and about:memory as user-facing pages (they stay reachable for debugging by typing them), about:unloads, Hune's current <code>about:usage</code> page.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const tab = ([f, g, t, state, mb], hovered) => `
+    <div class="row${state === "En veille" ? " asleep" : ""}${hovered ? " hovered" : ""}">${fav(f, g)}<div class="main"><span class="t">${t}</span></div>
+      ${hovered ? ibtn("moon", "Mettre en veille", { show: true }) : state === "En veille" ? '<span class="tag">En veille</span>' : state === "Audio" ? `<span class="tag sand">${icon("audio", "s14")} Son</span>` : ""}
+      <span class="mb">${mb}</span></div>`;
+  const space = (name, sp, mb, n, rows, action = true) => `
+    <div class="gh"><span class="dot on" style="--ink: var(--sp-${sp}-ink); width:20px"><i style="width:14px"></i></span>${name}<span class="mono">${mb} · ${n}</span><span class="sp"></span>${action ? '<span class="btn sm quiet">Tout mettre en veille</span>' : ""}</div>
+    <div class="list">${rows}</div>`;
+  const body = `
+    <div class="total">
+      <div class="big">612<small>Mo</small></div>
+      <div class="what">Tout Hune en ce moment : <b>vos 3 espaces</b>, leurs 9 onglets, l'interface et les extensions.<br><span class="mono">mesuré il y a 2 s · se met à jour toutes les 5 s</span></div>
+      <span class="btn primary">Mettre en veille les onglets inactifs</span>
+      <div class="stack"><i style="flex:248; background: var(--sp-sand-ink)"></i><i style="flex:196; background: var(--sp-sage-ink)"></i><i style="flex:34; background: var(--sp-rose-ink)"></i><i style="flex:134; background: var(--line-strong)"></i></div>
+      <div class="legend">
+        <span><i style="background: var(--sp-sand-ink)"></i>Personnel <b>248 Mo</b></span>
+        <span><i style="background: var(--sp-sage-ink)"></i>Travail <b>196 Mo</b></span>
+        <span><i style="background: var(--sp-rose-ink)"></i>Lecture <b>34 Mo</b></span>
+        <span><i style="background: var(--line-strong)"></i>Hune et extensions <b>134 Mo</b></span>
+      </div>
+    </div>
+    <div class="cols">
+      <div>
+        ${space("Personnel", "sand", "248 Mo", "3 onglets", [
+          ["sand", "gust", "Pourquoi les dunes chantent", "", "112 Mo"],
+          ["rose", "globe", "Pain au levain, la méthode lente", "Audio", "96 Mo"],
+          ["sage", "globe", "Météo marine, Bretagne nord", "En veille", "4 Mo"],
+        ].map((r, i) => tab(r, i === 1)).join(""))}
+        ${space("Travail", "sage", "196 Mo", "2 onglets", [
+          ["sage", "note", "Feuille de route v1", "", "104 Mo"],
+          ["rose", "note", "Retours de test du 5 décembre", "", "88 Mo"],
+        ].map((r) => tab(r)).join(""))}
+        ${space("Lecture", "rose", "34 Mo", "4 onglets, tous en veille", "", false).replace('<div class="list"></div>', "")}
+      </div>
+      <div class="explain">
+        <b>Ce que compte cette page</b>
+        <ul>
+          <li>Tous les espaces, même ceux que vous ne regardez pas.</li>
+          <li>Un onglet en veille garde sa place et rend presque toute sa mémoire.</li>
+          <li>Le chiffre est la mémoire privée de chaque processus de Hune, additionnée : le même que dans le Gestionnaire des tâches de Windows.</li>
+        </ul>
+      </div>
+    </div>`;
+  huneWindow({
+    url: `hune://<b>memory</b>`,
+    mono: true,
+    hunePage: { id: "memory", t: "Mémoire" },
+    active: "memory",
+    content: hunePageLayout({ title: "Mémoire", body }),
+  });
+</script>
+</body>
+</html>

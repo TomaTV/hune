@@ -31,6 +31,16 @@
 //   network     hosts contacted in N idle seconds against docs/connections.md.
 //   prefs       hune/prefcheck.ts against the running build (0 differ) and
 //               strict tracking protection on a new profile.
+//   newtab      first start in French opens one tab, the welcome tour; the
+//               tour with an import from a hand-made Zen profile; then
+//               Ctrl+T and the New tab button each open a tab, again after
+//               a restart (bugs-coeur B1, B3).
+//   media       switching tab leaves a video playing; switching space
+//               pauses it and music goes on; with the setting off the
+//               video keeps playing (B7).
+//   prelaunch   first web page with Firefox's spare content process on and
+//               off (--prelaunch-rounds sessions each, French): time, blank
+//               pages, memory, a first youtube.com load (B5, #49).
 //   packs       only with --only packs: a copy of the build without the
 //               optional pack files (WebGPU compiler, local AI, DevTools),
 //               then with them put back, then restarted (docs/light.md,
@@ -2382,6 +2392,575 @@ async function checkPacks(
   } catch { /* best effort */ }
 }
 
+// ---------------------------------------------------------------------------
+// New tab after the first run (bugs-coeur B1, B3), media in a tab left
+// (B7), first web page with and without a spare process (B5).
+
+/**
+ * A Zen-like profile written by hand (no real profile is ever read): a
+ * profiles.ini, places.sqlite with bookmarks and history, cookies.sqlite,
+ * and a session with pinned tabs and Zen's space fields. Hune's importer is
+ * pointed at it by replacing the AppData folder of the directory service in
+ * this session only. Returns the fake AppData folder.
+ */
+export const ZEN_FIXTURE = `return (async () => {
+  const root = PathUtils.join(PathUtils.tempDir, "hune-qa-appdata-" + Date.now());
+  const zen = PathUtils.join(root, "zen");
+  const dir = PathUtils.join(zen, "Profiles", "qa.Default (release)");
+  await IOUtils.makeDirectory(dir, { createAncestors: true });
+  await IOUtils.writeUTF8(PathUtils.join(zen, "profiles.ini"),
+    "[Profile0]\\nName=Default (release)\\nIsRelative=1\\nPath=Profiles/qa.Default (release)\\nDefault=1\\n\\n[General]\\nStartWithLastProfile=1\\nVersion=2\\n");
+  const { Sqlite } = ChromeUtils.importESModule("resource://gre/modules/Sqlite.sys.mjs");
+  const db = await Sqlite.openConnection({ path: PathUtils.join(dir, "places.sqlite") });
+  await db.execute("CREATE TABLE moz_places (id INTEGER PRIMARY KEY, url TEXT, title TEXT)");
+  await db.execute("CREATE TABLE moz_bookmarks (id INTEGER PRIMARY KEY, type INTEGER, fk INTEGER, parent INTEGER, position INTEGER, title TEXT, guid TEXT, dateAdded INTEGER)");
+  await db.execute("CREATE TABLE moz_historyvisits (id INTEGER PRIMARY KEY, place_id INTEGER, visit_date INTEGER, visit_type INTEGER)");
+  const now = Date.now() * 1000;
+  const urls = ["https://example.com/", "https://example.org/a", "https://example.net/b", "https://example.edu/c"];
+  for (let i = 0; i < urls.length; i++) {
+    await db.execute("INSERT INTO moz_places (id, url, title) VALUES (?, ?, ?)", [i + 1, urls[i], "Page " + i]);
+    await db.execute("INSERT INTO moz_historyvisits (place_id, visit_date, visit_type) VALUES (?, ?, 1)", [i + 1, now - i * 1e9]);
+  }
+  await db.execute("INSERT INTO moz_bookmarks VALUES (1, 2, NULL, 0, 0, '', 'root________', ?)", [now]);
+  await db.execute("INSERT INTO moz_bookmarks VALUES (2, 2, NULL, 1, 0, 'toolbar', 'toolbar_____', ?)", [now]);
+  await db.execute("INSERT INTO moz_bookmarks VALUES (3, 1, 1, 2, 0, 'Example', 'qabookmark01', ?)", [now]);
+  await db.execute("INSERT INTO moz_bookmarks VALUES (4, 1, 2, 2, 1, 'Org', 'qabookmark02', ?)", [now]);
+  await db.close();
+  const c = await Sqlite.openConnection({ path: PathUtils.join(dir, "cookies.sqlite") });
+  await c.execute("CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT NOT NULL DEFAULT '', name TEXT, value TEXT, host TEXT, path TEXT, expiry INTEGER, isSecure INTEGER, isHttpOnly INTEGER, sameSite INTEGER, schemeMap INTEGER)");
+  await c.execute("INSERT INTO moz_cookies (name, value, host, path, expiry, isSecure, isHttpOnly, sameSite, schemeMap) VALUES ('qa', 'x', '.example.com', '/', ?, 1, 1, 0, 2)", [Date.now() + 864e5 * 30]);
+  await c.close();
+  const tab = (url, extra = {}) => ({ entries: [{ url, title: url }], index: 1, ...extra });
+  const state = { version: ["sessionrestore", 1], windows: [{ selected: 3, tabs: [
+    tab("https://example.com/", { pinned: true, zenEssential: true, zenWorkspace: "{w1}" }),
+    tab("https://example.org/a", { pinned: true, zenWorkspace: "{w1}" }),
+    tab("https://example.net/b", { zenWorkspace: "{w1}" }),
+    tab("https://example.edu/c", { zenWorkspace: "{w2}" }),
+  ] }], spaces: [{ uuid: "{w1}", name: "Perso" }, { uuid: "{w2}", name: "Travail" }] };
+  await IOUtils.writeJSON(PathUtils.join(dir, "sessionstore.jsonlz4"), state, { compress: true });
+  await IOUtils.writeJSON(PathUtils.join(dir, "zen-sessions.jsonlz4"), state, { compress: true });
+  const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+  f.initWithPath(root);
+  try { Services.dirsvc.undefine("AppData"); } catch (_) { /* not cached yet */ }
+  Services.dirsvc.set("AppData", f);
+  return root;
+})();`;
+
+/** Ctrl+T as the keyboard sends it (through the window's key handling). */
+const CTRL_T = `
+  window.focus();
+  gBrowser.selectedBrowser.focus();
+  const tip = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
+  if (!tip.beginInputTransactionForTests(window)) return false;
+  const ctrl = new KeyboardEvent("", { key: "Control", code: "ControlLeft", keyCode: KeyboardEvent.DOM_VK_CONTROL });
+  const t = new KeyboardEvent("", { key: "t", code: "KeyT", keyCode: KeyboardEvent.DOM_VK_T });
+  tip.keydown(ctrl); tip.keydown(t); tip.keyup(t); tip.keyup(ctrl);
+  return true;
+`;
+
+/** The sidebar's "New tab" button, clicked. */
+const NEW_TAB_BUTTON = `
+  const b = ["vertical-tabs-newtab-button", "tabs-newtab-button"]
+    .map((id) => document.getElementById(id))
+    .find((e) => e && e.getBoundingClientRect().width > 0);
+  if (!b) return "";
+  b.click();
+  return b.id;
+`;
+
+/** Opens a new tab with Ctrl+T, then with the button; what each did. */
+async function newTabBothWays(
+  m: MarionetteClient,
+): Promise<Record<string, unknown>> {
+  await m.setContext("chrome");
+  const since = await chromeNow(m);
+  const count = () => m.executeScript("return gBrowser.tabs.length;");
+  const before = await count();
+  const sent = await m.executeScript(CTRL_T);
+  const afterKey = await poll(count, (n: number) => n > before, 5);
+  // Back to the first tab: the launcher steps aside (and closes its tab).
+  await m.executeScript("gBrowser.selectedTab = gBrowser.tabs[0];");
+  await sleep(800);
+  const beforeButton = await count();
+  const button = await m.executeScript(NEW_TAB_BUTTON);
+  const afterButton = await poll(count, (n: number) => n > beforeButton, 5);
+  const errors = (await consoleErrors(m, since)).filter((e) =>
+    /getIntPref|openTab|BrowserCommands|Workspaces/i.test(
+      `${e.source} ${e.message}`,
+    )
+  );
+  return {
+    keySent: sent,
+    key: afterKey > before,
+    button: Boolean(button) && afterButton > beforeButton,
+    buttonId: button,
+    tabs: [before, afterKey, beforeButton, afterButton],
+    errors,
+  };
+}
+
+async function checkNewTab(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  // A first start in French, as on Thomas's PC: the welcome tour opens.
+  let s = await start(bin, { prefs: { "intl.locale.requested": "fr" } });
+  let m = s.m;
+  const profile = s.profile;
+  const firstTabs = await poll(
+    () =>
+      m.executeScript(
+        "return [...gBrowser.tabs].map((t) => t.linkedBrowser.currentURI?.spec ?? '');",
+      ),
+    (v: string[]) => v.some((u) => u.startsWith("about:welcome")),
+    15,
+  );
+  await sleep(2000); // the empty first tab is removed after the tour opens
+  const tabs: string[] = await m.executeScript(
+    "return [...gBrowser.tabs].map((t) => t.linkedBrowser.currentURI?.spec ?? '');",
+  );
+  d.firstRun = { seen: firstTabs, settled: tabs };
+  if (tabs.length !== 1 || !tabs[0].startsWith("about:welcome")) {
+    f.push(finding(
+      "newtab",
+      "first start does not open exactly one tab, the welcome tour",
+      JSON.stringify(tabs),
+      "visible bug",
+      "browser-features/chrome/common/hune-theme/index.ts",
+    ));
+  }
+
+  // The tour, with an import from a Zen-like profile written by hand.
+  const appData = await m.executeScript(ZEN_FIXTURE);
+  await m.executeScript(
+    "gBrowser.selectedTab = [...gBrowser.tabs].find((t) => t.linkedBrowser.currentURI.spec.startsWith('about:welcome')) ?? gBrowser.selectedTab;",
+  );
+  const handles: string[] = await m.send("WebDriver:GetWindowHandles");
+  await m.send("WebDriver:SwitchToWindow", {
+    handle: handles[handles.length - 1],
+  });
+  await m.setContext("content");
+  await poll(
+    () => m.executeScript("return !!document.getElementById('next');"),
+    Boolean,
+  );
+  await m.executeScript("document.getElementById('next').click();");
+  await poll(
+    () =>
+      m.executeScript(
+        "return [...document.querySelectorAll('.imp-source')].some((b) => /Zen/.test(b.textContent));",
+      ),
+    Boolean,
+    30,
+  );
+  await m.executeScript(
+    "[...document.querySelectorAll('.imp-source')].find((b) => /Zen/.test(b.textContent))?.click();",
+  );
+  await sleep(300);
+  await m.executeScript("document.querySelector('.imp-go')?.click();");
+  const imported = await poll(
+    () =>
+      m.executeScript(
+        "return [...document.querySelectorAll('.imp-step')].map((li) => li.dataset.state);",
+      ),
+    (v: string[]) => v.length > 0 && !v.includes("running"),
+    60,
+  );
+  d.import = { appData, steps: imported };
+  if (!imported?.length || imported.some((x: string) => x !== "done")) {
+    f.push(finding(
+      "newtab",
+      "import from the hand-made Zen profile did not finish",
+      JSON.stringify(imported),
+      "visible bug",
+      "hune/chrome/pages/import.js",
+    ));
+  }
+  for (let i = 0; i < 8; i++) {
+    const step = await m.executeScript(
+      "return document.querySelector('.step:not([hidden])')?.dataset.step ?? '';",
+    );
+    if (step === "privacy") {
+      // No download from addons.mozilla.org in this check.
+      await m.executeScript(
+        "document.getElementById('adblock').checked = false;",
+      );
+    }
+    if (step === "spaces") {
+      await m.executeScript(
+        "document.getElementById('space-2').value = 'Travail';",
+      );
+    }
+    if (step === "done") break;
+    await m.executeScript("document.getElementById('next').click();");
+    await sleep(500);
+  }
+  await m.executeScript("document.getElementById('next').click();");
+  await sleep(2500);
+  d.afterTour = await newTabBothWays(m);
+  await quit(s);
+
+  // The same profile started again.
+  s = await start(bin, { profile, prefs: { "intl.locale.requested": "fr" } });
+  m = s.m;
+  await sleep(1500);
+  d.afterRestart = await newTabBothWays(m);
+  await quit(s);
+
+  for (
+    const [when, r] of [["after the tour", d.afterTour], [
+      "after a restart",
+      d.afterRestart,
+    ]] as const
+  ) {
+    const x = r as { key: boolean; button: boolean };
+    if (!x.key || !x.button) {
+      f.push(finding(
+        "newtab",
+        `${when}: ${
+          [!x.key && "Ctrl+T", !x.button && "the New tab button"].filter(
+            Boolean,
+          ).join(" and ")
+        } opened no tab`,
+        JSON.stringify(r),
+        "blocks daily use",
+        "hune/prefs/hune.js (hune.browser.tabs.openNewTabPosition)",
+      ));
+    }
+  }
+}
+
+/** A short tone, so quiet it is silence to the ear (20 s, mono, 8 kHz). */
+export function quietWav(seconds = 20): Uint8Array<ArrayBuffer> {
+  const rate = 8000;
+  const n = rate * seconds;
+  const v = new DataView(new ArrayBuffer(44 + n * 2));
+  const text = (o: number, t: string) =>
+    [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  text(0, "RIFF");
+  v.setUint32(4, 36 + n * 2, true);
+  text(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  text(36, "data");
+  v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, i % 2 ? 2 : -2, true);
+  return new Uint8Array(v.buffer as ArrayBuffer);
+}
+
+/** A page that plays a video (a canvas stream, no file) and says so in its title. */
+const VIDEO_PAGE =
+  '<!doctype html><title>loading</title><canvas id="c" width="64" height="48"></canvas><video id="v"></video><script>const c = document.getElementById("c"); const x = c.getContext("2d"); let n = 0; const draw = () => { x.fillStyle = "hsl(" + (n++ * 30 % 360) + ",60%,50%)"; x.fillRect(0, 0, 64, 48); }; draw(); setInterval(draw, 100); const v = document.getElementById("v"); v.srcObject = c.captureStream(10); v.muted = true; v.onplaying = () => document.title = "playing"; v.onpause = () => document.title = "paused"; v.play();</script>';
+
+/** A page that plays music (an <audio>, inaudible) and says so in its title. */
+const AUDIO_PAGE =
+  '<!doctype html><title>loading</title><audio id="a" src="/a.wav" loop autoplay></audio><script>const a = document.getElementById("a"); a.volume = 0.05; a.onplaying = () => document.title = "playing"; a.onpause = () => document.title = "paused";</script>';
+
+/**
+ * B7 as Thomas decided it: switching tab leaves a video alone (Firefox's
+ * picture-in-picture on tab switch stays off by default); switching space
+ * pauses the videos of the space left while music keeps playing; with
+ * Settings' "Pause videos when you change space" off, videos keep playing.
+ */
+async function checkMedia(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const wav = quietWav();
+  const server = Deno.serve(
+    { hostname: "127.0.0.1", port: 0, onListen() {} },
+    (req) => {
+      const p = new URL(req.url).pathname;
+      if (p === "/a.wav") {
+        return new Response(wav, { headers: { "content-type": "audio/wav" } });
+      }
+      return new Response(p === "/video" ? VIDEO_PAGE : AUDIO_PAGE, {
+        headers: { "content-type": "text/html" },
+      });
+    },
+  );
+  const base = `http://127.0.0.1:${server.addr.port}`;
+  const video = `${base}/video`;
+  const music = `${base}/audio`;
+  const s = await start(bin, {
+    prefs: {
+      "media.autoplay.default": 0,
+      "hune.onboarding.done": true,
+      "hune.onboarding.shown": true,
+    },
+  });
+  const { m } = s;
+  const where = "browser-features/chrome/common/hune-media/index.ts";
+  try {
+    await m.setContext("chrome");
+    const title = (url: string) =>
+      m.executeScript(
+        "const t = [...gBrowser.tabs].find((t) => t.linkedBrowser.currentURI?.spec === arguments[0]); return t?.linkedBrowser.contentTitle ?? '';",
+        [url],
+      );
+    const both = async () => ({
+      video: await title(video),
+      music: await title(music),
+    });
+    const spaceA = await poll(
+      () =>
+        m.executeScript(
+          "return window.workspacesFuncs?.getSelectedWorkspaceID?.() ?? '';",
+        ),
+      Boolean,
+      30,
+    );
+    d.pipOnTabSwitchDefault = await m.executeScript(
+      "return Services.prefs.getBoolPref('media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled', true);",
+    );
+    if (d.pipOnTabSwitchDefault !== false) {
+      f.push(finding(
+        "media",
+        "the floating player on tab switch is on by default",
+        String(d.pipOnTabSwitchDefault),
+        "visible bug",
+        "hune/prefs/hune.js",
+      ));
+    }
+    // Each page in front once: a tab opened in the background does not
+    // start its media until it is shown.
+    await m.executeScript(
+      "gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);",
+      [music],
+    );
+    await poll(() => title(music), (t) => t === "playing", 15);
+    await m.executeScript(
+      "gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);",
+      [video],
+    );
+    d.started = await poll(
+      both,
+      (v: { video: string; music: string }) =>
+        v.video === "playing" && v.music === "playing",
+      20,
+    );
+
+    // 1. Another tab of the same space: nothing changes.
+    await m.executeScript(
+      "gBrowser.selectedTab = gBrowser.addTrustedTab('about:blank');",
+    );
+    await sleep(2000);
+    d.tabSwitch = await both();
+
+    // 2. Another space: the video pauses, the music goes on.
+    const spaceB = await m.executeScript(
+      "return window.workspacesFuncs.createNoNameWorkspace();",
+    );
+    await sleep(2500);
+    d.spaceSwitch = await both();
+
+    // 3. The setting off: back to the first space, the video playing again,
+    // then away: it keeps playing.
+    await m.executeScript(
+      "Services.prefs.setBoolPref('hune.media.pauseVideosOnSpaceSwitch', false); window.workspacesFuncs.changeWorkspace(arguments[0]);",
+      [spaceA],
+    );
+    await sleep(1000);
+    await m.executeScript(
+      "[...gBrowser.tabs].find((t) => t.linkedBrowser.currentURI?.spec === arguments[0])?.linkedBrowser.reload();",
+      [video],
+    );
+    const again = await poll(() => title(video), (t) => t === "playing", 20);
+    await m.executeScript(
+      "window.workspacesFuncs.changeWorkspace(arguments[0]);",
+      [spaceB],
+    );
+    await sleep(2500);
+    d.settingOff = { before: again, ...(await both()) };
+    await m.executeScript(
+      "Services.prefs.clearUserPref('hune.media.pauseVideosOnSpaceSwitch');",
+    );
+
+    const started = d.started as { video: string; music: string };
+    const tab = d.tabSwitch as { video: string; music: string };
+    const space = d.spaceSwitch as { video: string; music: string };
+    const off = d.settingOff as { before: string; video: string };
+    if (started.video !== "playing" || started.music !== "playing") {
+      f.push(finding(
+        "media",
+        "the test video or music never started",
+        JSON.stringify(d),
+        "visible bug",
+      ));
+      return;
+    }
+    if (tab.video !== "playing" || tab.music !== "playing") {
+      f.push(finding(
+        "media",
+        "switching tab paused a video or music",
+        JSON.stringify(tab),
+        "visible bug",
+        where,
+      ));
+    }
+    if (space.video !== "paused") {
+      f.push(finding(
+        "media",
+        "a video kept playing in the space left",
+        JSON.stringify(space),
+        "visible bug",
+        where,
+      ));
+    }
+    if (space.music !== "playing") {
+      f.push(finding(
+        "media",
+        "music stopped when the space changed",
+        JSON.stringify(space),
+        "visible bug",
+        where,
+      ));
+    }
+    if (off.before !== "playing" || off.video !== "playing") {
+      f.push(finding(
+        "media",
+        '"Pause videos when you change space" off: the video paused anyway',
+        JSON.stringify(off),
+        "visible bug",
+        where,
+      ));
+    }
+  } finally {
+    await quit(s);
+    await server.shutdown();
+  }
+}
+
+/** Memory of every process of the browser, in MB. */
+const MEMORY = `return (async () => {
+  const info = await ChromeUtils.requestProcInfo();
+  const all = [info, ...info.children];
+  return { processes: all.length,
+    types: info.children.map((c) => c.type).join(","),
+    mb: Math.round(all.reduce((n, p) => n + (p.memory || 0), 0) / 1048576) };
+})();`;
+
+/**
+ * B5 and #49: a first web page with Firefox's spare content process
+ * (dom.ipc.processPrelaunch.enabled) on and off, in French where #49 was
+ * seen. Each mode gets `rounds` fresh sessions: how long the first local
+ * page takes to be drawn, whether it stays blank, the memory once idle,
+ * and once per mode the first load of youtube.com (network: details only).
+ * A finding only when the mode Hune ships leaves a first page blank.
+ */
+async function checkPrelaunch(
+  bin: string,
+  rounds: number,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const page = Deno.serve(
+    { hostname: "127.0.0.1", port: 0, onListen() {} },
+    () =>
+      new Response("<!doctype html><title>first page</title><p>Hune", {
+        headers: { "content-type": "text/html" },
+      }),
+  );
+  const url = `http://127.0.0.1:${page.addr.port}/`;
+  const modes: Record<string, unknown> = {};
+  let shipped: boolean | null = null;
+  try {
+    for (const prelaunch of [false, true]) {
+      const runs = [];
+      for (let i = 0; i < rounds; i++) {
+        const s = await start(bin, {
+          prefs: {
+            "intl.locale.requested": "fr",
+            "dom.ipc.processPrelaunch.enabled": prelaunch,
+            "hune.onboarding.done": true,
+            "hune.onboarding.shown": true,
+          },
+        });
+        const { m } = s;
+        try {
+          await m.setContext("chrome");
+          shipped ??= await m.executeScript(
+            "return Services.prefs.getDefaultBranch('').getBoolPref('dom.ipc.processPrelaunch.enabled', false);",
+          );
+          await sleep(1500);
+          const t0 = Date.now();
+          await m.executeScript(
+            "gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);",
+            [url],
+          );
+          const drawn = await poll(
+            () =>
+              m.executeScript(
+                "return gBrowser.selectedBrowser.contentTitle === 'first page' && !gBrowser.selectedTab.hasAttribute('busy');",
+              ),
+            Boolean,
+            30,
+          );
+          const ms = Date.now() - t0;
+          await sleep(3000);
+          const memory = await m.executeScript(MEMORY);
+          let youtube: number | null = null;
+          if (i === 0) {
+            const y0 = Date.now();
+            await m.executeScript(
+              "gBrowser.selectedTab = gBrowser.addTrustedTab('https://www.youtube.com/');",
+            );
+            const done = await poll(
+              () =>
+                m.executeScript(
+                  "return /youtube/i.test(gBrowser.selectedBrowser.currentURI?.spec ?? '') && !gBrowser.selectedTab.hasAttribute('busy');",
+                ),
+              Boolean,
+              60,
+            );
+            youtube = done ? Date.now() - y0 : null;
+          }
+          runs.push({
+            drawn: Boolean(drawn),
+            ms: drawn ? ms : null,
+            ...memory,
+            youtubeMs: youtube,
+          });
+        } finally {
+          await quit(s);
+        }
+      }
+      const drawnMs = runs.filter((r) => r.ms !== null).map((r) => r.ms!);
+      const median = (xs: number[]) =>
+        xs.length ? [...xs].sort((a, b) => a - b)[xs.length >> 1] : null;
+      modes[prelaunch ? "on" : "off"] = {
+        runs,
+        blank: runs.filter((r) => !r.drawn).length,
+        medianMs: median(drawnMs),
+        medianMB: median(runs.map((r) => r.mb)),
+      };
+    }
+  } finally {
+    await page.shutdown();
+  }
+  d.shippedPrelaunch = shipped;
+  d.modes = modes;
+  const mine = modes[shipped ? "on" : "off"] as { blank: number };
+  if (mine.blank) {
+    f.push(finding(
+      "prelaunch",
+      `with the spare process ${
+        shipped ? "on" : "off"
+      } (Hune's default), ${mine.blank} first web page(s) stayed blank`,
+      JSON.stringify(modes),
+      "blocks daily use",
+      "hune/prefs/hune.js (dom.ipc.processPrelaunch.enabled)",
+    ));
+  }
+}
+
 /** Runs a command and writes step-<name>.json (CI steps in the report). */
 async function runStep(
   name: string,
@@ -2463,7 +3042,7 @@ async function main(): Promise<void> {
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
   const only = arg(
     "--only",
-    "pages,onboarding,bookmarks,features,sleeping-titles,offline,reminder,network,prefs,migration",
+    "pages,onboarding,bookmarks,features,sleeping-titles,offline,reminder,network,prefs,migration,newtab,media,prelaunch",
   ).split(",");
   const langs = arg("--langs", "en-US,fr,de").split(",");
   const themes = arg("--themes", "day,night").split(",");
@@ -2486,6 +3065,12 @@ async function main(): Promise<void> {
   await go("reminder", (d, f) => checkReminder(bin, d, f));
   await go("prefs", (d, f) => checkPrefs(bin, d, f));
   await go("migration", (d, f) => checkMigration(bin, d, f));
+  await go("newtab", (d, f) => checkNewTab(bin, d, f));
+  await go("media", (d, f) => checkMedia(bin, d, f));
+  await go(
+    "prelaunch",
+    (d, f) => checkPrelaunch(bin, Number(arg("--prelaunch-rounds", "4")), d, f),
+  );
   await go(
     "network",
     (d, f) => checkNetwork(bin, Number(arg("--network-seconds", "120")), d, f),

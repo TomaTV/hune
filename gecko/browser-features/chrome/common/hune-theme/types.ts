@@ -15,6 +15,8 @@ export const THEME_ATTR = "hune-theme";
 export const COMPACT_ATTR = "hune-compact";
 /** What compact mode hides: "full" (tabs and top bar), "top" or "left". */
 export const COMPACT_MODE_PREF = "hune.compact.mode";
+/** Length of the layout motion in ms (0 turns it off). */
+export const ANIMATION_PREF = "hune.ui.animation.duration";
 export const COMPACT_MODE_ATTR = "hune-compact-mode";
 export const CONTENT_SCHEME_PREF =
   "layout.css.prefers-color-scheme.content-override";

@@ -108,6 +108,8 @@ globalThis.HuneLocales.fr = {
   "Automatic": "Automatique",
   "Theme": "Thème",
   "System": "Système",
+  "Next space": "Espace suivant",
+  "Previous space": "Espace précédent",
   "Compact mode": "Mode compact",
   "Tabs in a sidebar": "Onglets dans une barre latérale",
   "Off puts the tabs back in a row at the top.":
@@ -591,4 +593,12 @@ globalThis.HuneLocales.fr = {
     "Absente d'addons.mozilla.org",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
     "Ces extensions Chromium ne peuvent pas passer dans Hune. Cherchez les mêmes sur addons.mozilla.org.",
+  "Pause videos when you change space":
+    "Mettre en pause les vidéos en changeant d'espace",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "Les vidéos de l'espace que vous quittez se mettent en pause. La musique continue.",
+  "Floating video when you change tab":
+    "Vidéo flottante en changeant d'onglet",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Une vidéo en cours passe dans un petit lecteur flottant quand vous allez sur un autre onglet.",
 };

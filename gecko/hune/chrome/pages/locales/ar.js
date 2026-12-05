@@ -109,6 +109,8 @@ globalThis.HuneLocales.ar = {
   "Automatic": "تلقائي",
   "Theme": "السمة",
   "System": "النظام",
+  "Next space": "المساحة التالية",
+  "Previous space": "المساحة السابقة",
   "Compact mode": "الوضع المضغوط",
   "Tabs in a sidebar": "الألسنة في شريط جانبي",
   "Off puts the tabs back in a row at the top.":
@@ -592,4 +594,12 @@ globalThis.HuneLocales.ar = {
     "غير متوفرة على addons.mozilla.org",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
     "لا يمكن نقل إضافات Chromium هذه إلى Hune. ابحث عن الإضافات نفسها في addons.mozilla.org.",
+  "Pause videos when you change space":
+    "إيقاف الفيديو مؤقتًا عند تغيير المساحة",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "يتوقف الفيديو مؤقتًا في المساحة التي تغادرها. تستمر الموسيقى في التشغيل.",
+  "Floating video when you change tab":
+    "فيديو عائم عند تغيير علامة التبويب",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "ينتقل الفيديو قيد التشغيل إلى مشغّل عائم صغير عند الانتقال إلى علامة تبويب أخرى.",
 };

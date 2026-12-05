@@ -466,6 +466,22 @@
           keywords: "earlier sleep asleep fold hide old tabs",
         },
         {
+          kind: "toggle",
+          label: "Pause videos when you change space",
+          hint: "The videos of the space you leave pause. Music keeps playing.",
+          pref: "hune.media.pauseVideosOnSpaceSwitch",
+          fallback: true,
+          keywords: "media video music sound pause space switch background",
+        },
+        {
+          kind: "toggle",
+          label: "Floating video when you change tab",
+          hint: "A playing video moves to a small floating player when you go to another tab.",
+          pref: "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled",
+          fallback: false,
+          keywords: "picture-in-picture pip floating player video tab switch",
+        },
+        {
           kind: "action",
           label: "Memory",
           hint: "How much memory Hune and each tab use.",
@@ -675,6 +691,8 @@
       ["Ctrl+W", "Close tab"],
       ["Ctrl+Shift+T", "Reopen closed tab"],
       ["Ctrl+Tab", "Recent tabs"],
+      ["Ctrl+Alt+Right", "Next space"],
+      ["Ctrl+Alt+Left", "Previous space"],
       ["Ctrl+L", "Address bar"],
       ["Ctrl+F", "Find in page"],
       ["Ctrl+Shift+O", "Bookmarks"],
@@ -1120,6 +1138,18 @@
         const b = document.createElement("button");
         b.setAttribute("role", "radio");
         b.textContent = engine.name;
+        // The engine's own icon, from its definition (the runtime's search config).
+        try {
+          const url = await engine.getIconURL?.(32);
+          if (url) {
+            const img = document.createElement("img");
+            img.className = "engine-icon";
+            img.alt = "";
+            img.width = img.height = 18;
+            img.src = url;
+            b.append(img); // shown first through CSS order; the name stays the first child (qa.ts reads it)
+          }
+        } catch (_) { /* no icon: the name alone */ }
         // Hune's default (policies.json), shown as recommended.
         if (engine.name === "DuckDuckGo") {
           const badge = document.createElement("span");

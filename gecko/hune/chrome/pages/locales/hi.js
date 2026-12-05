@@ -108,6 +108,8 @@ globalThis.HuneLocales.hi = {
   "Automatic": "स्वचालित",
   "Theme": "थीम",
   "System": "सिस्टम",
+  "Next space": "अगला स्पेस",
+  "Previous space": "पिछला स्पेस",
   "Compact mode": "कॉम्पैक्ट मोड",
   "Tabs in a sidebar": "साइडबार में टैब",
   "Off puts the tabs back in a row at the top.":
@@ -591,4 +593,12 @@ globalThis.HuneLocales.hi = {
     "addons.mozilla.org पर नहीं मिला",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
     "ये Chromium एक्सटेंशन Hune में नहीं आ सकते। addons.mozilla.org पर वैसे ही एक्सटेंशन खोजें।",
+  "Pause videos when you change space":
+    "स्पेस बदलने पर वीडियो रोकें",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "जिस स्पेस को आप छोड़ते हैं, उसके वीडियो रुक जाते हैं। संगीत चलता रहता है।",
+  "Floating video when you change tab":
+    "टैब बदलने पर तैरता वीडियो",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "दूसरे टैब पर जाने पर चलता वीडियो एक छोटे तैरते प्लेयर में चला जाता है।",
 };

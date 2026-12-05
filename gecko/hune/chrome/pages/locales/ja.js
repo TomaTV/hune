@@ -109,6 +109,8 @@ globalThis.HuneLocales.ja = {
   "Automatic": "自動",
   "Theme": "テーマ",
   "System": "システム",
+  "Next space": "次のスペース",
+  "Previous space": "前のスペース",
   "Compact mode": "コンパクトモード",
   "Tabs in a sidebar": "タブをサイドバーに表示",
   "Off puts the tabs back in a row at the top.":
@@ -587,4 +589,12 @@ globalThis.HuneLocales.ja = {
     "addons.mozilla.org にありません",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
     "これらの Chromium 拡張機能は Hune に移せません。addons.mozilla.org で同じものを探してください。",
+  "Pause videos when you change space":
+    "スペースを切り替えたら動画を一時停止",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "離れたスペースの動画は一時停止します。音楽は再生を続けます。",
+  "Floating video when you change tab":
+    "タブを切り替えたらフローティング動画",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "別のタブに移ると、再生中の動画が小さなフローティングプレーヤーに移ります。",
 };

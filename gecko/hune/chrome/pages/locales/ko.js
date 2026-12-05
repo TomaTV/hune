@@ -107,6 +107,8 @@ globalThis.HuneLocales.ko = {
   "Automatic": "자동",
   "Theme": "테마",
   "System": "시스템",
+  "Next space": "다음 공간",
+  "Previous space": "이전 공간",
   "Compact mode": "컴팩트 모드",
   "Tabs in a sidebar": "사이드바에 탭 표시",
   "Off puts the tabs back in a row at the top.":
@@ -584,4 +586,12 @@ globalThis.HuneLocales.ko = {
     "addons.mozilla.org에 없음",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
     "이 Chromium 확장 프로그램은 Hune으로 옮길 수 없습니다. addons.mozilla.org에서 같은 것을 찾아보세요.",
+  "Pause videos when you change space":
+    "공간을 바꾸면 동영상 일시 정지",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "떠나는 공간의 동영상은 일시 정지됩니다. 음악은 계속 재생됩니다.",
+  "Floating video when you change tab":
+    "탭을 바꾸면 떠 있는 동영상",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "다른 탭으로 이동하면 재생 중인 동영상이 작은 떠 있는 플레이어로 옮겨집니다.",
 };

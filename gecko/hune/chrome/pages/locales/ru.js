@@ -109,6 +109,8 @@ globalThis.HuneLocales.ru = {
   "Automatic": "Автоматически",
   "Theme": "Тема",
   "System": "Системная",
+  "Next space": "Следующее пространство",
+  "Previous space": "Предыдущее пространство",
   "Compact mode": "Компактный режим",
   "Tabs in a sidebar": "Вкладки на боковой панели",
   "Off puts the tabs back in a row at the top.":
@@ -593,4 +595,12 @@ globalThis.HuneLocales.ru = {
     "Нет на addons.mozilla.org",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
     "Эти расширения Chromium нельзя перенести в Hune. Поищите такие же на addons.mozilla.org.",
+  "Pause videos when you change space":
+    "Ставить видео на паузу при смене пространства",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "Видео в пространстве, которое вы покидаете, ставятся на паузу. Музыка продолжает играть.",
+  "Floating video when you change tab":
+    "Плавающее видео при смене вкладки",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Воспроизводимое видео переходит в маленький плавающий плеер, когда вы переходите на другую вкладку.",
 };

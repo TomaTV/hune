@@ -109,6 +109,8 @@ globalThis.HuneLocales.zh = {
   "Automatic": "自动",
   "Theme": "主题",
   "System": "系统",
+  "Next space": "下一个空间",
+  "Previous space": "上一个空间",
   "Compact mode": "紧凑模式",
   "Tabs in a sidebar": "在侧栏中显示标签页",
   "Off puts the tabs back in a row at the top.":
@@ -585,4 +587,12 @@ globalThis.HuneLocales.zh = {
     "addons.mozilla.org 上没有",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
     "这些 Chromium 扩展无法移到 Hune。请在 addons.mozilla.org 上查找相同的扩展。",
+  "Pause videos when you change space":
+    "切换空间时暂停视频",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "你离开的空间中的视频会暂停，音乐继续播放。",
+  "Floating video when you change tab":
+    "切换标签页时使用浮动视频",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "切换到其他标签页时，正在播放的视频会移到一个小的浮动播放器中。",
 };

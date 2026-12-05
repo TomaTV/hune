@@ -91,13 +91,11 @@ Deno.test("every value hune.iss reads is passed by installer.ts", () => {
   assertEquals(passed.get("HuneVersion"), VERSION);
   assertEquals(passed.get("HuneOutputBase"), setupName(VERSION));
   assertEquals(args.at(-1), SCRIPT);
-  for (
-    const file of [passed.get("HuneIcon")!, passed.get("HuneWizardImage")!]
-  ) {
-    assert(Deno.statSync(file).isFile, file);
-  }
-  for (const file of passed.get("HuneWizardSmallImage")!.split(",")) {
-    assert(Deno.statSync(file).isFile, file);
+  assert(Deno.statSync(passed.get("HuneIcon")!).isFile, "icon");
+  for (const key of ["HuneWizardImage", "HuneWizardSmallImage"]) {
+    for (const file of passed.get(key)!.split(",")) {
+      assert(Deno.statSync(file).isFile, file);
+    }
   }
 });
 
