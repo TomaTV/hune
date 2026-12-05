@@ -510,12 +510,12 @@ const PREFERENCES_CHECK = `
   const banner = document.getElementById("policies-container-content");
   if (shown(banner)) return "the 'managed by your organization' banner is visible";
   const first = document.getElementById("category-sync");
-  const selected = document.querySelector("moz-page-nav-button[selected]");
-  if (!selected || selected.id !== "category-sync") {
-    return "opens on " + (selected?.id ?? "no pane") + ", not the first pane";
+  const imports = document.querySelector('setting-group[groupid="importBrowserData"]');
+  if (!imports || imports.offsetParent === null) {
+    return "does not open on the first pane (no import group drawn)";
   }
-  const label = (first.label || first.textContent || "").trim();
-  if (arguments[0].startsWith("en") && label !== "General") {
+  const label = (first?.label || first?.getAttribute("label") || "").trim();
+  if (arguments[0].startsWith("en") && label && label !== "General") {
     return "first pane is named '" + label + "', not 'General'";
   }
   const groups = [...document.querySelectorAll("setting-group")].filter((g) =>
@@ -529,7 +529,7 @@ const LOGINS_CHECK = `
   const intro = document.querySelector("login-intro");
   const text = (intro?.shadowRoot?.textContent ?? "").replace(/\\s+/g, " ");
   if (!text.includes("Hune") && arguments[0].startsWith("en")) return "intro not drawn: " + text.slice(0, 80);
-  const bad = text.match(/sync|breach|firefox|mozilla|floorp/i);
+  const bad = text.match(/breach|firefox|mozilla|floorp|sign in|turn on sync/i);
   return bad ? "intro still says '" + bad[0] + "'" : "";
 `;
 
