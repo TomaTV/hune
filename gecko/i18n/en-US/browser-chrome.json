@@ -113,7 +113,7 @@
     },
     "menu": {
       "moveTabToAnotherWorkspace": "Move Tab to Another Space",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
+      "moveTabToAnotherWorkspaceAccessKey": "A",
       "openLinkInWorkspace": "Open Link in Another Space",
       "noOtherWorkspace": "No other spaces available"
     },

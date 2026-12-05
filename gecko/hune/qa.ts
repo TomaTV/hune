@@ -494,8 +494,25 @@ function pageList(pdfUrl: string): PageSpec[] {
   // about:downloads has no <body>: any drawn element counts.
   const body = "return document.readyState === 'complete' && " +
     "(document.body ?? document.documentElement).childElementCount > 0;";
+  // The PDF and the certificate error come first: they are the only pages
+  // here that start a content process (file, web). Opened last, right after
+  // about:preferences, that process never started in about one French or
+  // German session in four on the Windows runner (issue #49, JOURNAL.md
+  // 2026-12-05 "verification").
   return [
     { name: "newtab", url: "about:newtab", ready: body },
+    {
+      name: "certerror",
+      url:
+        "about:certerror?e=nssBadCert&u=https%3A//expired.example.org/&c=UTF-8&d=%20",
+      ready: body,
+    },
+    {
+      name: "pdf",
+      url: pdfUrl,
+      ready:
+        "return !!document.querySelector('#viewer .page, .pdfViewer .page');",
+    },
     { name: "welcome", url: "about:welcome", ready: body },
     {
       name: "settings",
@@ -511,18 +528,6 @@ function pageList(pdfUrl: string): PageSpec[] {
     { name: "passwords", url: "about:logins", ready: body },
     { name: "addons", url: "about:addons", ready: body },
     { name: "preferences", url: "about:preferences", ready: body },
-    {
-      name: "certerror",
-      url:
-        "about:certerror?e=nssBadCert&u=https%3A//expired.example.org/&c=UTF-8&d=%20",
-      ready: body,
-    },
-    {
-      name: "pdf",
-      url: pdfUrl,
-      ready:
-        "return !!document.querySelector('#viewer .page, .pdfViewer .page');",
-    },
   ];
 }
 

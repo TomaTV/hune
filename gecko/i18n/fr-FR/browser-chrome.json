@@ -112,7 +112,7 @@
     },
     "menu": {
       "moveTabToAnotherWorkspace": "Déplacer un onglet vers un autre espace",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
+      "moveTabToAnotherWorkspaceAccessKey": "A",
       "openLinkInWorkspace": "Ouvrir le lien dans un autre espace",
       "noOtherWorkspace": "Aucun autre espace disponible"
     },

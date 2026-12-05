@@ -747,6 +747,10 @@ const SCREENS: Screen[] = [
     title: "Tab context menu",
     group: "popups",
     async prep(c) {
+      // Firefox loads the menu's strings on the first pointer over the tabs
+      // (Tabbrowser, tabContextFTLInserter): without it, empty rows.
+      await c.chrome("gBrowser.translateTabContextMenu();");
+      await sleep(500);
       await c.chrome(
         `document.getElementById("tabContextMenu")
            .openPopup(gBrowser.selectedTab, "after_start", 0, 0, true);`,
@@ -796,7 +800,9 @@ const SCREENS: Screen[] = [
     group: "popups",
     async prep(c) {
       await c.chrome(
-        `gURLBar.focus(); gURLBar.value = "doc"; gURLBar.startQuery({ allowAutofill: false });`,
+        // startQuery on a value set by script opened no results (run
+        // 47528573508); search() types the word and opens them.
+        `gURLBar.focus(); gURLBar.search("doc");`,
       );
       await sleep(1500);
     },
