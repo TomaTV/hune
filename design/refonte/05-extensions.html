@@ -31,6 +31,7 @@
     <li>Each extension: on/off, options, and a fold-out with private windows, site access and "Épingler dans la barre d'adresse" (the only way an extension icon reaches the top bar).</li>
     <li>"Trouver des extensions" opens the official catalogue in a tab; installing still uses Gecko's own confirmation.</li>
     <li>Themes are not offered: Hune's day and night themes and mods replace them.</li>
+    <li>After Thomas's review: "Retirer" is a real button (danger tint, trash icon) on its own row, "Supprimer l'extension"; options are an icon button with its tooltip; site access is a select.</li>
   </ul>
   <h3>Replaces (Firefox / Floorp UI)</h3>
   <ul><li>about:addons (extensions, themes, plugins, recommendations, its gear menu), the toolbar extensions button and its panel, Floorp's mod manager, the "Extensions &amp; mods" section of Hune's current settings.</li></ul>
@@ -46,14 +47,15 @@
   const body = `
     <div class="group-title">3 extensions</div>
     <div class="list">
-      ${ext("uBlock Origin", "Bloque les publicités et les traceurs. Installée au premier lancement.", true, `<span class="btn sm quiet">Options</span><span class="ib">${icon("chevd", "s14")}</span>`, '<span class="tag ok">Épinglée</span>')}
+      ${ext("uBlock Origin", "Bloque les publicités et les traceurs. Installée au premier lancement.", true, `${ibtn("sliders", "Options de l'extension", { show: true })}${ibtn("chevd", "Replier")}`, '<span class="tag ok">Épinglée</span>')}
       <div class="opts">
         <div class="srow"><div class="main"><div class="t">Épingler dans la barre d'adresse</div></div><span class="toggle on"></span></div>
         <div class="srow"><div class="main"><div class="t">Autoriser en navigation privée</div></div><span class="toggle on"></span></div>
-        <div class="srow"><div class="main"><div class="t">Accès aux sites</div><div class="d">Tous les sites</div></div><span class="btn sm quiet">Retirer</span></div>
+        <div class="srow"><div class="main"><div class="t">Accès aux sites</div></div><span class="select" style="min-width:0;height:28px">Tous les sites ${icon("chevd", "s14")}</span></div>
+        <div class="srow"><div class="main"><div class="t">Supprimer l'extension</div><div class="d">Vous pourrez la réinstaller depuis le catalogue.</div></div><span class="btn sm danger">${icon("trash", "s14")}Retirer</span></div>
       </div>
-      ${ext("Dark Reader", "Assombrit les sites qui n'ont pas de mode nuit.", true, `<span class="btn sm quiet">Options</span><span class="ib">${icon("chevr", "s14")}</span>`)}
-      ${ext("SponsorBlock", "Saute les passages sponsorisés des vidéos.", false, `<span class="ib">${icon("chevr", "s14")}</span>`)}
+      ${ext("Dark Reader", "Assombrit les sites qui n'ont pas de mode nuit.", true, `${ibtn("sliders", "Options de l'extension")}${ibtn("chevr", "Déplier")}`)}
+      ${ext("SponsorBlock", "Saute les passages sponsorisés des vidéos.", false, `${ibtn("chevr", "Déplier")}`)}
     </div>`;
   huneWindow({
     url: `hune://<b>extensions</b>`,

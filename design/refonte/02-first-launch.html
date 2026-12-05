@@ -107,7 +107,7 @@
     <li>Today the welcome tour is a page in a tab (<code>chrome://hune-welcome</code>) next to a new tab. Now: its own window, native Windows minimise and close, no maximise.</li>
     <li>Language becomes a step (a language pack is applied before the browser starts, so menus are French from the first second).</li>
     <li>Import asks what to bring, and history is limited to 90 days by default (B4: 94,205 entries took too long). Passwords never open a file picker unless the user ticks them.</li>
-    <li>Search engines and browsers get logo slots (grey placeholders here, labelled "logo"; real marks need each owner's terms checked).</li>
+    <li>Search engines and browsers show their real logos (V8), loaded at run time and never copied into the repository: Hune uses the engine's own favicon and the icon read from the installed browser's .exe. The mock-up loads them from a public favicon service, so only the screenshots contain them.</li>
     <li>uBlock Origin is ticked by default and can be unticked; it is then listed in Extensions like any other.</li>
     <li>Spaces step teaches the switch: dots at the bottom of the sidebar and <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>.</li>
     <li>Every step can be skipped; "Revoir l'accueil" in Settings › General reopens this window.</li>
@@ -131,7 +131,7 @@
   }).join("");
 
   const check = (on) => `<span class="check${on ? " on" : ""}">${on ? icon("check", "s14") : ""}</span>`;
-  const ph = (cls = "") => `<span class="logo-ph ${cls}">logo</span>`;
+  const ph = (name, cls = "") => realLogo(LOGO_DOMAINS[name], cls);
 
   const steps = {
     1: {
@@ -158,10 +158,10 @@
       h: "Apportez vos affaires",
       lead: "Hune lit vos données sur cet ordinateur et les écrit dans Hune. Rien ne quitte votre appareil.",
       c: `<div class="browsers">
-          <div class="browser on">${ph("lg")}Zen<span class="s">Profil principal</span></div>
-          <div class="browser">${ph("lg")}Chrome<span class="s">2 profils</span></div>
-          <div class="browser">${ph("lg")}Edge<span class="s">Profil principal</span></div>
-          <div class="browser">${ph("lg")}Firefox<span class="s">Profil principal</span></div>
+          <div class="browser on">${ph("Zen", "lg")}Zen<span class="s">Profil principal</span></div>
+          <div class="browser">${ph("Chrome", "lg")}Chrome<span class="s">2 profils</span></div>
+          <div class="browser">${ph("Brave", "lg")}Brave<span class="s">Profil principal</span></div>
+          <div class="browser">${ph("Firefox", "lg")}Firefox<span class="s">Profil principal</span></div>
         </div>
         <div class="what">
           <div class="srow">${check(true)}<div class="main"><div class="t">Marque-pages</div></div><span class="meta">155</span></div>
@@ -176,7 +176,7 @@
       lead: "Ce que vous tapez dans la barre d'adresse part vers ce moteur. Hune ne voit rien et ne garde rien.",
       c: `<div class="engines">
         ${[["DuckDuckGo", "Ne vous suit pas", true], ["Qwant", "Hébergé en Europe"], ["Ecosia", "Plante des arbres"], ["Brave Search", "Index indépendant"], ["Google", ""], ["Bing", ""], ["Wikipédia", "Pour chercher dans l'encyclopédie"], ["Autre moteur…", "Ajouter une adresse"]].map(([n, d, on]) => `
-          <div class="engine${on ? " on" : ""}">${n.endsWith("…") ? `<span class="logo-ph" style="background:var(--hover)">${icon("plus", "s14")}</span>` : ph()}<span class="t">${n}${d ? `<small>${d}</small>` : ""}</span><span class="radio${on ? " on" : ""}"></span></div>`).join("")}
+          <div class="engine${on ? " on" : ""}">${n.endsWith("…") ? `<span class="logo-ph" style="background:var(--hover)">${icon("plus", "s14")}</span>` : ph(n)}<span class="t">${n}${d ? `<small>${d}</small>` : ""}</span><span class="radio${on ? " on" : ""}"></span></div>`).join("")}
       </div>`,
     },
     5: {

@@ -7,13 +7,21 @@
 <link rel="stylesheet" href="../../.da/tokens.css">
 <link rel="stylesheet" href="refonte.css">
 <style>
-  .two { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
-  .folders { display: flex; flex-direction: column; gap: 2px; }
-  .folders .sb-row { color: var(--text-2); }
-  .folders .sb-row.on { background: var(--hover); color: var(--text); font-weight: 500; }
+  .hp-inner { max-width: 860px; }
+  .hp-head { margin-bottom: 16px; }
+  .hp-head .field { width: 240px; }
+  .two { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; }
+  .folders { display: flex; flex-direction: column; }
+  .folders .drow { color: var(--text-2); }
+  .folders .drow svg.i { color: var(--icon); }
+  .folders .drow .t { flex: 1; max-width: none; color: inherit; }
+  .folders .drow.sel { color: var(--text); }
   .folders .n { font: 500 var(--t-xs)/1 var(--font-mono); color: var(--muted); }
-  .crumb { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-bottom: 12px; font-weight: 500; }
-  .crumb b { color: var(--text); font-weight: 500; }
+  .folders .sub { padding-left: 18px; }
+  .items .drow svg.i { color: var(--icon); }
+  .crumb { display: flex; align-items: center; gap: 6px; height: var(--h-md); padding: 0 8px; color: var(--muted); font-weight: 500; }
+  .crumb b { color: var(--text); font-weight: 600; }
+  .crumb .n { margin-left: auto; font: 400 var(--t-xs)/1 var(--font-mono); }
 </style>
 </head>
 <body>
@@ -22,12 +30,13 @@
 <section class="notes">
   <h2>5b. Bookmarks, <code>hune://bookmarks</code></h2>
   <h3>Why</h3>
-  <p>Imported bookmarks (155 from Zen in Thomas's test) need a calm place to live now that there is no bookmarks bar. Folders on the left of the page, their content on the right, the same header as every Hune page.</p>
+  <p>Imported bookmarks (155 from Zen in Thomas's test) need a calm place to live now that there is no bookmarks bar. After Thomas's review the page is dense: a folder tree on the left and one 32 px line per bookmark on the right, no cards, no borders, same header as every Hune page.</p>
   <h3>What changes from today</h3>
   <ul>
     <li>No bookmarks toolbar and no "Pour un accès rapide…" text anywhere; the star in the address bar saves to "Non classés", and pinned sites in the sidebar cover quick access.</li>
+    <li>New folder and import/export are icon buttons with tooltips; a hovered line shows edit and delete icons.</li>
     <li>Site icons are drawn from a 32 px source at 16 px, never upscaled (V3: cut or pixelated icons).</li>
-    <li>Drag and drop between folders; export and import as HTML stay in the "⋯" button.</li>
+    <li>Drag and drop between folders.</li>
   </ul>
   <h3>Replaces (Firefox / Floorp UI)</h3>
   <ul><li>Firefox's Library window (Bookmarks), the bookmarks sidebar, the bookmarks toolbar and its empty-state text, the "Edit bookmark" panel restyled as a Hune popover, Hune's current <code>chrome://hune-bookmarks</code>.</li></ul>
@@ -35,7 +44,7 @@
 
 <script src="shell.js"></script>
 <script>
-  const folders = [["Tous les marque-pages", 155, true], ["Non classés", 6], ["Importés de Zen", 120], ["Lecture", 18], ["Recettes", 9], ["Outils", 8]];
+  const folder = (t, n, cls = "", ic = "folder") => `<div class="drow ${cls}">${icon(ic, "s14")}<span class="t">${t}</span><span class="n">${n}</span></div>`;
   const items = [
     ["sand", "gust", "Atlas des vents", "atlas-des-vents.org"],
     ["sage", "globe", "Météo marine, toutes les côtes", "meteo-cotes.fr"],
@@ -44,18 +53,26 @@
     ["sage", "note", "Revue du soir", "revue-du-soir.fr"],
     ["sand", "globe", "Carnets du désert", "carnetsdudesert.fr"],
     ["rose", "calendar", "Calendrier des marées 2027", "marees.info"],
+    ["sage", "globe", "Cartes topographiques anciennes", "cartotheque.org"],
+    ["sand", "note", "Lire plus lentement, essai", "revue-du-soir.fr"],
+    ["dusk", "globe", "Phares de Bretagne, la liste", "randos-bretonnes.fr"],
+    ["rose", "globe", "Farines anciennes, guide", "boulangerie-lente.fr"],
   ];
   const body = `
     <div class="two">
       <div class="folders">
-        ${folders.map(([t, n, on]) => `<div class="sb-row${on ? " on" : ""}">${icon(on ? "bookmark" : "folder")}<span class="t">${t}</span><span class="n">${n}</span></div>`).join("")}
+        ${folder("Tous", 155, "", "bookmark")}
+        ${folder("Non classés", 6)}
+        ${folder("Importés de Zen", 120, "sel")}
+        <div class="sub">${folder("Barre personnelle", 42)}${folder("Outils", 8)}</div>
+        ${folder("Lecture", 18)}
+        ${folder("Recettes", 9)}
       </div>
-      <div>
-        <div class="crumb">Tous les marque-pages ${icon("chevr", "s14")}<b>Importés de Zen</b></div>
-        <div class="list">
-          <div class="row">${icon("folder")}<div class="main"><span class="t">Barre personnelle</span><span class="d">42 marque-pages</span></div>${icon("chevr", "s14")}</div>
-          ${items.map(([f, g, t, d], i) => `<div class="row${i === 2 ? " hovered" : ""}">${fav(f, g)}<div class="main"><span class="t">${t}</span><span class="d">${d}</span></div>${i === 2 ? `<span class="ib xs">${icon("more", "s14")}</span>` : ""}</div>`).join("")}
-        </div>
+      <div class="items">
+        <div class="crumb">Tous ${icon("chevr", "s14")}<b>Importés de Zen</b><span class="n">120</span></div>
+        <div class="drow">${icon("folder", "s14")}<span class="t">Barre personnelle</span><span class="d">42</span></div>
+        <div class="drow">${icon("folder", "s14")}<span class="t">Outils</span><span class="d">8</span></div>
+        ${items.map(([f, g, t, d], i) => `<div class="drow${i === 2 ? " hovered" : ""}">${fav(f, g)}<span class="t">${t}</span><span class="d">${d}</span>${i === 2 ? `<span class="acts">${ibtn("pencil", "Modifier", { cls: "xs", show: true, dir: "left" })}${ibtn("trash", "Supprimer", { cls: "xs" })}</span>` : ""}</div>`).join("")}
       </div>
     </div>`;
   huneWindow({
@@ -65,8 +82,7 @@
     active: "bookmarks",
     content: hunePageLayout({
       title: "Marque-pages",
-      lead: "155 marque-pages, sur cet ordinateur.",
-      tools: `<div class="field">${icon("search", "s14")}Rechercher</div><span class="btn">${icon("plus", "s14")}Dossier</span><span class="ib">${icon("more")}</span>`,
+      tools: `<div class="field">${icon("search", "s14")}Rechercher</div>${ibtn("folderplus", "Nouveau dossier", { cls: "boxed md" })}${ibtn("more", "Importer ou exporter…", { cls: "boxed md" })}`,
       body,
     }),
   });

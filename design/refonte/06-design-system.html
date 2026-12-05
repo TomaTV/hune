@@ -85,7 +85,7 @@
       <h2>Boutons et contrôles</h2>
       <div class="line"><span class="btn primary">Continuer</span><span class="btn">Gérer</span><span class="btn quiet">Passer</span><span class="btn danger">Supprimer</span></div>
       <div class="line"><span class="btn sm">Petit 28</span><span class="btn">Normal 32</span><span class="btn lg">Grand 40</span><span class="btn primary xl">Lancement 48</span></div>
-      <div class="line"><span class="ib">${icon("reload")}</span><span class="ib on">${icon("sidebar")}</span><span class="ib xs">${icon("x", "s14")}</span><span class="toggle on"></span><span class="toggle"></span><span class="check on">${icon("check", "s14")}</span><span class="check"></span><span class="radio on"></span><span class="radio"></span></div>
+      <div class="line">${ibtn("reload", "Recharger", { size: "" })}<span class="ib on">${icon("sidebar")}</span>${ibtn("trash", "Effacer la liste", { cls: "boxed md", size: "", show: true })}<span class="ib xs">${icon("x", "s14")}</span><span class="toggle on"></span><span class="toggle"></span><span class="check on">${icon("check", "s14")}</span><span class="check"></span><span class="radio on"></span><span class="radio"></span></div>
       <div class="line"><span class="field" style="width:180px">${icon("search", "s14")}Rechercher</span><span class="select" style="min-width:140px">Français ${icon("chevd", "s14")}</span></div>
       <div class="line"><span class="seg"><span class="on">Jour</span><span>Nuit</span></span><span class="chip on">Tout</span><span class="chip">Hier</span><span class="tag ok">Activé</span><span class="tag warn">Réutilisé</span><kbd>Ctrl+T</kbd></div>
     </div>
@@ -108,6 +108,7 @@
         <li>Jamais de trait entre le cadre et la page, ni autour de la barre latérale, ni sous la barre du haut.</li>
         <li>La page se détache par sa couleur et <span class="mono">--shadow-1</span> ; menus et barre latérale flottante par <span class="mono">--shadow-2</span>.</li>
         <li>Focus clavier : anneau 2 px <span class="mono">--dusk</span>, décalé de 2 px.</li>
+        <li>Action évidente (copier, effacer, dossier, réessayer, options) : bouton icône avec infobulle. Action principale de la page ou qui demande un mot : texte.</li>
       </ul>
       <h2 style="margin-top:18px">Couleurs d'espace</h2>
       <div class="sw">${spaces.map(([s, n]) => `<div><i style="background: linear-gradient(135deg, var(--sp-${s}) 60%, var(--sp-${s}-ink) 60%)"></i>${n}<code>--sp-${s}</code></div>`).join("")}</div>

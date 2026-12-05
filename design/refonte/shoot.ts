@@ -9,9 +9,9 @@
 const HERE = new URL(".", import.meta.url);
 
 const SCREENS: [string, (string | null)[]][] = [
-  ["01-main-window", [null, "compact", "peek", "context", "right"]],
+  ["01-main-window", [null, "compact", "peek", "context", "right", "address-side"]],
   ["02-first-launch", ["1", "2", "3", "4", "5", "6"]],
-  ["03-settings", ["general", "appearance", "privacy"]],
+  ["03-settings", ["general", "appearance", "tabs", "search", "privacy"]],
   ["04-main-menu", [null]],
   ["05-history", [null]],
   ["05-bookmarks", [null]],

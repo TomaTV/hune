@@ -29,7 +29,9 @@
     <li>Page titles in Red Hat Display 600, 22 px (no more serif italic "Settings").</li>
     <li>Thirteen sections become ten: Import moves into General, Wallpaper into Appearance, Menus into Advanced, Extensions and mods to <code>hune://extensions</code>.</li>
     <li>"Définir par défaut" opens Windows' default apps page (B2), not File Explorer.</li>
-    <li>New: animation duration (feedback 13), what happens to a playing video when you leave its tab (B7), space colour and gradient direction (V5).</li>
+    <li>New: animation duration (feedback 13), space colour and gradient direction (V5).</li>
+    <li>Video (B7), Thomas's choice, in Tabs and spaces: leaving a space pauses its videos while music keeps playing (on by default); a floating player when changing tab (off by default, so changing tab leaves the video alone).</li>
+    <li>Search engines show their real logos, loaded at run time from the engine's favicon, never stored in the repository.</li>
   </ul>
   <h3>about:preferences folded in</h3>
   <table>
@@ -121,7 +123,8 @@
         r("Sites jamais mis en veille", "2 sites", btn("Gérer", "sm"), "sub"),
       ]),
       group("Vidéo et son", [
-        r("Quand vous quittez un onglet qui lit une vidéo", "La musique seule continue toujours.", sel("Mettre la vidéo en pause")),
+        r("Mettre en pause les vidéos de l'espace que vous quittez", "La musique continue. Désactivez pour tout laisser jouer.", tog(true)),
+        r("Lecteur flottant quand vous changez d'onglet", "Une vidéo en cours continue dans une petite fenêtre au-dessus des pages. Sinon, changer d'onglet ne touche pas la vidéo.", tog(false)),
       ]),
       group("Onglets", [
         r("Ctrl+Tab passe d'abord au dernier onglet utilisé", "Avec un aperçu, comme Alt+Tab dans Windows.", tog(true)),
@@ -137,7 +140,7 @@
     search: [
       "Le moteur et ce que cherche la barre d'adresse.",
       group("Moteur par défaut", [
-        ...[["DuckDuckGo", true], ["Qwant"], ["Ecosia"], ["Brave Search"], ["Google"], ["Bing"]].map(([n, on]) => `<div class="srow"><span class="logo-ph">logo</span><div class="main"><div class="t">${n}</div></div><span class="radio${on ? " on" : ""}"></span></div>`),
+        ...[["DuckDuckGo", true], ["Qwant"], ["Ecosia"], ["Brave Search"], ["Google"], ["Bing"]].map(([n, on]) => `<div class="srow">${realLogo(LOGO_DOMAINS[n])}<div class="main"><div class="t">${n}</div></div><span class="radio${on ? " on" : ""}"></span></div>`),
       ]),
       group("Barre d'adresse", [
         r("Suggestions du moteur pendant la saisie", "Ce que vous tapez est envoyé au moteur avant d'appuyer sur Entrée.", tog(true)),

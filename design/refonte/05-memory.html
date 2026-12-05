@@ -41,7 +41,7 @@
   <h3>What changes from today</h3>
   <ul>
     <li>One total, with what it includes in plain words, then a bar split by space plus "Hune et extensions".</li>
-    <li>Each space lists its tabs, awake first, with their memory and a "mettre en veille" action on hover; sleeping tabs show "en veille".</li>
+    <li>Each space lists its tabs, awake first, with their memory and a moon icon button (tooltip "Mettre en veille") on hover; sleeping tabs show "en veille".</li>
     <li>A side panel explains how it is counted (Windows' private memory, the same number as Task Manager, summed over every Hune process).</li>
     <li>The four coloured stat cards and the library nav are gone. All figures on this mock-up are invented; no real figure is published before it is measured (AGENTS.md).</li>
   </ul>
@@ -53,7 +53,7 @@
 <script>
   const tab = ([f, g, t, state, mb], hovered) => `
     <div class="row${state === "En veille" ? " asleep" : ""}${hovered ? " hovered" : ""}">${fav(f, g)}<div class="main"><span class="t">${t}</span></div>
-      ${hovered ? '<span class="btn sm">Mettre en veille</span>' : state === "En veille" ? '<span class="tag">En veille</span>' : state === "Audio" ? `<span class="tag sand">${icon("audio", "s14")} Son</span>` : ""}
+      ${hovered ? ibtn("moon", "Mettre en veille", { show: true }) : state === "En veille" ? '<span class="tag">En veille</span>' : state === "Audio" ? `<span class="tag sand">${icon("audio", "s14")} Son</span>` : ""}
       <span class="mb">${mb}</span></div>`;
   const space = (name, sp, mb, n, rows, action = true) => `
     <div class="gh"><span class="dot on" style="--ink: var(--sp-${sp}-ink); width:20px"><i style="width:14px"></i></span>${name}<span class="mono">${mb} · ${n}</span><span class="sp"></span>${action ? '<span class="btn sm quiet">Tout mettre en veille</span>' : ""}</div>

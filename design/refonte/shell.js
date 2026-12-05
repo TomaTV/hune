@@ -23,6 +23,9 @@ const ICONS = {
   chevd: '<path d="M3.5 6L8 10.5 12.5 6"/>',
   folder: '<path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/>',
   search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
+  pencil: '<path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/>',
+  folderplus: '<path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/><path d="M8 6.5v4M6 8.5h4"/>',
+  external: '<path d="M9.5 2.5h4v4M13.5 2.5L8 8"/><path d="M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/>',
   zoom: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14M5 7h4M7 5v4"/>',
   clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>',
   bookmark: '<path d="M4 2.5h8v11L8 10.5l-4 3z"/>',
@@ -72,6 +75,12 @@ const HUNE_PATHS = [
 
 function icon(name, cls = "") {
   return `<svg class="i ${cls}" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name] ?? ""}</svg>`;
+}
+// Icon-only button with its tooltip. The tooltip is drawn only where `show` is set
+// (the hovered button of the mock-up); every other one carries it as a title.
+function ibtn(name, tip, { show = false, cls = "", dir = "", size = "s14" } = {}) {
+  const b = `<span class="ib ${cls}" title="${tip}">${icon(name, size)}</span>`;
+  return show ? `<span class="ttw">${b}<span class="tt ${dir}">${tip}</span></span>` : b;
 }
 function logo(size = 16) {
   const h = Math.round(size * 372 / 408);
@@ -141,8 +150,19 @@ function huneWindow(opts) {
     return `<span class="dot${on}${hov}" style="--ink: var(--sp-${s.sp}-ink)"><i></i>${tip}</span>`;
   }).join("");
 
+  const bar = (addr, cls = "") => `<div class="urlbar ${cls}">
+      <span class="ib">${o.hunePage ? fav("hune") : icon("lock", "s14")}</span>
+      <span class="addr${o.mono ? " mono" : ""}">${addr}</span>
+      ${o.hunePage ? "" : `<span class="ib" title="Bloqués par uBlock Origin">${icon("shield", "s14")}</span><span class="count">12</span><span class="ib">${icon("star", "s14")}</span>`}
+      ${o.loading ? '<span class="gust"></span>' : ""}
+    </div>`;
+  // Address bar on top (default) or at the head of the sidebar (option).
+  const url = o.addrSide ? '<div class="tb-center"></div>' : `<div class="tb-center">${bar(o.url)}</div>`;
+  const sideUrl = o.addrSide ? bar(o.urlShort ?? o.url, "side") : "";
+
   const sidebar = `
     <aside class="sidebar">
+      ${sideUrl}
       <div class="sb-row new">${icon("plus")}<span class="t">Nouvel onglet</span><kbd>Ctrl+T</kbd></div>
       <div class="pins">
         <div class="pin">${fav("rose", "mail")}</div>
@@ -162,13 +182,6 @@ function huneWindow(opts) {
     ? `<div class="tb-start"><span class="ib">${icon("sidebar")}</span><span class="grow"></span><span class="ib">${navButtons}</span><span class="ib">${icon("reload")}</span></div>`
     : `<div class="tb-start"><span class="ib">${icon("sidebar")}</span><span class="ib">${navButtons}</span><span class="ib">${icon("reload")}</span></div>`;
 
-  const url = `
-    <div class="tb-center"><div class="urlbar">
-      <span class="ib">${o.hunePage ? fav("hune") : icon("lock", "s14")}</span>
-      <span class="addr${o.mono ? " mono" : ""}">${o.url}</span>
-      ${o.hunePage ? "" : `<span class="ib" title="Bloqués par uBlock Origin">${icon("shield", "s14")}</span><span class="count">12</span><span class="ib">${icon("star", "s14")}</span>`}
-      ${o.loading ? '<span class="gust"></span>' : ""}
-    </div></div>`;
 
   const toggleEnd = o.side === "right" && o.mode === "normal" ? `<span class="ib">${icon("sidebar")}</span>` : "";
   const end = `<div class="tb-end">${toggleEnd}<span class="ib${o.menuOpen ? " on" : ""}">${icon("more")}</span>${caption()}</div>`;
@@ -178,6 +191,19 @@ function huneWindow(opts) {
     ${sidebar}
     <main class="pagecard">${o.content ?? ""}</main>
     ${o.overlay ?? ""}`;
+}
+
+// A real third-party logo, loaded when the page renders and never stored in
+// the repository. In Hune: the search engine's own favicon, and the icon read
+// from the installed browser's .exe. Here, for the mock-ups only, both come
+// from a public favicon service.
+const LOGO_DOMAINS = {
+  "DuckDuckGo": "duckduckgo.com", "Qwant": "qwant.com", "Ecosia": "ecosia.org", "Brave Search": "search.brave.com",
+  "Google": "google.com", "Bing": "bing.com", "Wikipédia": "fr.wikipedia.org",
+  "Zen": "zen-browser.app", "Chrome": "chrome.com", "Brave": "search.brave.com", "Firefox": "www.firefox.com",
+};
+function realLogo(domain, size = "") {
+  return `<span class="logo-real ${size}"><img alt="" src="https://icons.duckduckgo.com/ip3/${domain}.ico"></span>`;
 }
 
 // A demo website for the page card (not Hune UI).
