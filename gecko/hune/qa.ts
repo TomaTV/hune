@@ -1368,6 +1368,25 @@ async function checkPrefs(
       "hune/prefs/hune.js",
     ));
   }
+  // No pref carries Floorp's name (hune/rename.ts, docs/rename.md): about:config
+  // lists the defaults and every pref a feature has written by now.
+  const floorpPrefs: string[] = await m.executeScript(`
+    return ["floorp.", "extensions.floorp.", "services.sync.prefs.sync.floorp."]
+      .flatMap((p) => Services.prefs.getChildList(p));
+  `);
+  d.floorpPrefs = floorpPrefs;
+  d.hunePrefCount = await m.executeScript(
+    `return Services.prefs.getChildList("hune.").length;`,
+  );
+  if (floorpPrefs.length > 0) {
+    f.push(finding(
+      "prefs",
+      "a pref still has Floorp's name",
+      floorpPrefs.join("\n"),
+      "visible bug",
+      "hune/rename.json",
+    ));
+  }
   // Marionette holds one session: prefcheck's own client needs it free.
   try {
     await m.close();
