@@ -363,8 +363,8 @@ globalThis.HuneLocales.ko = {
     "쿠키 (로그인 유지)",
   "Form data":
     "양식 데이터",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "비밀번호는 먼저 내보낸 파일에서 가져옵니다. {steps} 나머지를 가져온 뒤 파일을 선택합니다.",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "비밀번호는 먼저 내보낸 파일에서 가져옵니다. {steps} 나머지를 가져온 뒤 버튼으로 파일을 선택할 수 있습니다.",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "{name}에서: 비밀번호 (about:logins), ⋯ 메뉴, 비밀번호 내보내기.",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -566,6 +566,26 @@ globalThis.HuneLocales.ko = {
   "Another backup is running. Try again in a moment.": "다른 백업이 실행 중입니다. 잠시 후 다시 시도하세요.",
   "Backup is not available in this window.": "이 창에서는 백업을 사용할 수 없습니다.",
   "That did not work. Try again.": "작업이 실패했습니다. 다시 시도하세요.",
+  "History to bring":
+    "가져올 기록",
+  "Last 90 days":
+    "최근 90일",
+  "Everything":
+    "전체",
+  "Skipped":
+    "건너뜀",
+  "Choose the passwords file":
+    "비밀번호 파일 선택",
+  "Install the selected extensions":
+    "선택한 확장 프로그램 설치",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "addons.mozilla.org에서 같은 확장 프로그램을 설치하세요. 클릭하기 전에는 아무것도 설치되지 않습니다.",
+  "Installed":
+    "설치됨",
+  "Not on addons.mozilla.org":
+    "addons.mozilla.org에 없음",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "이 Chromium 확장 프로그램은 Hune으로 옮길 수 없습니다. addons.mozilla.org에서 같은 것을 찾아보세요.",
   "Pause videos when you change space":
     "공간을 바꾸면 동영상 일시 정지",
   "The videos of the space you leave pause. Music keeps playing.":
