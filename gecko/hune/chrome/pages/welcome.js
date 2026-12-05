@@ -31,14 +31,6 @@
   const skip = document.getElementById("skip");
   let index = 0;
 
-  const chromeWindow = () => {
-    try {
-      return window.browsingContext.topChromeWindow;
-    } catch (_) {
-      return null;
-    }
-  };
-
   // --- theme ------------------------------------------------------------
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const mode = () => Services.prefs.getStringPref("hune.theme.mode", "system");
