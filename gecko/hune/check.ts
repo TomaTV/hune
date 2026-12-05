@@ -6,7 +6,13 @@
 //
 //   deno run -A hune/check.ts
 
-const FEATURES = ["hune-theme", "hune-spaces", "hune-pages", "hune-mods"]
+const FEATURES = [
+  "hune-theme",
+  "hune-spaces",
+  "hune-pages",
+  "hune-mods",
+  "hune-space-theme",
+]
   .map((f) => `browser-features/chrome/common/${f}`);
 const TOOLS = [...Deno.readDirSync("hune")]
   .filter((e) => e.isFile && e.name.endsWith(".ts"))

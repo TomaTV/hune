@@ -141,3 +141,13 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/pages/ui.css` (new, imported by `base.css`), `hune/chrome/pages/{downloads,passwords,extensions}.{html,js}` (new, empty) | Shared components of the redesign, opt-in with `class="ui"`; empty pages for T5 and T6 | Redesign T0 |
 | `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
 | `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |
+
+## Redesign T12: space theme
+
+No Floorp file. Hune's files:
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-space-theme/` (new feature, its test in `hune/features_test.ts` and `hune/check.ts` `FEATURES`) | The space theme panel and the variables it sets on the window and on Hune's pages; spaces read and written only in its `spaces.ts` | Redesign T12 |
+| `hune/chrome/theme/space-theme.css`, `hune/prefs/space-theme.js` (`hune.spaceTheme.looks`) | The look of each space, the panel, the loading card (#56) | Redesign T12 |
+| `hune/visual.ts` (screens `space-theme-gradient`, `space-theme-plain`, `space-theme-rose`, `loading`; the local page `/slow`; `closeOverlays` closes the panel) | The panel and the loading card in the visual bench | Redesign T12 |

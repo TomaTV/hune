@@ -2573,3 +2573,49 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   https://github.com/TomaTV/hune/actions/runs/47566855478. The run before
   (1364d1f) had the test job green and the visual bench's popup sessions
   failing on the tour loading in their tab; fixed in `hune/visual.ts`.
+
+## 2026-12-06 - Redesign T12: space theme panel (`features/refonte-t12`)
+
+- **Spike: a translucent frame over the desktop.** Read in the runtime the
+  package ships (Firefox 161, Floorp-Runtime daily-1188, a portable build
+  unpacked here): the main window already carries `windowsmica="true"`;
+  `browser/skin/browser.css` paints the root `transparent` under
+  `@media (-moz-windows-mica)`, a media feature that follows the
+  `widget.windows.mica` pref (Windows 11 only), and
+  `widget.windows.mica.toplevel-backdrop` picks the material (2 = acrylic,
+  blurred desktop; 1 = mica). So no C++ is needed: the prefs and a
+  transparent chrome background are enough. **Not checked on a screen:**
+  the backdrop is drawn by Windows' compositor, so a headless run or a
+  Marionette capture never shows it, and this session may not open a
+  window on Thomas's PC; memory and GPU cost are therefore not measured
+  (no figure). Hune keeps `widget.windows.mica` at its default and
+  `theme/space-theme.css` lets the desktop through only under
+  `@media (-moz-windows-mica)`. To try it: `widget.windows.mica` true and
+  `widget.windows.mica.toplevel-backdrop` 2 in hune://config, restart.
+  Until then frost **falls back to the space's own gradient** (PLAN.md):
+  blur widens the transition between the two colours (0 = a sharp line,
+  40 = the whole window), transparency lets the plain frame through. The
+  blur is not a `filter`: a full-window blur would be redrawn at every
+  step of the cross-fade.
+- **Panel** (`hune-space-theme/`): icon, plain or gradient, six presets and
+  a picked colour (kept for the theme it was picked in, the other made
+  from it), dial and eight directions, blur, transparency, glow, controls
+  that follow the colour; every change applies at once. Opened by the
+  window event `hune-space-theme-open` (for T2's space bar and T4's
+  settings) and by "Theme and background…" at the top of the space's
+  right-click menu. Themes: `hune.spaceTheme.looks`; the icon goes into
+  the space's look (`hune.spaces.looks`) through `spaces.ts`, the one file
+  to change when T2's API lands.
+- **Contrast**: text on every preset 4.5:1 or more, day and night, and on
+  the controls in the space's colour; a picked colour is moved towards the
+  theme's base until it reads (`CA-01 :` tests in `hune-space-theme/test/`).
+- **Switching space** cross-fades the registered variables (`--g1`, `--g2`,
+  `--angle`, `--sp-ink`, glow, frost) in `--hune-anim`; a space without a
+  theme uses the same layers in the frame's colour, so the fade also runs
+  to and from it. While the panel is open, changes show without it.
+- **Loading (#56)**: while the selected tab is busy, the card under the
+  page shows the space's background and the gust line (moving after
+  400 ms). It lies under the page, so the first paint covers it at once
+  and cannot be delayed by it; from under the page there is no fade-out,
+  the paint simply covers it. Visual bench screen `loading` (a local page
+  that answers after 40 s).
