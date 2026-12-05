@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: history</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .hp-inner { max-width: 760px; }
+  .hp-head { margin-bottom: 16px; }
+  .hp-head .field { width: 240px; }
+  .hp-head .select { min-width: 0; height: var(--h-md); }
+  .selbar { display: flex; align-items: center; gap: 8px; }
+  .selbar b { font-weight: 500; margin-right: 8px; }
+  .drow .check { margin-right: 2px; }
+</style>
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>5a. History, <code>hune://history</code></h2>
+  <h3>Why</h3>
+  <p>One quiet, dense list grouped by day, covering every space (each line ends with its space's dot). Same page from the main menu, <kbd>Ctrl+H</kbd> or the address bar, with no links to other library pages (feedback 22). After Thomas's review: the first version took too much room for a history, so each visit is now a single 32 px line with no card and no borders.</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>One line per visit: time (mono), site icon, title, domain muted, space dot. About twice as many visits on screen as the first mock-up.</li>
+    <li>Filters are one select (period, space); clearing is an icon button with its tooltip.</li>
+    <li>Hovering a line shows its two actions as icons (open in a new tab, delete); right-click has the rest.</li>
+    <li>Several at once (Thomas's second review): the select button, Ctrl+click or Shift+click turns on boxes; the header becomes "3 sélectionnées · Tout désélectionner · Supprimer". State <a href="?state=select">select</a>.</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>Firefox's Library window (History), the history sidebar, the "Clear recent history" dialog (now a Hune sheet behind the trash button), Hune's current <code>chrome://hune-history</code> with its library nav.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const dot = (sp) => `<span class="dot on" style="--ink: var(--sp-${sp}-ink); width:14px"><i style="width:6px; height:6px"></i></span>`;
+  const SEL = STATE === "select";
+  const picked = new Set([1, 2, 5]);
+  const box = (on) => `<span class="check${on ? " on" : ""}">${on ? icon("check", "s14") : ""}</span>`;
+  const row = ([time, f, g, t, d, sp], hovered, i = -1) => `
+    <div class="drow${hovered && !SEL ? " hovered" : ""}${SEL && picked.has(i) ? " sel" : ""}">${SEL ? box(picked.has(i)) : ""}<span class="time">${time}</span>${fav(f, g)}<span class="t">${t}</span><span class="d">${d}</span>
+      ${hovered && !SEL ? `<span class="acts">${ibtn("plus", "Ouvrir dans un nouvel onglet", { cls: "xs" })}${ibtn("trash", "Retirer de l'historique", { cls: "xs", show: true, dir: "left" })}</span>` : ""}${dot(sp)}</div>`;
+  const today = [
+    ["18:42", "sand", "gust", "Pourquoi les dunes chantent", "carnetsdudesert.fr", "sand"],
+    ["18:30", "rose", "note", "Retours de test du 5 décembre", "notes.local", "sage"],
+    ["17:55", "sage", "note", "Feuille de route v1", "notes.local", "sage"],
+    ["17:31", "sage", "calendar", "Réunion d'équipe, notes", "agenda.local", "sage"],
+    ["16:12", "rose", "globe", "Pain au levain, la méthode lente", "boulangerie-lente.fr", "sand"],
+    ["15:48", "rose", "globe", "Farines anciennes, guide", "boulangerie-lente.fr", "sand"],
+    ["14:03", "sage", "globe", "Météo marine, Bretagne nord", "meteo-cotes.fr", "sand"],
+    ["13:40", "sand", "globe", "Horaires des marées, Saint-Malo", "marees.info", "sand"],
+    ["11:20", "dusk", "globe", "Sentier des douaniers, carte", "randos-bretonnes.fr", "sand"],
+    ["10:05", "sage", "mail", "Messagerie", "messagerie.exemple.fr", "sage"],
+  ];
+  const yesterday = [
+    ["22:10", "rose", "globe", "Les vents du Sahara, carte animée", "atlas-des-vents.org", "rose"],
+    ["21:47", "sand", "note", "Lire plus lentement, essai", "revue-du-soir.fr", "rose"],
+    ["21:12", "sand", "note", "La lumière du soir dans la peinture", "revue-du-soir.fr", "rose"],
+    ["18:02", "dusk", "globe", "Phares de Bretagne, la liste", "randos-bretonnes.fr", "sand"],
+    ["09:15", "sage", "calendar", "Agenda de la semaine", "agenda.local", "sage"],
+  ];
+  const body = `
+    <div class="dhead">Aujourd'hui <span>jeudi 5 décembre</span></div>
+    ${today.map((r, i) => row(r, i === 1, i)).join("")}
+    <div class="dhead">Hier <span>mercredi 4 décembre</span></div>
+    ${yesterday.map((r) => row(r)).join("")}`;
+  huneWindow({
+    url: `hune://<b>history</b>`,
+    mono: true,
+    hunePage: { id: "history", t: "Historique" },
+    active: "history",
+    content: hunePageLayout({
+      title: "Historique",
+      tools: SEL
+        ? `<span class="selbar"><b>3 sélectionnées</b><span class="btn quiet">Tout désélectionner</span><span class="btn danger">${icon("trash", "s14")}Supprimer</span></span>`
+        : `<div class="field">${icon("search", "s14")}Rechercher</div><span class="select">Tous les espaces ${icon("chevd", "s14")}</span>${ibtn("check", "Sélectionner plusieurs", { cls: "boxed md" })}${ibtn("trash", "Effacer l'historique…", { cls: "boxed md" })}`,
+      body,
+    }),
+  });
+</script>
+</body>
+</html>

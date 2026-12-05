@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: space theme</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  body { background: transparent; }
+  .tpanel {
+    position: absolute; z-index: 10; left: calc(var(--sb-w) + 4px); bottom: 16px; width: 360px; padding: 16px;
+    border-radius: var(--r-card); background: color-mix(in oklab, var(--raised) 86%, transparent);
+    backdrop-filter: blur(20px); box-shadow: var(--shadow-2); color: var(--text);
+    max-height: calc(100vh - 32px); overflow: hidden;
+  }
+  .tpanel h3 { margin: 0; font: 600 var(--t-lg)/var(--l-lg) var(--font-sans); flex: 1; }
+  .tp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .tp-label { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px; font: 600 var(--t-sm)/var(--l-sm) var(--font-sans); color: var(--muted); }
+  .tp-label .mono { font-weight: 500; }
+  .icons-pick { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .icons-pick span { height: 32px; border-radius: var(--r-sm); display: grid; place-items: center; color: var(--icon); }
+  .icons-pick span.on { background: color-mix(in oklab, var(--sp-ink) 18%, transparent); color: var(--sp-ink); box-shadow: inset 0 0 0 1.5px var(--sp-ink); }
+  .grad { position: relative; height: 56px; border-radius: var(--r-control); background: linear-gradient(var(--angle), var(--g1), var(--g2)); box-shadow: inset 0 0 0 1px var(--line); }
+  .stop { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 2px 6px rgba(0,0,0,.3); }
+  .swatches { display: flex; gap: 6px; margin-top: 10px; }
+  .swatches i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--line); }
+  .swatches i.on { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--sp-ink); }
+  .swatches i.add { color: var(--muted); background: var(--hover); }
+  .orient { display: flex; align-items: center; gap: 12px; }
+  .dial { position: relative; width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); flex: none; }
+  .dial::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 2px; border-radius: 1px; background: var(--sp-ink); transform-origin: 0 50%; transform: rotate(calc(var(--angle) - 90deg)); }
+  .dial::before { content: ""; position: absolute; left: calc(50% - 3px); top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--sp-ink); }
+  .quick { display: flex; gap: 2px; flex-wrap: wrap; }
+  .quick span { width: 28px; height: 28px; border-radius: var(--r-sm); display: grid; place-items: center; color: var(--icon); background: var(--hover); }
+  .quick span.on { background: color-mix(in oklab, var(--sp-ink) 18%, transparent); color: var(--sp-ink); }
+  .trow { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+  .trow .t { flex: 1; font-size: var(--t-ui); }
+  .trow .t small { display: block; color: var(--muted); font-size: var(--t-sm); }
+  .tpanel .range { width: 150px; }
+  .tpanel .range i { background: var(--sp-ink); }
+  .tpanel .range b { box-shadow: 0 0 0 1.5px var(--sp-ink), 0 1px 3px rgba(0,0,0,.2); }
+  .tp-foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="desk-under" id="desk"></div>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>7. Space theme: background, frost and glow</h2>
+  <p class="states">States: <a href="?state=1">Personnel (apricot gradient)</a><a href="?state=2">Travail (sage, plain)</a><a href="?state=3">Lecture (rose to violet)</a> · add <code>&amp;theme=night</code> for night.</p>
+  <h3>Why</h3>
+  <p>The point that matters most to Thomas (he has it in Zen): each space has its own look, so you know where you are without reading its name. One panel sets it, opened from the space bar (click on the space name, or right-click › "Thème et fond…") and from Settings › Appearance. Changes apply live to the window behind.</p>
+  <h3>What it sets, per space</h3>
+  <ul>
+    <li><b>Icon</b>, shown in the space bar instead of the dots when the option is on (Settings › Tabs and spaces).</li>
+    <li><b>Background:</b> plain colour or two-colour gradient, with presets and a custom colour, and its orientation (dial plus eight quick directions).</li>
+    <li><b>Frost:</b> blur and transparency of the window frame over the desktop (Windows 11 backdrop). The page card stays opaque.</li>
+    <li><b>Glow:</b> a soft light in the bottom-left corner, in the space colour.</li>
+    <li><b>Controls follow the colour:</b> the active tab, the current space, toggles, primary buttons and accents take the space colour.</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>Floorp's workspace edit dialog (name, icon, container), Firefox's themes in about:addons and the "Colorways" picker, Hune's current space card colour picker.</li></ul>
+  <p>The desktop behind the window is Hune's own dune image, standing in for the user's wallpaper.</p>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const N = THEME === "night";
+  document.getElementById("desk").style.backgroundImage = `url(../../.da/${N ? "hero-night" : "hero-day"}.jpg)`;
+  const THEMES = [
+    { space: 0, mode: "grad", angle: 135, opacity: 84, blur: 24, glow: true,
+      day: { g1: "#F8DCC0", g2: "#F1B48E", ink: "#B8582A" }, night: { g1: "#3B2418", g2: "#150F1A", ink: "#E8A070" },
+      swatch: 1, quick: 3 },
+    { space: 1, mode: "plain", angle: 180, opacity: 90, blur: 16, glow: true,
+      day: { g1: "#DCE5D0", g2: "#DCE5D0", ink: "#4E6B4F" }, night: { g1: "#17221B", g2: "#17221B", ink: "#9CC0A0" },
+      swatch: 2, quick: 4 },
+    { space: 2, mode: "grad", angle: 200, opacity: 78, blur: 32, glow: true,
+      day: { g1: "#F4D3D0", g2: "#D6CBF2", ink: "#7A58B4" }, night: { g1: "#2C1622", g2: "#17142F", ink: "#B9A2EE" },
+      swatch: 3, quick: 5 },
+  ];
+  const T = THEMES[Math.min(2, Math.max(0, (Number(STATE) || 1) - 1))];
+  const c = N ? T.night : T.day;
+  const theme = { ...c, angle: T.angle, opacity: T.opacity, blur: T.blur, glow: T.glow };
+  const space = SPACES[T.space];
+
+  const presets = N
+    ? ["#2A2119", "#3B2418", "#17221B", "#2C1622", "#17142F", "#10202A"]
+    : ["#F2DCBC", "#F8DCC0", "#DCE5D0", "#F4D3D0", "#D6CBF2", "#CFE3EC"];
+  const iconsPick = ["home", "briefcase", "book", "leaf", "music", "code2", "heart", "globe"];
+  const arrows = [0, 45, 90, 135, 180, 225, 270, 315];
+  const tog = (on) => `<span class="toggle${on ? " on" : ""}"></span>`;
+  const range = (v) => `<span class="range" style="--v: ${v}%"><i></i><b></b></span>`;
+
+  const panel = `
+    <div class="tpanel">
+      <div class="tp-head"><span class="dot icon on" style="--ink: var(--sp-ink)">${icon(space.icon)}</span><h3>${space.name}</h3>${ibtn("x", "Fermer", { cls: "xs" })}</div>
+      <div class="icons-pick">${iconsPick.map((n) => `<span class="${n === space.icon ? "on" : ""}" title="${n}">${icon(n)}</span>`).join("")}</div>
+
+      <div class="tp-label">Fond <span class="seg"><span class="${T.mode === "plain" ? "on" : ""}">Uni</span><span class="${T.mode === "grad" ? "on" : ""}">Dégradé</span></span></div>
+      <div class="grad">
+        <span class="stop" style="left: 18%; background: ${c.g1}"></span>
+        ${T.mode === "grad" ? `<span class="stop" style="left: 82%; background: ${c.g2}"></span>` : ""}
+      </div>
+      <div class="swatches">${presets.map((p, i) => `<i class="${i === T.swatch ? "on" : ""}" style="background:${p}"></i>`).join("")}<i class="add">${icon("plus", "s14")}</i></div>
+
+      ${T.mode === "grad" ? `
+      <div class="tp-label">Orientation <span class="mono">${T.angle}°</span></div>
+      <div class="orient"><span class="dial"></span><span class="quick">${arrows.map((a, i) => `<span class="${i === T.quick ? "on" : ""}" title="${a}°"><svg class="i s14" viewBox="0 0 16 16" style="transform: rotate(${a}deg)"><path d="M8 13V3M4.5 6.5L8 3l3.5 3.5"/></svg></span>`).join("")}</span></div>` : ""}
+
+      <div class="tp-label">Givré</div>
+      <div class="trow"><span class="t">Flou</span>${range(Math.round(T.blur / 40 * 100))}</div>
+      <div class="trow"><span class="t">Transparence</span>${range(100 - T.opacity + 10)}</div>
+
+      <div class="tp-label">Repères</div>
+      <div class="trow"><span class="t">Lueur en bas à gauche<small>Pour savoir où vous êtes sans lire le nom</small></span>${tog(T.glow)}</div>
+      <div class="trow"><span class="t">Les contrôles suivent la couleur<small>Onglet actif, boutons, interrupteurs</small></span>${tog(true)}</div>
+
+      <div class="tp-foot"><span class="btn quiet">Réinitialiser</span><span class="btn primary">Terminé</span></div>
+    </div>`;
+
+  const SPACE_TABS = [
+    undefined,
+    [
+      { folder: "Projet Hune", open: true, tabs: [
+        { id: "roadmap", t: "Feuille de route v1", fav: ["sage", "note"] },
+        { id: "retours", t: "Retours de test du 5 décembre", fav: ["rose", "note"] },
+        { id: "plan", t: "Plan de la refonte", fav: ["sand", "note"] },
+      ] },
+      { id: "dunes", t: "Pourquoi les dunes chantent", fav: ["sand", "gust"] },
+      { id: "agenda", t: "Agenda de la semaine", fav: ["sage", "calendar"] },
+      { id: "mail", t: "Messagerie", fav: ["rose", "mail"], asleep: true },
+    ],
+    [
+      { id: "dunes", t: "Pourquoi les dunes chantent", fav: ["sand", "gust"] },
+      { id: "lent", t: "Lire plus lentement, essai", fav: ["sand", "note"] },
+      { id: "lumiere", t: "La lumière du soir dans la peinture", fav: ["rose", "note"], asleep: true },
+      { id: "vents", t: "Les vents du Sahara, carte animée", fav: ["rose", "globe"], asleep: true },
+    ],
+  ];
+  huneWindow({
+    url: `<b>carnetsdudesert.fr</b>/phenomenes/dunes-chantantes`,
+    content: demoArticle(),
+    space: T.space,
+    tabs: SPACE_TABS[T.space],
+    spaceIcons: true,
+    theme,
+    overlay: panel,
+  });
+</script>
+</body>
+</html>
