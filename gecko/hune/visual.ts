@@ -972,6 +972,8 @@ async function runSession(
         "browser.aboutwelcome.enabled": false,
         "layout.css.devPixelsPerPx": String(scale),
         "browser.shell.checkDefaultBrowser": false,
+        // The clock and the date change at every run: off, so two passes compare.
+        "hune.newtab.clock": false,
       },
       env: {
         MOZ_HEADLESS_WIDTH: String(size[0]),

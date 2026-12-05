@@ -525,6 +525,10 @@ Windows runner, off elsewhere (listed as not captured); `--popups` turns it
 on on your PC, but then a window opens on top of your work, so do it when you
 are not using the computer.
 
+On the runner the popups are cut by its small screen (1024 x 768): the menu
+is whole, the window behind it is not. The new tab is captured with its clock
+and date off (they change every run and would mark every comparison).
+
 Not covered:
 
 - the uBlock Origin popup, installed and not installed (the add-on comes
