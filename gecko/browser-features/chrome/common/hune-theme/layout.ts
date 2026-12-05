@@ -358,11 +358,13 @@ export const LAYOUT_SETTINGS_URL = "about:settings#appearance";
 
 /**
  * What keeps its own menu on a right click in the sidebar: tabs, folder
- * names, the space switcher, the address field and buttons.
+ * names, the space bar, the address field and buttons with a menu of their
+ * own (back and forward: their history). "New tab" and the other buttons
+ * get the layout menu, not Firefox's toolbar menu.
  */
 export const OWN_MENU_SELECTOR =
   ".tabbrowser-tab, .tab-group-label-container, #hune-spaces, " +
-  "#urlbar-container, toolbarbutton, input, textarea";
+  "#urlbar-container, toolbarbutton[context], input, textarea";
 
 type Popup = XULElement & {
   openPopupAtScreen(x: number, y: number, isContext: boolean): void;
@@ -614,8 +616,14 @@ export function sidebarHeadLayout(doc: Document): () => void {
   win.addEventListener("beforecustomization", before);
   win.addEventListener("aftercustomization", after);
   apply();
+  // Buttons that CustomizableUI builds a little later (the sidebar toggle).
+  let stopped = false;
+  (CustomizableUI.readyPromise ?? Promise.resolve()).then(() => {
+    if (!stopped) apply();
+  });
 
   return () => {
+    stopped = true;
     for (const p of [LAYOUT_PREFS.urlbar, LAYOUT_PREFS.topbar]) {
       Services.prefs.removeObserver(p, observer);
     }
