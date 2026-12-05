@@ -609,6 +609,11 @@ async function checkPages(
             // Opened by the check itself, not by the first-run flow.
             "browser.aboutwelcome.enabled": false,
           },
+          env: {
+            MOZ_LOG:
+              "ContentParent:4,ProcessIsolation:4,DocumentChannel:3,BrowsingContext:3,timestamp",
+            MOZ_LOG_FILE: path.join(OUT, `moz-${label}.log`),
+          },
         });
       } catch (e) {
         f.push(
