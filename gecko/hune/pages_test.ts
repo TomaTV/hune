@@ -93,6 +93,23 @@ Deno.test("CA-02 : an element written hidden in a page stays hidden", () => {
   assertEquals(found, []);
 });
 
+Deno.test("CA-02 : a page script writes no size unit outside the locales", () => {
+  // "648 MB" stayed English on the French memory page (Mo).
+  const found: string[] = [];
+  for (const entry of Deno.readDirSync(PAGES)) {
+    if (!entry.name.endsWith(".js")) continue;
+    const js = Deno.readTextFileSync(path.join(PAGES, entry.name));
+    for (const line of js.split("\n")) {
+      // A unit passed to t() is translated (locales/*.js "MB", "GB").
+      if (/\bt\(/.test(line)) continue;
+      for (const m of line.matchAll(/["'`]\s?[KMGT]B["'`]/g)) {
+        found.push(`${entry.name}: ${m[0]}`);
+      }
+    }
+  }
+  assertEquals(found, []);
+});
+
 Deno.test("CA-02 : the check sees a class display beating hidden", () => {
   const html = '<div id="box" class="row" hidden></div>';
   assertEquals(hiddenButShown(html, ".row { display: flex; }"), [

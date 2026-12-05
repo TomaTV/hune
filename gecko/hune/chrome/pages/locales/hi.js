@@ -527,6 +527,7 @@ globalThis.HuneLocales.hi = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "जब Hune कुल मिलाकर इससे ज़्यादा मेमोरी इस्तेमाल करता है, तो टैब भी स्लीप में चले जाते हैं, सबसे पुराने पहले।",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "निष्क्रिय होने पर मेमोरी खाली करें",
   "While you are away, Hune gives back memory it no longer needs.":
     "आपकी गैरमौजूदगी में Hune वह मेमोरी लौटा देता है जिसकी उसे अब ज़रूरत नहीं।",

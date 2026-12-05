@@ -525,6 +525,7 @@ globalThis.HuneLocales.ko = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "Hune이 전체적으로 이 메모리보다 많이 쓰면, 탭도 가장 오래된 것부터 절전 상태가 됩니다.",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "유휴 시 메모리 확보",
   "While you are away, Hune gives back memory it no longer needs.":
     "자리를 비운 동안 Hune은 더 이상 필요 없는 메모리를 돌려줍니다.",

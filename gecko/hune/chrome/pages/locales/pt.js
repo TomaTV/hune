@@ -528,6 +528,7 @@ globalThis.HuneLocales.pt = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "As abas também entram em suspensão, das mais antigas primeiro, quando o Hune usar mais do que esta memória no total.",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "Liberar memória quando ocioso",
   "While you are away, Hune gives back memory it no longer needs.":
     "Enquanto você está ausente, o Hune devolve a memória de que não precisa mais.",

@@ -528,6 +528,7 @@ globalThis.HuneLocales.ru = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "Вкладки тоже усыпляются, сначала самые старые, когда Hune в сумме использует больше этого объёма памяти.",
   "GB": "ГБ",
+  "MB": "МБ",
   "Free memory when idle": "Освобождать память при простое",
   "While you are away, Hune gives back memory it no longer needs.":
     "Пока вас нет, Hune возвращает память, которая ему больше не нужна.",

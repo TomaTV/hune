@@ -528,6 +528,7 @@ globalThis.HuneLocales.ar = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "تدخل علامات التبويب في وضع السكون أيضًا، الأقدم أولًا، عندما يستخدم Hune أكثر من هذا القدر من الذاكرة إجمالًا.",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "تحرير الذاكرة عند الخمول",
   "While you are away, Hune gives back memory it no longer needs.":
     "أثناء غيابك، يعيد Hune الذاكرة التي لم يعد يحتاجها.",

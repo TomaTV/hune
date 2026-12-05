@@ -528,6 +528,7 @@ globalThis.HuneLocales.ja = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "Hune が合計でこのメモリを超えて使うと、古いタブから順にスリープ状態になります。",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "アイドル時にメモリを解放",
   "While you are away, Hune gives back memory it no longer needs.": "離席中、Hune は不要になったメモリを解放します。",
   "Links that ask for a new window": "新しいウィンドウを求めるリンク",

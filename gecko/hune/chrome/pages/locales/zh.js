@@ -528,6 +528,7 @@ globalThis.HuneLocales.zh = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "一旦 Hune 总共使用的内存超过此值，标签页也会进入休眠，最早的优先。",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "空闲时释放内存",
   "While you are away, Hune gives back memory it no longer needs.": "您离开时，Hune 会释放它不再需要的内存。",
   "Links that ask for a new window": "请求新窗口的链接",
