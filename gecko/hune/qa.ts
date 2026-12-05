@@ -2282,7 +2282,7 @@ async function main(): Promise<void> {
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
   const only = arg(
     "--only",
-    "pages,onboarding,bookmarks,features,sleeping-titles,offline,reminder,network,prefs",
+    "pages,onboarding,bookmarks,features,sleeping-titles,offline,reminder,network,prefs,migration",
   ).split(",");
   const langs = arg("--langs", "en-US,fr,de").split(",");
   const themes = arg("--themes", "day,night").split(",");
