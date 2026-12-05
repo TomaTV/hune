@@ -26,8 +26,10 @@ const VALID_URL = /^(https?|ftp):/i;
  * inserts them in batches and gives the thread back (`yieldNow`) between
  * every step, so the interface keeps drawing.
  *
- *  - fetchRows(since, before, limit): [{ url, title, date, type }], newest
- *    first, date in microseconds, strictly older than `before`.
+ *  - fetchRows(since, after, limit): [{ id, url, title, date, type }], in
+ *    the order (date, id) descending, date in microseconds, strictly after
+ *    the cursor `after` = { date, id } in that order. Paging on the pair
+ *    keeps every visit, even when several share the date at a page's edge.
  *  - insertMany(pages) / insert(page): Places' history insertion.
  *  - transitions: the valid visit types and the one to use for the others.
  *  - onProgress(addedSoFar)
@@ -48,10 +50,10 @@ export async function importHistory({
   const valid = new Set(Object.values(transitions.all));
   const seen = new Map();
   const counted = new Set();
-  let before = Number.MAX_SAFE_INTEGER;
+  let after = { date: Number.MAX_SAFE_INTEGER, id: Number.MAX_SAFE_INTEGER };
   let added = 0;
   for (;;) {
-    const rows = await fetchRows(since, before, HISTORY_PAGE_ROWS);
+    const rows = await fetchRows(since, after, HISTORY_PAGE_ROWS);
     if (!rows.length) break;
     const pages = new Map();
     for (const r of rows) {
@@ -90,7 +92,8 @@ export async function importHistory({
       onProgress(added);
       await yieldNow();
     }
-    before = rows[rows.length - 1].date;
+    const last = rows[rows.length - 1];
+    after = { date: last.date, id: last.id };
     if (rows.length < HISTORY_PAGE_ROWS) break;
     await yieldNow();
   }
@@ -132,16 +135,82 @@ export function amoApiUrl(id) {
   return `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(id)}/`;
 }
 
+/** True for an https address on addons.mozilla.org or its CDN. */
+export function isAmoUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && AMO_HOSTS.has(u.hostname);
+  } catch (_) {
+    return false;
+  }
+}
+
 /** The .xpi address in an AMO API answer, or null if it is not from AMO. */
 export function amoPackageUrl(answer) {
   const url = answer?.current_version?.file?.url;
-  if (typeof url !== "string") return null;
-  try {
-    const u = new URL(url);
-    return u.protocol === "https:" && AMO_HOSTS.has(u.hostname) ? u.href : null;
-  } catch (_) {
-    return null;
-  }
+  return typeof url === "string" && isAmoUrl(url) ? new URL(url).href : null;
+}
+
+// Installing the ticked extensions (HuneImportExtensions.sys.mjs runs this).
+const XPI_MIME = "application/x-xpinstall";
+
+/**
+ * "installed", "already", "unavailable" (not on addons.mozilla.org),
+ * "refused" (an address outside addons.mozilla.org), "mismatch" (the
+ * package is another add-on: cancelled), "cancelled" (the user said no in
+ * the panel) or "failed".
+ *
+ * deps: AddonManager, fetch, browser (the tab that shows the panel) and
+ * principal (the installing principal).
+ */
+export async function installOne(id, deps) {
+  if (await deps.AddonManager.getAddonByID(id)) return "already";
+
+  const res = await deps.fetch(amoApiUrl(id), { credentials: "omit" });
+  if (!res.ok) return "unavailable";
+  if (!isAmoUrl(res.url)) return "refused";
+  const packageUrl = amoPackageUrl(await res.json());
+  if (!packageUrl) return "unavailable";
+
+  // The package address may redirect (to the CDN): follow it here and keep
+  // the final address, which has to be Mozilla's too.
+  const head = await deps.fetch(packageUrl, {
+    method: "HEAD",
+    credentials: "omit",
+  });
+  if (!head.ok) return "unavailable";
+  if (!isAmoUrl(head.url)) return "refused";
+
+  const install = await deps.AddonManager.getInstallForURL(head.url, {
+    telemetryInfo: { source: "hune-import" },
+  });
+  if (!install) return "failed";
+
+  return await new Promise((resolve) => {
+    let mismatch = false;
+    const cancelled = () => resolve(mismatch ? "mismatch" : "cancelled");
+    install.addListener({
+      // The add-on is known once downloaded, before the panel and before
+      // anything is installed.
+      onDownloadEnded(inst) {
+        if (inst.addon?.id !== id) {
+          mismatch = true;
+          inst.cancel();
+        }
+      },
+      onDownloadCancelled: cancelled,
+      onInstallCancelled: cancelled,
+      onDownloadFailed: () => resolve("failed"),
+      onInstallFailed: () => resolve(mismatch ? "mismatch" : "failed"),
+      onInstallEnded: () => resolve("installed"),
+    });
+    deps.AddonManager.installAddonFromWebpage(
+      XPI_MIME,
+      deps.browser,
+      deps.principal,
+      install,
+    );
+  });
 }
 
 /**

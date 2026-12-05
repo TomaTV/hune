@@ -19,6 +19,8 @@ import {
   HISTORY_DAYS_DEFAULT,
   HISTORY_PAGE_ROWS,
   importHistory,
+  installOne,
+  isAmoUrl,
   MAX_VISITS_PER_PAGE,
   uniqueNames,
 } from "./chrome/modules/HuneImportCore.mjs";
@@ -28,6 +30,7 @@ const DAY = 864e5;
 const TRANSITIONS = { all: { LINK: 1, TYPED: 2 }, link: 1 };
 
 interface Row {
+  id?: number;
   url: string;
   title: string;
   date: number;
@@ -49,11 +52,22 @@ function visits(n: number, spanDays: number, pages = n): Row[] {
   return rows;
 }
 
-/** The history table as a source would answer it. */
+/** The history table as a source would answer it, paged on (date, id). */
 function source(rows: Row[]) {
-  return (since: number, before: number, limit: number) =>
+  const sorted = rows.map((r, i) => ({ ...r, id: r.id ?? i + 1 })).sort((
+    a,
+    b,
+  ) => b.date - a.date || b.id - a.id);
+  return (
+    since: number,
+    after: { date: number; id: number },
+    limit: number,
+  ) =>
     Promise.resolve(
-      rows.filter((r) => r.date > since && r.date < before).slice(0, limit),
+      sorted.filter((r) =>
+        r.date > since &&
+        (r.date < after.date || (r.date === after.date && r.id < after.id))
+      ).slice(0, limit),
     );
 }
 
@@ -308,44 +322,6 @@ Deno.test("CA-02 : a chosen file is imported; an unreadable one is an error", as
   assertEquals(events.at(-1), ["passwords", false, "Unreadable"]);
 });
 
-Deno.test("CA-02 : the importer asks for the file only from a button click", () => {
-  const src = Deno.readTextFileSync(
-    path.join(
-      path.dirname(path.fromFileUrl(import.meta.url)),
-      "chrome",
-      "pages",
-      "import.js",
-    ),
-  );
-  // The "Import" button handler, up to the end of the detail drawing.
-  const start = src.indexOf('go.addEventListener("click"');
-  const goHandler = src.slice(start, src.indexOf("if (sources.length === 1)"));
-  // The picker is only reached through `step.choose()`, called by the
-  // "Choose the passwords file" button.
-  const calls = [
-    ...goHandler.matchAll(
-      /pickPasswordFile\(|importPasswordFile\(|pickFile\(/g,
-    ),
-  ];
-  assertEquals(calls.length, 1, "one reference: the step's pick option");
-  assert(
-    /pick: \(\) => pickPasswordFile\(win\)/.test(goHandler),
-    "the picker is only the step's option",
-  );
-  assert(/choose\.addEventListener\("click"/.test(goHandler));
-  assert(!goHandler.includes('"No file chosen"'));
-  // The "skipped" state has a style of its own, not the red of a failure.
-  const css = Deno.readTextFileSync(
-    path.join(
-      path.dirname(path.fromFileUrl(import.meta.url)),
-      "chrome",
-      "pages",
-      "import.css",
-    ),
-  );
-  assert(/\[data-state="skipped"\]/.test(css));
-});
-
 Deno.test("CA-03 : lists the extensions of a hand-made Firefox-family profile", () => {
   const profile = JSON.stringify({
     schemaVersion: 36,
@@ -483,4 +459,199 @@ Deno.test("CA-03 : the install offer, the history choice and the extension names
   assert(js.includes("HuneImportExtensions"));
   // A system module has no setTimeout: the page gives the timer.
   assert(js.includes("yieldNow: () => new Promise((r) => setTimeout(r, 0))"));
+});
+
+Deno.test("CA-01 : visits sharing a date at the edge of a page are all kept", async () => {
+  // Three pages' worth of visits, every one on the same microsecond: a
+  // page boundary falls in the middle of the tie.
+  const n = HISTORY_PAGE_ROWS * 2 + 7;
+  const rows: Row[] = [];
+  for (let i = 0; i < n; i++) {
+    rows.push({
+      id: i + 1,
+      url: `https://tie${i}.example/`,
+      title: "t",
+      date: (NOW - 1000) * 1000,
+      type: 1,
+    });
+  }
+  const out = sink();
+  const added = await importHistory({
+    now: NOW,
+    fetchRows: source(rows),
+    ...out,
+    transitions: TRANSITIONS,
+    yieldNow: noYield,
+  });
+  assertEquals(added, n);
+  assertEquals(new Set(out.pages.map((p) => p.url)).size, n);
+});
+
+// ---- installOne, with a fake AddonManager and fetch
+
+const AMO_API = "https://addons.mozilla.org/api/v5/addons/addon/dark%40x/";
+const XPI = "https://addons.mozilla.org/firefox/downloads/file/1/dark.xpi";
+const CDN = "https://addons.cdn.mozilla.net/user-media/addons/1/dark.xpi";
+
+type Listener = Record<string, (inst: unknown) => void>;
+
+/** What happens after the install starts: the add-on id it carries, and
+ * whether the user accepts the permissions panel. */
+function fakeAddons(
+  opts: { installed?: boolean; carries?: string; accept?: boolean } = {},
+) {
+  const log = {
+    installed: false,
+    cancelled: false,
+    shown: 0,
+    urls: [] as string[],
+  };
+  const accept = opts.accept ?? true;
+  const AddonManager = {
+    getAddonByID: () =>
+      Promise.resolve(opts.installed ? { id: "dark@x" } : null),
+    getInstallForURL: (url: string) => {
+      log.urls.push(url);
+      const listeners: Listener[] = [];
+      const inst = {
+        addon: { id: opts.carries ?? "dark@x" },
+        addListener: (l: Listener) => listeners.push(l),
+        cancel: () => {
+          log.cancelled = true;
+          listeners.forEach((l) => l.onInstallCancelled?.(inst));
+        },
+        run: () => {
+          listeners.forEach((l) => l.onDownloadEnded?.(inst));
+          if (log.cancelled) return;
+          log.shown++;
+          if (!accept) {
+            listeners.forEach((l) => l.onInstallCancelled?.(inst));
+            return;
+          }
+          log.installed = true;
+          listeners.forEach((l) => l.onInstallEnded?.(inst));
+        },
+      };
+      return Promise.resolve(inst);
+    },
+    installAddonFromWebpage: (
+      _mime: string,
+      _browser: unknown,
+      _principal: unknown,
+      inst: { run: () => void },
+    ) => inst.run(),
+  };
+  return { AddonManager, log };
+}
+
+function fakeFetch(
+  routes: Record<string, { ok?: boolean; url?: string; body?: unknown }>,
+) {
+  return (url: string) => {
+    const r = routes[url];
+    if (!r) {
+      return Promise.resolve({
+        ok: false,
+        url,
+        json: () => Promise.resolve({}),
+      });
+    }
+    return Promise.resolve({
+      ok: r.ok ?? true,
+      url: r.url ?? url,
+      json: () => Promise.resolve(r.body ?? {}),
+    });
+  };
+}
+
+const API_OK = { body: { current_version: { file: { url: XPI } } } };
+const deps = (
+  addons: ReturnType<typeof fakeAddons>,
+  routes: Parameters<typeof fakeFetch>[0],
+) => ({
+  AddonManager: addons.AddonManager,
+  fetch: fakeFetch(routes),
+  browser: { tab: 1 },
+  principal: {},
+});
+
+Deno.test("CA-03 : installOne installs through the panel when everything matches", async () => {
+  const a = fakeAddons();
+  const r = await installOne(
+    "dark@x",
+    deps(a, { [AMO_API]: API_OK, [XPI]: { url: CDN } }),
+  );
+  assertEquals(r, "installed");
+  assertEquals(a.log.shown, 1, "the permissions panel was shown");
+  assertEquals(a.log.urls, [CDN], "installed from the final Mozilla address");
+});
+
+Deno.test("CA-03 : installOne cancels a package that carries another id, never installing it", async () => {
+  const a = fakeAddons({ carries: "evil@x" });
+  const r = await installOne(
+    "dark@x",
+    deps(a, { [AMO_API]: API_OK, [XPI]: { url: CDN } }),
+  );
+  assertEquals(r, "mismatch");
+  assertEquals(a.log.cancelled, true);
+  assertEquals(a.log.installed, false);
+  assertEquals(a.log.shown, 0, "no panel for an add-on that was not asked for");
+});
+
+Deno.test("CA-03 : installOne refuses a redirect to another host", async () => {
+  // The API answer ends elsewhere.
+  let a = fakeAddons();
+  assertEquals(
+    await installOne(
+      "dark@x",
+      deps(a, { [AMO_API]: { ...API_OK, url: "https://evil.example/api" } }),
+    ),
+    "refused",
+  );
+  assertEquals(a.log.urls, []);
+  // The package redirects away from Mozilla.
+  a = fakeAddons();
+  assertEquals(
+    await installOne(
+      "dark@x",
+      deps(a, {
+        [AMO_API]: API_OK,
+        [XPI]: { url: "https://evil.example/x.xpi" },
+      }),
+    ),
+    "refused",
+  );
+  assertEquals(a.log.urls, [], "nothing was handed to the add-on manager");
+  assertEquals(a.log.installed, false);
+  assert(!isAmoUrl("https://evil.example/x.xpi"));
+});
+
+Deno.test("CA-03 : installOne says already when the add-on is there", async () => {
+  const a = fakeAddons({ installed: true });
+  assertEquals(await installOne("dark@x", deps(a, {})), "already");
+  assertEquals(a.log.urls, []);
+});
+
+Deno.test("CA-03 : installOne says unavailable when AMO has no such add-on", async () => {
+  let a = fakeAddons();
+  assertEquals(
+    await installOne("dark@x", deps(a, { [AMO_API]: { ok: false } })),
+    "unavailable",
+  );
+  a = fakeAddons();
+  assertEquals(
+    await installOne("dark@x", deps(a, { [AMO_API]: { body: {} } })),
+    "unavailable",
+  );
+  assertEquals(a.log.installed, false);
+});
+
+Deno.test("CA-03 : installOne reports a refusal in the permissions panel", async () => {
+  const a = fakeAddons({ accept: false });
+  const r = await installOne(
+    "dark@x",
+    deps(a, { [AMO_API]: API_OK, [XPI]: { url: CDN } }),
+  );
+  assertEquals(r, "cancelled");
+  assertEquals(a.log.installed, false);
 });

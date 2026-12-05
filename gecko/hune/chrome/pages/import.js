@@ -520,17 +520,19 @@
     return core.importHistory({
       days,
       transitions: { all: T, link: T.LINK },
-      fetchRows: async (since, before, limit) => {
+      fetchRows: async (since, after, limit) => {
         const rows = await db.execute(
-          `SELECT h.url, h.title, v.visit_date, v.visit_type
+          `SELECT v.id, h.url, h.title, v.visit_date, v.visit_type
              FROM moz_historyvisits v JOIN moz_places h ON h.id = v.place_id
-            WHERE v.visit_date > :since AND v.visit_date < :before
-            ORDER BY v.visit_date DESC LIMIT :limit`,
-          { since, before, limit },
+            WHERE v.visit_date > :since
+              AND (v.visit_date < :date OR (v.visit_date = :date AND v.id < :id))
+            ORDER BY v.visit_date DESC, v.id DESC LIMIT :limit`,
+          { since, date: after.date, id: after.id, limit },
         );
         return rows.map((r) => ({
           url: r.getResultByName("url"),
           title: r.getResultByName("title"),
+          id: r.getResultByName("id"),
           date: r.getResultByName("visit_date"),
           type: r.getResultByName("visit_type"),
         }));
@@ -1062,10 +1064,14 @@
               if (!row.input.checked || row.input.disabled) continue;
               row.input.disabled = true;
               row.state.textContent = t("Installing…");
-              const result = await HuneImportExtensions.install(id);
+              const result = await HuneImportExtensions.install(
+                id,
+                chromeWindow()?.gBrowser?.selectedBrowser,
+              );
               row.state.textContent = t({
                 installed: "Installed",
                 already: "Installed",
+                cancelled: "Skipped",
                 unavailable: "Not on addons.mozilla.org",
               }[result] ?? "Something went wrong.");
             }
@@ -1144,8 +1150,12 @@
             choose.type = "button";
             choose.addEventListener("click", async () => {
               choose.disabled = true;
-              const r = await step.choose();
-              choose.disabled = false;
+              let r = null;
+              try {
+                r = await step.choose();
+              } finally {
+                choose.disabled = false;
+              }
               if (r) {
                 choose.remove();
                 showCsvResult(passwordBox, r);
