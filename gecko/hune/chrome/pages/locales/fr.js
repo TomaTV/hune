@@ -515,4 +515,61 @@ globalThis.HuneLocales.fr = {
     "Activé, il est téléchargé depuis addons.mozilla.org. Désactivé, les publicités passent sur tous les sites.",
   "uBlock Origin is turned on or off in Privacy & security.":
     "uBlock Origin s'active ou se désactive dans Vie privée et sécurité.",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "Dossier du profil",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "L'endroit où Hune garde vos marque-pages, votre historique et vos réglages sur cet ordinateur.",
+  "Command palette": "Palette de commandes",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "Allez à un onglet, une page de l'historique, un marque-page ou une commande au clavier. Sa touche se règle dans Raccourcis.",
+  "Palette finds open tabs": "La palette trouve les onglets ouverts",
+  "Palette finds history": "La palette trouve l'historique",
+  "Palette finds bookmarks": "La palette trouve les marque-pages",
+  "Sleep when memory passes": "Veille au-delà d'une mémoire de",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "Les onglets se mettent aussi en veille, les plus anciens d'abord, quand Hune utilise plus que cette mémoire au total.",
+  "GB": "Go",
+  "Free memory when idle": "Libérer la mémoire au repos",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "Quand vous êtes absent, Hune rend la mémoire dont il n'a plus besoin.",
+  "Links that ask for a new window": "Liens qui demandent une nouvelle fenêtre",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "Les ouvrir dans un nouvel onglet, dans cet onglet ou dans une fenêtre à part.",
+  "This tab": "Cet onglet",
+  "New window": "Nouvelle fenêtre",
+  "Tab previews in the taskbar": "Aperçus des onglets dans la barre des tâches",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "Survolez l'icône de Hune dans la barre des tâches de Windows pour voir chaque onglet.",
+  "Quit when the last tab of a space closes": "Quitter à la fermeture du dernier onglet d'un espace",
+  "Off: closing the last tab of a space opens a new one.":
+    "Désactivé : fermer le dernier onglet d'un espace en ouvre un nouveau.",
+  "Reset spaces": "Réinitialiser les espaces",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "Remet les espaces comme au premier démarrage. Vos onglets restent ouverts.",
+  "Click again to confirm": "Cliquez à nouveau pour confirmer",
+  "Spaces reset.": "Espaces réinitialisés.",
+  "Backup of tabs and spaces": "Sauvegarde des onglets et des espaces",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "Une copie de vos onglets et espaces ouverts, gardée sur cet ordinateur, pour revenir en arrière si quelque chose tourne mal.",
+  "Back up automatically": "Sauvegarder automatiquement",
+  "Save now": "Sauvegarder maintenant",
+  "Saved.": "Sauvegardé.",
+  "Saved by you": "Faite par vous",
+  "Before a restore": "Avant une restauration",
+  "Restore": "Restaurer",
+  "Restored.": "Restauré.",
+  "Restored. {n} tabs could not be reopened.": "Restauré. {n} onglets n'ont pas pu être rouverts.",
+  "Your open tabs are saved first, then replaced by this copy.":
+    "Vos onglets ouverts sont d'abord sauvegardés, puis remplacés par cette copie.",
+  "No backup yet.": "Aucune sauvegarde pour l'instant.",
+  "1 tab": "1 onglet",
+  "{n} tabs": "{n} onglets",
+  "1 space": "1 espace",
+  "{n} spaces": "{n} espaces",
+  "Not available in a private window.": "Indisponible dans une fenêtre privée.",
+  "Another backup is running. Try again in a moment.":
+    "Une autre sauvegarde est en cours. Réessayez dans un instant.",
+  "Backup is not available in this window.": "La sauvegarde n'est pas disponible dans cette fenêtre.",
+  "That did not work. Try again.": "Cela n'a pas marché. Réessayez.",
 };

@@ -62,20 +62,15 @@ export class NRWorkspacesChild extends JSWindowActorChild {
       window?.location.port,
       HUB_DEV_PAGES,
     );
-    if (
-      isTrustedDevPort ||
-      href.startsWith("chrome://noraneko-settings") ||
-      href.startsWith("about:")
-    ) {
+    if (isTrustedDevPort || href.startsWith("about:")) {
       Cu.exportFunction(this.initializeWorkspaces.bind(this), window, {
         defineAs: "NRInitializeWorkspaces",
       });
     }
-    // Backup bridge: settings page only (not every about: page).
+    // Backup bridge: Hune's settings page only (not every about: page).
     if (
       isTrustedDevPort ||
-      href.startsWith("chrome://noraneko-settings") ||
-      href.startsWith("about:hub")
+      /^about:(settings|hub)([?#]|$)/.test(href)
     ) {
       this.exportBackupBridge(window);
     }

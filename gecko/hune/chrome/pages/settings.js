@@ -50,8 +50,13 @@
     string: (p, v) => prefs.setStringPref(p, v),
   };
 
+  const core = ChromeUtils.importESModule(
+    "resource://hune-modules/HuneSettingsCore.mjs",
+  );
+  const IS_WINDOWS = Services.appinfo.OS === "WINNT";
+
   // Floorp's inactivity unloading is one JSON pref.
-  const UNLOAD_PREF = "hune.tabs.autoUnload";
+  const UNLOAD_PREF = core.UNLOAD_PREF;
   function readUnload() {
     try {
       return JSON.parse(prefs.getStringPref(UNLOAD_PREF, "{}"));
@@ -148,6 +153,14 @@
           render: renderLanguage,
           keywords:
             "langue idioma sprache lingua língua язык 语言 言語 언어 भाषा لغة french français english",
+        },
+        {
+          kind: "action",
+          label: "Profile folder",
+          hint: "Where Hune keeps your bookmarks, history and settings on this computer.",
+          button: "Open",
+          run: openProfileFolder,
+          keywords: "profile directory files data explorer",
         },
         {
           kind: "action",
@@ -262,6 +275,35 @@
             "browser.search.suggest.enabled",
             "browser.urlbar.suggest.searches",
           ],
+        },
+        {
+          kind: "toggle",
+          label: "Command palette",
+          hint: "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.",
+          pref: "hune.commandPalette.enabled",
+          fallback: true,
+          keywords: "command palette quick switcher F2 jump",
+        },
+        {
+          kind: "toggle",
+          label: "Palette finds open tabs",
+          pref: "hune.commandPalette.showTabs",
+          fallback: true,
+          keywords: "command palette tabs",
+        },
+        {
+          kind: "toggle",
+          label: "Palette finds history",
+          pref: "hune.commandPalette.showHistory",
+          fallback: true,
+          keywords: "command palette history",
+        },
+        {
+          kind: "toggle",
+          label: "Palette finds bookmarks",
+          pref: "hune.commandPalette.showBookmarks",
+          fallback: true,
+          keywords: "command palette bookmarks favourites",
         },
         {
           kind: "action",
@@ -392,6 +434,22 @@
           keywords: "exclude exception never sleep awake keep unload whitelist",
         },
         {
+          kind: "custom",
+          label: "Sleep when memory passes",
+          hint: "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.",
+          render: renderMemoryThreshold,
+          keywords: "unload memory threshold ram gb limit",
+        },
+        {
+          kind: "toggle",
+          label: "Free memory when idle",
+          hint: "While you are away, Hune gives back memory it no longer needs.",
+          get: () => core.readIdleReclaim(prefs),
+          set: (on) => core.setIdleReclaim(prefs, on),
+          watch: [core.IDLE_RECLAIM_PREF],
+          keywords: "idle reclaim memory ram garbage collection",
+        },
+        {
           kind: "toggle",
           label: "Folded folders sleep",
           hint: "Folding a tab folder puts its tabs to sleep; each wakes when you open it.",
@@ -447,6 +505,50 @@
           hint: "With previews of the tabs.",
           pref: "browser.ctrlTab.sortByRecentlyUsed",
           fallback: true,
+        },
+        {
+          kind: "choice",
+          label: "Links that ask for a new window",
+          hint: "Open them in a new tab, in this tab, or in a window of their own.",
+          pref: "browser.link.open_newwindow",
+          type: "int",
+          fallback: 3,
+          options: [[3, "New tab"], [1, "This tab"], [2, "New window"]],
+          keywords: "target blank popup window.open link",
+        },
+        ...(IS_WINDOWS
+          ? [{
+            kind: "toggle",
+            label: "Tab previews in the taskbar",
+            hint: "Hover Hune's icon in the Windows taskbar to see each tab.",
+            pref: "browser.taskbar.previews.enable",
+            fallback: false,
+            keywords: "windows thumbnails",
+          }]
+          : []),
+        {
+          kind: "toggle",
+          label: "Quit when the last tab of a space closes",
+          hint: "Off: closing the last tab of a space opens a new one.",
+          get: () => core.readExitOnLastTab(prefs),
+          set: (on) => core.setExitOnLastTab(prefs, on),
+          watch: [core.SPACES_CONFIG_PREF],
+          keywords: "exit close window workspace",
+        },
+        {
+          kind: "custom",
+          label: "Reset spaces",
+          hint: "Puts the spaces back as on a first start. Your tabs stay open.",
+          render: renderResetSpaces,
+          keywords: "workspaces initialise initialize default repair",
+        },
+        {
+          kind: "custom",
+          stack: true,
+          label: "Backup of tabs and spaces",
+          hint: "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.",
+          render: renderBackup,
+          keywords: "backup restore save session tabs spaces recover undo",
         },
       ],
     },
@@ -756,6 +858,218 @@
     const observer = { observe: draw };
     prefs.addObserver(UNLOAD_PREF, observer);
     addEventListener("unload", () => prefs.removeObserver(UNLOAD_PREF, observer));
+    draw();
+  }
+
+  function openProfileFolder() {
+    const dir = Services.dirsvc.get("ProfD", Ci.nsIFile);
+    try {
+      dir.launch();
+    } catch (_) {
+      dir.reveal();
+    }
+  }
+
+  /** The memory that puts tabs to sleep, in GB (the pref is in MB). */
+  function renderMemoryThreshold(box) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.className = "field number";
+    input.min = String(core.MEMORY_MB.min / 1024);
+    input.max = String(core.MEMORY_MB.max / 1024);
+    input.step = "0.5";
+    input.setAttribute("aria-label", t("Sleep when memory passes"));
+    const unit = document.createElement("span");
+    unit.className = "state";
+    unit.textContent = t("GB");
+    const draw = () => {
+      input.value = String(+(core.readMemoryThresholdMB(prefs) / 1024).toFixed(2));
+    };
+    input.addEventListener("change", () => {
+      core.setMemoryThresholdMB(prefs, Number(input.value) * 1024);
+      draw();
+    });
+    const observer = { observe: draw };
+    prefs.addObserver(UNLOAD_PREF, observer);
+    addEventListener("unload", () => prefs.removeObserver(UNLOAD_PREF, observer));
+    draw();
+    box.append(input, unit);
+  }
+
+  /** Resets the spaces (the workspaces feature listens for the topic). */
+  function renderResetSpaces(box) {
+    const state = document.createElement("span");
+    state.className = "state";
+    state.setAttribute("role", "status");
+    const button = document.createElement("button");
+    button.className = "action";
+    button.textContent = t("Reset");
+    let armed = null;
+    const disarm = () => {
+      clearTimeout(armed);
+      armed = null;
+      button.textContent = t("Reset");
+    };
+    button.addEventListener("click", () => {
+      if (!armed) {
+        button.textContent = t("Click again to confirm");
+        armed = setTimeout(disarm, 5000);
+        return;
+      }
+      disarm();
+      Services.obs.notifyObservers(null, "floorp.workspaces.initialize", "hune-settings");
+      state.textContent = t("Spaces reset.");
+    });
+    box.append(state, button);
+  }
+
+  /**
+   * Backup of tabs and spaces: automatic on or off, a copy now, the list
+   * with restore and delete. The copies are made and read by the workspaces
+   * feature of the window, reached through the NRWorkspaces actor
+   * (NRWorkspacesChild.sys.mts exports its calls to this page).
+   */
+  function renderBackup(box) {
+    const api = core.backupApi(globalThis);
+    const auto = document.createElement("div");
+    auto.className = "backup-auto";
+    const autoLabel = document.createElement("span");
+    autoLabel.textContent = t("Back up automatically");
+    autoLabel.id = "backup-auto-label";
+    const sw = document.createElement("button");
+    sw.className = "switch";
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-labelledby", autoLabel.id);
+    const refreshAuto = () =>
+      sw.setAttribute("aria-checked", String(core.readBackupConfig(prefs).enabled));
+    sw.addEventListener("click", () => {
+      core.setAutoBackup(prefs, !core.readBackupConfig(prefs).enabled);
+      refreshAuto();
+    });
+    refreshAuto();
+    const observer = { observe: refreshAuto };
+    prefs.addObserver(core.BACKUP_CONFIG_PREF, observer);
+    addEventListener("unload", () => prefs.removeObserver(core.BACKUP_CONFIG_PREF, observer));
+    auto.append(autoLabel, sw);
+
+    const bar = document.createElement("div");
+    bar.className = "backup-bar";
+    const now = document.createElement("button");
+    now.className = "action";
+    now.textContent = t("Save now");
+    const status = document.createElement("span");
+    status.className = "state";
+    status.setAttribute("role", "status");
+    bar.append(now, status);
+
+    const list = document.createElement("ul");
+    list.className = "backups";
+    list.setAttribute("aria-label", t("Backup of tabs and spaces"));
+    box.append(auto, bar, list);
+
+    const when = new Intl.DateTimeFormat(globalThis.HuneI18n?.lang ?? "en", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    const KIND = {
+      auto: "Automatic",
+      manual: "Saved by you",
+      "pre-restore": "Before a restore",
+    };
+    const ERRORS = {
+      "private-window-unsupported": "Not available in a private window.",
+      "restore-in-progress": "Another backup is running. Try again in a moment.",
+      unavailable: "Backup is not available in this window.",
+    };
+    const fail = (error) => {
+      status.textContent = t(ERRORS[error] ?? "That did not work. Try again.");
+    };
+    const counts = (b) => {
+      const tabs = b.tabCount === 1 ? t("1 tab") : t("{n} tabs").replace("{n}", b.tabCount);
+      const spaces = b.workspaceCount === 1
+        ? t("1 space")
+        : t("{n} spaces").replace("{n}", b.workspaceCount);
+      return `${tabs} · ${spaces}`;
+    };
+
+    async function draw() {
+      const r = await api.list();
+      list.replaceChildren();
+      if (!r.ok) {
+        fail(r.error);
+        return;
+      }
+      if (!r.data.length) {
+        const li = document.createElement("li");
+        li.className = "hint empty";
+        li.textContent = t("No backup yet.");
+        list.append(li);
+        return;
+      }
+      for (const b of r.data) {
+        const li = document.createElement("li");
+        const text = document.createElement("span");
+        text.className = "backup-text";
+        const date = document.createElement("strong");
+        date.textContent = when.format(b.capturedAt);
+        const meta = document.createElement("span");
+        meta.className = "hint";
+        meta.textContent = `${t(KIND[b.kind])} · ${counts(b)}`;
+        text.append(date, meta);
+
+        const restore = document.createElement("button");
+        restore.className = "action";
+        restore.textContent = t("Restore");
+        let armed = null;
+        restore.addEventListener("click", async () => {
+          if (!armed) {
+            restore.textContent = t("Click again to confirm");
+            status.textContent = t("Your open tabs are saved first, then replaced by this copy.");
+            armed = setTimeout(() => {
+              armed = null;
+              restore.textContent = t("Restore");
+            }, 5000);
+            return;
+          }
+          clearTimeout(armed);
+          armed = null;
+          restore.disabled = true;
+          const done = await api.restore(b.fileName);
+          restore.disabled = false;
+          restore.textContent = t("Restore");
+          if (!done.ok) return fail(done.error);
+          status.textContent = done.data.skipped
+            ? t("Restored. {n} tabs could not be reopened.").replace("{n}", done.data.skipped)
+            : t("Restored.");
+          draw();
+        });
+
+        const del = document.createElement("button");
+        del.className = "remove";
+        del.type = "button";
+        del.textContent = "×";
+        del.title = t("Delete");
+        del.setAttribute("aria-label", `${t("Delete")} ${date.textContent}`);
+        del.addEventListener("click", async () => {
+          const done = await api.remove(b.fileName);
+          if (!done.ok) return fail(done.error);
+          status.textContent = "";
+          draw();
+        });
+        li.append(text, restore, del);
+        list.append(li);
+      }
+    }
+
+    now.addEventListener("click", async () => {
+      now.disabled = true;
+      status.textContent = "";
+      const done = await api.now();
+      now.disabled = false;
+      if (!done.ok) return fail(done.error);
+      status.textContent = t("Saved.");
+      draw();
+    });
     draw();
   }
 

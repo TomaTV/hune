@@ -200,12 +200,14 @@ function injectUi(binDir: string): void {
   // features are out of the bundle (browser-features/chrome/common/mod.ts);
   // nothing else loads chrome://noraneko-notes/ or
   // chrome://noraneko-profile-manager/ (JOURNAL.md 2026-12-04 Size).
+  // Neither is Floorp's hub (pages-settings, chrome://noraneko-settings/):
+  // Hune's settings page took over what was useful (issue #51,
+  // docs/hub.md).
   const mounts: Array<[string, string]> = [
     ["content", "bridge/loader-features/_dist"],
     ["startup", "bridge/startup/_dist"],
     ["skin", "browser-features/skin"],
     ["resource", "bridge/loader-modules/_dist"],
-    ["pages-settings", "browser-features/pages-settings/_dist"],
     ["pages-modal-child", "browser-features/pages-modal-child/_dist"],
     ["pages-aboutDialog", "browser-features/pages-aboutDialog/_dist"],
   ];
@@ -240,7 +242,6 @@ function injectUi(binDir: string): void {
       "content noraneko-pages-aboutdialog pages-aboutDialog/ contentaccessible=yes",
       "override chrome://browser/content/aboutDialog.xhtml chrome://noraneko-pages-aboutdialog/content/aboutDialog.html",
       "content noraneko-modal-child pages-modal-child/ contentaccessible=yes",
-      "content noraneko-settings pages-settings/ contentaccessible=yes",
       "",
     ].join("\n"),
   );

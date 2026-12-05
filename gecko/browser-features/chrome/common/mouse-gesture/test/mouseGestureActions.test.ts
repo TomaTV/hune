@@ -152,42 +152,6 @@ const rawTests: TestCase[] = [
     },
   },
 
-  // --- floorp-open-hub action ---
-  {
-    name: "floorp-open-hub action is registered",
-    fn() {
-      const actions = getAllGestureActions();
-      const names = actions.map((a) => a.name);
-      assert(
-        names.includes("floorp-open-hub"),
-        "should include floorp-open-hub action",
-      );
-    },
-  },
-  {
-    name: "floorp-open-hub action calls win.switchToTabHavingURI()",
-    fn() {
-      const fn = gestureActions.getAction("floorp-open-hub");
-      assert(
-        typeof fn === "function",
-        "floorp-open-hub should have a function",
-      );
-      let switchToTabCalled = false;
-      let receivedURI: string | undefined;
-      const mockWin = {
-        switchToTabHavingURI(uri: { spec: string }, _openNew: boolean) {
-          switchToTabCalled = true;
-          receivedURI = uri.spec;
-        },
-      } as unknown as Window;
-      fn(mockWin);
-      assert(switchToTabCalled, "should call win.switchToTabHavingURI()");
-      assert(
-        typeof receivedURI === "string" && receivedURI.includes("about:settings"),
-        "should pass about:settings URI to switchToTabHavingURI",
-      );
-    },
-  },
 
   // --- floorp-toggle-share-mode action ---
   {

@@ -12,7 +12,7 @@ export const HUNE_PAGES: Record<string, string> = {
   config: "about:config",
   newtab: "about:newtab",
   welcome: "about:welcome",
-  hub: "about:hub",
+  hub: "about:settings",
   history: "about:history",
   bookmarks: "about:bookmarks",
   downloads: "about:downloads",

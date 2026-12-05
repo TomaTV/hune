@@ -432,6 +432,19 @@ async function settingsSections(c: Ctx): Promise<string[]> {
   return ids;
 }
 
+/**
+ * Rows of the settings that sit below the fold of their section's first
+ * screen: one more capture each, scrolled to the row (the row's search text
+ * names it).
+ */
+const SETTINGS_ROWS: Array<[string, string]> = [
+  ["general-profile", "profile folder"],
+  ["search-palette", "palette finds history"],
+  ["tabs-memory", "sleep when memory passes"],
+  ["tabs-links", "links that ask for a new window"],
+  ["tabs-backup", "backup of tabs and spaces"],
+];
+
 const POPUP_WHY =
   "a headless window capture draws no popup; needs --popups on a machine with a screen (the Windows CI)";
 
@@ -1087,17 +1100,28 @@ async function runSession(
     ) {
       try {
         const ids = await settingsSections(c);
-        for (const id of ids) {
+        const targets: Array<[string, string, string]> = [
+          ...ids.map((id): [string, string, string] => [
+            id,
+            "document.getElementById(arguments[0])?.scrollIntoView(); window.scrollBy(0, -8);",
+            id,
+          ]),
+          ...SETTINGS_ROWS.map((
+            [name, text],
+          ): [string, string, string] => [
+            name,
+            "[...document.querySelectorAll('.row')].find((r) => r.dataset.search.includes(arguments[0]))?.scrollIntoView({ block: 'center' });",
+            text,
+          ]),
+        ];
+        for (const [id, scroll, arg] of targets) {
           const sid = `settings-${id}`;
           const name = shotName({ screen: sid, theme, scale });
           const since = await c.chrome("return Date.now();") as number;
           let error: string | undefined;
           try {
             await m.setContext("content");
-            await m.executeScript(
-              "document.getElementById(arguments[0])?.scrollIntoView(); window.scrollBy(0, -8);",
-              [id],
-            );
+            await m.executeScript(scroll, [arg]);
             await sleep(700);
             await maskProfiles(c);
             await Deno.writeFile(

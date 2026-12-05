@@ -122,7 +122,6 @@ const ACTION_CATEGORY_MAP: Record<string, string> = {
   "floorp-toggle-zen-mode": "floorp",
   "floorp-toggle-command-palette": "floorp",
   "floorp-open-settings": "floorp",
-  "floorp-open-hub": "floorp",
 
   "floorp-show-pip": "media",
   "floorp-toggle-share-mode": "floorp",
@@ -185,7 +184,6 @@ const ACTION_KEYWORDS: Record<string, string[]> = {
   "floorp-toggle-zen-mode": ["zen", "focus", "distraction free"],
   "floorp-toggle-command-palette": ["command palette", "palette", "command"],
   "floorp-open-settings": ["settings", "preferences", "options"],
-  "floorp-open-hub": ["hub", "floorp hub", "settings", "preferences"],
   "floorp-show-pip": ["pip", "picture in picture", "mini player"],
   "floorp-toggle-share-mode": [
     "share",

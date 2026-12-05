@@ -28,6 +28,7 @@ const STEPS: [string, string[]][] = [
   ["language tests", ["test", "-A", "hune/locales_test.ts"]],
   ["migration tests", ["test", "-A", "hune/migrate-profile_test.ts"]],
   ["wallpaper tests", ["test", "-A", "hune/wallpaper_test.ts"]],
+  ["settings tests", ["test", "-A", "hune/settings_test.ts"]],
   ["installer tests", ["test", "-A", "hune/installer_test.ts"]],
   ["default reminder tests", ["test", "-A", "hune/default_reminder_test.ts"]],
   ["omni tests", ["test", "-A", "hune/omni_test.ts"]],
