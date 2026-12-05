@@ -273,7 +273,13 @@ pref("browser.eme.ui.enabled", true);
 // Light by default (G7): see gecko/docs/light.md for the source of each.
 // Fission (site isolation) stays on.
 // ---------------------------------------------------------------------------
-pref("dom.ipc.processPrelaunch.enabled", false);
+// One spare web process waits in the background, not Firefox's three: the
+// first page of a session (and the next site) starts in it at once. Off
+// since G7 for memory; back on for the blank first pages (#49) and the
+// slow first YouTube load (bugs-coeur B5); figures in JOURNAL.md
+// 2026-12-05 "B5" and docs/light.md.
+pref("dom.ipc.processPrelaunch.enabled", true);
+pref("dom.ipc.processPrelaunch.fission.number", 1);
 pref("browser.tabs.unloadOnLowMemory", true);
 pref("browser.low_commit_space_threshold_percent", 20);
 pref("browser.tabs.min_inactive_duration_before_unload", 600000);
@@ -282,6 +288,17 @@ pref("browser.sessionstore.restore_pinned_tabs_on_demand", true);
 pref("browser.sessionstore.restore_tabs_lazily", true);
 pref("browser.sessionstore.interval", 60000);
 pref("media.autoplay.default", 1);
+// Full screen (a video, a game): no black fade in and out (Firefox's
+// "200 200" ms), and no "is now full screen" notice at the top, neither at
+// once nor when the pointer reaches the top edge. Esc still leaves full
+// screen; Thomas, 2026-12-05 (bugs-coeur B6). The notice guards against a
+// page drawing a fake browser bar in full screen; Hune trades it for calm.
+pref("full-screen-api.transition-duration.enter", "0 0");
+pref("full-screen-api.transition-duration.leave", "0 0");
+pref("full-screen-api.warning.timeout", 0);
+pref("full-screen-api.warning.delay", -1);
+// Same notice when a site takes the keyboard in full screen (Esc held).
+pref("full-screen-api.keyboardlock-warning.timeout", 0);
 pref("media.autoplay.blocking_policy", 0);
 pref("browser.newtab.preload", false);
 // Floorp's inactivity unloading: tabs unused for 30 min go to sleep when the
@@ -367,6 +384,13 @@ pref("pdfjs.featuresNotificationImpressionLimit", 0);
 // Ctrl+T opens the launcher (blurred window, floating address field); the
 // "+" button keeps opening the plain new tab page (Thomas, 2026-12-03).
 pref("hune.launcher.enabled", true);
+// Where a new tab opens: -1 Firefox's place, 0 at the end, 1 next to the
+// current tab. Floorp's "tab" feature wrote it at every start; that feature
+// is left out of the bundle (browser-features/chrome/common/mod.ts) and the
+// new tab command (workspaces override of BrowserCommands.openTab) reads it
+// with no default, so on a new profile Ctrl+T and the "+" button did
+// nothing (JOURNAL.md 2026-12-05, "Ctrl+T does nothing").
+pref("hune.browser.tabs.openNewTabPosition", -1);
 // New tab page sections, chosen in its own panel. Weather is off: when on,
 // the typed city goes to Open-Meteo (docs/connections.md).
 pref("hune.newtab.clock", true);
@@ -404,6 +428,13 @@ pref("hune.newtab.weather.city", "");
 // New spaces get their own container (own cookies and sign-ins); the space
 // dialog can pick another one or none (Thomas, 2026-12-03).
 pref("hune.spaces.ownContainer", true);
+// Videos and spaces (Thomas, 2026-12-05, bugs-coeur B7), both switches in
+// Settings > Tabs. Switching space pauses the videos playing in the space
+// left; music and picture-in-picture keep playing (hune-media).
+pref("hune.media.pauseVideosOnSpaceSwitch", true);
+// Switching tab leaves a video alone; on, Firefox moves a playing video to
+// its floating player. Off, as in Firefox, until the user wants it.
+pref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", false);
 // Folding a tab folder puts its tabs to sleep (Thomas, 2026-12-03).
 pref("hune.tabs.folderSleep", true);
 // Cookie banners hidden on web pages (hune/chrome/theme/cookies.css): Firefox

@@ -569,4 +569,12 @@ globalThis.HuneLocales.ja = {
   "Another backup is running. Try again in a moment.": "別のバックアップを実行中です。しばらくしてから再試行してください。",
   "Backup is not available in this window.": "このウィンドウではバックアップは利用できません。",
   "That did not work. Try again.": "うまくいきませんでした。もう一度お試しください。",
+  "Pause videos when you change space":
+    "スペースを切り替えたら動画を一時停止",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "離れたスペースの動画は一時停止します。音楽は再生を続けます。",
+  "Floating video when you change tab":
+    "タブを切り替えたらフローティング動画",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "別のタブに移ると、再生中の動画が小さなフローティングプレーヤーに移ります。",
 };

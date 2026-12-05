@@ -22,6 +22,7 @@ import {
   removeSpacesTopBarButton,
 } from "./layout.ts";
 import { tr } from "./locale.ts";
+import { isUntouched } from "../hune-launcher/keys.ts";
 import { sleepingTitles } from "./sleeping-titles.ts";
 import { takeKeyCommands } from "./keys.ts";
 import { applyShortcuts } from "./shortcuts.ts";
@@ -291,19 +292,53 @@ export default class HuneTheme extends NoraComponentBase {
       !Services.prefs.getBoolPref(ONBOARDING_SHOWN_PREF, false)
     ) {
       Services.prefs.setBoolPref(ONBOARDING_SHOWN_PREF, true);
-      win.setTimeout(() => {
+      const openWelcome = (tries: number): void => {
+        type FirstTab = {
+          linkedBrowser?: {
+            currentURI?: { spec: string };
+            webProgress?: { isLoadingDocument: boolean };
+            fixupAndLoadURIString: (url: string, opts: object) => void;
+          };
+        };
         const g = (globalThis as unknown as {
           gBrowser?: {
+            tabs: FirstTab[];
             selectedTab: unknown;
             addTab: (url: string, opts: object) => unknown;
           };
         }).gBrowser;
         if (!g) return;
+        const principal = Services.scriptSecurityManager.getSystemPrincipal();
+        // The welcome tour opens in the empty first tab: one tab on first
+        // run, not "New tab" and "Welcome" (bugs-coeur B3). The tab itself
+        // stays (same tab, same handle for whatever holds it). A first tab
+        // with a page, or one already loading somewhere (Hune opened from a
+        // link), stays as it is and the tour gets its own tab.
+        const first = g.tabs.length === 1 ? g.tabs[0] : null;
+        const browser = first?.linkedBrowser;
+        // Still loading its start page: look again a moment later.
+        if (
+          browser?.webProgress?.isLoadingDocument &&
+          isUntouched(browser.currentURI?.spec) && tries < 10
+        ) {
+          win.setTimeout(() => openWelcome(tries + 1), 500);
+          return;
+        }
+        if (
+          browser && isUntouched(browser.currentURI?.spec) &&
+          !browser.webProgress?.isLoadingDocument
+        ) {
+          g.selectedTab = first;
+          browser.fixupAndLoadURIString("about:welcome", {
+            triggeringPrincipal: principal,
+          });
+          return;
+        }
         g.selectedTab = g.addTab("about:welcome", {
-          triggeringPrincipal: Services.scriptSecurityManager
-            .getSystemPrincipal(),
+          triggeringPrincipal: principal,
         });
-      }, 1500);
+      };
+      win.setTimeout(() => openWelcome(0), 1500);
     }
 
     onCleanup(() => {

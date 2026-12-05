@@ -573,4 +573,12 @@ globalThis.HuneLocales.hi = {
     "एक और बैकअप चल रहा है। थोड़ी देर बाद फिर कोशिश करें।",
   "Backup is not available in this window.": "इस विंडो में बैकअप उपलब्ध नहीं है।",
   "That did not work. Try again.": "यह नहीं हो सका। फिर से कोशिश करें।",
+  "Pause videos when you change space":
+    "स्पेस बदलने पर वीडियो रोकें",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "जिस स्पेस को आप छोड़ते हैं, उसके वीडियो रुक जाते हैं। संगीत चलता रहता है।",
+  "Floating video when you change tab":
+    "टैब बदलने पर तैरता वीडियो",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "दूसरे टैब पर जाने पर चलता वीडियो एक छोटे तैरते प्लेयर में चला जाता है।",
 };

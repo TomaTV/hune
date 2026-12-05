@@ -2446,3 +2446,130 @@ by one against what Hune uses. The full table is in `docs/light.md`,
   bench alone 26 minutes).
 - New input `visual` (default true) on both workflows: `-f visual=false`
   skips `visual` and `visual-merge`.
+
+## 2026-12-05 - Core bugs from Thomas's first use (features/bugs-coeur)
+
+Thomas's notes on the v1 candidate (CI run 47551529996), items B1 to B7
+of the second pass. Reproduced headless on a copy of that very build
+(his per-user install copied to a scratch folder, fresh profiles; his own
+profile and install untouched); fixes checked on the same copy with the
+branch's UI and Hune layer put in (`feles-build before-mach`, then
+`hune/apply.ts`).
+
+- **B1, "Ctrl+T does nothing": cause.** Not the onboarding nor the Zen
+  import: on any new profile, Ctrl+T and the "+" button did nothing, and
+  the console had `NS_ERROR_UNEXPECTED ... nsIPrefBranch.getIntPref` once
+  per try. The new tab command is Floorp's workspaces override of
+  `BrowserCommands.openTab`
+  (`browser-features/chrome/static/overrides/modules/workspaces/index.ts`),
+  which reads `hune.browser.tabs.openNewTabPosition` with no default.
+  That pref has no default anywhere: Floorp's `tab` feature wrote it at
+  every start (`common/tab/openPosition`), and the removal pass of
+  2026-12-03 left `tab/index.ts` out of the bundle (`common/mod.ts`).
+  Profiles made before the removal kept the value, which is why the dev
+  builds and earlier tests never showed it; Thomas's install made a new
+  profile, and his steps (onboarding, import) only came first. Proof: on
+  the candidate, giving the pref a default in a running session made
+  Ctrl+T and the button open tabs at once, before and after a restart.
+  **Fix:** a default `-1` (Firefox's place) in `hune/prefs/hune.js`; no
+  Floorp file changes. Also, the Ctrl+T launcher no longer shows itself
+  over the old tab when no tab was opened (its Escape could have closed
+  that tab). Guard: `hune/qa.ts` check `newtab` (first start in French,
+  the tour with an import from a hand-made Zen profile, then Ctrl+T and the
+  button, again after a restart): on the candidate 3 findings (both ways
+  fail after the tour and after the restart, plus B3), with the fix ok.
+  Other prefs read without a default (single-argument `get*Pref("hune.…")`
+  in the bundle): only in pages' RPC calls that return null, or on a pref
+  change of a feature left out; none on a path the user takes.
+- **B2, "Make default" opened Explorer on `...\Hune\hune\`.** Hune ran
+  `explorer.exe ms-settings:defaultapps?registeredAppUser=Hune`. Explorer
+  reads its argument as switches and paths, cut it at `=`, and opened the
+  relative path "Hune" from hune.exe's folder: the install's own `hune\`
+  chrome folder (the symptom matches to the letter; not run on this PC,
+  Thomas is using it). **Fix:** the address goes to Windows' handler for
+  `ms-settings:` through Firefox's external protocol service
+  (`launchWithURI`, system default, no question), as a link would.
+  Firefox's own "Make default" button (about:preferences) called
+  `ShellService.setDefaultBrowser`, which needs the NSIS helper Hune does
+  not ship; `HuneDefaultBrowser.startup` (each window, `hune.manifest`)
+  points it at the same page. Test: `hune/default_browser_test.ts` (in
+  `check.ts`) loads the module with stubbed services: the ms-settings
+  handler gets the exact address and no process is started; the old code
+  fails it. On the fixed copy `getShellService().setDefaultBrowser` is
+  Hune's. Not seen: the Settings window itself (installed copy and a
+  screen needed, TESTER.md).
+- **B3, two tabs at first start.** The welcome tour was added next to the
+  first empty tab (`about:home`). It now loads in that tab when it is the
+  only one and still empty, once its start page has loaded
+  (`hune-theme/index.ts`); a first tab with a page or loading one (Hune
+  opened from a link) stays and the tour gets its own tab. A first
+  version closed the empty tab instead: the CI's session smoke and visual
+  bench lost the window they were driving ("Browsing context has been
+  discarded", run 47561755141), and so would anything holding that tab;
+  loading in place keeps the tab. `newtab` check: one tab,
+  `about:welcome`.
+- **B6, full screen.** `full-screen-api.transition-duration.enter/leave`
+  "0 0" (no black fade), `full-screen-api.warning.timeout` 0 and
+  `.warning.delay` -1 (no "is now full screen" notice, also not at the top
+  edge), `full-screen-api.keyboardlock-warning.timeout` 0; reasons in
+  `hune.js`. Pointer lock's notice (games) kept. The trade-off is written
+  there: the notice guards against a page drawing a fake browser bar.
+- **B7, a video playing after switching tab.** Thomas's decision (same
+  evening, replacing a first version that paused on every tab switch):
+  switching tab leaves the video alone, as before; switching space pauses
+  the videos of the space left, music keeps playing; both in Settings >
+  Tabs, 11 languages. New feature `hune-media`: on the spaces service's
+  `floorp.workspaces.changed`, the window whose space changed asks every
+  frame of the left space's tabs, through the `HuneMedia` actor pair (all
+  frames), to pause their playing `<video>` elements that have a picture;
+  `<audio>` and picture-in-picture keep playing. Switch "Pause videos when
+  you change space" (`hune.media.pauseVideosOnSpaceSwitch`, on). Switch
+  "Floating video when you change tab": Firefox's own
+  `media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled`
+  (present in Firefox 161, its about:preferences has the same setting),
+  off by default in `hune.js`; Gecko moves the video, not seen headless.
+  Firefox's `MediaController.pause()` was tried first: on Firefox 161 it
+  wants an argument and only sees media it already controls (audible for a
+  few seconds), so it missed the test page; the actor needs no Gecko
+  change. Limit: a page whose video plays outside the DOM keeps playing.
+  QA check `media` (a canvas-stream video and an inaudible looping
+  `<audio>`, both local): tab switch, both play; space switch, the video
+  pauses and the music plays; setting off, the video plays; the floating
+  player pref off by default. On the candidate: "a video kept playing in
+  the space left"; with the fix ok.
+- **B5, the first YouTube load stays black.** Same family as #49 is the
+  likely part: with `dom.ipc.processPrelaunch.enabled` false, the first web
+  page of a session waits for its content process to start, and on the
+  Windows runner that start sometimes never comes (#49, French and German
+  sessions). The other likely part is uBlock Origin's first start, which
+  holds requests until its lists are loaded: not measured here (the check
+  runs without it). New QA check `prelaunch`: `--prelaunch-rounds` fresh
+  French sessions per mode, the first local page's time and whether it
+  stays blank, the memory of all processes 3 s after, and one first
+  youtube.com load per mode. On this PC (headless, 3 rounds, candidate
+  build with the branch): off 342 ms median, 637 MB, 0 blank; Firefox's
+  default (3 spares) 328 ms, 678 MB (+40 to 60 MB); one spare 315 ms,
+  669 MB (+20 to 30 MB, the runs vary by about 50 MB); youtube.com until
+  loaded about 3.0 s in each mode (#49 never showed on this PC). **Decided:**
+  on, with one spare process (`dom.ipc.processPrelaunch.fission.number` 1),
+  reasons in `hune.js`, `docs/light.md` updated. The check reports a
+  finding only if the mode Hune ships leaves a first page blank.
+  On the Windows runner (run 47561755141, installed build, 4 rounds per
+  mode): off 347 ms median, 717 MB (662 to 723), 0 blank; one spare
+  363 ms, 684 MB (677 to 734), 0 blank; youtube.com until loaded 1.57 s
+  off, 1.59 s on. So the spare costs nothing measurable there and about
+  20 to 30 MB here; the first page is not faster at this scale. The point
+  is #49. With the spare on, the pages check needed a new session 0 times
+  (run 47561755141), once (run 47564800132, `restart-de-night-pdf`: no
+  `file` process) and 0 times (run 47566855478), in 4 French or German
+  sessions each: 1 in 12, against 5 in 16 in the four runs of the v1
+  verification. Fewer, not gone: the spare is a `web` process, and a PDF
+  or a local file needs a `file` one, which still starts on demand. Later
+  runs: off 323 and 348 ms, 659 and 667 MB; on 332 and 357 ms, 682 and
+  680 MB; 0 blank. Thomas's black YouTube page was not reproduced: none
+  of the first loads here was slow, with or without the spare.
+- **Final Windows run** (314d081, `-f test=true`), all jobs green, 21 of
+  21 checks (with `newtab`, `media`, `prelaunch`):
+  https://github.com/TomaTV/hune/actions/runs/47566855478. The run before
+  (1364d1f) had the test job green and the visual bench's popup sessions
+  failing on the tour loading in their tab; fixed in `hune/visual.ts`.

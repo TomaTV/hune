@@ -573,4 +573,12 @@ globalThis.HuneLocales.fr = {
     "Une autre sauvegarde est en cours. Réessayez dans un instant.",
   "Backup is not available in this window.": "La sauvegarde n'est pas disponible dans cette fenêtre.",
   "That did not work. Try again.": "Cela n'a pas marché. Réessayez.",
+  "Pause videos when you change space":
+    "Mettre en pause les vidéos en changeant d'espace",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "Les vidéos de l'espace que vous quittez se mettent en pause. La musique continue.",
+  "Floating video when you change tab":
+    "Vidéo flottante en changeant d'onglet",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Une vidéo en cours passe dans un petit lecteur flottant quand vous allez sur un autre onglet.",
 };

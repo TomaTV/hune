@@ -1063,6 +1063,9 @@ async function runSession(
         "intl.locale.requested": lang,
         "hune.theme.mode": theme,
         "browser.aboutwelcome.enabled": false,
+        // No welcome tour opening by itself in the first tab the bench drives
+        // (its own screens open about:welcome by address).
+        "hune.onboarding.shown": true,
         "layout.css.devPixelsPerPx": String(scale),
         "browser.shell.checkDefaultBrowser": false,
         // The clock and the date change at every run: off, so two passes compare.
@@ -1215,6 +1218,9 @@ async function reminderShot(
         "intl.locale.requested": lang,
         "hune.theme.mode": theme,
         "browser.aboutwelcome.enabled": false,
+        // No welcome tour opening by itself in the first tab the bench drives
+        // (its own screens open about:welcome by address).
+        "hune.onboarding.shown": true,
         "hune.defaultReminder.launches": 2,
       },
     });

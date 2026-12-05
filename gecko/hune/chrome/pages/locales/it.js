@@ -573,4 +573,12 @@ globalThis.HuneLocales.it = {
     "Un altro backup è in corso. Riprova tra un momento.",
   "Backup is not available in this window.": "Il backup non è disponibile in questa finestra.",
   "That did not work. Try again.": "Non ha funzionato. Riprova.",
+  "Pause videos when you change space":
+    "Metti in pausa i video quando cambi spazio",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "I video dello spazio che lasci vanno in pausa. La musica continua.",
+  "Floating video when you change tab":
+    "Video fluttuante quando cambi scheda",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Un video in riproduzione passa in un piccolo lettore fluttuante quando vai su un'altra scheda.",
 };

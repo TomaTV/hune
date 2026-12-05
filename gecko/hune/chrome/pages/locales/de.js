@@ -575,4 +575,12 @@ globalThis.HuneLocales.de = {
     "Eine andere Sicherung läuft. Gleich noch einmal versuchen.",
   "Backup is not available in this window.": "Sicherung ist in diesem Fenster nicht verfügbar.",
   "That did not work. Try again.": "Das hat nicht funktioniert. Erneut versuchen.",
+  "Pause videos when you change space":
+    "Videos beim Wechsel des Bereichs pausieren",
+  "The videos of the space you leave pause. Music keeps playing.":
+    "Die Videos des Bereichs, den Sie verlassen, pausieren. Musik läuft weiter.",
+  "Floating video when you change tab":
+    "Schwebendes Video beim Tab-Wechsel",
+  "A playing video moves to a small floating player when you go to another tab.":
+    "Ein laufendes Video wechselt in einen kleinen schwebenden Player, wenn Sie zu einem anderen Tab gehen.",
 };
