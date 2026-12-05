@@ -29,14 +29,10 @@ globalThis.HuneLocales.hi = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "बुकमार्क, इतिहास, पासवर्ड, कुकीज़ और खुले टैब, इस कंप्यूटर के ब्राउज़रों से पढ़े जाते हैं। कुछ भी आपके डिवाइस से बाहर नहीं जाता।",
   "Looking for browsers…": "ब्राउज़र खोजे जा रहे हैं…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge और अन्य Chromium ब्राउज़र: अगर पासवर्ड सीधे नहीं पढ़े जा सकते, तो वे CSV निर्यात के ज़रिए आते हैं।",
   "Found on this computer": "इस कंप्यूटर पर मिले",
   "Import…": "आयात करें…",
-  "Import opened in a new tab": "आयात एक नए टैब में खुला",
   "No other browser found on this computer.":
     "इस कंप्यूटर पर कोई अन्य ब्राउज़र नहीं मिला।",
-  "Import is not available here.": "आयात यहाँ उपलब्ध नहीं है।",
   "Private by default": "डिफ़ॉल्ट रूप से निजी",
   "No telemetry": "कोई टेलीमेट्री नहीं",
   ", no studies, no sponsored content.":
@@ -113,8 +109,6 @@ globalThis.HuneLocales.hi = {
   "Theme": "थीम",
   "System": "सिस्टम",
   "Compact mode": "कॉम्पैक्ट मोड",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "टैब और पता पट्टी छिपाएँ; वे विंडो के किनारे पर वापस आते हैं। Ctrl+B.",
   "Tabs in a sidebar": "साइडबार में टैब",
   "Off puts the tabs back in a row at the top.":
     "बंद करने पर टैब फिर से ऊपर एक पंक्ति में आ जाते हैं।",
@@ -258,6 +252,10 @@ globalThis.HuneLocales.hi = {
   "Frequent sites": "अक्सर देखी गई साइटें",
   "Glance": "झलक",
   "Glance at a link": "लिंक की झलक देखें",
+  "click": "क्लिक",
+  "wheel": "व्हील",
+  "Alt+click": "Alt+क्लिक",
+  "Ctrl+Alt+click": "Ctrl+Alt+क्लिक",
   "Hide cookie banners": "कुकी बैनर छिपाएँ",
   "How much memory Hune and each tab use.": "Hune और हर टैब कितनी मेमोरी इस्तेमाल करते हैं।",
   "Hune uses": "Hune का उपयोग",
@@ -529,6 +527,7 @@ globalThis.HuneLocales.hi = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "जब Hune कुल मिलाकर इससे ज़्यादा मेमोरी इस्तेमाल करता है, तो टैब भी स्लीप में चले जाते हैं, सबसे पुराने पहले।",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "निष्क्रिय होने पर मेमोरी खाली करें",
   "While you are away, Hune gives back memory it no longer needs.":
     "आपकी गैरमौजूदगी में Hune वह मेमोरी लौटा देता है जिसकी उसे अब ज़रूरत नहीं।",

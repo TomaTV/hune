@@ -2363,3 +2363,74 @@ by one against what Hune uses. The full table is in `docs/light.md`,
   allowed because the cause is in Gecko, not in Hune or the harness.
 - A run of the harness-only change (e179e6b), 47510268666, was green; a
   second run was cancelled (rule: no CI while investigating).
+
+## 2026-12-05 - Verification v1: the PDF check (#49), cause and fix
+
+- **The PDF was never the problem.** Every failing session since the
+  check exists (runs 47486481560, 47494118616, 47496767237, 47522986180)
+  logged the same `NS_ERROR_UNEXPECTED ... getLoadContextContentPrincipal`
+  (`browser-custom-element.mjs`, the remote browser's `construct()` without a
+  load context) at the certificate error page first, then at the PDF. Those
+  two are the only pages of the check that start a content process (`web`,
+  `file`); the others run in the parent or in the `privilegedabout` process
+  started with the browser. The first run of `hune/qa.ts` with the
+  page-level probe (`tmp/pdf49-diag-*`, not merged) showed it directly.
+- **Evidence** (CI runs 47530131994, 47530136205, 47530487799; 8 loops of
+  the pages check each, 144 sessions): in the 8 failing sessions no
+  `ipc:content-initializing` ever comes after the certificate error tab is
+  created, `ChromeUtils.getAllDOMProcesses()` keeps the three processes of
+  the start, and the MOZ_LOG of the session has two child logs fewer: no
+  content process is launched, for the certificate error nor for the PDF
+  and its retry. In the 136 good sessions the `web` and `file` processes are
+  launched at the tab's `construct()`, the same millisecond.
+- **Only French and German**: 8 of 96 French or German sessions, 0 of 48
+  English ones. Not about:preferences, the page just before: with the two
+  pages moved first in the session (`tmp/pdf49-reorder-*`, runs 47534793751
+  and 47534797357, 96 sessions), 5 French or German sessions failed the same
+  way at about 5 s instead of 40 s, still 0 English. Nothing in Hune's code calls
+  remoteness or process APIs (grepped); about:preferences in French or
+  German did not change the locale, a pref of the theme or the requested
+  locales (Marionette probe on this PC, where it never failed in about 20
+  sessions). The exact Gecko path (why no launch is attempted) is not
+  known: no debug build, and the release runtime logs nothing for it.
+- **Not the harness timing**: `openTab` and `closeOtherTabs` were not the
+  cause; the window handles of Marionette are UUIDs, so the
+  browsing-context id that `openTab` looks for never matches and it takes
+  the last handle, which is the new tab (harmless, kept).
+- **Fix**: what was retried did not help: a fresh tab in the same session
+  stayed blank in every failing session (the earlier fix), and moving the
+  pages did not avoid it. A new session does: when the certificate error or
+  the PDF is not drawn, `hune/qa.ts` keeps the state
+  (`restart-<locale>-<theme>-<page>` in `qa-pages.json`, with the list of
+  processes), quits, starts the same session again and opens that page
+  (40 s). Forced once on this PC: the new session drew the PDF. A failure
+  after it stays a finding. For users: whether a French Hune can leave a
+  first site or PDF blank is in TESTER.md ("v1 candidate", item 9).
+- **Proof**: three Windows runs in a row at the same commit, see the next
+  entry.
+
+## 2026-12-05 - Verification v1: final runs
+
+- Commit e057fe3, four Windows runs started together, all green on the
+  first try, 18 of 18 checks each:
+  - final run of the branch (its `visual` is the next `--baseline`, its
+    `hune-installer` the v1 candidate):
+    https://github.com/TomaTV/hune/actions/runs/47538953247
+  - proof runs at the same commit (`tmp/v1-pdf-proof-1..3`):
+    https://github.com/TomaTV/hune/actions/runs/47538956692,
+    https://github.com/TomaTV/hune/actions/runs/47538959862,
+    https://github.com/TomaTV/hune/actions/runs/47538963552
+- The new session of the pages check was needed 5 times in those 4 runs
+  (`restart-fr-day-pdf`, `restart-fr-night-pdf` ×3, `restart-de-day-pdf`),
+  always for the PDF, always French or German, always with no `file`
+  process in the list; each new session drew the PDF. So the check holds,
+  but the failure underneath is more frequent than the earlier runs showed
+  (5 of 16 French or German sessions).
+- **Same family, in English**: in the final run the visual bench's two
+  "day" window sessions (1x and 2x) show every local page "Waiting for
+  127.0.0.1…" and blank, the night sessions are drawn; in run 47528573508
+  the day 1x session did the same (the "still loading" captures, which the
+  bench now waits 20 s for, in vain). The first web page of those sessions
+  never got its process. This is the most important open point for the
+  v1: whether a real Hune on Windows can leave its first pages blank
+  (TESTER.md "v1 candidate", item 9; `docs/verification-v1.md` Q7).

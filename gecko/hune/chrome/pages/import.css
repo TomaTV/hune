@@ -15,6 +15,10 @@
   font-size: 14px;
 }
 
+/* The empty message sits in the grid of browser cards: one whole row, not
+   one card's width (it wrapped after "this"). */
+.imp-none { grid-column: 1 / -1; }
+
 .imp-sources {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -73,12 +77,15 @@
   font-weight: 600;
 }
 
+/* Two lines before the ellipsis: "Trouvé sur cet ordinateur" was cut
+   after "ordin…" in a card of the minimum width. */
 .imp-sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: 12px;
   color: var(--muted);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .imp-detail {

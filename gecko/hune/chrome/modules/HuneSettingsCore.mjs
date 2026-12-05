@@ -92,6 +92,8 @@ export function backupApi(bridge) {
         ? { ok: true, data: r.data }
         : { ok: false, error: r?.error ?? "unknown" };
     } catch (e) {
+      // The page only shows "That did not work": keep the cause.
+      console.error("[HuneSettings] backup", name, e);
       return { ok: false, error: String(e) };
     }
   };

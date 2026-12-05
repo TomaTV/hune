@@ -4,6 +4,40 @@ Everything the cloud session (Linux) cannot check is here. Times are
 estimates. When a check fails, write the exact error in
 `gecko/JOURNAL.md` (or send it to me).
 
+## v1 candidate: what only you can check (a few hours of real use)
+
+Everything a script can see was checked on 2026-12-05
+(`docs/verification-v1.md`). Left for you, in order:
+
+1. **Feel.** Start, first window, opening and switching tabs, scrolling a
+   long page, the day/night cross-fade. Anything that hesitates, write down
+   where.
+2. **Speed against Zen.** The same five sites in both; note which one
+   feels slower and how it shows (blank page, late images, typing lag).
+3. **Your accounts.** Google sign-in (password step), YouTube, Netflix and
+   Spotify (turn DRM on in Settings > Privacy first), one video call
+   (Meet or Discord).
+4. **Zen import.** Settings > Import > Zen (or `hune/migrate-profile.ts`,
+   3m): bookmarks, history, open tabs and passwords all there, nothing
+   twice.
+5. **Memory after a few hours.** Hune's memory page and the Task Manager,
+   next to Zen with the same tabs. Write both figures (question Q6 of the
+   verification).
+6. **Ads.** uBlock Origin ticked in the welcome tour: a news site without
+   ads, and the Settings switch says it is on.
+7. **French by default.** Menus, context menus (right click a tab, a link,
+   a page), the find bar (Ctrl+F) by day and by night.
+8. **Compact mode** (Ctrl+B), all three choices, with and without
+   bookmarks on the bar: nothing cut at the top of the tab list or the
+   page, the bar comes back at the edge.
+9. **The first site and the first PDF.** Several times: start Hune, open
+   a website, then a PDF from your disk. If a tab stays blank (white,
+   "Waiting for…" or "about:blank"), note it, then restart Hune: it is
+   what the CI hits now and then (#49), mostly in French or German. If
+   you see it once, the v1 waits.
+10. **Installer and default browser.** Install, Settings > Default apps
+    shows Hune, links from another app open in Hune.
+
 ## 1. Get the portable build (5 min)
 
 **Option A: the CI build (recommended).**
@@ -487,8 +521,10 @@ Afternoon fixes (same build or later):
 
 One command takes a capture of every screen, day and night, at 100 % and
 200 %, and writes one page to look at them all. Nothing is clicked on your
-computer: the windows are headless, the pages are local, no real profile or
-browser of yours is read (the importer is pointed at an empty folder).
+computer: the windows are headless, the pages are local, no data of your
+browsers is read. The importer still lists the browsers it finds on the
+computer (names and profile counts, seen on 2026-12-05); every profile
+name is replaced by "Profile N" before a capture, or no capture is taken.
 
 On GitHub (no build on your side): run the Windows workflow with the test
 pass, `gh run list --workflow hune-gecko-windows.yml`, then
@@ -503,7 +539,8 @@ cd gecko
 deno run -A hune/visual.ts --bin <Hune folder> --out _dist/hune-visual
 ```
 
-Useful options: `--themes night`, `--scales 1`, `--only pages`,
+Useful options: `--themes night`, `--scales 1`, `--lang fr` (another
+language, English by default), `--only pages`,
 `--only history,palette` (a group or screen ids), `--popups` (menus and
 panels, see below), `--baseline <folder>` (compare, next paragraph).
 

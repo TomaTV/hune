@@ -19,7 +19,8 @@
     new Intl.NumberFormat(lang, {
       maximumFractionDigits: bytes >= 1e9 ? 1 : 0,
     }).format(bytes >= 1e9 ? bytes / 1e9 : bytes / 1e6) +
-    (bytes >= 1e9 ? " GB" : " MB");
+    // " Go" and " Mo" in French: the unit is a word of the language.
+    " " + t(bytes >= 1e9 ? "GB" : "MB");
 
   function windows() {
     return [...Services.wm.getEnumerator("navigator:browser")].filter((w) =>

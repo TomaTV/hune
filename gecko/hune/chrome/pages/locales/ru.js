@@ -29,14 +29,10 @@ globalThis.HuneLocales.ru = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "Закладки, журнал, пароли, куки и открытые вкладки из браузеров на этом компьютере. Ничто не покидает ваше устройство.",
   "Looking for browsers…": "Поиск браузеров…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge и другие браузеры на Chromium: если пароли не удаётся прочитать напрямую, они переносятся через экспорт в CSV.",
   "Found on this computer": "Найдено на этом компьютере",
   "Import…": "Импортировать…",
-  "Import opened in a new tab": "Импорт открыт в новой вкладке",
   "No other browser found on this computer.":
     "Других браузеров на этом компьютере не найдено.",
-  "Import is not available here.": "Импорт здесь недоступен.",
   "Private by default": "Приватность по умолчанию",
   "No telemetry": "Никакой телеметрии",
   ", no studies, no sponsored content.":
@@ -114,8 +110,6 @@ globalThis.HuneLocales.ru = {
   "Theme": "Тема",
   "System": "Системная",
   "Compact mode": "Компактный режим",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Скрывает вкладки и адресную строку; они появляются у края окна. Ctrl+B.",
   "Tabs in a sidebar": "Вкладки на боковой панели",
   "Off puts the tabs back in a row at the top.":
     "Если выключено, вкладки возвращаются в ряд сверху.",
@@ -259,6 +253,10 @@ globalThis.HuneLocales.ru = {
   "Frequent sites": "Часто посещаемые сайты",
   "Glance": "Быстрый просмотр",
   "Glance at a link": "Быстрый просмотр ссылки",
+  "click": "щелчок",
+  "wheel": "колесо",
+  "Alt+click": "Alt+щелчок",
+  "Ctrl+Alt+click": "Ctrl+Alt+щелчок",
   "Hide cookie banners": "Скрывать баннеры куки",
   "How much memory Hune and each tab use.": "Сколько памяти используют Hune и каждая вкладка.",
   "Hune uses": "Hune использует",
@@ -530,6 +528,7 @@ globalThis.HuneLocales.ru = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "Вкладки тоже усыпляются, сначала самые старые, когда Hune в сумме использует больше этого объёма памяти.",
   "GB": "ГБ",
+  "MB": "МБ",
   "Free memory when idle": "Освобождать память при простое",
   "While you are away, Hune gives back memory it no longer needs.":
     "Пока вас нет, Hune возвращает память, которая ему больше не нужна.",

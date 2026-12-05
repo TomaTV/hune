@@ -607,9 +607,19 @@
   opacity: 1;
 }
 
+/* The bar and the bookmarks bar under it (its height measured by
+   hune-theme/topbar.ts, 4 px when empty): pulling up a fixed 30 px more cut
+   the top of the tab list and of the page. */
 :root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox:not(:hover, :focus-within) {
-  margin-top: calc(-1 * var(--hune-bar) + 4px) !important;
+  margin-top: calc(-1 * (var(--hune-bar) + var(--hune-bookmarks-h, 0px)) + 4px) !important;
   opacity: 0;
+}
+
+/* In compact mode the tab list does not rise beside the bookmarks bar
+   (bookmarks bar section below): hidden with the top bar, or sliding in
+   from the edge, its first row was cut. */
+:root[hune-theme][hune-urlbar-placed][hune-compact="true"] #sidebar-container {
+  margin-top: 0 !important;
 }
 
 :root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox {
@@ -1500,10 +1510,8 @@
   font-size: 12.5px !important;
 }
 
-/* Compact mode hides the bookmarks bar with the top bar. */
-:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox:has(#PersonalToolbar:not([collapsed="true"])):not(:hover, :focus-within) {
-  margin-top: calc(-1 * (var(--hune-bar) + 30px) + 4px) !important;
-}
+/* Compact mode hides the bookmarks bar with the top bar (compact mode
+   section). */
 
 /* On Hune's own pages the identity chip is the logo alone: the name next to
    it repeats what the window already says. */
@@ -2346,4 +2354,35 @@
   #hune-default-reminder {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------ find bar */
+
+/* Hune's colours and scheme, day and night. It followed the system's
+   scheme instead: by night on a light Windows, and by day on a dark one,
+   its background was the same tone as Hune's text, so the typed word and
+   the arrows were almost invisible (visual bench, find-bar). */
+:root[hune-theme="day"] findbar {
+  color-scheme: light;
+}
+
+:root[hune-theme="night"] findbar {
+  color-scheme: dark;
+}
+
+:root[hune-theme] findbar {
+  background: var(--hune-panel) !important;
+  color: var(--hune-text) !important;
+  border-top: 1px solid var(--hune-border) !important;
+}
+
+:root[hune-theme] findbar .findbar-textbox {
+  background: var(--hune-field-focus) !important;
+  color: var(--hune-text) !important;
+  border: 1px solid var(--hune-border) !important;
+  border-radius: var(--hune-r-control) !important;
+}
+
+:root[hune-theme] findbar :is(toolbarbutton, .checkbox-label, label, description) {
+  color: var(--hune-text-2) !important;
 }

@@ -29,14 +29,10 @@ globalThis.HuneLocales.ko = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "이 컴퓨터에 있는 브라우저에서 북마크, 기록, 비밀번호, 쿠키, 열린 탭을 읽어 옵니다. 기기 밖으로 나가는 것은 없습니다.",
   "Looking for browsers…": "브라우저를 찾는 중…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge 및 기타 Chromium 브라우저: 비밀번호를 직접 읽을 수 없으면 CSV 내보내기로 가져옵니다.",
   "Found on this computer": "이 컴퓨터에서 찾은 브라우저",
   "Import…": "가져오기…",
-  "Import opened in a new tab": "새 탭에서 가져오기를 열었습니다",
   "No other browser found on this computer.":
     "이 컴퓨터에서 다른 브라우저를 찾지 못했습니다.",
-  "Import is not available here.": "여기서는 가져오기를 사용할 수 없습니다.",
   "Private by default": "기본으로 지키는 개인 정보",
   "No telemetry": "원격 측정 없음",
   ", no studies, no sponsored content.": ", 연구 없음, 스폰서 콘텐츠 없음.",
@@ -112,8 +108,6 @@ globalThis.HuneLocales.ko = {
   "Theme": "테마",
   "System": "시스템",
   "Compact mode": "컴팩트 모드",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "탭과 주소 표시줄을 숨깁니다. 창 가장자리에서 다시 나타납니다. Ctrl+B.",
   "Tabs in a sidebar": "사이드바에 탭 표시",
   "Off puts the tabs back in a row at the top.":
     "끄면 탭이 위쪽에 한 줄로 다시 표시됩니다.",
@@ -256,6 +250,10 @@ globalThis.HuneLocales.ko = {
   "Frequent sites": "자주 방문한 사이트",
   "Glance": "훑어보기",
   "Glance at a link": "링크 훑어보기",
+  "click": "클릭",
+  "wheel": "휠",
+  "Alt+click": "Alt+클릭",
+  "Ctrl+Alt+click": "Ctrl+Alt+클릭",
   "Hide cookie banners": "쿠키 배너 숨기기",
   "How much memory Hune and each tab use.": "Hune과 각 탭이 사용하는 메모리 양입니다.",
   "Hune uses": "Hune 사용량",
@@ -527,6 +525,7 @@ globalThis.HuneLocales.ko = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "Hune이 전체적으로 이 메모리보다 많이 쓰면, 탭도 가장 오래된 것부터 절전 상태가 됩니다.",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "유휴 시 메모리 확보",
   "While you are away, Hune gives back memory it no longer needs.":
     "자리를 비운 동안 Hune은 더 이상 필요 없는 메모리를 돌려줍니다.",

@@ -29,14 +29,10 @@ globalThis.HuneLocales.zh = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "从这台电脑上的浏览器读取书签、历史记录、密码、Cookie 和打开的标签页。所有数据都不会离开您的设备。",
   "Looking for browsers…": "正在查找浏览器…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome、Edge 及其他 Chromium 浏览器：如果无法直接读取密码，可通过导出 CSV 文件导入。",
   "Found on this computer": "在这台电脑上找到",
   "Import…": "导入…",
-  "Import opened in a new tab": "已在新标签页中打开导入",
   "No other browser found on this computer.":
     "这台电脑上没有找到其他浏览器。",
-  "Import is not available here.": "此处无法使用导入功能。",
   "Private by default": "默认保护隐私",
   "No telemetry": "没有遥测",
   ", no studies, no sponsored content.":
@@ -57,7 +53,7 @@ globalThis.HuneLocales.zh = {
     "标签页在左侧，地址栏在顶部。",
   "Compact": "紧凑",
   "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "只显示页面。将指针移到窗口边缘时，标签页和地址栏会重新出现。Ctrl+Shift+S。",
+    "只显示页面。将指针移到窗口边缘时，标签页和地址栏会重新出现。Ctrl+B。",
   "Spaces": "空间",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "将工作与其他事务分开。每个空间都有自己的标签页；可在左下角切换。",
@@ -114,8 +110,6 @@ globalThis.HuneLocales.zh = {
   "Theme": "主题",
   "System": "系统",
   "Compact mode": "紧凑模式",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "隐藏标签页和地址栏；将指针移到窗口边缘时它们会重新出现。Ctrl+Shift+S。",
   "Tabs in a sidebar": "在侧栏中显示标签页",
   "Off puts the tabs back in a row at the top.":
     "关闭后，标签页会回到顶部横向排列。",
@@ -259,6 +253,10 @@ globalThis.HuneLocales.zh = {
   "Frequent sites": "常用网站",
   "Glance": "速览",
   "Glance at a link": "速览链接",
+  "click": "点击",
+  "wheel": "滚轮",
+  "Alt+click": "Alt+点击",
+  "Ctrl+Alt+click": "Ctrl+Alt+点击",
   "Hide cookie banners": "隐藏 Cookie 横幅",
   "How much memory Hune and each tab use.": "Hune 及每个标签页占用的内存。",
   "Hune uses": "Hune 占用",
@@ -530,6 +528,7 @@ globalThis.HuneLocales.zh = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "一旦 Hune 总共使用的内存超过此值，标签页也会进入休眠，最早的优先。",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "空闲时释放内存",
   "While you are away, Hune gives back memory it no longer needs.": "您离开时，Hune 会释放它不再需要的内存。",
   "Links that ask for a new window": "请求新窗口的链接",

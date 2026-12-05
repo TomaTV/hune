@@ -29,14 +29,10 @@ globalThis.HuneLocales.es = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "Marcadores, historial, contraseñas, cookies y pestañas abiertas, leídos desde los navegadores de este equipo. Nada sale de tu dispositivo.",
   "Looking for browsers…": "Buscando navegadores…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge y otros navegadores Chromium: las contraseñas llegan a través de una exportación CSV si no se pueden leer directamente.",
   "Found on this computer": "Encontrado en este equipo",
   "Import…": "Importar…",
-  "Import opened in a new tab": "Importación abierta en una pestaña nueva",
   "No other browser found on this computer.":
     "No se ha encontrado ningún otro navegador en este equipo.",
-  "Import is not available here.": "La importación no está disponible aquí.",
   "Private by default": "Privado por defecto",
   "No telemetry": "Sin telemetría",
   ", no studies, no sponsored content.":
@@ -57,7 +53,7 @@ globalThis.HuneLocales.es = {
     "Las pestañas a la izquierda, la barra de direcciones arriba.",
   "Compact": "Compacto",
   "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "Solo la página. Las pestañas y la barra de direcciones vuelven al borde de la ventana. Ctrl+Mayús+S.",
+    "Solo la página. Las pestañas y la barra de direcciones vuelven al borde de la ventana. Ctrl+B.",
   "Spaces": "Espacios",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "Separa el trabajo del resto. Cada espacio tiene sus propias pestañas; cambia de espacio abajo a la izquierda.",
@@ -114,8 +110,6 @@ globalThis.HuneLocales.es = {
   "Theme": "Tema",
   "System": "Sistema",
   "Compact mode": "Modo compacto",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Oculta las pestañas y la barra de direcciones; vuelven al borde de la ventana. Ctrl+Mayús+S.",
   "Tabs in a sidebar": "Pestañas en una barra lateral",
   "Off puts the tabs back in a row at the top.":
     "Desactivado, las pestañas vuelven a una fila arriba.",
@@ -260,6 +254,10 @@ globalThis.HuneLocales.es = {
   "Frequent sites": "Sitios frecuentes",
   "Glance": "Vistazo",
   "Glance at a link": "Echar un vistazo a un enlace",
+  "click": "clic",
+  "wheel": "rueda",
+  "Alt+click": "Alt+clic",
+  "Ctrl+Alt+click": "Ctrl+Alt+clic",
   "Hide cookie banners": "Ocultar avisos de cookies",
   "How much memory Hune and each tab use.": "Cuánta memoria usan Hune y cada pestaña.",
   "Hune uses": "Hune usa",
@@ -531,6 +529,7 @@ globalThis.HuneLocales.es = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "Las pestañas también se suspenden, las más antiguas primero, cuando Hune usa más de esta memoria en total.",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "Liberar memoria en reposo",
   "While you are away, Hune gives back memory it no longer needs.":
     "Mientras no estás, Hune devuelve la memoria que ya no necesita.",

@@ -29,14 +29,10 @@ globalThis.HuneLocales.pt = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "Favoritos, histórico, senhas, cookies e abas abertas, lidos dos navegadores deste computador. Nada sai do seu dispositivo.",
   "Looking for browsers…": "Procurando navegadores…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge e outros navegadores Chromium: as senhas vêm por uma exportação CSV se não puderem ser lidas diretamente.",
   "Found on this computer": "Encontrados neste computador",
   "Import…": "Importar…",
-  "Import opened in a new tab": "Importação aberta em uma nova aba",
   "No other browser found on this computer.":
     "Nenhum outro navegador encontrado neste computador.",
-  "Import is not available here.": "A importação não está disponível aqui.",
   "Private by default": "Privado por padrão",
   "No telemetry": "Sem telemetria",
   ", no studies, no sponsored content.":
@@ -114,8 +110,6 @@ globalThis.HuneLocales.pt = {
   "Theme": "Tema",
   "System": "Sistema",
   "Compact mode": "Modo compacto",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Oculta as abas e a barra de endereços; elas voltam na borda da janela. Ctrl+B.",
   "Tabs in a sidebar": "Abas em um painel lateral",
   "Off puts the tabs back in a row at the top.":
     "Desativado, as abas voltam a ficar em linha no topo.",
@@ -259,6 +253,10 @@ globalThis.HuneLocales.pt = {
   "Frequent sites": "Sites frequentes",
   "Glance": "Espiada",
   "Glance at a link": "Dar uma espiada em um link",
+  "click": "clique",
+  "wheel": "roda",
+  "Alt+click": "Alt+clique",
+  "Ctrl+Alt+click": "Ctrl+Alt+clique",
   "Hide cookie banners": "Ocultar avisos de cookies",
   "How much memory Hune and each tab use.": "Quanta memória o Hune e cada aba usam.",
   "Hune uses": "O Hune usa",
@@ -530,6 +528,7 @@ globalThis.HuneLocales.pt = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "As abas também entram em suspensão, das mais antigas primeiro, quando o Hune usar mais do que esta memória no total.",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "Liberar memória quando ocioso",
   "While you are away, Hune gives back memory it no longer needs.":
     "Enquanto você está ausente, o Hune devolve a memória de que não precisa mais.",

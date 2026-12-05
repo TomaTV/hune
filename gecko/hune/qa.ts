@@ -380,23 +380,32 @@ async function closeOtherTabs(m: MarionetteClient): Promise<void> {
   });
 }
 
-/** What the PDF tab looks like when it is not drawn (evidence for #49). */
-async function pdfState(m: MarionetteClient): Promise<string> {
+/**
+ * The pages of the check that start a content process (`web`, `file`): the
+ * only ones that issue #49 leaves blank.
+ */
+const STARTS_A_PROCESS = ["certerror", "pdf"];
+
+/** What a tab looks like when it is not drawn (evidence for #49). */
+async function tabState(m: MarionetteClient): Promise<string> {
   try {
     await m.setContext("chrome");
     const chrome = await m.executeScript(
       "const b = gBrowser.selectedBrowser; return JSON.stringify({ tabs: gBrowser.tabs.length, uri: b.currentURI?.spec, bc: b.browsingContext?.id, busy: gBrowser.selectedTab.hasAttribute('busy'), remote: b.isRemoteBrowser });",
+    );
+    const procs = await m.executeScript(
+      "return ChromeUtils.getAllDOMProcesses().map((p) => p.remoteType || 'parent').join(',');",
     );
     const handles = await m.send("WebDriver:GetWindowHandles");
     await m.setContext("content");
     const content = await m.executeScript(
       "return JSON.stringify({ href: location.href, ready: document.readyState, viewer: !!document.querySelector('#viewer'), pages: document.querySelectorAll('.page').length });",
     );
-    return `PDF not drawn: chrome=${chrome} handles=${
+    return `not drawn: processes=${procs} chrome=${chrome} handles=${
       JSON.stringify(handles)
     } content=${content}`;
   } catch (e) {
-    return `PDF not drawn, state unreadable: ${e}`;
+    return `not drawn, state unreadable: ${e}`;
   }
 }
 
@@ -543,23 +552,22 @@ async function checkPages(
   for (const lang of langs) {
     for (const theme of themes) {
       const label = `${lang}-${theme}`;
+      const prefs = {
+        "intl.locale.requested": lang,
+        "hune.theme.mode": theme,
+        // Opened by the check itself, not by the first-run flow.
+        "browser.aboutwelcome.enabled": false,
+      };
       let s: Session;
       try {
-        s = await start(bin, {
-          prefs: {
-            "intl.locale.requested": lang,
-            "hune.theme.mode": theme,
-            // Opened by the check itself, not by the first-run flow.
-            "browser.aboutwelcome.enabled": false,
-          },
-        });
+        s = await start(bin, { prefs });
       } catch (e) {
         f.push(
           finding("pages", `${label}: start`, String(e), "blocks daily use"),
         );
         continue;
       }
-      const { m } = s;
+      let m = s.m;
       await m.setContext("chrome");
       const appLocale = await m.executeScript(
         "return Services.locale.appLocaleAsBCP47;",
@@ -597,19 +605,24 @@ async function checkPages(
           loaded = Boolean(
             await poll(() => m.executeScript(p.ready), Boolean, wait),
           );
-          if (!loaded && p.name === "pdf") {
-            // Issue #49: now and then Gecko leaves the PDF tab blank (no load
-            // context, NS_ERROR_UNEXPECTED from browser-custom-element.mjs,
-            // nothing from Hune). One fresh tab; the first state is kept.
-            d[`pdf-retry-${label}`] = await pdfState(m);
+          if (!loaded && STARTS_A_PROCESS.includes(p.name)) {
+            // Issue #49: in some French and German sessions on the Windows
+            // runner no content process ever starts for the first page that
+            // needs one (the certificate error, the PDF); a new tab of the
+            // same session stays blank too. A new session draws it. The
+            // first state is kept (JOURNAL.md 2026-12-05 "Verification v1").
+            d[`restart-${label}-${p.name}`] = await tabState(m);
+            await quit(s);
+            s = await start(bin, { prefs });
+            m = s.m;
             await openTab(m, p.url);
-            await closeOtherTabs(m);
-            await m.setContext("content");
             loaded = Boolean(
               await poll(() => m.executeScript(p.ready), Boolean, 40),
             );
           }
-          if (!loaded && p.name === "pdf") error = await pdfState(m);
+          if (!loaded && STARTS_A_PROCESS.includes(p.name)) {
+            error = await tabState(m);
+          }
           title = await m.getTitle();
           await sleep(1500); // late errors and fonts
           shot = path.join("shots", `${p.name}-${label}.png`);
@@ -640,7 +653,9 @@ async function checkPages(
             `${p.name} (${label}) did not load`,
             error ||
               `page not drawn after ${
-                p.name === "pdf" ? "15 s and a fresh tab (40 s)" : "20 s"
+                STARTS_A_PROCESS.includes(p.name)
+                  ? "a first try and a new session (40 s)"
+                  : "20 s"
               }`,
             p.name === "pdf" || p.name === "certerror"
               ? "visible bug"

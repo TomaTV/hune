@@ -152,6 +152,23 @@ Deno.test("CA-01 : a page without the bridge, or a failing call, never throws", 
   assertEquals((await failing.list()).error, "private-window-unsupported");
 });
 
+Deno.test("CA-02 : a backup call that throws leaves its cause in the console", async () => {
+  const logged: unknown[][] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => void logged.push(args);
+  try {
+    const failing = backupApi({
+      NRWorkspacesBackupNow: () => Promise.reject(new Error("boom")),
+    });
+    assertEquals((await failing.now()).ok, false);
+  } finally {
+    console.error = original;
+  }
+  assertEquals(logged.length, 1);
+  assertEquals(logged[0][1], "NRWorkspacesBackupNow");
+  assertEquals(String(logged[0][2]), "Error: boom");
+});
+
 Deno.test("CA-01 : backups are sorted and cleaned for the list", () => {
   const list = sortBackups([
     { fileName: "a", kind: "weird", capturedAt: 5, tabCount: "x" },

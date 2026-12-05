@@ -5,6 +5,7 @@
 //
 //   deno run -A hune/visual.ts --bin <Hune folder> [--out _dist/hune-visual]
 //       [--themes day,night] [--scales 1,2] [--only pages,window,popups]
+//       [--lang fr]
 //       [--baseline <folder of a previous run>] [--fail-on-change]
 //
 // Each screen is a full window capture (the interface and the page), taken
@@ -42,6 +43,8 @@ const ROOT = path.resolve(
   "..",
 );
 const IS_WINDOWS = Deno.build.os === "windows";
+/** Interface language of every capture (--lang, English by default). */
+let lang = "en-US";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -744,6 +747,10 @@ const SCREENS: Screen[] = [
     title: "Tab context menu",
     group: "popups",
     async prep(c) {
+      // Firefox loads the menu's strings on the first pointer over the tabs
+      // (Tabbrowser, tabContextFTLInserter): without it, empty rows.
+      await c.chrome("gBrowser.translateTabContextMenu();");
+      await sleep(500);
       await c.chrome(
         `document.getElementById("tabContextMenu")
            .openPopup(gBrowser.selectedTab, "after_start", 0, 0, true);`,
@@ -793,7 +800,9 @@ const SCREENS: Screen[] = [
     group: "popups",
     async prep(c) {
       await c.chrome(
-        `gURLBar.focus(); gURLBar.value = "doc"; gURLBar.startQuery({ allowAutofill: false });`,
+        // startQuery on a value set by script opened no results (run
+        // 47528573508); search() types the word and opens them.
+        `gURLBar.focus(); gURLBar.search("doc");`,
       );
       await sleep(1500);
     },
@@ -971,6 +980,17 @@ async function capture(
   try {
     await within(90_000, screen.prep(c));
     await c.m.setContext("chrome");
+    // A capture waits for the tabs still loading (up to 20 s). A page
+    // still "Waiting for 127.0.0.1" after that never got its content
+    // process (issue #49, JOURNAL.md 2026-12-05 "final runs").
+    await poll(
+      () =>
+        c.chrome(
+          "return gBrowser.tabs.some((t) => t.hasAttribute('busy'));",
+        ) as Promise<boolean>,
+      (busy) => !busy,
+      20,
+    );
     await sleep(c.settle);
     await maskProfiles(c);
     if (popupMode) {
@@ -1035,7 +1055,7 @@ async function runSession(
     s = await start(bin, {
       headed: popupMode,
       prefs: {
-        "intl.locale.requested": "en-US",
+        "intl.locale.requested": lang,
         "hune.theme.mode": theme,
         "browser.aboutwelcome.enabled": false,
         "layout.css.devPixelsPerPx": String(scale),
@@ -1187,7 +1207,7 @@ async function reminderShot(
   try {
     const s = await start(bin, {
       prefs: {
-        "intl.locale.requested": "en-US",
+        "intl.locale.requested": lang,
         "hune.theme.mode": theme,
         "browser.aboutwelcome.enabled": false,
         "hune.defaultReminder.launches": 2,
@@ -1241,6 +1261,7 @@ async function main(): Promise<void> {
   const out = path.resolve(
     arg("--out", path.join(ROOT, "_dist", "hune-visual")),
   );
+  lang = arg("--lang", "en-US");
   const themes = arg("--themes", "day,night").split(",");
   const scales = arg("--scales", "1,2").split(",").map(Number);
   // --only: group names and/or screen ids; no group named means all groups.

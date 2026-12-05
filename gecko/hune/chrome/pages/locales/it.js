@@ -29,14 +29,10 @@ globalThis.HuneLocales.it = {
   "Bookmarks, history, passwords, cookies and open tabs, read from the browsers on this computer. Nothing leaves your device.":
     "Segnalibri, cronologia, password, cookie e schede aperte, letti dai browser di questo computer. Nulla lascia il tuo dispositivo.",
   "Looking for browsers…": "Ricerca dei browser…",
-  "Chrome, Edge and other Chromium browsers: passwords come through a CSV export if they cannot be read directly.":
-    "Chrome, Edge e gli altri browser Chromium: le password passano da un’esportazione CSV se non possono essere lette direttamente.",
   "Found on this computer": "Trovati su questo computer",
   "Import…": "Importa…",
-  "Import opened in a new tab": "Importazione aperta in una nuova scheda",
   "No other browser found on this computer.":
     "Nessun altro browser trovato su questo computer.",
-  "Import is not available here.": "L’importazione non è disponibile qui.",
   "Private by default": "Privato per impostazione predefinita",
   "No telemetry": "Nessuna telemetria",
   ", no studies, no sponsored content.":
@@ -57,7 +53,7 @@ globalThis.HuneLocales.it = {
     "Le schede a sinistra, la barra degli indirizzi in alto.",
   "Compact": "Compatta",
   "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "Solo la pagina. Schede e barra degli indirizzi riappaiono al bordo della finestra. Ctrl+Maiusc+S.",
+    "Solo la pagina. Schede e barra degli indirizzi riappaiono al bordo della finestra. Ctrl+B.",
   "Spaces": "Spazi",
   "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
     "Tieni separato il lavoro dal resto. Ogni spazio ha le sue schede; cambia spazio in basso a sinistra.",
@@ -114,8 +110,6 @@ globalThis.HuneLocales.it = {
   "Theme": "Tema",
   "System": "Sistema",
   "Compact mode": "Modalità compatta",
-  "Hide the tabs and the address bar; they come back at the window edge. Ctrl+Shift+S.":
-    "Nasconde le schede e la barra degli indirizzi; riappaiono al bordo della finestra. Ctrl+Maiusc+S.",
   "Tabs in a sidebar": "Schede in una barra laterale",
   "Off puts the tabs back in a row at the top.":
     "Se disattivato, le schede tornano in fila in alto.",
@@ -259,6 +253,10 @@ globalThis.HuneLocales.it = {
   "Frequent sites": "Siti frequenti",
   "Glance": "Occhiata",
   "Glance at a link": "Dai un'occhiata a un link",
+  "click": "clic",
+  "wheel": "rotellina",
+  "Alt+click": "Alt+clic",
+  "Ctrl+Alt+click": "Ctrl+Alt+clic",
   "Hide cookie banners": "Nascondi banner dei cookie",
   "How much memory Hune and each tab use.": "Quanta memoria usano Hune e ogni scheda.",
   "Hune uses": "Hune usa",
@@ -530,6 +528,7 @@ globalThis.HuneLocales.it = {
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
     "Anche le schede vanno in sospensione, prima le più vecchie, quando Hune usa più di questa memoria in totale.",
   "GB": "GB",
+  "MB": "MB",
   "Free memory when idle": "Libera memoria quando inattivo",
   "While you are away, Hune gives back memory it no longer needs.":
     "Quando sei via, Hune restituisce la memoria che non gli serve più.",
