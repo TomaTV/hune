@@ -13,18 +13,38 @@ import {
   backupApi,
   IDLE_RECLAIM_PREF,
   MEMORY_MB,
+  parseLanguages,
+  PREFERENCE_ANCHORS,
+  PREFERENCE_PANES,
+  prefsToReset,
   readBackupConfig,
+  readCompact,
   readExitOnLastTab,
   readIdleReclaim,
   readMemoryThresholdMB,
+  readProxy,
+  readSleepEnabled,
+  readSleepMinutes,
+  SECTION_IDS,
+  sectionFor,
   setAutoBackup,
+  setCompact,
   setExitOnLastTab,
   setIdleReclaim,
+  setManualProxy,
   setMemoryThresholdMB,
+  setSleepEnabled,
+  setSleepMinutes,
   sortBackups,
   SPACES_CONFIG_PREF,
   UNLOAD_PREF,
 } from "./chrome/modules/HuneSettingsCore.mjs";
+import {
+  PREFERENCE_ANCHORS as URL_ANCHORS,
+  PREFERENCE_PANES as URL_PANES,
+  SETTINGS_SECTIONS,
+  settingsSection,
+} from "../browser-features/chrome/common/hune-pages/url.ts";
 
 /** The string prefs of Services.prefs, in memory. */
 function fakePrefs(initial: Record<string, string> = {}) {
@@ -262,7 +282,7 @@ Deno.test("CA-02 : the hub is not packaged and about:hub opens Hune's settings",
   );
   assert(
     startup.includes("huneAboutPages()") &&
-      /settings: \{[^}]*redirects: \["about:hub"\]/.test(routes),
+      /settings: \{[^}]*redirects: \["about:hub"/.test(routes),
     "about:hub no longer leads to Hune's settings",
   );
 
@@ -310,5 +330,188 @@ Deno.test("CA-02 : the hub is not packaged and about:hub opens Hune's settings",
   assert(
     /about:\(settings\|hub\)/.test(child),
     "the backup bridge is not for about:settings",
+  );
+});
+
+// --- redesign T4: ten sections ------------------------------------------------
+
+/** Prefs of every type, in memory. */
+function anyPrefs(initial: Record<string, string | number | boolean> = {}) {
+  const v = new Map(Object.entries(initial));
+  const get = (n: string, d: unknown) => (v.has(n) ? v.get(n) : d);
+  return {
+    v,
+    getBoolPref: get,
+    getIntPref: get,
+    getStringPref: get,
+    setBoolPref: (n: string, x: boolean) => void v.set(n, x),
+    setIntPref: (n: string, x: number) => void v.set(n, x),
+    setStringPref: (n: string, x: string) => void v.set(n, x),
+  };
+}
+
+const pagesDir = new URL("./chrome/pages/", import.meta.url);
+const settingsJs = Deno.readTextFileSync(new URL("settings.js", pagesDir));
+
+Deno.test("CA-01 : the settings have the ten sections, in the order of the nav", () => {
+  const ids = [...settingsJs.matchAll(/^ {6}id: "([a-z]+)",$/gm)].map((m) =>
+    m[1]
+  );
+  assertEquals(ids, SECTION_IDS);
+  assertEquals(SECTION_IDS, SETTINGS_SECTIONS);
+  assertEquals(SECTION_IDS.length, 10);
+  const html = Deno.readTextFileSync(new URL("settings.html", pagesDir));
+  assert(
+    html.includes('class="ui"'),
+    "the page opts in to the shared components",
+  );
+});
+
+Deno.test("CA-01 : a Firefox pane or anchor leads to the same section in the page and in the address bar", () => {
+  assertEquals(PREFERENCE_PANES, URL_PANES);
+  assertEquals(PREFERENCE_ANCHORS, URL_ANCHORS);
+  for (
+    const ref of [
+      "",
+      "general",
+      "paneGeneral",
+      "home",
+      "paneHome",
+      "privacy-permissions",
+      "privacy-logins",
+      "paneSearch",
+      "containers",
+      "experimental",
+      "morefrommozilla",
+      "downloads",
+      "tabs",
+      "advanced",
+      "unknown",
+    ]
+  ) {
+    assertEquals(sectionFor(ref), settingsSection(ref), `"${ref}"`);
+  }
+  assertEquals(sectionFor("#privacy"), "privacy");
+  assertEquals(sectionFor("home"), "appearance");
+  assertEquals(sectionFor("unknown"), "");
+});
+
+Deno.test("CA-01 : compact mode is one choice over its two prefs", () => {
+  const p = anyPrefs();
+  assertEquals(readCompact(p), "off");
+  setCompact(p, "left");
+  assertEquals(readCompact(p), "left");
+  assertEquals(p.v.get("hune.compact.enabled"), true);
+  setCompact(p, "top");
+  assertEquals(readCompact(p), "top");
+  setCompact(p, "full");
+  assertEquals(readCompact(p), "full");
+  setCompact(p, "off");
+  assertEquals(readCompact(p), "off");
+  // The mode survives the switch off, so the shortcut comes back to it.
+  assertEquals(p.v.get("hune.compact.mode"), "full");
+  assertEquals(
+    readCompact(
+      anyPrefs({ "hune.compact.enabled": true, "hune.compact.mode": "weird" }),
+    ),
+    "full",
+  );
+});
+
+Deno.test("CA-01 : tab sleep on or off and its delay keep the other sleep settings", () => {
+  const p = fakePrefs({
+    [UNLOAD_PREF]:
+      '{"enabled":true,"memoryThresholdMB":2048,"minInactiveMinutes":30,"excludePatterns":["a.com"]}',
+  });
+  assertEquals(readSleepEnabled(p), true);
+  setSleepEnabled(p, false);
+  assertEquals(readSleepEnabled(p), false);
+  assert(setSleepMinutes(p, 60));
+  assertEquals(readSleepMinutes(p), 60);
+  assertEquals(setSleepMinutes(p, 0), false);
+  assertEquals(setSleepMinutes(p, "x"), false);
+  const saved = json(p, UNLOAD_PREF);
+  assertEquals(saved.memoryThresholdMB, 2048);
+  assertEquals(saved.excludePatterns, ["a.com"]);
+  assertEquals(readSleepMinutes(fakePrefs()), 30);
+  assertEquals(readSleepEnabled(fakePrefs()), true);
+});
+
+Deno.test("CA-01 : the languages websites are asked for are checked, in order, without repeats", () => {
+  assertEquals(parseLanguages("fr, en-US en;fr"), ["fr", "en-US", "en"]);
+  assertEquals(parseLanguages("FR-fr"), ["fr-FR"]);
+  assertEquals(parseLanguages("fr, not a code!"), null);
+  assertEquals(parseLanguages("  "), null);
+  assertEquals(parseLanguages(undefined), null);
+});
+
+Deno.test("CA-01 : the proxy keeps Firefox's values and refuses a bad address or port", () => {
+  const p = anyPrefs();
+  assertEquals(readProxy(p), "system");
+  p.v.set("network.proxy.type", 0);
+  assertEquals(readProxy(p), "none");
+  p.v.set("network.proxy.type", 1);
+  assertEquals(readProxy(p), "manual");
+  assert(setManualProxy(p, " proxy.local ", "8080"));
+  assertEquals(p.v.get("network.proxy.http"), "proxy.local");
+  assertEquals(p.v.get("network.proxy.ssl_port"), 8080);
+  assertEquals(setManualProxy(p, "", 80), false);
+  assertEquals(setManualProxy(p, "a b", 80), false);
+  assertEquals(setManualProxy(p, "h", 0), false);
+  assertEquals(setManualProxy(p, "h", 70000), false);
+  assertEquals(setManualProxy(p, "h", "x"), false);
+  assertEquals(p.v.get("network.proxy.http"), "proxy.local");
+});
+
+Deno.test("CA-01 : the reset leaves the spaces and their backup alone", () => {
+  assertEquals(
+    prefsToReset([
+      "hune.theme.mode",
+      SPACES_CONFIG_PREF,
+      BACKUP_CONFIG_PREF,
+      "hune.workspaces.v4.store",
+      "hune.theme.mode",
+      "",
+      "a.b",
+    ]),
+    ["a.b", "hune.theme.mode"],
+  );
+});
+
+Deno.test("CA-01 : every pref a row of the layout reads has Hune's default", () => {
+  const dir = new URL("./prefs/", import.meta.url);
+  const declared = ["hune.js", "topbar.js", "sidebar.js", "pages.js"].map((f) =>
+    Deno.readTextFileSync(new URL(f, dir))
+  ).join("\n");
+  for (
+    const name of [
+      "hune.urlbar.position",
+      "hune.urlbar.align",
+      "hune.urlbar.maxWidth",
+      "hune.topbar.mode",
+      "hune.ui.animationMs",
+      "hune.spaces.showIcons",
+      "hune.media.pauseVideosOnSpaceSwitch",
+      "hune.update.enabled",
+    ]
+  ) {
+    assert(declared.includes(`pref("${name}"`), `${name} has no default`);
+    assert(settingsJs.includes(`"${name}"`), `${name} is not a setting`);
+  }
+  // The video settings of PLAN.md T4: off for the floating player.
+  assert(
+    /enable-when-switching-tabs\.enabled", false\)/.test(declared),
+    "the floating player is off by default",
+  );
+});
+
+Deno.test("CA-01 : each section's text is looked up, not hard-coded in the page", () => {
+  // Every row title goes through t(): buildRow translates label and hint.
+  assert(/make\("div", "t"[^;]*t\(row\.label\)\)/.test(settingsJs));
+  assert(/make\("div", "d", t\(row\.hint\)\)/.test(settingsJs));
+  // The search lists the matching settings and jumps to their section.
+  assert(
+    settingsJs.includes('row.querySelectorAll(".row[data-search]")') ||
+      settingsJs.includes('section.querySelectorAll(".row[data-search]")'),
   );
 });

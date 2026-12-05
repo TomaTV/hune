@@ -141,3 +141,12 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/pages/ui.css` (new, imported by `base.css`), `hune/chrome/pages/{downloads,passwords,extensions}.{html,js}` (new, empty) | Shared components of the redesign, opt-in with `class="ui"`; empty pages for T5 and T6 | Redesign T0 |
 | `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
 | `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |
+
+## Redesign T4: settings
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `hune/chrome/pages/settings.{html,js,css}`, `modules/HuneSettingsCore.mjs`, `hune/settings_test.ts` | Ten sections, each its own page at `hune://settings/<section>`; search jumps to a setting; every row of `about:preferences` folded in; reset, proxy, languages, updates, space entries | Redesign T4 |
+| `browser-features/chrome/common/hune-pages/url.ts` (`SETTINGS_SECTIONS`, `PREFERENCE_PANES`, `PREFERENCE_ANCHORS`), `hune/routes_test.ts` | `about:preferences` redirects to Hune settings (the `pending` entry became a redirect) | Redesign T4 |
+| `hune/prefs/pages.js` (T4 section) | Defaults of the layout prefs the settings write (`hune.urlbar.*`, `hune.topbar.mode`, `hune.ui.animationMs`, `hune.spaces.showIcons`) | Redesign T4 |
+| `hune/qa.ts` (routes, preferences page), `hune/visual.ts` (settings sections by hash) | The checks follow the redirect and the one-section-per-page layout | Redesign T4 |

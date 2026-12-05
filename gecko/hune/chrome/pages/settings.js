@@ -9,6 +9,16 @@
 "use strict";
 
 (() => {
+  // about:preferences is Hune's settings (hune-pages/url.ts): the backup of
+  // tabs and spaces is reached through an actor that matches about:settings
+  // and about:hub only, so the page moves there, to the matching section.
+  if (!/^about:(settings|hub)([?#]|$)/.test(location.href)) {
+    const wanted = ChromeUtils.importESModule(
+      "resource://hune-modules/HuneSettingsCore.mjs",
+    ).sectionFor(location.hash);
+    location.replace("about:settings" + (wanted ? "#" + wanted : ""));
+    return;
+  }
   const root = document.documentElement;
   const prefs = Services.prefs;
   const t = globalThis.HuneI18n?.t ?? ((s) => s);
@@ -123,561 +133,1061 @@
     ["context_shareSelectedTabs", "Share"],
   ];
 
-  // kind: toggle | choice | action | custom. "invert" shows the opposite of
-  // a bool pref. "get"/"set" replace plain pref access when one row writes
-  // several prefs.
+  // Sections of the nav, each its own page at hune://settings/<id>
+  // (about:settings#<id>). Rows: kind toggle | choice (segmented) | select |
+  // range | action | custom. "invert" shows the opposite of a bool pref.
+  // "get"/"set" replace plain pref access when one row writes several
+  // prefs; "watch" lists the prefs that redraw it. "enabled" greys a row
+  // out (with "watch" for the prefs it reads). "sub" indents a row under
+  // the one above. "stack" puts a custom row's content under its text.
+  const ICONS = {
+    sliders:
+      '<path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/>',
+    palette:
+      '<path d="M8 2a6 6 0 1 0 0 12c.9 0 1.3-.6 1.3-1.2 0-.8-.6-1-.6-1.8 0-.6.5-1 1.1-1H11a3 3 0 0 0 3-3C14 4.3 11.3 2 8 2z"/><path d="M5 7.5h.01M7 4.8h.01M10.2 5.2h.01"/>',
+    layers: '<path d="M8 2.5l6 3-6 3-6-3z"/><path d="M2 8.5l6 3 6-3"/>',
+    search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
+    shield: '<path d="M8 2l5 2v3.6c0 3-2.1 5.3-5 6.4-2.9-1.1-5-3.4-5-6.4V4z"/>',
+    key: '<circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4l5.9-5.9M11 5l2 2"/>',
+    download: '<path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"/>',
+    keyboard:
+      '<rect x="1.5" y="4" width="13" height="8" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 9.5h6"/>',
+    code: '<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/>',
+    info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5h.01"/>',
+    chevd: '<path d="M3.5 6L8 10.5 12.5 6"/>',
+    trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8"/>',
+    close: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  };
+
+  const SPACES_STORE_PREF = "hune.workspaces.v4.store";
+  const onTop = () =>
+    prefs.getStringPref("hune.urlbar.position", "top") !== "side";
+  const sideTop = () =>
+    prefs.getStringPref("hune.urlbar.position", "top") === "side";
+  const URLBAR_POSITION = "hune.urlbar.position";
+
   const SECTIONS = [
     {
       id: "general",
       title: "General",
-      rows: [
+      icon: "sliders",
+      lead: "Startup, language and updates.",
+      groups: [
         {
-          kind: "choice",
-          label: "When Hune starts",
-          pref: "browser.startup.page",
-          type: "int",
-          fallback: 3,
-          options: [[3, "Reopen my tabs"], [1, "New tab"]],
-          hint: "Only the active tab loads; the others wait until you open them.",
+          title: "Startup",
+          rows: [
+            {
+              kind: "choice",
+              label: "When Hune starts",
+              pref: "browser.startup.page",
+              type: "int",
+              fallback: 3,
+              options: [[3, "Reopen my tabs"], [1, "New tab"]],
+              hint: "Only the active tab loads; the others wait until you open them.",
+            },
+            {
+              kind: "custom",
+              label: "Default browser",
+              hint: "Hune is not your default browser yet. The button opens Windows' Default apps.",
+              render: renderDefaultBrowser,
+              keywords: "default browser windows",
+            },
+          ],
         },
         {
-          kind: "custom",
-          label: "Default browser",
-          render: renderDefaultBrowser,
-          keywords: "default browser windows",
+          title: "Language",
+          rows: [
+            {
+              kind: "custom",
+              label: "Language",
+              hint: "Hune's pages and the browser's menus.",
+              render: renderLanguage,
+              keywords:
+                "langue idioma sprache lingua língua язык 语言 言語 언어 भाषा لغة french français english",
+            },
+            {
+              kind: "custom",
+              label: "Preferred languages of websites",
+              render: renderWebsiteLanguages,
+              watch: ["intl.accept_languages"],
+              keywords: "accept languages websites content translate",
+            },
+          ],
         },
         {
-          kind: "custom",
-          label: "Language",
-          hint: "Hune's pages and the browser's menus.",
-          render: renderLanguage,
-          keywords:
-            "langue idioma sprache lingua língua язык 语言 言語 언어 भाषा لغة french français english",
+          title: "Your data",
+          rows: [
+            {
+              kind: "custom",
+              label: "Import from another browser",
+              hint: "Bookmarks, history, cookies, tabs and passwords. Read on this computer, written into Hune. Nothing leaves your device.",
+              render: renderImport,
+              keywords:
+                "import migrate firefox chrome edge brave opera vivaldi safari librewolf zen bookmarks history passwords cookies tabs csv",
+            },
+            {
+              kind: "action",
+              label: "Welcome tour",
+              hint: "Theme, language, import, search engine and spaces, again.",
+              button: "Open",
+              run: () => openTab("about:welcome"),
+              keywords: "onboarding first launch",
+            },
+            {
+              kind: "action",
+              label: "Profile folder",
+              hint: "Where Hune keeps your bookmarks, history and settings on this computer.",
+              button: "Open",
+              run: openProfileFolder,
+              keywords: "profile directory files data explorer",
+            },
+          ],
         },
         {
-          kind: "action",
-          label: "Profile folder",
-          hint: "Where Hune keeps your bookmarks, history and settings on this computer.",
-          button: "Open",
-          run: openProfileFolder,
-          keywords: "profile directory files data explorer",
-        },
-        {
-          kind: "action",
-          label: "Welcome tour",
-          hint: "Theme, import, search engine, layout and spaces, again.",
-          button: "Run it again",
-          run: () => openTab("about:welcome"),
-          keywords: "onboarding import",
-        },
-      ],
-    },
-    {
-      id: "import",
-      title: "Import",
-      rows: [
-        {
-          kind: "custom",
-          stack: true,
-          label: "Bring your things from another browser",
-          hint: "Read on this computer, written into Hune. Nothing leaves your device.",
-          render: (box) => {
-            const host = document.createElement("div");
-            box.append(host);
-            globalThis.HuneImport?.mount(host);
-          },
-          keywords:
-            "import migrate firefox chrome edge brave opera vivaldi safari librewolf zen bookmarks history passwords cookies tabs csv",
+          title: "Updates",
+          rows: [
+            {
+              kind: "custom",
+              label: "Updates",
+              render: renderUpdates,
+              keywords: "update version upgrade release check",
+            },
+            {
+              kind: "toggle",
+              label: "Check for updates automatically",
+              hint: "Updates are signed. Hune downloads one in the background and installs it when you restart.",
+              pref: "hune.update.enabled",
+              fallback: true,
+            },
+          ],
         },
       ],
     },
     {
       id: "appearance",
       title: "Appearance",
-      rows: [
+      icon: "palette",
+      lead: "Theme, layout, animations and text.",
+      groups: [
         {
-          kind: "choice",
-          label: "Theme",
-          pref: "hune.theme.mode",
-          type: "string",
-          fallback: "system",
-          options: [["system", "System"], ["day", "Day"], ["night", "Night"]],
-          keywords: "dark light night day",
-        },
-        {
-          kind: "toggle",
-          label: "Compact mode",
-          hint: "More room for the page: what is hidden comes back at the window edge. Ctrl+B.",
-          pref: "hune.compact.enabled",
-          fallback: false,
-        },
-        {
-          kind: "choice",
-          label: "Compact mode hides",
-          pref: "hune.compact.mode",
-          type: "string",
-          fallback: "full",
-          options: [["full", "Both bars"], ["top", "Top bar"], ["left", "Tabs"]],
-          keywords: "compact zen focus full screen hide",
-        },
-        {
-          kind: "toggle",
-          label: "Tabs in a sidebar",
-          hint: "Off puts the tabs back in a row at the top.",
-          pref: "sidebar.verticalTabs",
-          fallback: true,
-          keywords: "vertical horizontal",
-        },
-      ],
-    },
-    {
-      id: "wallpaper",
-      title: "Wallpaper",
-      rows: [
-        {
-          kind: "custom",
-          stack: true,
-          label: "New tab background",
-          hint: "Shown on the new tab page only.",
-          render: (box) => globalThis.HuneWallpaperSettings?.mount(box),
-          keywords:
-            "wallpaper background colour color gradient photo photos image desert dunes new tab",
-        },
-      ],
-    },
-    {
-      id: "search",
-      title: "Search",
-      rows: [
-        {
-          kind: "custom",
-          label: "Search engine",
-          stack: true,
-          render: renderEngines,
-          keywords: "duckduckgo brave ecosia qwant startpage",
-        },
-        {
-          kind: "toggle",
-          label: "Search suggestions",
-          hint: "Off: nothing you type is sent before you press Enter.",
-          pref: "browser.search.suggest.enabled",
-          fallback: false,
-          // The engine's suggestions and their place in the address bar:
-          // the first alone shows nothing there.
-          get: () =>
-            prefs.getBoolPref("browser.search.suggest.enabled", false) &&
-            prefs.getBoolPref("browser.urlbar.suggest.searches", false),
-          set: (on) => {
-            prefs.setBoolPref("browser.search.suggest.enabled", on);
-            prefs.setBoolPref("browser.urlbar.suggest.searches", on);
-          },
-          watch: [
-            "browser.search.suggest.enabled",
-            "browser.urlbar.suggest.searches",
+          title: "Theme",
+          rows: [
+            {
+              kind: "choice",
+              label: "Light",
+              pref: "hune.theme.mode",
+              type: "string",
+              fallback: "system",
+              options: [["system", "Like Windows"], ["day", "Day"], ["night", "Night"]],
+              keywords: "dark light night day theme",
+            },
           ],
         },
         {
-          kind: "toggle",
-          label: "Command palette",
-          hint: "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.",
-          pref: "hune.commandPalette.enabled",
-          fallback: true,
-          keywords: "command palette quick switcher F2 jump",
+          title: "Layout",
+          rows: [
+            {
+              kind: "choice",
+              label: "Sidebar",
+              type: "custom",
+              options: [["left", "On the left"], ["right", "On the right"]],
+              get: () =>
+                prefs.getBoolPref("sidebar.position_start", true) ? "left" : "right",
+              set: (v) => prefs.setBoolPref("sidebar.position_start", v === "left"),
+              watch: ["sidebar.position_start"],
+              keywords: "sidebar left right side tabs position",
+            },
+            {
+              kind: "choice",
+              label: "Address bar",
+              hint: "In the top bar, or at the head of the sidebar.",
+              pref: URLBAR_POSITION,
+              type: "string",
+              fallback: "top",
+              options: [["top", "On top"], ["side", "On the side"]],
+              keywords: "urlbar position sidebar top",
+            },
+            {
+              kind: "choice",
+              sub: true,
+              label: "Alignment",
+              hint: "Where the address bar starts when it is on top.",
+              pref: "hune.urlbar.align",
+              type: "string",
+              fallback: "left",
+              options: [["left", "Left"], ["center", "Centre"], ["right", "Right"]],
+              enabled: onTop,
+              watch: [URLBAR_POSITION, "hune.urlbar.align"],
+              keywords: "urlbar align centre center",
+            },
+            {
+              kind: "range",
+              sub: true,
+              label: "Width",
+              hint: "Up to {n} px",
+              pref: "hune.urlbar.maxWidth",
+              fallback: 1120,
+              min: 480,
+              max: 1120,
+              step: 40,
+              enabled: onTop,
+              watch: [URLBAR_POSITION, "hune.urlbar.maxWidth"],
+              keywords: "urlbar width size",
+            },
+            {
+              kind: "choice",
+              sub: true,
+              label: "Top bar",
+              hint: "When the address is on the side: reduced to 32 px, or hidden to leave the room to the page.",
+              pref: "hune.topbar.mode",
+              type: "string",
+              fallback: "normal",
+              options: [["normal", "Normal"], ["reduced", "Reduced"], ["hidden", "Hidden"]],
+              enabled: sideTop,
+              watch: [URLBAR_POSITION, "hune.topbar.mode"],
+              keywords: "topbar toolbar hide reduce",
+            },
+            {
+              kind: "select",
+              label: "Compact mode",
+              hint: "Also in the menu of a right click on the sidebar. Ctrl+Shift+B.",
+              type: "custom",
+              options: [
+                ["off", "Off"],
+                ["left", "Hide the sidebar"],
+                ["top", "Hide the top bar"],
+                ["full", "Hide both"],
+              ],
+              get: () => core.readCompact(prefs),
+              set: (v) => core.setCompact(prefs, v),
+              watch: ["hune.compact.enabled", "hune.compact.mode"],
+              keywords: "compact zen focus full screen hide",
+            },
+          ],
         },
         {
-          kind: "toggle",
-          label: "Palette finds open tabs",
-          pref: "hune.commandPalette.showTabs",
-          fallback: true,
-          keywords: "command palette tabs",
+          title: "Space themes",
+          rows: [
+            {
+              kind: "action",
+              label: "Colour, gradient, frost and glow",
+              hint: "Set for each space, from the sidebar or here.",
+              button: "Customise…",
+              run: () => askSpaceTheme({ action: "open" }),
+              keywords: "space theme colour color gradient frost glow icon",
+            },
+          ],
         },
         {
-          kind: "toggle",
-          label: "Palette finds history",
-          pref: "hune.commandPalette.showHistory",
-          fallback: true,
-          keywords: "command palette history",
+          title: "Animations",
+          rows: [
+            {
+              kind: "choice",
+              label: "Animation length",
+              hint: "Sidebar, compact mode, change of space. One thing moves at a time.",
+              pref: "hune.ui.animationMs",
+              type: "int",
+              fallback: 240,
+              options: [[0, "None"], [160, "Fast"], [240, "Normal"], [320, "Soft"]],
+              keywords: "animation motion duration speed reduce",
+            },
+          ],
         },
         {
-          kind: "toggle",
-          label: "Palette finds bookmarks",
-          pref: "hune.commandPalette.showBookmarks",
-          fallback: true,
-          keywords: "command palette bookmarks favourites",
+          title: "New tab",
+          rows: [
+            {
+              kind: "custom",
+              stack: true,
+              label: "Background",
+              hint: "Shown on the new tab page only.",
+              render: (box) => globalThis.HuneWallpaperSettings?.mount(box),
+              keywords:
+                "wallpaper background colour color gradient photo photos image desert dunes new tab",
+            },
+          ],
         },
         {
-          kind: "action",
-          label: "Keyword shortcuts",
-          hint: "Type a keyword before your search to use another engine.",
-          button: "Edit",
-          run: () => openTab("about:preferences#search"),
-        },
-      ],
-    },
-    {
-      id: "privacy",
-      title: "Privacy & security",
-      rows: [
-        {
-          kind: "choice",
-          label: "Tracking protection",
-          pref: "browser.contentblocking.category",
-          type: "string",
-          fallback: "strict",
-          options: [["strict", "Strict"], ["standard", "Standard"]],
-          hint: "Strict blocks trackers, fingerprinting and cross-site cookies. Use Standard if a site breaks.",
-          keywords: "trackers ads cookies fingerprinting",
-        },
-        {
-          kind: "custom",
-          label: "Block ads (uBlock Origin)",
-          hint: "On downloads it from addons.mozilla.org. Off lets ads through on every site.",
-          render: renderUblock,
-          keywords: "ublock ads adblock blocker",
-        },
-        {
-          kind: "toggle",
-          label: "Hide cookie banners",
-          hint: "Consent banners of the common tools are not shown. Nothing is accepted for you. Turn it off if a site stays locked.",
-          pref: "hune.cookies.hideBanners",
-          fallback: true,
-          keywords: "cookie banner consent gdpr popup",
-        },
-        {
-          kind: "toggle",
-          label: "Clear cookies, site data and history when Hune closes",
-          hint: "You stay signed out of sites after a restart.",
-          pref: "privacy.sanitize.sanitizeOnShutdown",
-          fallback: false,
-          set: (on) => {
-            prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", on);
-            if (on) for (const p of SHUTDOWN_PREFS) prefs.setBoolPref(p, true);
-          },
-          keywords: "cookies exit shutdown",
-        },
-        {
-          kind: "toggle",
-          label: "HTTPS only",
-          hint: "Hune asks before opening a page without encryption.",
-          pref: "dom.security.https_only_mode",
-          fallback: true,
-        },
-        {
-          kind: "choice",
-          label: "Secure DNS",
-          hint: "DNS over HTTPS hides the sites you visit from your network.",
-          type: "custom",
-          options: [["off", "Off"], ["quad9", "Quad9"], ["mullvad", "Mullvad"]],
-          get: () => {
-            const mode = prefs.getIntPref("network.trr.mode", 0);
-            if (mode !== 2 && mode !== 3) return "off";
-            const uri = prefs.getStringPref("network.trr.uri", "");
-            return Object.keys(DNS).find((k) => DNS[k].uri === uri) ?? "off";
-          },
-          set: (v) => {
-            prefs.setIntPref("network.trr.mode", DNS[v].mode);
-            if (DNS[v].uri) prefs.setStringPref("network.trr.uri", DNS[v].uri);
-          },
-          watch: ["network.trr.mode", "network.trr.uri"],
-          keywords: "doh dns over https",
-        },
-        {
-          kind: "toggle",
-          label: "Play DRM-protected content",
-          hint: "Off by default. Some streaming sites need it.",
-          pref: "media.eme.enabled",
-          fallback: false,
-          keywords: "drm widevine netflix streaming eme",
-        },
-        {
-          kind: "action",
-          label: "Site permissions",
-          hint: "Camera, microphone, location, notifications.",
-          button: "Manage",
-          run: () => openTab("about:preferences#privacy-permissions"),
-          keywords: "camera microphone location notifications",
+          title: "Text",
+          rows: [
+            {
+              kind: "select",
+              label: "Text size on pages",
+              pref: "font.size.variable.x-western",
+              type: "int",
+              fallback: 16,
+              options: [
+                [13, "Small (13 px)"],
+                [16, "Medium (16 px)"],
+                [19, "Large (19 px)"],
+                [22, "Very large (22 px)"],
+              ],
+              keywords: "font size text zoom",
+            },
+            {
+              kind: "custom",
+              label: "Default zoom",
+              render: renderDefaultZoom,
+              keywords: "zoom scale percent",
+            },
+          ],
         },
       ],
     },
     {
       id: "tabs",
       title: "Tabs & spaces",
-      rows: [
+      icon: "layers",
+      lead: "Sleep, sound and spaces.",
+      groups: [
         {
-          kind: "choice",
-          label: "Put inactive tabs to sleep",
-          hint: "Sleeping tabs give their memory back and keep their scroll position.",
-          type: "custom",
-          options: [["15", "15 min"], ["30", "30 min"], ["60", "1 hour"], ["off", "Never"]],
-          get: () => {
-            const u = readUnload();
-            return u.enabled === false ? "off" : String(u.minInactiveMinutes ?? 30);
-          },
-          set: (v) => {
-            const u = readUnload();
-            if (v === "off") u.enabled = false;
-            else {
-              u.enabled = true;
-              u.minInactiveMinutes = Number(v);
-            }
-            prefs.setStringPref(UNLOAD_PREF, JSON.stringify(u));
-          },
-          watch: [UNLOAD_PREF],
-          keywords: "unload memory discard",
+          title: "Sleep",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Put inactive tabs to sleep",
+              hint: "They keep their place, their scroll position and your forms, and give their memory back.",
+              get: () => core.readSleepEnabled(prefs),
+              set: (on) => core.setSleepEnabled(prefs, on),
+              watch: [UNLOAD_PREF],
+              keywords: "unload memory discard sleep",
+            },
+            {
+              kind: "select",
+              sub: true,
+              label: "After",
+              type: "custom",
+              options: [["15", "15 minutes"], ["30", "30 minutes"], ["60", "1 hour"]],
+              get: () => String(core.readSleepMinutes(prefs)),
+              set: (v) => core.setSleepMinutes(prefs, Number(v)),
+              enabled: () => core.readSleepEnabled(prefs),
+              watch: [UNLOAD_PREF],
+              keywords: "unload minutes inactive",
+            },
+            {
+              kind: "custom",
+              sub: true,
+              stack: true,
+              label: "Sites that never sleep",
+              hint: "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.",
+              render: renderAwakeSites,
+              keywords: "exclude exception never sleep awake keep unload whitelist",
+            },
+            {
+              kind: "custom",
+              sub: true,
+              label: "Sleep when memory passes",
+              hint: "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.",
+              render: renderMemoryThreshold,
+              enabled: () => core.readSleepEnabled(prefs),
+              watch: [UNLOAD_PREF],
+              keywords: "unload memory threshold ram gb limit",
+            },
+            {
+              kind: "toggle",
+              label: "Free memory when idle",
+              hint: "While you are away, Hune gives back memory it no longer needs.",
+              get: () => core.readIdleReclaim(prefs),
+              set: (on) => core.setIdleReclaim(prefs, on),
+              watch: [core.IDLE_RECLAIM_PREF],
+              keywords: "idle reclaim memory ram garbage collection",
+            },
+            {
+              kind: "toggle",
+              label: "Folded folders sleep",
+              hint: "Folding a tab folder puts its tabs to sleep; each wakes when you open it.",
+              pref: "hune.tabs.folderSleep",
+              fallback: true,
+              keywords: "groups folders memory",
+            },
+            {
+              kind: "toggle",
+              label: "Fold old sleeping tabs",
+              hint: "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.",
+              pref: "hune.tabs.foldEarlier",
+              fallback: true,
+              keywords: "earlier sleep asleep fold hide old tabs",
+            },
+            {
+              kind: "action",
+              label: "Memory",
+              hint: "How much memory Hune and each tab use.",
+              button: "Open",
+              run: () => openTab("about:usage"),
+              keywords: "memory usage cpu hune://memory",
+            },
+          ],
         },
         {
-          kind: "custom",
-          stack: true,
-          label: "Sites that never sleep",
-          hint: "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.",
-          render: renderAwakeSites,
-          keywords: "exclude exception never sleep awake keep unload whitelist",
+          title: "Video and sound",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Pause videos when you leave a space",
+              hint: "Music keeps playing. Turn off to let everything play.",
+              pref: "hune.media.pauseVideosOnSpaceSwitch",
+              fallback: true,
+              keywords: "media video music sound pause space switch background",
+            },
+            {
+              kind: "toggle",
+              label: "Floating player when you change tab",
+              hint: "A playing video continues in a small window above the pages. Off: changing tab leaves the video alone.",
+              pref: "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled",
+              fallback: false,
+              keywords: "picture-in-picture pip floating player video tab switch",
+            },
+          ],
         },
         {
-          kind: "custom",
-          label: "Sleep when memory passes",
-          hint: "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.",
-          render: renderMemoryThreshold,
-          keywords: "unload memory threshold ram gb limit",
+          title: "Tabs",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Ctrl+Tab goes to the last used tab first",
+              hint: "With previews, like Alt+Tab in Windows.",
+              pref: "browser.ctrlTab.sortByRecentlyUsed",
+              fallback: true,
+              keywords: "ctrl tab recent order previews",
+            },
+            {
+              kind: "toggle",
+              label: "Ctrl+T opens a quick search",
+              hint: "The window blurs and the address field comes forward. The + button still opens the new tab page.",
+              pref: "hune.launcher.enabled",
+              fallback: true,
+              keywords: "new tab launcher command bar",
+            },
+            {
+              kind: "choice",
+              label: "Glance",
+              hint: "A link clicked with this key opens in a card over the page. Shift+click still opens a new window.",
+              pref: "hune.glance.modifier",
+              type: "string",
+              fallback: "alt",
+              options: [["alt", "Alt+click"], ["ctrl-alt", "Ctrl+Alt+click"], ["off", "Off"]],
+              keywords: "preview peek link",
+            },
+            {
+              kind: "select",
+              label: "Links that ask for a new window",
+              hint: "Open them in a new tab, in this tab, or in a window of their own.",
+              pref: "browser.link.open_newwindow",
+              type: "int",
+              fallback: 3,
+              options: [[3, "New tab"], [1, "This tab"], [2, "New window"]],
+              keywords: "target blank popup window.open link",
+            },
+            {
+              kind: "toggle",
+              label: "Warn before closing several tabs",
+              pref: "browser.tabs.warnOnClose",
+              fallback: false,
+              keywords: "close confirm",
+            },
+            ...(IS_WINDOWS
+              ? [{
+                kind: "toggle",
+                label: "Tab previews in the taskbar",
+                hint: "Hover Hune's icon in the Windows taskbar to see each tab.",
+                pref: "browser.taskbar.previews.enable",
+                fallback: false,
+                keywords: "windows thumbnails",
+              }]
+              : []),
+            {
+              kind: "toggle",
+              label: "Quit when the last tab of a space closes",
+              hint: "Off: closing the last tab of a space opens a new one.",
+              get: () => core.readExitOnLastTab(prefs),
+              set: (on) => core.setExitOnLastTab(prefs, on),
+              watch: [core.SPACES_CONFIG_PREF],
+              keywords: "exit close window workspace",
+            },
+          ],
         },
         {
-          kind: "toggle",
-          label: "Free memory when idle",
-          hint: "While you are away, Hune gives back memory it no longer needs.",
-          get: () => core.readIdleReclaim(prefs),
-          set: (on) => core.setIdleReclaim(prefs, on),
-          watch: [core.IDLE_RECLAIM_PREF],
-          keywords: "idle reclaim memory ram garbage collection",
-        },
-        {
-          kind: "toggle",
-          label: "Folded folders sleep",
-          hint: "Folding a tab folder puts its tabs to sleep; each wakes when you open it.",
-          pref: "hune.tabs.folderSleep",
-          fallback: true,
-          keywords: "groups folders memory",
-        },
-        {
-          kind: "toggle",
-          label: "Fold old sleeping tabs",
-          hint: "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.",
-          pref: "hune.tabs.foldEarlier",
-          fallback: true,
-          keywords: "earlier sleep asleep fold hide old tabs",
-        },
-        {
-          kind: "toggle",
-          label: "Pause videos when you change space",
-          hint: "The videos of the space you leave pause. Music keeps playing.",
-          pref: "hune.media.pauseVideosOnSpaceSwitch",
-          fallback: true,
-          keywords: "media video music sound pause space switch background",
-        },
-        {
-          kind: "toggle",
-          label: "Floating video when you change tab",
-          hint: "A playing video moves to a small floating player when you go to another tab.",
-          pref: "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled",
-          fallback: false,
-          keywords: "picture-in-picture pip floating player video tab switch",
-        },
-        {
-          kind: "action",
-          label: "Memory",
-          hint: "How much memory Hune and each tab use.",
-          button: "Open",
-          run: () => openTab("about:usage"),
-          keywords: "memory usage cpu hune://memory",
-        },
-        {
-          kind: "toggle",
-          label: "Ctrl+T opens a quick search",
-          hint: "The window blurs and the address field comes forward. The + button still opens the new tab page.",
-          pref: "hune.launcher.enabled",
-          fallback: true,
-          keywords: "new tab launcher command bar",
-        },
-        {
-          kind: "choice",
-          label: "Glance",
-          hint: "A link clicked with this key opens in a card over the page. Shift+click still opens a new window.",
-          pref: "hune.glance.modifier",
-          type: "string",
-          fallback: "alt",
-          options: [["alt", "Alt+click"], ["ctrl-alt", "Ctrl+Alt+click"], ["off", "Off"]],
-          keywords: "preview peek link",
-        },
-        {
-          kind: "toggle",
-          label: "Each new space has its own cookies",
-          hint: "Sign in to the same site with different accounts in different spaces.",
-          pref: "hune.spaces.ownContainer",
-          fallback: true,
-          keywords: "workspaces containers accounts cookies",
-        },
-        {
-          kind: "toggle",
-          label: "Ctrl+Tab in recently used order",
-          hint: "With previews of the tabs.",
-          pref: "browser.ctrlTab.sortByRecentlyUsed",
-          fallback: true,
-        },
-        {
-          kind: "choice",
-          label: "Links that ask for a new window",
-          hint: "Open them in a new tab, in this tab, or in a window of their own.",
-          pref: "browser.link.open_newwindow",
-          type: "int",
-          fallback: 3,
-          options: [[3, "New tab"], [1, "This tab"], [2, "New window"]],
-          keywords: "target blank popup window.open link",
-        },
-        ...(IS_WINDOWS
-          ? [{
-            kind: "toggle",
-            label: "Tab previews in the taskbar",
-            hint: "Hover Hune's icon in the Windows taskbar to see each tab.",
-            pref: "browser.taskbar.previews.enable",
-            fallback: false,
-            keywords: "windows thumbnails",
-          }]
-          : []),
-        {
-          kind: "toggle",
-          label: "Quit when the last tab of a space closes",
-          hint: "Off: closing the last tab of a space opens a new one.",
-          get: () => core.readExitOnLastTab(prefs),
-          set: (on) => core.setExitOnLastTab(prefs, on),
-          watch: [core.SPACES_CONFIG_PREF],
-          keywords: "exit close window workspace",
-        },
-        {
-          kind: "custom",
-          label: "Reset spaces",
-          hint: "Puts the spaces back as on a first start. Your tabs stay open.",
-          render: renderResetSpaces,
-          keywords: "workspaces initialise initialize default repair",
-        },
-        {
-          kind: "custom",
-          stack: true,
-          label: "Backup of tabs and spaces",
-          hint: "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.",
-          render: renderBackup,
-          keywords: "backup restore save session tabs spaces recover undo",
+          title: "Spaces",
+          rows: [
+            {
+              kind: "custom",
+              stack: true,
+              label: "Your spaces",
+              hint: "An icon for each space, and its colour and look.",
+              render: renderSpaces,
+              watch: [SPACES_STORE_PREF],
+              keywords: "spaces icon theme colour workspaces",
+            },
+            {
+              kind: "toggle",
+              label: "Show the spaces' icons at the bottom of the sidebar",
+              hint: "Instead of the colour dots.",
+              pref: "hune.spaces.showIcons",
+              fallback: false,
+              keywords: "space bar icons dots",
+            },
+            {
+              kind: "toggle",
+              label: "Each new space has its own cookies",
+              hint: "Sign in to the same site with different accounts in different spaces.",
+              pref: "hune.spaces.ownContainer",
+              fallback: true,
+              keywords: "workspaces containers accounts cookies",
+            },
+            {
+              kind: "custom",
+              label: "Reset spaces",
+              hint: "Puts the spaces back as on a first start. Your tabs stay open.",
+              render: renderResetSpaces,
+              keywords: "workspaces initialise initialize default repair",
+            },
+            {
+              kind: "custom",
+              stack: true,
+              label: "Backup of tabs and spaces",
+              hint: "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.",
+              render: renderBackup,
+              keywords: "backup restore save session tabs spaces recover undo",
+            },
+          ],
         },
       ],
     },
     {
-      id: "menus",
-      title: "Menus",
-      rows: [
+      id: "search",
+      title: "Search",
+      icon: "search",
+      lead: "The engine, and what the address bar looks in.",
+      groups: [
+        { title: "Default search engine", build: renderEngines },
         {
-          kind: "custom",
-          label: "Page menu",
-          hint: "The menu of a right click on a page, a link or an image.",
-          stack: true,
-          render: (box) => renderMenu(box, PAGE_MENU),
-          keywords: "context menu right click " + PAGE_MENU.map((i) => i[1]).join(" "),
+          title: "Address bar",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Search suggestions while you type",
+              hint: "Off: nothing you type is sent before you press Enter.",
+              pref: "browser.search.suggest.enabled",
+              fallback: false,
+              // The engine's suggestions and their place in the address bar:
+              // the first alone shows nothing there.
+              get: () =>
+                prefs.getBoolPref("browser.search.suggest.enabled", false) &&
+                prefs.getBoolPref("browser.urlbar.suggest.searches", false),
+              set: (on) => {
+                prefs.setBoolPref("browser.search.suggest.enabled", on);
+                prefs.setBoolPref("browser.urlbar.suggest.searches", on);
+              },
+              watch: [
+                "browser.search.suggest.enabled",
+                "browser.urlbar.suggest.searches",
+              ],
+            },
+            {
+              kind: "toggle",
+              label: "Also look in open tabs, history and bookmarks",
+              get: () => core.URLBAR_SOURCES.every((p) => prefs.getBoolPref(p, true)),
+              set: (on) => {
+                for (const p of core.URLBAR_SOURCES) prefs.setBoolPref(p, on);
+              },
+              watch: core.URLBAR_SOURCES,
+              keywords: "urlbar suggestions history bookmarks tabs sources",
+              reset: core.URLBAR_SOURCES,
+            },
+            {
+              kind: "custom",
+              stack: true,
+              label: "Search shortcuts",
+              hint: "Type a keyword before your search to use another engine.",
+              render: renderAliases,
+              keywords: "keyword alias @ddg shortcut engine",
+            },
+          ],
         },
         {
-          kind: "custom",
-          label: "Tab menu",
-          hint: "The menu of a right click on a tab.",
-          stack: true,
-          render: (box) => renderMenu(box, TAB_MENU),
-          keywords: "context menu right click tab " + TAB_MENU.map((i) => i[1]).join(" "),
+          title: "Command palette",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Command palette",
+              hint: "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.",
+              pref: "hune.commandPalette.enabled",
+              fallback: true,
+              keywords: "command palette quick switcher F2 jump",
+            },
+            {
+              kind: "toggle",
+              sub: true,
+              label: "Palette finds open tabs",
+              pref: "hune.commandPalette.showTabs",
+              fallback: true,
+              keywords: "command palette tabs",
+            },
+            {
+              kind: "toggle",
+              sub: true,
+              label: "Palette finds history",
+              pref: "hune.commandPalette.showHistory",
+              fallback: true,
+              keywords: "command palette history",
+            },
+            {
+              kind: "toggle",
+              sub: true,
+              label: "Palette finds bookmarks",
+              pref: "hune.commandPalette.showBookmarks",
+              fallback: true,
+              keywords: "command palette bookmarks favourites",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "privacy",
+      title: "Privacy & security",
+      icon: "shield",
+      lead: "What Hune blocks, and what it keeps on this computer.",
+      groups: [
+        {
+          title: "Blocking",
+          rows: [
+            {
+              kind: "choice",
+              label: "Tracking protection",
+              pref: "browser.contentblocking.category",
+              type: "string",
+              fallback: "strict",
+              options: [["standard", "Standard"], ["strict", "Strict"]],
+              hint: "Strict blocks trackers, fingerprinting and cross-site cookies. If a site breaks, turn it off for that site from the address bar.",
+              keywords: "trackers ads cookies fingerprinting",
+            },
+            {
+              kind: "custom",
+              label: "Block ads (uBlock Origin)",
+              hint: "On downloads it from addons.mozilla.org. Off lets ads through on every site.",
+              render: renderUblock,
+              keywords: "ublock ads adblock blocker",
+            },
+            {
+              kind: "toggle",
+              label: "Hide cookie banners",
+              hint: "Consent banners of the common tools are not shown. Nothing is accepted for you. Turn it off if a site stays locked.",
+              pref: "hune.cookies.hideBanners",
+              fallback: true,
+              keywords: "cookie banner consent gdpr popup",
+            },
+          ],
+        },
+        {
+          title: "History and data",
+          rows: [
+            {
+              kind: "select",
+              label: "History",
+              type: "custom",
+              options: [["keep", "Keep history"], ["never", "Never keep history"]],
+              get: () => prefs.getBoolPref("places.history.enabled", true) ? "keep" : "never",
+              set: (v) => prefs.setBoolPref("places.history.enabled", v === "keep"),
+              watch: ["places.history.enabled"],
+              reset: ["places.history.enabled"],
+              keywords: "history remember private",
+            },
+            {
+              kind: "toggle",
+              label: "Clear cookies, site data and history when Hune closes",
+              hint: "You stay signed out of sites after a restart.",
+              pref: "privacy.sanitize.sanitizeOnShutdown",
+              fallback: false,
+              set: (on) => {
+                prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", on);
+                if (on) for (const p of SHUTDOWN_PREFS) prefs.setBoolPref(p, true);
+              },
+              reset: SHUTDOWN_PREFS,
+              keywords: "cookies exit shutdown",
+            },
+            {
+              kind: "custom",
+              label: "Cookies and site data",
+              hint: "Signs you out of sites and empties what they stored on this computer.",
+              render: renderClearSiteData,
+              keywords: "cookies site data storage clear delete",
+            },
+          ],
+        },
+        {
+          title: "Connection",
+          rows: [
+            {
+              kind: "toggle",
+              label: "HTTPS only",
+              hint: "Hune asks before opening a page without encryption.",
+              pref: "dom.security.https_only_mode",
+              fallback: true,
+            },
+            {
+              kind: "select",
+              label: "Secure DNS",
+              hint: "DNS over HTTPS hides the sites you visit from your network.",
+              type: "custom",
+              options: [["off", "Off"], ["quad9", "Quad9"], ["mullvad", "Mullvad"]],
+              get: () => {
+                const mode = prefs.getIntPref("network.trr.mode", 0);
+                if (mode !== 2 && mode !== 3) return "off";
+                const uri = prefs.getStringPref("network.trr.uri", "");
+                return Object.keys(DNS).find((k) => DNS[k].uri === uri) ?? "off";
+              },
+              set: (v) => {
+                prefs.setIntPref("network.trr.mode", DNS[v].mode);
+                if (DNS[v].uri) prefs.setStringPref("network.trr.uri", DNS[v].uri);
+              },
+              watch: ["network.trr.mode", "network.trr.uri"],
+              reset: ["network.trr.mode", "network.trr.uri"],
+              keywords: "doh dns over https",
+            },
+          ],
+        },
+        {
+          title: "Site permissions",
+          rows: [
+            ...[
+              ["Location", "permissions.default.geo", "location geo gps"],
+              ["Camera", "permissions.default.camera", "camera webcam"],
+              ["Microphone", "permissions.default.microphone", "microphone mic audio"],
+              [
+                "Notifications",
+                "permissions.default.desktop-notification",
+                "notifications push alerts",
+              ],
+            ].map(([label, pref, keywords]) => ({
+              kind: "select",
+              label,
+              hint: label === "Location" ? "What a site gets when it asks. Ask: you choose each time." : "",
+              pref,
+              type: "int",
+              fallback: 0,
+              options: [[0, "Ask each site"], [2, "Block"]],
+              keywords,
+            })),
+            {
+              kind: "select",
+              label: "Autoplay",
+              type: "int",
+              pref: "media.autoplay.default",
+              fallback: 1,
+              options: [[0, "Allow"], [1, "Block sound"], [5, "Block sound and video"]],
+              keywords: "autoplay video sound media",
+            },
+            {
+              kind: "toggle",
+              label: "Block pop-up windows",
+              pref: "dom.disable_open_during_load",
+              fallback: true,
+              keywords: "popup pop-up windows",
+            },
+          ],
+        },
+        {
+          title: "Other",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Play DRM-protected content",
+              hint: "For some video and music services. Off by default; the module is downloaded only if you turn it on.",
+              pref: "media.eme.enabled",
+              fallback: false,
+              keywords: "drm widevine netflix streaming eme",
+            },
+            {
+              kind: "action",
+              label: "Certificates",
+              button: "Show",
+              run: () => openDialog("chrome://pippki/content/certManager.xhtml"),
+              keywords: "certificates authorities ssl tls",
+            },
+            {
+              kind: "custom",
+              label: "Data collection",
+              hint: "Hune sends no usage data. There is nothing to turn off.",
+              render: (box) => {
+                const tag = document.createElement("span");
+                tag.className = "tag ok";
+                tag.textContent = t("None");
+                box.append(tag);
+              },
+              keywords: "telemetry data collection privacy",
+            },
+          ],
         },
       ],
     },
     {
       id: "passwords",
       title: "Passwords",
-      rows: [
+      icon: "key",
+      lead: "Stored on this computer. Hune has no sync.",
+      groups: [
         {
-          kind: "toggle",
-          label: "Offer to save passwords",
-          hint: "Stored on this device only.",
-          pref: "signon.rememberSignons",
-          fallback: true,
+          title: "Passwords",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Offer to save passwords",
+              pref: "signon.rememberSignons",
+              fallback: true,
+            },
+            {
+              kind: "toggle",
+              label: "Fill in automatically",
+              pref: "signon.autofillForms",
+              fallback: true,
+              keywords: "autofill fill logins",
+            },
+            {
+              kind: "custom",
+              label: "Primary password",
+              hint: "Asks for a password before showing or filling the others.",
+              render: renderPrimaryPassword,
+              keywords: "master primary password lock",
+            },
+            {
+              kind: "custom",
+              label: "Saved passwords",
+              render: renderSavedPasswords,
+              keywords: "csv logins list import export",
+            },
+          ],
         },
         {
-          kind: "action",
-          label: "Saved passwords",
-          hint: "Primary password, import and export as CSV.",
-          button: "Open",
-          run: () => openTab("about:logins"),
-          keywords: "csv primary password logins",
+          title: "Autofill",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Addresses",
+              pref: "extensions.formautofill.addresses.enabled",
+              fallback: true,
+              keywords: "autofill address",
+            },
+            {
+              kind: "toggle",
+              label: "Payment cards",
+              pref: "extensions.formautofill.creditCards.enabled",
+              fallback: false,
+              keywords: "autofill card credit payment",
+            },
+          ],
         },
       ],
     },
     {
       id: "downloads",
-      title: "Downloads",
-      rows: [
+      title: "Downloads & files",
+      icon: "download",
+      lead: "Where files go and how they open.",
+      groups: [
         {
-          kind: "toggle",
-          label: "Ask where to save each file",
-          pref: "browser.download.useDownloadDir",
-          invert: true,
-          fallback: true,
+          title: "Downloads",
+          rows: [
+            {
+              kind: "custom",
+              label: "Folder",
+              render: renderDownloadFolder,
+              keywords: "folder directory downloads path",
+            },
+            {
+              kind: "toggle",
+              label: "Always ask where to save",
+              pref: "browser.download.useDownloadDir",
+              invert: true,
+              fallback: true,
+            },
+          ],
         },
         {
-          kind: "action",
-          label: "Downloads folder",
-          button: "Change",
-          run: () => openTab("about:preferences#general"),
-          keywords: "folder directory",
-        },
-      ],
-    },
-    {
-      id: "extensions",
-      title: "Extensions & mods",
-      rows: [
-        {
-          kind: "action",
-          label: "Extensions",
-          hint: "uBlock Origin is turned on or off in Privacy & security.",
-          button: "Manage",
-          run: () => openTab("about:addons"),
-          keywords: "addons ublock",
-        },
-        {
-          kind: "custom",
-          label: "Mods",
-          hint: "CSS files that change Hune's interface or the sites you visit. Yours live in the mods folder.",
-          stack: true,
-          render: renderMods,
-          keywords: "css userchrome usercontent theme style mods",
+          title: "File types",
+          rows: [
+            {
+              kind: "select",
+              label: "PDF documents",
+              type: "custom",
+              options: [["open", "Open in Hune"], ["other", "Open with another app"]],
+              get: () => prefs.getBoolPref("pdfjs.disabled", false) ? "other" : "open",
+              set: (v) => prefs.setBoolPref("pdfjs.disabled", v === "other"),
+              watch: ["pdfjs.disabled"],
+              reset: ["pdfjs.disabled"],
+              keywords: "pdf viewer open",
+            },
+            {
+              kind: "toggle",
+              label: "Ask what to do with new file types",
+              pref: "browser.download.always_ask_before_handling_new_types",
+              fallback: false,
+              keywords: "file types handler open save",
+            },
+          ],
         },
       ],
     },
     {
       id: "shortcuts",
-      title: "Shortcuts",
-      rows: [
+      title: "Keyboard shortcuts",
+      icon: "keyboard",
+      lead: "Click a shortcut to change it.",
+      groups: [
         {
-          kind: "custom",
-          label: "Keyboard shortcuts",
-          stack: true,
-          render: renderShortcuts,
-          hint: "Pages that use a key themselves keep it (a link in an editor, bold).",
-          keywords: "Ctrl+K Ctrl+B Ctrl+H keyboard change turn off " +
-            SHORTCUTS().map(([k, a]) => `${k} ${a}`).join(" "),
+          title: "Shortcuts you can change",
+          rows: [
+            {
+              kind: "custom",
+              stack: true,
+              label: "Hune's shortcuts",
+              hint: "Pages that use a key themselves keep it (a link in an editor, bold).",
+              render: renderShortcuts,
+              keywords: "Ctrl+K Ctrl+B Ctrl+H keyboard change turn off " +
+                SHORTCUTS().map(([k, a]) => `${k} ${a}`).join(" "),
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "advanced",
+      title: "Advanced",
+      icon: "code",
+      lead: "To go further.",
+      groups: [
+        {
+          title: "Browsing",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Smooth scrolling",
+              pref: "general.smoothScroll",
+              fallback: true,
+            },
+            {
+              kind: "toggle",
+              label: "Autoscroll (middle click)",
+              pref: "general.autoScroll",
+              fallback: true,
+              keywords: "autoscroll wheel click",
+            },
+            {
+              kind: "toggle",
+              label: "Search as you type",
+              hint: "Typing text on a page looks for it.",
+              pref: "accessibility.typeaheadfind",
+              fallback: false,
+              keywords: "find typeahead",
+            },
+            {
+              kind: "toggle",
+              label: "Caret browsing",
+              hint: "Moves a cursor through pages with the arrow keys. F7 does the same for the moment.",
+              pref: "accessibility.browsewithcaret",
+              fallback: false,
+              keywords: "caret cursor keyboard",
+            },
+          ],
+        },
+        {
+          title: "System",
+          rows: [
+            {
+              kind: "toggle",
+              label: "Hardware acceleration",
+              hint: "Uses the graphics card to draw pages. Applies after a restart.",
+              get: () => !prefs.getBoolPref("layers.acceleration.disabled", false),
+              set: (on) => {
+                prefs.setBoolPref("layers.acceleration.disabled", !on);
+                prefs.setBoolPref("gfx.direct2d.disabled", !on);
+              },
+              watch: ["layers.acceleration.disabled"],
+              reset: ["layers.acceleration.disabled", "gfx.direct2d.disabled"],
+              keywords: "gpu graphics hardware acceleration",
+            },
+            {
+              kind: "custom",
+              stack: true,
+              label: "Proxy",
+              render: renderProxy,
+              keywords: "proxy network connection",
+            },
+          ],
+        },
+        {
+          title: "Menus",
+          rows: [
+            {
+              kind: "custom",
+              label: "Page menu",
+              hint: "The menu of a right click on a page, a link or an image.",
+              render: (box, el) =>
+                collapsible(el, box, (panel) => renderMenu(panel, PAGE_MENU)),
+              keywords: "context menu right click " + PAGE_MENU.map((i) => i[1]).join(" "),
+              reset: [MENUS_PREF],
+            },
+            {
+              kind: "custom",
+              label: "Tab menu",
+              hint: "The menu of a right click on a tab.",
+              render: (box, el) =>
+                collapsible(el, box, (panel) => renderMenu(panel, TAB_MENU)),
+              keywords: "context menu right click tab " + TAB_MENU.map((i) => i[1]).join(" "),
+            },
+          ],
+        },
+        {
+          title: "Expert",
+          rows: [
+            {
+              kind: "action",
+              label: "hune://config",
+              mono: true,
+              hint: "Every internal setting. Use with care.",
+              button: "Open",
+              run: () => openTab("about:config"),
+              keywords: "about:config configuration advanced preferences",
+            },
+            {
+              kind: "custom",
+              label: "Reset Hune's settings",
+              hint: "Puts the settings of this page back to their defaults. Bookmarks, history and passwords stay.",
+              render: renderResetSettings,
+              keywords: "reset default restore",
+            },
+          ],
         },
       ],
     },
     {
       id: "about",
-      title: "About",
-      rows: [
+      title: "About Hune",
+      icon: "info",
+      lead: "",
+      groups: [
         {
-          kind: "custom",
-          label: "Hune",
-          stack: true,
-          render: renderAbout,
-          keywords: "version licence license credits flukx studio",
+          title: "",
+          rows: [
+            { kind: "custom", stack: true, label: "Hune", render: renderAbout, bare: true,
+              keywords: "version licence license credits flukx studio about" },
+            {
+              kind: "action",
+              label: "Free software",
+              hint: "Mozilla Public License 2.0",
+              button: "Source code",
+              run: () => openTab("https://github.com/TomaTV/hune"),
+              keywords: "open source license mpl github",
+            },
+            {
+              kind: "action",
+              label: "Credits",
+              hint: "Hune is built on Floorp and on Gecko, Firefox's engine, by Mozilla. Not affiliated with them.",
+              button: "Licences",
+              run: () => openTab("about:license"),
+              keywords: "credits floorp firefox mozilla gecko licences",
+            },
+          ],
         },
       ],
     },
@@ -708,7 +1218,7 @@
    */
   function renderUblock(box) {
     const sw = document.createElement("button");
-    sw.className = "switch";
+    sw.className = "toggle";
     sw.setAttribute("role", "switch");
     sw.setAttribute("aria-label", t("Block ads (uBlock Origin)"));
     const state = document.createElement("span");
@@ -756,49 +1266,6 @@
   }
 
   /**
-   * The language of the menus and of Hune's pages, one setting with
-   * about:preferences (intl.locale.requested, empty: the system's; see
-   * HuneLanguages.sys.mjs). The page reloads in it; a restart button stays
-   * while some menus still show the language Hune started in.
-   */
-  function renderLanguage(box) {
-    const languages = ChromeUtils.importESModule(
-      "resource://hune-modules/HuneLanguages.sys.mjs",
-    );
-    const select = document.createElement("select");
-    select.className = "picker";
-    select.setAttribute("aria-label", t("Language"));
-    const langs = [
-      ["", t("Automatic")],
-      ...globalThis.HuneI18n.LANGS.filter(([code]) => languages.localeOf(code)),
-    ];
-    for (const [code, name] of langs) {
-      const option = document.createElement("option");
-      option.value = code;
-      option.textContent = name;
-      select.append(option);
-    }
-    select.value = prefs.getStringPref("intl.locale.requested", "")
-      ? globalThis.HuneI18n.lang
-      : "";
-    select.addEventListener("change", () => {
-      languages.requestLanguage(select.value);
-      location.reload();
-    });
-    box.append(select);
-    if (!languages.restartNeeded()) return;
-    const state = document.createElement("span");
-    state.className = "state";
-    state.textContent = t("Some menus switch language after a restart.");
-    const restart = document.createElement("button");
-    restart.className = "action";
-    restart.textContent = t("Restart Hune");
-    restart.addEventListener("click", () => languages.restart());
-    box.prepend(state);
-    box.append(restart);
-  }
-
-  /**
    * The sites whose tabs never go to sleep: hune.tabs.autoUnload's
    * excludePatterns, which the inactivity timer skips and which mark the
    * tabs undiscardable for Firefox's low-memory unloader too.
@@ -817,7 +1284,7 @@
     input.spellcheck = false;
     const add = document.createElement("button");
     add.type = "submit";
-    add.className = "action";
+    add.className = "btn sm";
     add.textContent = t("Add");
     form.append(input, add);
     box.append(list, form);
@@ -920,7 +1387,7 @@
     state.className = "state";
     state.setAttribute("role", "status");
     const button = document.createElement("button");
-    button.className = "action";
+    button.className = "btn sm";
     button.textContent = t("Reset");
     let armed = null;
     const disarm = () => {
@@ -955,7 +1422,7 @@
     autoLabel.textContent = t("Back up automatically");
     autoLabel.id = "backup-auto-label";
     const sw = document.createElement("button");
-    sw.className = "switch";
+    sw.className = "toggle";
     sw.setAttribute("role", "switch");
     sw.setAttribute("aria-labelledby", autoLabel.id);
     const refreshAuto = () =>
@@ -973,7 +1440,7 @@
     const bar = document.createElement("div");
     bar.className = "backup-bar";
     const now = document.createElement("button");
-    now.className = "action";
+    now.className = "btn sm";
     now.textContent = t("Save now");
     const status = document.createElement("span");
     status.className = "state";
@@ -1036,7 +1503,7 @@
         text.append(date, meta);
 
         const restore = document.createElement("button");
-        restore.className = "action";
+        restore.className = "btn sm";
         restore.textContent = t("Restore");
         let armed = null;
         restore.addEventListener("click", async () => {
@@ -1091,89 +1558,6 @@
     draw();
   }
 
-  function renderDefaultBrowser(box) {
-    const state = document.createElement("span");
-    state.className = "state";
-    const button = document.createElement("button");
-    button.className = "action";
-    button.textContent = t("Make default");
-    const refresh = () => {
-      try {
-        const shell = chromeWindow()?.getShellService?.();
-        const isDefault = shell?.isDefaultBrowser(false, false);
-        state.textContent = isDefault ? t("Hune is your default browser") : "";
-        button.hidden = Boolean(isDefault);
-      } catch (_) { /* portable build without shell service */ }
-    };
-    button.addEventListener("click", () => {
-      try {
-        ChromeUtils.importESModule(
-          "resource://hune-modules/HuneDefaultBrowser.sys.mjs",
-        ).HuneDefaultBrowser.openSettings();
-        state.textContent = t("Pick Hune in Windows' default apps.");
-      } catch (e) {
-        console.error("[HuneSettings] default browser", e);
-        state.textContent = t("Use the installed version for this.");
-      }
-    });
-    refresh();
-    box.append(state, button);
-  }
-
-  async function renderEngines(box) {
-    const seg = document.createElement("div");
-    seg.className = "segments";
-    seg.setAttribute("role", "radiogroup");
-    seg.setAttribute("aria-label", t("Search engine"));
-    box.append(seg);
-    try {
-      // Firefox 161 dropped Services.search; the service is a module export.
-      const search = Services.search ?? ChromeUtils.importESModule(
-        "moz-src:///toolkit/components/search/SearchService.sys.mjs",
-      ).SearchService;
-      await search.init?.();
-      const engines = await search.getVisibleEngines();
-      const current = await search.getDefault();
-      for (const engine of engines) {
-        const b = document.createElement("button");
-        b.setAttribute("role", "radio");
-        b.textContent = engine.name;
-        // The engine's own icon, from its definition (the runtime's search config).
-        try {
-          const url = await engine.getIconURL?.(32);
-          if (url) {
-            const img = document.createElement("img");
-            img.className = "engine-icon";
-            img.alt = "";
-            img.width = img.height = 18;
-            img.src = url;
-            b.append(img); // shown first through CSS order; the name stays the first child (qa.ts reads it)
-          }
-        } catch (_) { /* no icon: the name alone */ }
-        // Hune's default (policies.json), shown as recommended.
-        if (engine.name === "DuckDuckGo") {
-          const badge = document.createElement("span");
-          badge.className = "recommended";
-          badge.textContent = t("Recommended");
-          b.append(" ", badge);
-        }
-        b.setAttribute("aria-checked", String(engine.name === current.name));
-        b.addEventListener("click", async () => {
-          await search.setDefault(
-            engine,
-            search.CHANGE_REASON?.USER ?? Ci.nsISearchService?.CHANGE_REASON_USER ?? 1,
-          );
-          for (const o of seg.children) {
-            o.setAttribute("aria-checked", String(o === b));
-          }
-        });
-        seg.append(b);
-      }
-    } catch (e) {
-      console.error("[HuneSettings] engines", e);
-    }
-  }
-
   // --- mods (G12): Floorp's user CSS loader, driven through the window --
   const DISABLED_PREF = "UserCSSLoader.disabled_list";
   function modsFolder() {
@@ -1199,7 +1583,7 @@
     const tools = document.createElement("div");
     tools.className = "mods-tools";
     const open = document.createElement("button");
-    open.className = "action";
+    open.className = "btn sm";
     open.textContent = t("Open the mods folder");
     open.addEventListener("click", () => askWindow({ action: "open" }));
     tools.append(open);
@@ -1230,7 +1614,7 @@
         label.className = "mono";
         label.textContent = name;
         const sw = document.createElement("button");
-        sw.className = "switch";
+        sw.className = "toggle";
         sw.setAttribute("role", "switch");
         sw.setAttribute("aria-label", name);
         sw.setAttribute("aria-checked", String(!isDisabled(name)));
@@ -1265,7 +1649,7 @@
         about.className = "hint";
         about.textContent = t(item.about);
         const add = document.createElement("button");
-        add.className = "action";
+        add.className = "btn sm";
         const has = names.includes(item.file);
         add.textContent = has ? t("Added") : t("Add");
         add.disabled = has;
@@ -1291,8 +1675,9 @@
       new Set(prefs.getStringPref(MENUS_PREF, "").split(",").map((x) => x.trim()));
     for (const [id, name] of items) {
       const item = document.createElement("label");
-      item.className = "check";
+      item.className = "check-line";
       const box = document.createElement("input");
+      box.className = "check";
       box.type = "checkbox";
       box.checked = !hidden().has(id);
       box.addEventListener("change", () => {
@@ -1443,14 +1828,14 @@
       keys.className = "combo";
       const change = document.createElement("button");
       change.type = "button";
-      change.className = "action";
+      change.className = "btn sm";
       const off = document.createElement("button");
       off.type = "button";
-      off.className = "action";
+      off.className = "btn sm";
       off.textContent = t("Turn off");
       const reset = document.createElement("button");
       reset.type = "button";
-      reset.className = "action";
+      reset.className = "btn sm";
       reset.textContent = t("Reset");
       dd.append(keys, change, off, reset);
       own.append(dt, dd);
@@ -1547,30 +1932,603 @@
     box.append(own, status, dl);
   }
 
+  // --- helpers of the redesigned rows -------------------------------------------
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const button = (label, className = "btn sm") => {
+    const b = make("button", className, label);
+    b.type = "button";
+    return b;
+  };
+  /** The grey line under a row's title, made when the row has none. */
+  function hintOf(rowEl) {
+    let d = rowEl.querySelector(".d");
+    if (!d) {
+      d = make("div", "d");
+      rowEl.querySelector(".main").append(d);
+    }
+    return d;
+  }
+  /** A button that shows or hides a panel under its row, filled on first use. */
+  function collapsible(rowEl, box, fill, open = "Customise", close = "Hide") {
+    const b = button(t(open));
+    b.setAttribute("aria-expanded", "false");
+    const panel = make("div", "panel");
+    panel.hidden = true;
+    let filled = false;
+    b.addEventListener("click", () => {
+      if (!filled) {
+        fill(panel);
+        filled = true;
+      }
+      panel.hidden = !panel.hidden;
+      b.setAttribute("aria-expanded", String(!panel.hidden));
+      b.textContent = t(panel.hidden ? open : close);
+    });
+    box.append(b);
+    rowEl.append(panel);
+  }
+  /** Asks the window of the space theme (T12) or of the spaces (T2) to act. */
+  function askSpaceTheme(request) {
+    chromeWindow()?.dispatchEvent(
+      new CustomEvent("hune-space-theme", { detail: JSON.stringify(request) }),
+    );
+  }
+  /** A chrome dialog of Firefox's own (certificates, primary password). */
+  function openDialog(url) {
+    try {
+      globalThis.openDialog(url, "", "chrome,centerscreen,resizable,dialog=no");
+    } catch (e) {
+      console.error("[HuneSettings] dialog", url, e);
+    }
+  }
+  /** An armed button: the first click asks, the second within 5 s does. */
+  function confirmButton(label, ask, run) {
+    const b = button(t(label));
+    let armed = null;
+    const disarm = () => {
+      clearTimeout(armed);
+      armed = null;
+      b.textContent = t(label);
+    };
+    b.addEventListener("click", () => {
+      if (!armed) {
+        b.textContent = t(ask);
+        armed = setTimeout(disarm, 5000);
+        return;
+      }
+      disarm();
+      run();
+    });
+    return b;
+  }
+
+  function renderImport(box, el) {
+    collapsible(
+      el,
+      box,
+      (panel) => globalThis.HuneImport?.mount(panel),
+      "Import…",
+      "Close",
+    );
+  }
+
+  function renderUpdates(box, el) {
+    let build = null;
+    let update = null;
+    try {
+      build = ChromeUtils.importESModule("resource://hune-modules/HuneBuild.mjs");
+      update = ChromeUtils.importESModule(
+        "resource://hune-modules/HuneUpdate.sys.mjs",
+      ).HuneUpdate;
+    } catch (_) { /* a development build has no build file */ }
+    const title = el.querySelector(".t");
+    const hint = hintOf(el);
+    const check = button(t("Check"));
+    const draw = () => {
+      const s = update?.state ?? { status: "idle" };
+      title.textContent = build?.VERSION
+        ? `Hune ${build.VERSION}`
+        : t("Hune (development build)");
+      hint.textContent = {
+        checking: t("Checking…"),
+        downloading: t("Downloading the update…"),
+        available: t("Hune {v} is available.").replace("{v}", s.version ?? ""),
+        ready: t("Hune {v} is ready. It installs when you restart.")
+          .replace("{v}", s.version ?? ""),
+        failed: t("The check did not work. Try again later."),
+      }[s.status] ?? t("Up to date. Updates are signed.");
+      check.disabled = !update || s.status === "checking" ||
+        s.status === "downloading";
+    };
+    check.addEventListener("click", async () => {
+      try {
+        const done = update.check();
+        draw();
+        await done;
+      } catch (e) {
+        console.error("[HuneSettings] update check", e);
+      }
+      draw();
+    });
+    box.append(check);
+    draw();
+    const timer = setInterval(draw, 2000);
+    addEventListener("unload", () => clearInterval(timer));
+  }
+
+  function renderWebsiteLanguages(box, el) {
+    const NAME = "intl.accept_languages";
+    const names = new Intl.DisplayNames([globalThis.HuneI18n?.lang ?? "en"], {
+      type: "language",
+    });
+    const current = () => {
+      let text = "";
+      try {
+        text = prefs.prefHasUserValue(NAME)
+          ? prefs.getStringPref(NAME, "")
+          : prefs.getComplexValue(NAME, Ci.nsIPrefLocalizedString).data;
+      } catch (_) { /* no value */ }
+      return text.split(",").map((s) => s.trim()).filter(Boolean);
+    };
+    const hint = hintOf(el);
+    const draw = () => {
+      hint.textContent = current().map((c) => {
+        try {
+          return names.of(c);
+        } catch (_) {
+          return c;
+        }
+      }).join(", ");
+    };
+    draw();
+    collapsible(el, box, (panel) => {
+      const form = make("form", "inline-form");
+      const input = make("input", "field mono");
+      input.type = "text";
+      input.value = current().join(", ");
+      input.spellcheck = false;
+      input.setAttribute("aria-label", t("Preferred languages of websites"));
+      const save = button(t("Save"));
+      save.type = "submit";
+      const state = make("span", "state");
+      state.setAttribute("role", "status");
+      form.append(input, save, state);
+      panel.append(form, make("p", "d", t("Language codes in order, like fr, en-US, en.")));
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const list = core.parseLanguages(input.value);
+        if (!list) {
+          state.textContent = t("Not a language code.");
+          return;
+        }
+        prefs.setStringPref(NAME, list.join(", "));
+        state.textContent = t("Saved.");
+        draw();
+      });
+    }, "Edit", "Hide");
+  }
+
+  function renderDefaultZoom(box) {
+    const NAME = "browser.content.full-zoom";
+    const select = make("select", "select");
+    select.setAttribute("aria-label", t("Default zoom"));
+    for (const p of [80, 90, 100, 110, 120, 133, 150, 170, 200, 240, 300]) {
+      const o = make("option", "", `${p} %`);
+      o.value = String(p);
+      select.append(o);
+    }
+    select.value = "100";
+    let cps = null;
+    try {
+      cps = Cc["@mozilla.org/content-pref/service;1"].getService(
+        Ci.nsIContentPrefService2,
+      );
+      cps.getGlobal(NAME, null, {
+        handleResult(pref) {
+          const percent = String(Math.round(Number(pref.value) * 100));
+          if (![...select.options].some((o) => o.value === percent)) {
+            const o = make("option", "", `${percent} %`);
+            o.value = percent;
+            select.append(o);
+          }
+          select.value = percent;
+        },
+        handleCompletion() {},
+        handleError() {},
+      });
+    } catch (e) {
+      console.error("[HuneSettings] default zoom", e);
+      select.disabled = true;
+    }
+    select.addEventListener("change", () => {
+      cps?.setGlobal(NAME, Number(select.value) / 100, null, {
+        handleError: (code) => console.error("[HuneSettings] zoom", code),
+        handleCompletion() {},
+      });
+    });
+    box.append(select);
+  }
+
+  /**
+   * The spaces, read from the workspaces store (read only): name, icon and
+   * shortcut. The icon and the theme are written by the spaces and the
+   * space theme features, asked through the window (hune-space-theme).
+   */
+  function renderSpaces(box) {
+    const list = make("div", "spaces");
+    box.append(list);
+    const SPACE_ICONS = [
+      ["layers", "Layers"],
+      ["home", "Home"],
+      ["briefcase", "Briefcase"],
+      ["book", "Book"],
+      ["star", "Star"],
+      ["heart", "Heart"],
+      ["flask", "Flask"],
+      ["code", "Code"],
+    ];
+    const draw = () => {
+      list.replaceChildren();
+      let store = {};
+      try {
+        store = JSON.parse(prefs.getStringPref(SPACES_STORE_PREF, "{}"));
+      } catch (_) { /* no spaces yet */ }
+      const ids = Array.isArray(store.order) ? store.order : [];
+      ids.forEach((id, i) => {
+        const space = store.data?.[id];
+        if (!space) return;
+        const line = make("div", "space-line");
+        const name = make("span", "space-name", space.name);
+        const key = make("kbd", "", i < 9 ? `Ctrl+${i + 1}` : "");
+        const icon = make("select", "select compact");
+        icon.setAttribute("aria-label", `${t("Icon of the space")} ${space.name}`);
+        for (const [value, label] of SPACE_ICONS) {
+          const o = make("option", "", t(label));
+          o.value = value;
+          icon.append(o);
+        }
+        icon.value = SPACE_ICONS.some(([v]) => v === space.icon) ? space.icon : "layers";
+        icon.addEventListener("change", () =>
+          askSpaceTheme({ action: "set-icon", id, icon: icon.value }));
+        const theme = button(t("Theme…"));
+        theme.addEventListener("click", () =>
+          askSpaceTheme({ action: "open", id }));
+        line.append(name, key, icon, theme);
+        list.append(line);
+      });
+      if (!list.children.length) {
+        list.append(make("p", "d", t("No space yet.")));
+      }
+    };
+    prefs.addObserver(SPACES_STORE_PREF, { observe: draw });
+    draw();
+  }
+
+  async function renderAliases(box) {
+    const form = make("div", "aliases");
+    box.append(form);
+    try {
+      const search = Services.search ?? ChromeUtils.importESModule(
+        "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+      ).SearchService;
+      await search.init?.();
+      for (const engine of await search.getVisibleEngines()) {
+        const line = make("label", "alias-line");
+        line.append(make("span", "", engine.name));
+        const input = make("input", "field mono");
+        input.type = "text";
+        input.spellcheck = false;
+        input.placeholder = "@ddg";
+        input.value = (engine.aliases ?? []).join(" ");
+        input.addEventListener("change", () => {
+          const first = input.value.trim().split(/\s+/)[0] ?? "";
+          engine.alias = first;
+          input.value = first;
+        });
+        line.append(input);
+        form.append(line);
+      }
+    } catch (e) {
+      console.error("[HuneSettings] aliases", e);
+    }
+  }
+
+  function renderClearSiteData(box) {
+    const state = make("span", "state");
+    state.setAttribute("role", "status");
+    const b = confirmButton("Clear…", "Click again to confirm", () => {
+      try {
+        const flags = Ci.nsIClearDataService.CLEAR_COOKIES |
+          Ci.nsIClearDataService.CLEAR_DOM_STORAGES;
+        Services.clearData.deleteData(flags, {
+          onDataDeleted: () => {
+            state.textContent = t("Cleared.");
+          },
+        });
+      } catch (e) {
+        console.error("[HuneSettings] clear site data", e);
+        state.textContent = t("That did not work. Try again.");
+      }
+    });
+    box.append(state, b);
+  }
+
+  function renderPrimaryPassword(box) {
+    const b = button(t("Change…"));
+    b.addEventListener("click", () =>
+      openDialog("chrome://mozapps/content/preferences/changemp.xhtml"));
+    box.append(b);
+  }
+
+  function renderSavedPasswords(box, el) {
+    let n = 0;
+    try {
+      n = Services.logins.countLogins("", "", "");
+    } catch (_) { /* no login manager */ }
+    el.querySelector(".t").textContent = n === 1
+      ? t("1 saved password")
+      : t("{n} saved passwords").replace("{n}", n);
+    const b = button(t("Show"));
+    b.addEventListener("click", () => openTab("about:logins"));
+    box.append(b);
+  }
+
+  async function renderDownloadFolder(box, el) {
+    const hint = hintOf(el);
+    const { Downloads } = ChromeUtils.importESModule(
+      "resource://gre/modules/Downloads.sys.mjs",
+    );
+    const draw = async () => {
+      try {
+        hint.textContent = await Downloads.getPreferredDownloadsDirectory();
+      } catch (_) {
+        hint.textContent = "";
+      }
+    };
+    const b = button(t("Change"));
+    b.addEventListener("click", () => {
+      const fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+      fp.init(globalThis.browsingContext, t("Downloads folder"), Ci.nsIFilePicker.modeGetFolder);
+      fp.open((result) => {
+        if (result !== Ci.nsIFilePicker.returnOK) return;
+        prefs.setComplexValue("browser.download.dir", Ci.nsIFile, fp.file);
+        prefs.setIntPref("browser.download.folderList", 2);
+        draw();
+      });
+    });
+    box.append(b);
+    hint.classList.add("mono");
+    await draw();
+  }
+
+  function renderProxy(box) {
+    const select = make("select", "select");
+    select.setAttribute("aria-label", t("Proxy"));
+    for (
+      const [v, label] of [
+        ["system", "Use Windows' settings"],
+        ["none", "No proxy"],
+        ["manual", "Manual"],
+      ]
+    ) {
+      const o = make("option", "", t(label));
+      o.value = v;
+      select.append(o);
+    }
+    const form = make("form", "inline-form");
+    const host = make("input", "field mono");
+    host.placeholder = "proxy.example.com";
+    host.setAttribute("aria-label", t("Proxy address"));
+    host.spellcheck = false;
+    const port = make("input", "field mono port");
+    port.placeholder = "8080";
+    port.inputMode = "numeric";
+    port.setAttribute("aria-label", t("Port"));
+    const save = button(t("Save"));
+    save.type = "submit";
+    const state = make("span", "state");
+    state.setAttribute("role", "status");
+    form.append(host, port, save, state);
+    const draw = () => {
+      select.value = core.readProxy(prefs);
+      host.value = prefs.getStringPref("network.proxy.http", "");
+      const p = prefs.getIntPref("network.proxy.http_port", 0);
+      port.value = p ? String(p) : "";
+      form.hidden = select.value !== "manual";
+    };
+    select.addEventListener("change", () => {
+      prefs.setIntPref("network.proxy.type", core.PROXY[select.value]);
+      draw();
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.textContent = core.setManualProxy(prefs, host.value, port.value)
+        ? t("Saved.")
+        : t("Enter an address and a port from 1 to 65535.");
+    });
+    box.append(select, form);
+    draw();
+  }
+
+  /** Puts back the default of every pref this page writes. */
+  function renderResetSettings(box) {
+    const state = make("span", "state");
+    state.setAttribute("role", "status");
+    const b = confirmButton("Reset…", "Click again to confirm", () => {
+      for (const name of core.prefsToReset(listedPrefs())) {
+        try {
+          prefs.clearUserPref(name);
+        } catch (e) {
+          console.error("[HuneSettings] reset", name, e);
+        }
+      }
+      state.textContent = t("Settings reset.");
+    });
+    b.classList.add("danger");
+    box.append(state, b);
+  }
+
+  /** Every pref the rows above read or write. */
+  function listedPrefs() {
+    const out = [];
+    for (const s of SECTIONS) {
+      for (const g of s.groups) {
+        for (const row of g.rows ?? []) {
+          if (row.pref) out.push(row.pref);
+          out.push(...(row.reset ?? []));
+          out.push(...(row.watch ?? []));
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The language of the menus and of Hune's pages, one setting with
+   * about:preferences (intl.locale.requested, empty: the system's; see
+   * HuneLanguages.sys.mjs). The page reloads in it; a restart button stays
+   * while some menus still show the language Hune started in.
+   */
+  function renderLanguage(box, el) {
+    const languages = ChromeUtils.importESModule(
+      "resource://hune-modules/HuneLanguages.sys.mjs",
+    );
+    const select = make("select", "select");
+    select.setAttribute("aria-label", t("Language"));
+    const langs = [
+      ["", t("Automatic")],
+      ...globalThis.HuneI18n.LANGS.filter(([code]) => languages.localeOf(code)),
+    ];
+    for (const [code, name] of langs) {
+      const option = make("option", "", name);
+      option.value = code;
+      select.append(option);
+    }
+    select.value = prefs.getStringPref("intl.locale.requested", "")
+      ? globalThis.HuneI18n.lang
+      : "";
+    select.addEventListener("change", () => {
+      languages.requestLanguage(select.value);
+      location.reload();
+    });
+    box.append(select);
+    if (!languages.restartNeeded()) return;
+    hintOf(el).textContent = t("Some menus switch language after a restart.");
+    const restart = button(t("Restart Hune"));
+    restart.addEventListener("click", () => languages.restart());
+    box.append(restart);
+  }
+
+  function renderDefaultBrowser(box, el) {
+    const hint = hintOf(el);
+    const b = button(t("Make default"), "btn sm primary");
+    const refresh = () => {
+      try {
+        const shell = chromeWindow()?.getShellService?.();
+        const isDefault = shell?.isDefaultBrowser(false, false);
+        if (isDefault) hint.textContent = t("Hune is your default browser");
+        b.hidden = Boolean(isDefault);
+      } catch (_) { /* portable build without shell service */ }
+    };
+    b.addEventListener("click", () => {
+      try {
+        ChromeUtils.importESModule(
+          "resource://hune-modules/HuneDefaultBrowser.sys.mjs",
+        ).HuneDefaultBrowser.openSettings();
+        hint.textContent = t("Pick Hune in Windows' default apps.");
+      } catch (e) {
+        console.error("[HuneSettings] default browser", e);
+        hint.textContent = t("Use the installed version for this.");
+      }
+    });
+    refresh();
+    box.append(b);
+  }
+
+  /** The search engines as one radio row each, with the engine's own icon. */
+  async function renderEngines(list) {
+    try {
+      // Firefox 161 dropped Services.search; the service is a module export.
+      const search = Services.search ?? ChromeUtils.importESModule(
+        "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+      ).SearchService;
+      await search.init?.();
+      const engines = await search.getVisibleEngines();
+      const current = await search.getDefault();
+      const rows = [];
+      for (const engine of engines) {
+        const row = make("button", "row srow engine");
+        row.type = "button";
+        row.setAttribute("role", "radio");
+        row.dataset.search = `${engine.name} search engine default`.toLowerCase();
+        // The engine's own icon, from its definition (the runtime's search
+        // config), loaded at run time; nothing of it is stored in the repo.
+        const icon = make("span", "engine-icon");
+        try {
+          const url = await engine.getIconURL?.(32);
+          if (url) {
+            const img = make("img");
+            img.alt = "";
+            img.width = img.height = 20;
+            img.src = url;
+            icon.append(img);
+          }
+        } catch (_) { /* no icon: the name alone */ }
+        const main = make("div", "main");
+        const name = make("div", "t", engine.name);
+        // Hune's default (policies.json), shown as recommended.
+        if (engine.name === "DuckDuckGo") {
+          name.append(" ", make("span", "tag sand", t("Recommended")));
+        }
+        main.append(name);
+        const radio = make("span", "radio");
+        row.append(icon, main, radio);
+        const mark = (on) => {
+          row.setAttribute("aria-checked", String(on));
+          radio.classList.toggle("on", on);
+        };
+        mark(engine.name === current.name);
+        row.addEventListener("click", async () => {
+          await search.setDefault(
+            engine,
+            search.CHANGE_REASON?.USER ?? Ci.nsISearchService?.CHANGE_REASON_USER ?? 1,
+          );
+          rows.forEach((r) => r.mark(r.row === row));
+        });
+        rows.push({ row, mark });
+        list.append(row);
+      }
+    } catch (e) {
+      console.error("[HuneSettings] engines", e);
+    }
+  }
+
   async function renderAbout(box) {
-    const line = document.createElement("p");
-    line.className = "about-line";
+    const card = make("div", "about");
+    const logo = make("img");
+    logo.src = "chrome://hune-pages/content/favicon.svg";
+    logo.alt = "";
+    logo.width = logo.height = 40;
+    const text = make("div");
+    const title = make("b", "", "Hune");
+    const line = make("span", "d");
     const engine = `Gecko ${Services.appinfo.platformVersion}`;
     line.textContent = engine;
     try {
       const dir = Services.dirsvc.get("GreD", Ci.nsIFile).path;
-      const text = await IOUtils.readUTF8(PathUtils.join(dir, "HUNE-BUILD.txt"));
+      const build = await IOUtils.readUTF8(PathUtils.join(dir, "HUNE-BUILD.txt"));
       // Hune's build line only: the runtime's line names the projects Hune
-      // is built on, which only the About dialog shows.
-      line.textContent = `${text.split("\n")[0]} · ${engine}`;
+      // is built on, which only the Credits row shows.
+      line.textContent = `${build.split("\n")[0]} · ${engine}`;
     } catch (_) { /* dev build: no build file */ }
-    const credits = document.createElement("p");
-    credits.className = "hint";
-    credits.append(
-      t(
-        "Hune by Flukx Studio. Free software under the Mozilla Public License 2.0. ",
-      ),
-    );
-    const lic = document.createElement("a");
-    lic.href = "about:license";
-    lic.textContent = t("Licences");
-    credits.append(lic, ".");
-    box.append(line, credits);
+    text.append(title, line);
+    card.append(logo, text);
+    box.append(card);
   }
 
   // --- rendering --------------------------------------------------------------
@@ -1589,28 +2547,38 @@
     write[row.type ?? "bool"](row.pref, row.invert ? !v : v);
   }
 
+  const svg = (name, extra = "") => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 16 16");
+    s.setAttribute("class", "i " + extra);
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = ICONS[name];
+    return s;
+  };
+
   function buildRow(row) {
-    const el = document.createElement("div");
-    el.className = "row" + (row.stack ? " stack" : "");
-    const text = document.createElement("div");
-    text.className = "text";
-    const label = document.createElement("div");
-    label.className = "label";
-    label.textContent = t(row.label);
-    text.append(label);
-    if (row.hint) {
-      const hint = document.createElement("div");
-      hint.className = "hint";
-      hint.textContent = t(row.hint);
-      text.append(hint);
-    }
-    el.append(text);
+    const el = make("div", "row srow" + (row.sub ? " sub" : "") +
+      (row.stack ? " stack" : "") + (row.bare ? " bare" : ""));
+    const main = make("div", "main");
+    const label = make("div", "t" + (row.mono ? " mono" : ""), t(row.label));
+    main.append(label);
+    if (row.hint && row.kind !== "range") main.append(make("div", "d", t(row.hint)));
+    el.append(main);
     const id = "s-" + Math.random().toString(36).slice(2, 8);
     label.id = id;
 
+    const watch = () => [...new Set([...(row.watch ?? []), row.pref].filter(Boolean))];
+    const enable = () => {
+      if (!row.enabled) return;
+      const on = row.enabled();
+      el.inert = !on;
+      el.classList.toggle("off", !on);
+    };
+    if (row.enabled) refreshers.push([watch(), enable]);
+
     if (row.kind === "toggle") {
-      const sw = document.createElement("button");
-      sw.className = "switch";
+      const sw = make("button", "toggle");
+      sw.type = "button";
       sw.setAttribute("role", "switch");
       sw.setAttribute("aria-labelledby", id);
       const refresh = () => sw.setAttribute("aria-checked", String(valueOf(row)));
@@ -1619,22 +2587,20 @@
         refresh();
       });
       refresh();
-      refreshers.push([row.watch ?? [row.pref], refresh]);
+      refreshers.push([watch(), refresh]);
       el.append(sw);
     } else if (row.kind === "choice") {
-      const seg = document.createElement("div");
-      seg.className = "segments";
+      const seg = make("div", "seg");
       seg.setAttribute("role", "radiogroup");
       seg.setAttribute("aria-labelledby", id);
       for (const [value, name] of row.options) {
-        const b = document.createElement("button");
+        const b = make("button", "", t(name));
+        b.type = "button";
         b.setAttribute("role", "radio");
         b.dataset.value = String(value);
-        b.textContent = t(name);
         b.addEventListener("click", () => {
           setValue(row, value);
           refresh();
-          row.after?.();
         });
         seg.append(b);
       }
@@ -1645,17 +2611,69 @@
         }
       };
       refresh();
-      refreshers.push([row.watch ?? [row.pref], refresh]);
+      refreshers.push([watch(), refresh]);
       el.append(seg);
+    } else if (row.kind === "select") {
+      const select = make("select", "select");
+      select.setAttribute("aria-labelledby", id);
+      for (const [value, name] of row.options) {
+        const o = make("option", "", t(name));
+        o.value = String(value);
+        select.append(o);
+      }
+      select.addEventListener("change", () => {
+        setValue(row, row.type === "int" ? Number(select.value) : select.value);
+      });
+      const refresh = () => {
+        const current = String(valueOf(row));
+        // A value set elsewhere (about:config) is kept, not hidden.
+        if (![...select.options].some((o) => o.value === current)) {
+          const o = make("option", "", current);
+          o.value = current;
+          select.append(o);
+        }
+        select.value = current;
+      };
+      refresh();
+      refreshers.push([watch(), refresh]);
+      el.append(select);
+    } else if (row.kind === "range") {
+      const hint = make("div", "d");
+      main.append(hint);
+      const input = make("input", "range");
+      input.type = "range";
+      input.min = String(row.min);
+      input.max = String(row.max);
+      input.step = String(row.step);
+      input.setAttribute("aria-labelledby", id);
+      const refresh = () => {
+        input.value = String(valueOf(row));
+        hint.textContent = t(row.hint).replace("{n}", input.value);
+      };
+      input.addEventListener("input", () => {
+        hint.textContent = t(row.hint).replace("{n}", input.value);
+      });
+      input.addEventListener("change", () => {
+        setValue(row, Number(input.value));
+        refresh();
+      });
+      refresh();
+      refreshers.push([watch(), refresh]);
+      el.append(input);
     } else if (row.kind === "action") {
-      const b = document.createElement("button");
-      b.className = "action";
-      b.textContent = t(row.button);
+      const b = button(t(row.button));
       b.addEventListener("click", row.run);
       el.append(b);
     } else if (row.kind === "custom") {
-      row.render(el);
+      if (row.stack) {
+        const panel = make("div", "panel");
+        el.append(panel);
+        row.render(panel, el);
+      } else {
+        row.render(el, el);
+      }
     }
+    enable();
     el.dataset.search = [
       row.label,
       t(row.label),
@@ -1668,28 +2686,38 @@
     return el;
   }
 
+  const titleOf = (id) => t(SECTIONS.find((s) => s.id === id).title);
+
   for (const s of SECTIONS) {
-    const section = document.createElement("section");
+    const section = make("section");
     section.id = s.id;
-    const h2 = document.createElement("h2");
-    h2.textContent = t(s.title);
-    const group = document.createElement("div");
-    group.className = "group";
-    for (const row of s.rows) group.append(buildRow(row));
-    section.append(h2, group);
-    section.dataset.search = `${s.title} ${t(s.title)}`.toLowerCase();
+    section.hidden = true;
+    section.setAttribute("aria-labelledby", `h-${s.id}`);
+    const h1 = make("h1", "", t(s.title));
+    h1.id = `h-${s.id}`;
+    section.append(h1);
+    if (s.lead) section.append(make("p", "lead", t(s.lead)));
+    for (const g of s.groups) {
+      if (g.title) section.append(make("div", "group-title", t(g.title)));
+      const list = make("div", "list");
+      if (g.build) g.build(list);
+      else for (const row of g.rows) list.append(buildRow(row));
+      section.append(list);
+    }
     sectionsBox.append(section);
 
-    const li = document.createElement("li");
-    const a = document.createElement("a");
+    const li = make("li");
+    if (s.id === "about") li.className = "after-sep";
+    const a = make("a", "it");
     a.href = "#" + s.id;
-    a.textContent = t(s.title);
+    a.dataset.section = s.id;
+    a.append(svg(s.icon), make("span", "", t(s.title)));
     li.append(a);
     toc.append(li);
   }
 
   // Keep the page in step with prefs changed elsewhere (toolbar switch,
-  // shortcuts, about:preferences).
+  // shortcuts, about:config).
   const watched = new Map();
   for (const [names, refresh] of refreshers) {
     for (const n of names) {
@@ -1712,26 +2740,77 @@
     }
   });
 
-  // --- search -----------------------------------------------------------------
-  const filter = document.getElementById("filter");
-  const nothing = document.getElementById("nothing");
-  filter.addEventListener("input", () => {
-    const q = filter.value.trim().toLowerCase();
-    let any = false;
+  // --- one section at a time -----------------------------------------------------
+  let current = "";
+  function show(id, rowEl) {
+    const known = SECTIONS.some((s) => s.id === id) ? id : "general";
+    const changed = known !== current;
+    current = known;
     for (const section of sectionsBox.children) {
-      const titleHit = section.dataset.search.includes(q);
-      let shown = 0;
-      for (const row of section.querySelectorAll(".row")) {
-        const hit = !q || titleHit || row.dataset.search.includes(q);
-        row.hidden = !hit;
-        if (hit) shown++;
-      }
-      section.hidden = shown === 0;
-      toc.querySelector(`a[href="#${section.id}"]`).parentElement.hidden =
-        section.hidden;
-      any ||= shown > 0;
+      section.hidden = section.id !== known;
     }
-    nothing.hidden = any;
+    for (const a of toc.querySelectorAll("a")) {
+      if (a.dataset.section === known) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+    if (changed) scrollTo(0, 0);
+    if (rowEl) {
+      rowEl.scrollIntoView({ block: "center" });
+      rowEl.classList.add("flash");
+      setTimeout(() => rowEl.classList.remove("flash"), 1600);
+    }
+  }
+  const fromHash = () => {
+    show(core.sectionFor(location.hash));
+    clearSearch();
+  };
+  addEventListener("hashchange", fromHash);
+
+  // --- search: a list of settings, a click opens its section ---------------------
+  const filter = document.getElementById("filter");
+  const results = document.getElementById("results");
+  const nothing = document.getElementById("nothing");
+  function clearSearch() {
+    filter.value = "";
+    results.hidden = true;
+    nothing.hidden = true;
+    sectionsBox.hidden = false;
+  }
+  filter.addEventListener("input", () => {
+    const words = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    results.replaceChildren();
+    if (!words.length) return clearSearch();
+    sectionsBox.hidden = true;
+    results.hidden = false;
+    const list = make("div", "list");
+    for (const section of sectionsBox.children) {
+      const sectionText = `${section.id} ${titleOf(section.id)}`.toLowerCase();
+      for (const row of section.querySelectorAll(".row[data-search]")) {
+        const hay = `${row.dataset.search} ${sectionText}`;
+        if (!words.every((w) => hay.includes(w))) continue;
+        const hit = make("button", "row srow hit");
+        hit.type = "button";
+        const main = make("div", "main");
+        main.append(
+          make("div", "t", row.querySelector(".t")?.textContent ?? ""),
+          make("div", "d", titleOf(section.id)),
+        );
+        hit.append(main, svg("chevd", "go"));
+        hit.addEventListener("click", () => {
+          const id = section.id;
+          clearSearch();
+          // The address bar follows the hash: hune://settings/<section>.
+          if (location.hash !== "#" + id) location.hash = id;
+          show(id, row);
+        });
+        list.append(hit);
+      }
+    }
+    nothing.hidden = list.children.length > 0;
+    results.append(list);
+  });
+  filter.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") clearSearch();
   });
 
   // Links to about: pages open in a tab of their own.
@@ -1742,48 +2821,5 @@
     });
   }
 
-  // --- table of contents follows the scroll -----------------------------------
-  const links = new Map(
-    [...toc.querySelectorAll("a")].map((a) => [a.hash.slice(1), a]),
-  );
-  // The current section is the last one whose top has passed a line at a
-  // quarter of the window; at the very bottom, the last one shown.
-  const mark = (id) => {
-    for (const [key, a] of links) {
-      if (key === id) a.setAttribute("aria-current", "true");
-      else a.removeAttribute("aria-current");
-    }
-  };
-  let pending = false;
-  const follow = () => {
-    pending = false;
-    const shown = [...sectionsBox.children].filter((s) => !s.hidden);
-    if (!shown.length) return;
-    const line = innerHeight * 0.25;
-    let current = shown[0];
-    for (const s of shown) {
-      if (s.getBoundingClientRect().top <= line) current = s;
-    }
-    const end = document.scrollingElement;
-    if (end && end.scrollTop + innerHeight >= end.scrollHeight - 2) {
-      const below = shown.filter((s) => s.getBoundingClientRect().top < innerHeight);
-      if (below.length && below.at(-1).getBoundingClientRect().top > line) {
-        current = below.at(-1);
-      }
-    }
-    mark(current.id);
-  };
-  const onScroll = () => {
-    if (!pending) {
-      pending = true;
-      requestAnimationFrame(follow);
-    }
-  };
-  addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", onScroll);
-  follow();
-
-  if (location.hash) {
-    document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  }
+  show(core.sectionFor(location.hash));
 })();

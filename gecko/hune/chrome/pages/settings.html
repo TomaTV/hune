@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="ui">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data: page-icon: moz-icon: moz-extension: resource: blob:; style-src chrome: 'unsafe-inline'">
@@ -11,22 +11,20 @@
 <link rel="stylesheet" href="chrome://hune-pages/content/wallpaper.css">
 </head>
 <body>
-<div class="settings">
-  <nav class="toc" aria-label="Sections">
-    <h1>Settings</h1>
-    <ul id="toc"></ul>
-    <p class="toc-foot">
-      <a href="about:preferences" id="all-settings">All settings</a><br>
-      <a href="about:config" id="config">hune://config</a>
-    </p>
-  </nav>
-  <main class="panes">
-    <label class="search">
+<div class="set">
+  <nav class="set-nav" aria-label="Sections">
+    <h1 class="h">Settings</h1>
+    <label class="field">
+      <svg class="i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
       <span class="visually-hidden">Search settings</span>
       <input id="filter" type="search" placeholder="Search settings" autocomplete="off" autofocus>
     </label>
+    <ul id="toc"></ul>
+  </nav>
+  <main class="set-body">
     <div id="sections"></div>
-    <p id="nothing" class="muted" hidden>No setting matches. Try <a href="about:preferences">all settings</a> or <a href="about:config">hune://config</a>.</p>
+    <div id="results" hidden></div>
+    <p id="nothing" class="d" hidden>No setting matches.</p>
   </main>
 </div>
 <script src="chrome://hune-pages/content/i18n.js"></script>
