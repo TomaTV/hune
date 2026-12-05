@@ -2186,3 +2186,47 @@ PC (another session was measuring Hune there).
 - 12-language strings: English and French written, the others machine
   drafts. Obsolete strings ("installed on first start", "Not installed
   yet") removed from every page locale.
+
+## 2026-12-05 - Optional packs, step 1 (issue #44, `features/packs-optionnels`)
+
+Thomas's decisions of 2026-12-05 applied (HANDOFF.md): SHA-256 in the
+build, fetched at the first start in the background, kept by updates and
+upgrades, all-users installs keep every pack, `dl.hunebrowser.app/packs/`,
+full package by default. Details: docs/light.md "Optional packs, step 1",
+docs/releases.md "Optional packs", docs/connections.md.
+
+- **Format.** One gzip per file, named by the SHA-256 of the uncompressed
+  file (`<sha256>.gz`), as the per-file updates do (`files/<sha256>.gz`):
+  the browser checks the very bytes it installs, the install script and
+  the installer check the files on disk against the same value, and no
+  zip reader is needed in the browser. A pack (`webgpu`, `ai`) is a group
+  of such files. Choice made in the session; the brief asked for one
+  SHA-256 per pack, this is one per file of the pack.
+- **Files present** are checked by size at each start and by SHA-256
+  once per build and install folder (`hune.packs.checked`): every path
+  that puts a pack file there (download, update, installer) checks the
+  SHA-256 itself.
+- **Failures are warnings** in the console, not errors: Hune works
+  without its packs, and the QA's pages check counts Hune's console
+  errors (a light build on a runner with no bucket would fail it).
+- **All users.** One setup cannot be light and keep every pack: a light
+  setup installs per user only (`PrivilegesRequiredOverridesAllowed`
+  empty). Question for Thomas in HANDOFF.md.
+- **Local checks.** `deno run -A hune/check.ts`: all passed (pack tests
+  13, update tests with 4 `CA-04 :`); `deno task test:host`: 2312 passed;
+  `hune/strings.ts --check`: 0. The installer compiled with Inno Setup
+  6.7.4 on this PC from a dummy folder, full and light (`GetSHA256OfFile`
+  exists); no local install (it would touch Thomas's own install).
+  Mutation check: without the install script's `:packs` call, the
+  `CA-04 :` zip test fails.
+- **CI, light package** (run 47486481560, f37c07f, `-f test=true -f
+  packs=true`): package 333.0 MB in 12,688 files without the three DLLs,
+  zip 135.2 MB, installer **92.3 MB** (92,271,616 bytes), packs 16.1 MB
+  of gzip. `qa-packs-download`: first start fetched the three files from
+  a local server, all SHA-256 match; second start: no pack request, the
+  WebGPU fallback adapter (Microsoft Basic Render Driver, Dx12), and
+  `dxcompiler.dll` loaded. Installer smoke: pack files kept, another
+  build's removed. The run failed on two checks unrelated to packs:
+  `hkcu` (290 lines added by Windows itself during the run: Feedback Hub
+  and Narrator AppX registrations, nothing of Hune's) and `pages`
+  ("pdf (fr-night) did not load", page not drawn after 40 s).
