@@ -2245,3 +2245,8 @@ by one against what Hune uses. The full table is in `docs/light.md`,
   permissions). `NRKeyboardShortcutFocus` could be registered only while
   a bare-key shortcut is set (Hune's default, F2, does not need it).
 - `hune/check.ts` all passed; `deno task test:host` 2312 passed.
+- Windows test pass (`hune-gecko-windows.yml -f test=true`): run
+  47496767237 failed only on `pages`, the PDF in French by day not drawn
+  in 40 s (5 other PDF cases drawn; the same intermittent case as
+  QA-LAPTOP.md item 5); run 47498485135 (commit 95bce40): 17 of 17 green,
+  `features` included.
