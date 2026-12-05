@@ -955,6 +955,15 @@ export const MASK_SCRIPT = `
  * unmasked.
  */
 async function maskProfiles(c: Ctx): Promise<void> {
+  // Only the importer's pages (the welcome tour and the settings) can show
+  // a profile name: on any other page, and on the menu captures where a
+  // popup holds the page's context, there is nothing to mask.
+  try {
+    const spec = await c.chrome(
+      "return gBrowser.selectedBrowser.currentURI.spec;",
+    ) as string;
+    if (!/^(about:(welcome|settings)|hune:\/\/settings)/.test(spec)) return;
+  } catch { /* unknown page: mask as before */ }
   try {
     // A popup can take the page's browsing context for a moment (the menu
     // captures on the CI): try again before giving up. Names left behind
