@@ -46,6 +46,7 @@ const STEPS: [string, string[]][] = [
   ["pack tests", ["test", "-A", "hune/packs_test.ts"]],
   ["rename tests", ["test", "-A", "hune/rename_test.ts"]],
   ["pref migration tests", ["test", "-A", "hune/pref_migration_test.ts"]],
+  ["import tests", ["test", "-A", "hune/import_test.ts"]],
   ["rename check", ["run", "-A", "hune/rename.ts", "--check"]],
 ];
 
