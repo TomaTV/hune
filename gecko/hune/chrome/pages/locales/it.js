@@ -366,8 +366,8 @@ globalThis.HuneLocales.it = {
     "Cookie (resta connesso)",
   "Form data":
     "Dati dei moduli",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "Le password arrivano da un file che esporti prima. {steps} Sceglierai il file dopo aver importato il resto.",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "Le password arrivano da un file che esporti prima. {steps} Quando il resto è importato, un pulsante ti lascia scegliere il file.",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "In {name}: Password (about:logins), il menu ⋯, Esporta password.",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -573,6 +573,26 @@ globalThis.HuneLocales.it = {
     "Un altro backup è in corso. Riprova tra un momento.",
   "Backup is not available in this window.": "Il backup non è disponibile in questa finestra.",
   "That did not work. Try again.": "Non ha funzionato. Riprova.",
+  "History to bring":
+    "Cronologia da portare",
+  "Last 90 days":
+    "Ultimi 90 giorni",
+  "Everything":
+    "Tutto",
+  "Skipped":
+    "Saltato",
+  "Choose the passwords file":
+    "Scegli il file delle password",
+  "Install the selected extensions":
+    "Installa le estensioni selezionate",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "Installa le stesse da addons.mozilla.org. Non viene installato nulla finché non fai clic.",
+  "Installed":
+    "Installata",
+  "Not on addons.mozilla.org":
+    "Non presente su addons.mozilla.org",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "Queste estensioni di Chromium non possono passare a Hune. Cerca le stesse su addons.mozilla.org.",
   "Pause videos when you change space":
     "Metti in pausa i video quando cambi spazio",
   "The videos of the space you leave pause. Music keeps playing.":
