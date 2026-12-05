@@ -2230,3 +2230,13 @@ docs/releases.md "Optional packs", docs/connections.md.
   `hkcu` (290 lines added by Windows itself during the run: Feedback Hub
   and Narrator AppX registrations, nothing of Hune's) and `pages`
   ("pdf (fr-night) did not load", page not drawn after 40 s).
+- **CI, full package (default)** (run 47488129263, 043f6aa, `-f
+  test=true`): first attempt 15/16, `pages` again with one PDF of six
+  not drawn ("pdf (de-day)", another language than the light run; same
+  Firefox error both times, `NS_ERROR_UNEXPECTED` in
+  `nsIScriptSecurityManager.getLoadContextContentPrincipal` from
+  `browser-custom-element.mjs`): a flaky check, not the packs. Second
+  attempt of the same run: **16/16 green**, 0 finding; 6 idle hosts as
+  before (no `dl.hunebrowser.app`: a full build asks for no pack).
+  Package 372.1 MB in 12,690 files, zip 150.8 MB, installer 101,964,482
+  bytes (about 13 KB above the `gecko` tip: the new modules).

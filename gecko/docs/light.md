@@ -491,11 +491,17 @@ Sizes (CI, same commit):
 
 | Package | Installer | Zip | Unpacked |
 | --- | --- | --- | --- |
-| Full (default), run 47287411909 (ffd52d4), last measured | 101.9 MB | 150.8 MB | |
+| Full (default), run 47488129263 (043f6aa, same code) | 102.0 MB (101,964,482 bytes) | 150.8 MB | 372.1 MB, 12,690 files |
 | Light (`--packs`), run 47486481560 (f37c07f) | **92.3 MB** (92,271,616 bytes) | 135.2 MB | 333.0 MB, 12,688 files |
 | Packs, downloaded once at the first start | | | 16.1 MB gzip (10.0 + 4.8 + 1.3 MB) for 39.1 MB of files |
 
-The light installer is 4.2 MB under Firefox 161's 96.5 MB.
+The light installer is 9.7 MB smaller than the full one (step 0
+estimated 11.2 MB) and 4.2 MB under Firefox 161's 96.5 MB. The full
+package's installer is about 13 KB larger than at the tip of `gecko`
+before this work (run 47479427068: setup artifact 101,951,788 bytes, an
+artifact being about 200 bytes more than its file; here the file is
+101,964,482 bytes): the two new modules and the pack code, the same
+files otherwise.
 
 #### An own Gecko runtime build (research, nothing compiled)
 
