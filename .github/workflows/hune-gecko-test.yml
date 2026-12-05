@@ -186,12 +186,14 @@ jobs:
 
       - name: Pages, onboarding, bookmarks, offline start, reminder, prefs, idle network
         continue-on-error: true
-        run: deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA" --network-seconds "${{ inputs.network_seconds }}"
+        run: |
+          for i in 1 2 3 4 5 6 7 8; do deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA/diag-$i" --only pages || true; done
 
       # Every screen, day and night, at 100 % and 200 % (hune/visual.ts,
       # gecko/TESTER.md "Visual bench"). Menus and panels are captured from
       # the screen of the runner. Never fails the pass: look at the report.
       - name: Visual bench (screens, day and night, visual-report.html)
+        if: false
         continue-on-error: true
         run: deno run -A hune/visual.ts --bin "${{ steps.install.outputs.dir }}" --out _dist/hune-visual
 

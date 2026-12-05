@@ -380,6 +380,63 @@ async function closeOtherTabs(m: MarionetteClient): Promise<void> {
   });
 }
 
+const DIAG_INSTALL = `
+  if (window.__diagOn) return true;
+  window.__diagOn = true;
+  window.__diag = [];
+  const log = (e) => window.__diag.push({ t: Date.now(), ...e });
+  const proto = customElements.get("browser").prototype;
+  const orig = proto.construct;
+  proto.construct = function () {
+    const fl = this.frameLoader;
+    const info = {
+      remote: this.getAttribute("remote"), remoteType: this.getAttribute("remoteType"),
+      hasFL: !!fl, flRemote: fl ? fl.isRemoteFrame : null,
+      remoteTab: (() => { try { return fl ? !!fl.remoteTab : null; } catch (e) { return "throw"; } })(),
+      bc: this.browsingContext?.id, isTab: !!gBrowser.getTabForBrowser(this),
+      preloaded: this.getAttribute("preloadedState"), id: this.id,
+      parent: (this.parentNode?.localName || "") + "#" + (this.parentNode?.id || ""),
+    };
+    try {
+      const r = orig.apply(this, arguments);
+      log({ ev: "construct", ...info });
+      return r;
+    } catch (e) {
+      log({ ev: "construct-throw", ...info, err: String(e), stack: (new Error().stack || "").split("\\n").slice(1, 12).join(" <- ") });
+      throw e;
+    }
+  };
+  for (const topic of ["ipc:content-created", "ipc:content-shutdown", "ipc:content-initializing"]) {
+    Services.obs.addObserver((subject, t) => {
+      let info = {};
+      try { const p = subject.QueryInterface(Ci.nsIDOMProcessParent); info = { childID: p.childID, remoteType: p.remoteType }; } catch {}
+      try { const b = subject.QueryInterface(Ci.nsIPropertyBag2); info = { childID: b.getPropertyAsUint64("childID"), abnormal: b.hasKey("abnormal") }; } catch {}
+      log({ ev: t, ...info });
+    }, topic);
+  }
+  for (const ev of ["TabOpen", "TabClose", "TabSelect"]) {
+    gBrowser.tabContainer.addEventListener(ev, (e) => {
+      const b = e.target.linkedBrowser;
+      log({ ev, remoteType: b?.remoteType, hasFL: !!b?.frameLoader, bc: b?.browsingContext?.id, uri: b?.currentURI?.spec?.slice(0, 40) });
+    });
+  }
+  window.addEventListener("WillChangeBrowserRemoteness", (e) => log({ ev: "willChange", from: e.target.remoteType, bc: e.target.browsingContext?.id }), true);
+  window.addEventListener("DidChangeBrowserRemoteness", (e) => log({ ev: "didChange", to: e.target.remoteType, bc: e.target.browsingContext?.id }), true);
+  return true;
+`;
+
+const DIAG_TAKE = `
+  const events = window.__diag || [];
+  window.__diag = [];
+  const b = gBrowser.selectedBrowser;
+  return {
+    events,
+    procs: ChromeUtils.getAllDOMProcesses().map((p) => (p.remoteType || "parent") + ":" + p.childID),
+    sel: { remote: b.getAttribute("remote"), remoteType: b.remoteType, hasFL: !!b.frameLoader, uri: b.currentURI?.spec?.slice(0, 60), bc: b.browsingContext?.id },
+    prefs: { scheme: Services.prefs.getIntPref("layout.css.prefers-color-scheme.content-override", -1) },
+  };
+`;
+
 /** What the PDF tab looks like when it is not drawn (evidence for #49). */
 async function pdfState(m: MarionetteClient): Promise<string> {
   try {
@@ -573,6 +630,7 @@ async function checkPages(
         "return document.documentElement.getAttribute('hune-theme');",
       );
       rows.push({ run: label, appLocale, chromeTheme: attr });
+      await m.executeScript(DIAG_INSTALL);
       if (!appLocale.toLowerCase().startsWith(lang.split("-")[0])) {
         f.push(finding(
           "pages",
@@ -627,7 +685,15 @@ async function checkPages(
         }
         const errors = await consoleErrors(m, since);
         const hune = huneErrors(errors);
+        let diag: unknown = null;
+        try {
+          await m.setContext("chrome");
+          diag = await m.executeScript(DIAG_TAKE);
+        } catch (e) {
+          diag = String(e);
+        }
         rows.push({
+          diag,
           run: label,
           page: p.name,
           url: p.url,
