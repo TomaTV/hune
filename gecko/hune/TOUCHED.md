@@ -90,5 +90,5 @@ Added by Hune for updates and the install folder:
 | `hune/chrome/modules/HuneStartupCache.sys.mjs`, `hune/chrome/hune.manifest` (one `category` line), `hune/apply.ts` `applyBuildId` | Startup caches kept between starts: the profile copy of `browser/buildid2` that Floorp's runtime checks, and a new `buildid2` for every package (`docs/light.md`, start) | Start time |
 | `hune/package.ts` `checkFileNames`, `--check-names` | Package fails on a "firefox" or "floorp" file name outside the resource folders | Install folder |
 | `hune/session-smoke.ts` `--bin` | Smoke test of a build outside `_dist/` | Install folder |
-| `hune/actors.ts`, `hune/qa.ts` `features` | Which Floorp actors and startup modules a build loads; visible features checked after the trim | Start time, memory |
+| `hune/actors.ts`, `hune/compare.ts`, `hune/qa.ts` `features` | Which Floorp actors and startup modules a build loads; two builds compared with runs alternated; visible features checked after the trim | Start time, memory |
 | `.github/workflows/hune-gecko-release.yml` | Fails when the tag's version differs from `hune/version.json` | Updates |

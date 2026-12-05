@@ -2186,3 +2186,62 @@ PC (another session was measuring Hune there).
 - 12-language strings: English and French written, the others machine
   drafts. Obsolete strings ("installed on first start", "Not installed
   yet") removed from every page locale.
+
+## 2026-12-05 - Floorp modules at start and in every page (issues #34, #5)
+
+Branch `features/demarrage-ram` (from `gecko` 312bd86), Thomas's decision
+of 2026-12-05: cut what Floorp loads at start or in every page, checked one
+by one against what Hune uses. The full table is in `docs/light.md`,
+"Floorp modules at start and in every page".
+
+- **Per-page actors.** `NRProgressiveWebApp` and `NRWebPanelClipboard`
+  were created in every frame of every page for features out of the bundle
+  (web apps, web panels): no longer registered. `NRWebScraper` (Floorp OS,
+  page scraping for local AI agents, off and hidden in Hune) is registered
+  with Floorp OS only. `NRKeyboardShortcutFocus` stays (Floorp's
+  shortcuts need it for bare-key shortcuts).
+- **Actors on about: pages.** Ten actors used only by Floorp's hub matched
+  `about:*`: Hune's new tab created 15 Floorp actors at start and at each
+  new tab. They now match `about:hub*`; the three for Floorp's unpackaged
+  new tab and welcome no longer match about: pages. Done at the end of
+  `BrowserGlue.sys.mts`, the table itself left as Floorp's.
+- **Startup modules.** Floorp OS (`OSGlue` with `WebScraperServices`'
+  hidden frame, `os-server`, `OSAutomotor-manager`) loads only in a
+  profile where `floorp.os.enabled` or `floorp.mcp.enabled` was set, or
+  when one is set while running. Floorp's announcements feed is not
+  loaded while it is off. The palette's command list for the settings
+  page is built at idle.
+- **Proof, CA-02.** `hune/actors.ts` on the CI builds before (run
+  47479427068) and after (run 47492761483): new tab 15 Floorp actors to 1
+  (`NRKeyboardShortcutFocus`); a web page's process 4 actor modules to 1;
+  Floorp OS modules and the feed no longer loaded. With
+  `floorp.os.enabled` set in `user.js`: the four Floorp OS modules loaded
+  and `NRWebScraper` registered. Setting `floorp.mcp.enabled` while
+  running: modules loaded, actor registered, the server answered on its
+  port (401 without its token). The palette's command list was written
+  (8988 characters) 8 s after start.
+- **Proof, CA-05.** New `hune/qa.ts` check `features` (now in the default
+  checks, so in every Windows test pass): spaces (a selected space, the
+  switcher), Ctrl+K (`key_search`) opens the palette, Glance opens with
+  its browser, split view holds two tabs, a mod switches on and off,
+  `about:settings` loads the importer, the hub's page API is complete
+  (`NRSettingsSend`, `NRGetConstants`, `NRI18n`, `OSAutomotor`...), no
+  console error from Hune, and the trimmed actors stay off web pages and
+  the new tab. On the build after: passed. On the build before: the two
+  actor findings only (the check tells the builds apart). Onboarding,
+  settings and Hune's pages are covered by the existing `pages` and
+  `onboarding` checks of the same pass. `hune/session-smoke.ts` on the
+  build after: 0 console errors.
+- **Measured, CA-03.** `hune/measure.ts` on both builds, 20 minutes apart
+  on Thomas's PC (in use): next start 0.79 then 0.90 s, the wrong way, so
+  both were compared with runs alternated (`hune/compare.ts`, two
+  sessions): next start 864 to 834 ms and 701 to 681 ms (after faster in
+  11 and 10 rounds of 12); 10 local tabs 749 to 740 MB and 752 to 738 MB.
+  Real sites: awake within noise, background asleep 738 to 679 MB in one
+  pair of runs, not confirmed. Numbers without uBlock Origin (offered in
+  the welcome tour since `features/packs-ublock`).
+- Not done: the Firefox 161.0 comparison was not run again (that copy is
+  not on this PC; extracting a new one was refused by the session's
+  permissions). `NRKeyboardShortcutFocus` could be registered only while
+  a bare-key shortcut is set (Hune's default, F2, does not need it).
+- `hune/check.ts` all passed; `deno task test:host` 2312 passed.

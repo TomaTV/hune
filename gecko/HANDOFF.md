@@ -290,6 +290,22 @@ Thomas's decisions, 2026-12-05:
 - Servo code removed from `gecko` (README, site and research notes keep
   the story).
 
+Startup and memory, 2026-12-05 (`features/demarrage-ram`, not merged;
+docs/light.md "Floorp modules at start and in every page", JOURNAL.md):
+
+- Done: Floorp OS (modules, hidden frame, `NRWebScraper`) loads only in a
+  profile where it was turned on; `NRProgressiveWebApp` and
+  `NRWebPanelClipboard` gone; hub-only actors off Hune's about: pages
+  (new tab: 15 Floorp actors to 1); announcements feed not loaded while
+  off; palette command list at idle. Measured with `hune/compare.ts`:
+  next start 20 to 30 ms shorter, 9 to 14 MB less with 10 local tabs.
+  `hune/qa.ts` check `features` guards spaces, palette, Glance, split
+  view, mods, importer and the hub.
+- Left: `NRKeyboardShortcutFocus` in every frame (could be registered only
+  while a bare-key shortcut is set); spaces start, i18next, policies and
+  session restore kept (Hune features); Firefox 161.0 not measured again
+  beside Hune this time.
+
 Earlier: G0 to G15 are done. Thomas's Windows test (`TESTER.md`), the
 first signed release (`docs/releases.md`) and the merge of `gecko`.
 
