@@ -14,6 +14,8 @@ import {
   checkSource,
   fileVersion,
   isccArgs,
+  packsBaseUrl,
+  packsDefine,
   SCRIPT,
   setupName,
 } from "./installer.ts";
@@ -266,4 +268,74 @@ Deno.test("an update keeps the uninstaller and the version Windows shows", () =>
       'if /i "%LOC%"=="%APP%\\" %SYS%\\reg.exe add "%KEY%" /v DisplayVersion /d "%VER%" /f >nul 2>&1',
     ),
   );
+});
+
+Deno.test("CA-04 : an installer upgrade keeps this build's pack files only", () => {
+  const dir = Deno.makeTempDirSync();
+  try {
+    assertEquals(packsDefine(dir), "");
+    Deno.writeTextFileSync(
+      path.join(dir, "hune-packs.txt"),
+      `webgpu ${"a".repeat(64)} 10 dxcompiler.dll\r\nai ${
+        "b".repeat(64)
+      } 20 onnxruntime.dll\r\n`,
+    );
+    assertEquals(
+      packsDefine(dir),
+      `${"a".repeat(64)}:dxcompiler.dll;${"b".repeat(64)}:onnxruntime.dll`,
+    );
+    const args = isccArgs(VERSION, dir, "C:\\out");
+    assert(args.includes(`/DHunePacks=${packsDefine(dir)}`));
+  } finally {
+    Deno.removeSync(dir, { recursive: true });
+  }
+  // The folder is emptied except the uninstaller and the pack files that
+  // have the build's SHA-256 (IsKeptPack).
+  assert(ISS.includes("and not IsUninstallerFile(Find.Name)"));
+  assert(/and IsKeptPack\(Dir, Find\.Name\)\) then/.test(ISS));
+  assert(ISS.includes("Have := GetSHA256OfFile(AddBackslash(Dir) + Name);"));
+  assert(ISS.includes("Rest := '{#HunePacks}';"));
+});
+
+Deno.test("CA-04 : a light setup installs for all users and fetches the packs then", () => {
+  // Both install modes, as a full setup (no "per user only" restriction).
+  const setup = section("Setup");
+  assert(
+    setup.includes("PrivilegesRequiredOverridesAllowed=dialog commandline"),
+  );
+  assert(!ISS.includes("#if HunePacks"));
+  // All users only: the browser fetches them itself in a per-user install.
+  assert(
+    /\(CurStep = ssPostInstall\) and IsAdminInstallMode then\s+InstallPacks\(ExpandConstant\('\{app\}'\)\);/
+      .test(ISS),
+  );
+  // The same files as the browser, the build's SHA-256 checked by Inno
+  // Setup before the copy; a failure is a log line, the install goes on.
+  assert(
+    ISS.includes(
+      "DownloadTemporaryFile(Url + Sha + ExtractFileExt(Name), Sha + ExtractFileExt(Name), Sha, nil);",
+    ),
+  );
+  assert(
+    ISS.includes(
+      "Log('Hune pack not installed: ' + Name + ': ' + GetExceptionMessage);",
+    ),
+  );
+  // The address: the build's hune.packs.baseUrl, https only.
+  const prefs = Deno.readTextFileSync(
+    new URL("./prefs/hune.js", import.meta.url),
+  );
+  assertEquals(packsBaseUrl(), "https://dl.hunebrowser.app/packs/");
+  assert(prefs.includes(`pref("hune.packs.baseUrl", "${packsBaseUrl()}");`));
+  assert(
+    isccArgs(VERSION, "C:\\src\\Hune", "C:\\out").includes(
+      `/DHunePacksUrl=${packsBaseUrl()}`,
+    ),
+  );
+  assert(
+    ISS.includes(
+      "Result := ExpandConstant('{param:PACKSURL|{#HunePacksUrl}}');",
+    ),
+  );
+  assert(ISS.includes("(Copy(Result, 1, 8) = 'https://')"));
 });

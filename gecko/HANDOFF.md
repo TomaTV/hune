@@ -53,6 +53,7 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 | Start and memory against Firefox 161.0 and Zen on Windows | `hune/measure.ts`, table in `docs/light.md` "Measured on Windows"; issues #5, #34 |
 | Import from Zen on a real profile (counts only) | `QA-LAPTOP.md` "Import" |
 | uBlock Origin offered, not installed by policy: "Block ads (uBlock Origin)" in the welcome tour's privacy step, ticked by default, applied when the tour ends; same switch in Settings > Privacy & security, which installs it when missing (`HuneAdblock.sys.mjs`: AMO address of the old policy, id pinned, signature checked by the add-on manager, allowed in private windows); Google and Bing no longer removed, DuckDuckGo default with a "Recommended" badge | `deno test -A hune/adblock_test.ts` (8, in `check.ts`); CI run https://github.com/TomaTV/hune/actions/runs/47331109330 `qa-onboarding.json`: no add-on before the tour, box ticked, badge on DuckDuckGo only, 8 engines listed with Google and Bing, after Skip uBlock Origin 1.77.4 active, signed, private windows allowed; `qa-network.json` 120 s idle: no AMO download, no filter list host; full pass of the branch green, 16/16, same results: https://github.com/TomaTV/hune/actions/runs/47347513882 (c30f2c1; 6 idle hosts, installer 101.96 MB) |
+| Optional packs (`package.ts --packs`, `hune/packs.ts`, `HunePacks.sys.mjs`): WebGPU's compiler and the local AI libraries out of a light package, fetched at the first idle start and checked by the SHA-256 written into the build, kept by zip and per-file updates and by installer upgrades; packages full by default (`PACKS_BY_DEFAULT`) | `deno test -A hune/packs_test.ts` (`CA-02 :`), `hune/update_test.ts` and `hune/installer_test.ts` (`CA-04 :`), all in `check.ts`; light CI pass https://github.com/TomaTV/hune/actions/runs/47486481560 (f37c07f): `qa-packs-download.json` (first start fetched 3 files from a local server, SHA-256 match; second start no pack request, WebGPU fallback adapter, `dxcompiler.dll` loaded), installer smoke keeps the right pack files and drops another build's, installer 92.3 MB (docs/light.md "Optional packs, step 1"); one setup for both modes, for all users the setup fetches the packs itself: light pass 17/17 green https://github.com/TomaTV/hune/actions/runs/47491833343 (4624297; smoke "all users: setup fetched pack file ...", server down: install goes on, missing pack logged); after the review fixes (8a7952b: SHA-256 checked again after the copy, corrupted pack refused, unique download name): light run 47494118616 every pack check green (only the flaky PDF page failed), full run https://github.com/TomaTV/hune/actions/runs/47495845886 16/16 green |
 
 ## Broken or unverified
 
@@ -219,14 +220,19 @@ size work, the Windows test workflow, QA fixes. Read JOURNAL.md
    `hune-gecko-test.yml`'s dispatch onto `main` with the merge.
 2. Installer now 101.9 MB (CI run 47287411909, green), 5.4 MB above
    Firefox's 96.5 MB.
-3. Size, optional packs: step 0 done on `features/packs-ublock`
-   (docs/light.md "Optional packs, step 0"): `dxcompiler.dll` and the AI
-   DLLs can leave the package (WebGPU back after a restart, ONNX without
-   one), DevTools cannot (the browser does not finish starting). About
-   101.96 to about 90.8 MB if both DLL packs leave. Nothing built yet:
-   four questions for Thomas there (no release key, updates replace the
-   folder, all-users installs, when to fetch WebGPU's pack). No own Gecko
-   runtime (recommendation).
+3. Size, optional packs: built on `features/packs-optionnels`
+   (docs/light.md "Optional packs, step 1"). `package.ts --packs` makes a
+   light package (installer 92.3 MB, under Firefox's 96.5 MB, CI run
+   47486481560); Hune fetches WebGPU's compiler and the AI libraries at
+   its first idle start from `hune.packs.baseUrl`, checked by the SHA-256
+   written into the build; updates and installer upgrades keep them. One
+   setup for both modes: for all users, the setup fetches the packs
+   itself (`hune.iss` `InstallPacks`). **Packages stay full by default**
+   until the packs are in the bucket: to switch, upload the `hune-packs`
+   artifact under `packs/` in the R2 bucket, then set
+   `PACKS_BY_DEFAULT = true` in `hune/package.ts` (docs/releases.md
+   "Optional packs"). DevTools stay. No own Gecko runtime
+   (recommendation).
 4. Then the rest of PLAN-2026-12-04: issue #4 (runtime daily-1189), the
    #33, #32, #31.
 
@@ -283,6 +289,12 @@ Thomas's decisions, 2026-12-05:
   carries packs over when it replaces the folder; an all-users install
   keeps every pack in the package; packs are fetched at the first start
   (background), not when a page asks. Goal: the smallest installer.
+  Built 2026-12-05 on `features/packs-optionnels` (docs/light.md
+  "Optional packs, step 1"). All users, Thomas's answer: one setup, as
+  Firefox's stub and Chrome's online installer: an install for all users
+  fetches the packs during setup (log line and no pack on failure, the
+  next upgrade tries again); packs are served uncompressed so the browser
+  and the setup use the same files.
 - Firefox 161.0.1: wait for Floorp's runtime.
 - Startup and memory: go on cutting Floorp modules loaded at startup or
   in every page (OSGlue, NRWebScraper, palette, spaces...), checked one

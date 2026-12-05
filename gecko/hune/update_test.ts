@@ -16,6 +16,7 @@ import {
   compareVersions,
   hex,
   type IndexFile,
+  type IndexPack,
   INSTALL_SCRIPT,
   type InstalledFile,
   MAX_CHANGED_FILES,
@@ -30,6 +31,10 @@ import {
   updateUrls,
   verifyManifest,
 } from "./chrome/modules/HuneUpdateCore.mjs";
+import {
+  type PackFile,
+  packListText,
+} from "./chrome/modules/HunePacksCore.mjs";
 import { buildModule } from "./apply.ts";
 import {
   canonical as releaseCanonical,
@@ -227,7 +232,10 @@ async function sha256Hex(file: string): Promise<string> {
 }
 
 /** A folder with a space and an accent, an install, a newer zip. */
-async function scriptFixture() {
+async function scriptFixture(
+  oldFiles: Record<string, string> = {},
+  newFiles: Record<string, string> = {},
+) {
   const sys = `${Deno.env.get("SystemRoot") ?? "C:\\Windows"}\\System32`;
   const base = Deno.makeTempDirSync({ prefix: "hune update " });
   const app = `${base}\\Mes programmes é\\Hune`;
@@ -237,10 +245,16 @@ async function scriptFixture() {
   // What the installer leaves next to hune.exe (hune/installer/hune.iss).
   Deno.copyFileSync(`${sys}\\systray.exe`, `${app}\\unins000.exe`);
   Deno.writeTextFileSync(`${app}\\unins000.dat`, "uninstall log");
+  for (const [name, text] of Object.entries(oldFiles)) {
+    Deno.writeTextFileSync(`${app}\\${name}`, text);
+  }
   const stage = `${base}\\stage`;
   Deno.mkdirSync(`${stage}\\Hune`, { recursive: true });
   Deno.copyFileSync(`${sys}\\systray.exe`, `${stage}\\Hune\\hune.exe`);
   Deno.writeTextFileSync(`${stage}\\Hune\\version.txt`, "new");
+  for (const [name, text] of Object.entries(newFiles)) {
+    Deno.writeTextFileSync(`${stage}\\Hune\\${name}`, text);
+  }
   const zip = `${base}\\Hune-0.1.0-gecko.2-windows-x86_64-portable.zip`;
   const tar = await new Deno.Command(`${sys}\\tar.exe`, {
     args: ["-a", "-c", "-f", zip, "-C", stage, "Hune"],
@@ -376,6 +390,152 @@ Deno.test({
       Deno.removeSync(f.base, { recursive: true });
     }
   },
+});
+
+// --- Optional packs across updates (CA-04) ---------------------------------
+
+async function textSha(text: string): Promise<string> {
+  return hex(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        "SHA-256",
+        new Uint8Array(new TextEncoder().encode(text)),
+      ),
+    ),
+  );
+}
+
+async function packList(files: Record<string, string>): Promise<string> {
+  const list: PackFile[] = [];
+  for (const [path, text] of Object.entries(files)) {
+    list.push({
+      pack: "webgpu",
+      path,
+      size: new TextEncoder().encode(text).length,
+      sha256: await textSha(text),
+    });
+  }
+  return packListText(list);
+}
+
+Deno.test({
+  name:
+    "CA-04 : zip update keeps the pack files of the release, never another build's",
+  ignore: !WINDOWS,
+  async fn() {
+    // The release lists three pack files: the old folder has the first
+    // with the right bytes, the second with another build's bytes of the
+    // same size, the third not at all.
+    const list = await packList({
+      "dxcompiler.dll": "compiler v2",
+      "onnxruntime.dll": "onnx v2",
+      "mozinference.dll": "llama v2",
+    });
+    const f = await scriptFixture(
+      { "dxcompiler.dll": "compiler v2", "onnxruntime.dll": "onnx v1" },
+      { "hune-packs.txt": list },
+    );
+    try {
+      const r = await f.run(await sha256Hex(f.zip));
+      assertEquals(r.log, ["start", "installed"]);
+      assertEquals(r.version, "new");
+      assertEquals(
+        Deno.readTextFileSync(`${f.app}\\dxcompiler.dll`),
+        "compiler v2",
+      );
+      assertEquals(exists(`${f.app}\\onnxruntime.dll`), false);
+      assertEquals(exists(`${f.app}\\mozinference.dll`), false);
+      assertEquals(exists(`${f.app}.old`), false);
+    } finally {
+      Deno.removeSync(f.base, { recursive: true });
+    }
+  },
+});
+
+Deno.test({
+  name: "CA-04 : zip update of a full release keeps its own pack files",
+  ignore: !WINDOWS,
+  async fn() {
+    // The new release has the file itself: the old copy is not moved over.
+    const f = await scriptFixture(
+      { "dxcompiler.dll": "compiler v1" },
+      { "dxcompiler.dll": "compiler v2" },
+    );
+    try {
+      const r = await f.run(await sha256Hex(f.zip));
+      assertEquals(r.log, ["start", "installed"]);
+      assertEquals(
+        Deno.readTextFileSync(`${f.app}\\dxcompiler.dll`),
+        "compiler v2",
+      );
+    } finally {
+      Deno.removeSync(f.base, { recursive: true });
+    }
+  },
+});
+
+Deno.test("CA-04 : per-file update keeps pack files with the release's SHA-256", () => {
+  const list = index([entry("hune.exe"), entry("version.txt", SHA_B, 3)]);
+  list.packs = [
+    { path: "dxcompiler.dll", size: 7, sha256: SHA_A },
+    { path: "onnxruntime.dll", size: 5, sha256: SHA_B },
+  ];
+  const plan = planUpdate(
+    list,
+    installed([
+      ["hune.exe", 10, SHA_A],
+      ["version.txt", 3, SHA_A],
+      ["dxcompiler.dll", 7, SHA_A],
+      // Another build's file, same size: removed, fetched again.
+      ["onnxruntime.dll", 5, SHA_A],
+      ["mozinference.dll", 9, SHA_A],
+    ]),
+    1_000_000,
+  );
+  assertEquals(plan.mode, "files");
+  assertEquals(plan.put.map((f) => f.path), ["version.txt"]);
+  assertEquals(plan.remove.sort(), ["mozinference.dll", "onnxruntime.dll"]);
+});
+
+Deno.test("CA-04 : the per-file list carries the pack list, checked", async () => {
+  const root = Deno.makeTempDirSync({ prefix: "hune-packs-release-" });
+  const out = Deno.makeTempDirSync({ prefix: "hune-packs-release-out-" });
+  try {
+    Deno.writeTextFileSync(`${root}/hune.exe`, "exe");
+    const packs = await packList({ "dxcompiler.dll": "compiler" });
+    Deno.writeTextFileSync(`${root}/hune-packs.txt`, packs);
+    const { list } = await writeFileSet("0.1.0-gecko.2", root, out);
+    assertEquals(list.packs, [{
+      path: "dxcompiler.dll",
+      size: 8,
+      sha256: await textSha("compiler"),
+    }]);
+    assertEquals(
+      list.files.map((f) => f.path),
+      ["hune-packs.txt", "hune.exe"],
+    );
+    const text = (packs: unknown) =>
+      JSON.stringify({ ...list, packs: packs as IndexPack[] });
+    assertEquals(
+      parseIndex(text(list.packs), "0.1.0-gecko.2").packs,
+      list.packs,
+    );
+    for (
+      const bad of [
+        "dxcompiler.dll",
+        [{ path: "sub/x.dll", size: 1, sha256: SHA_A }],
+        [{ path: "x.dll", size: 0, sha256: SHA_A }],
+        [{ path: "x.dll", size: 1, sha256: "x" }],
+        // A file both in the release and in a pack.
+        [{ path: "hune.exe", size: 1, sha256: SHA_A }],
+      ]
+    ) {
+      assertThrows(() => parseIndex(text(bad), "0.1.0-gecko.2"));
+    }
+  } finally {
+    Deno.removeSync(root, { recursive: true });
+    Deno.removeSync(out, { recursive: true });
+  }
 });
 
 // --- Updates that download only changed files ------------------------------

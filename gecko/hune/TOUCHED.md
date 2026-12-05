@@ -76,6 +76,7 @@ at every package):
 | `updater.exe`, `updater.ini`, `update-settings.ini`, `precomplete`, `removed-files`, `pingsender.exe`, `default-browser-agent.exe`, `browser/confused_fox.pdf` removed (`UNUSED_FILES`, each with its reason) | Unused: updates, telemetry and the default browser agent are off by policy; the PDF only served an "Open with" fallback now off | Install folder |
 | `application.ini` says Hune (not read at start) | What people see when they open it | Install folder |
 | `hune/modules/HuneBuild.mjs` written from `hune/version.json` and `hune/release-public-key.txt` | Version and release key for the updater | Updates |
+| With `package.ts --packs` only (`hune/packs.ts`): `dxcompiler.dll`, `onnxruntime.dll`, `mozinference.dll` taken out into `_dist/hune-package/packs/<sha256>.dll`; `hune-packs.txt` added next to `hune.exe`; their size and SHA-256 in `HuneBuild.mjs` (`PACKS`) | Optional packs fetched at the first start, or by the setup for all users (`docs/light.md`); the default package is full | Optional packs |
 
 Added by Hune for updates and the install folder:
 
@@ -83,6 +84,7 @@ Added by Hune for updates and the install folder:
 | --- | --- | --- |
 | `hune/chrome/modules/HuneUpdate.sys.mjs`, `HuneUpdateCore.mjs`, `hune/chrome/hune.manifest` (two `category` lines) | Updater: signed manifest at each launch, background download, dot and menu entry, install script at restart (`docs/releases.md`) | Updates |
 | `hune/update_test.ts` (in `check.ts`) | Signature, versions, shapes, download check, install script, build module | Updates |
+| `hune/chrome/modules/HunePacks.sys.mjs`, `HunePacksCore.mjs`, `hune/chrome/hune.manifest` (one `category` line), `hune/packs.ts`, `hune/packs_test.ts` (in `check.ts`) | Optional packs: taken out at packaging, fetched at the first idle start, checked by the SHA-256 written into the build; kept by updates and installer upgrades (`docs/light.md`, "Optional packs") | Optional packs |
 | `hune/chrome/modules/HuneStartupCache.sys.mjs`, `hune/chrome/hune.manifest` (one `category` line), `hune/apply.ts` `applyBuildId` | Startup caches kept between starts: the profile copy of `browser/buildid2` that Floorp's runtime checks, and a new `buildid2` for every package (`docs/light.md`, start) | Start time |
 | `hune/package.ts` `checkFileNames`, `--check-names` | Package fails on a "firefox" or "floorp" file name outside the resource folders | Install folder |
 | `hune/session-smoke.ts` `--bin` | Smoke test of a build outside `_dist/` | Install folder |

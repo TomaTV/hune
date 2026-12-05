@@ -696,7 +696,8 @@ export const HuneUpdate = {
     );
     const root = installDir();
     const installed = await listInstalled(root);
-    for (const f of files.files) {
+    // Pack files too: one with the release's SHA-256 is kept (planUpdate).
+    for (const f of [...files.files, ...(files.packs ?? [])]) {
       const have = installed.get(f.path.toLowerCase());
       if (!have || have.size !== f.size) continue;
       try {

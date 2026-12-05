@@ -227,8 +227,11 @@ export function installerFile(path) {
 /**
  * @typedef {{ path: string, size: number, sha256: string,
  *   compressed: number }} IndexFile
+ * @typedef {{ path: string, size: number, sha256: string }} IndexPack
+ *   a file of an optional pack (HunePacksCore.mjs): not in the release,
+ *   kept when the install folder has it with this SHA-256
  * @typedef {{ product: string, version: string, target: string,
- *   files: IndexFile[] }} ReleaseIndex
+ *   files: IndexFile[], packs?: IndexPack[] }} ReleaseIndex
  */
 
 /**
@@ -271,6 +274,21 @@ export function parseIndex(text, version) {
     if (seen.has(key)) throw new Error(`file listed twice: ${f.path}`);
     seen.add(key);
   }
+  if (json.packs !== undefined && !Array.isArray(json.packs)) {
+    throw new Error("file list packs not understood");
+  }
+  for (const p of json.packs ?? []) {
+    if (
+      !p || !safeRelativePath(p.path) || p.path.includes("/") ||
+      !Number.isSafeInteger(p.size) || p.size <= 0 ||
+      typeof p.sha256 !== "string" || !SHA256.test(p.sha256)
+    ) {
+      throw new Error(`file list pack entry not understood: ${p?.path}`);
+    }
+    const key = p.path.toLowerCase();
+    if (seen.has(key)) throw new Error(`file listed twice: ${p.path}`);
+    seen.add(key);
+  }
   for (const key of seen) {
     const parts = key.split("/");
     for (let i = 1; i < parts.length; i++) {
@@ -310,6 +328,9 @@ export function planUpdate(index, installed, zipSize) {
   /** @type {UpdatePlan} */
   const plan = { mode: "files", reason: "", put: [], remove: [], bytes: 0 };
   const listed = new Set(index.files.map((f) => f.path.toLowerCase()));
+  const packs = new Map(
+    (index.packs ?? []).map((p) => [p.path.toLowerCase(), p]),
+  );
   const folders = new Set();
   for (const [key, file] of installed) {
     // Copying a file in through a link would write outside the folder.
@@ -325,6 +346,12 @@ export function planUpdate(index, installed, zipSize) {
       folders.add(parts.slice(0, i).join("/"));
     }
     if (listed.has(key) || installerFile(file.path)) continue;
+    // A pack file of the release (same SHA-256) stays; one of another
+    // build is removed, and the new Hune fetches it again.
+    const pack = packs.get(key);
+    if (pack && file.size === pack.size && file.sha256 === pack.sha256) {
+      continue;
+    }
     if (!safeRelativePath(file.path)) {
       return { ...plan, mode: "zip", reason: `unexpected file ${file.path}` };
     }
@@ -478,6 +505,10 @@ export const INSTALLER_APP_ID = "B4E19A20-D627-4B9B-AA4E-DCB279E2A1D9";
  * new folder, and the version Windows shows in Installed apps is updated
  * when the per-user uninstall key points at this folder.
  *
+ * A light release (hune-packs.txt in the zip) gets the old folder's
+ * optional pack files that have the size and SHA-256 that list gives
+ * (HunePacksCore.mjs); the others are fetched again by the new Hune.
+ *
  *   %1 pid of the Hune that asked   %2 install folder   %3 verified zip
  *   %4 its sha256   %5 profile folder   %6 log file   %7 new version
  *
@@ -564,6 +595,7 @@ export const INSTALL_SCRIPT = [
   ":installed",
   'call :log "installed"',
   'if exist "%OLD%\\unins000.exe" call :installer',
+  'if exist "%APP%\\hune-packs.txt" call :packs',
   'rd /s /q "%NEW%" 2>nul',
   'del /q "%ZIP%" 2>nul',
   "rem Everything is cleaned up before Hune starts: started from Hune, this",
@@ -718,6 +750,30 @@ export const INSTALL_SCRIPT = [
   'set "LOC="',
   `for /f "tokens=1,2,*" %%a in ('%SYS%\\reg.exe query "%KEY%" /v InstallLocation 2^>nul') do if /i "%%a"=="InstallLocation" set "LOC=%%c"`,
   'if /i "%LOC%"=="%APP%\\" %SYS%\\reg.exe add "%KEY%" /v DisplayVersion /d "%VER%" /f >nul 2>&1',
+  "exit /b 0",
+  "rem Pack files of the new release (hune-packs.txt, HunePacksCore.mjs)",
+  "rem that the old folder has with the same size and SHA-256 move into the",
+  "rem new one; any other goes with the old folder and Hune fetches it again.",
+  ":packs",
+  'for /f "usebackq tokens=1-3,* delims= " %%a in ("%APP%\\hune-packs.txt") do (',
+  '  set "H=%%b"',
+  '  set "SZ=%%c"',
+  '  set "REL=%%d"',
+  "  call :pack",
+  ")",
+  "exit /b 0",
+  ":pack",
+  'if exist "%APP%\\%REL%" exit /b 0',
+  'if not exist "%OLD%\\%REL%" exit /b 0',
+  'set "G=-"',
+  'for %%f in ("%OLD%\\%REL%") do set "G=%%~zf"',
+  'if not "%G%"=="%SZ%" exit /b 0',
+  'set "G="',
+  'for /f "skip=1 delims=" %%h in (\'%SYS%\\certutil.exe -hashfile "%OLD%\\%REL%" SHA256\') do if not defined G set "G=%%h"',
+  "if not defined G exit /b 0",
+  'set "G=%G: =%"',
+  'if /i not "%G%"=="%H%" exit /b 0',
+  'move /y "%OLD%\\%REL%" "%APP%\\%REL%" >nul 2>&1',
   "exit /b 0",
   ":log",
   '>>"%LOG%" echo %~1',

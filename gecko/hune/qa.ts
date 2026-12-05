@@ -34,6 +34,12 @@
 //               GITHUB_ACTIONS is set; not in the CI pass any more: add
 //               `qa.ts --bin <installed> --only packs` as a step of
 //               hune-gecko-test.yml to run it again.
+//   packs-download  only with --only packs-download, on a light build
+//               (package.ts --packs): a local server stands in for
+//               hune.packs.baseUrl (--packs-dir, default
+//               _dist/hune-package/packs); the first start fetches every
+//               pack file, the second finds WebGPU and asks for no pack.
+//               Writes into the --bin folder (the per-user install).
 //
 // `step` runs any other command (installer smoke, string check...) and
 // writes step-<name>.json with its exit code and the end of its output, so
@@ -41,6 +47,11 @@
 
 import * as path from "@std/path";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
+import {
+  PACK_LIST,
+  type PackFile,
+  parsePackList,
+} from "./chrome/modules/HunePacksCore.mjs";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -96,6 +107,10 @@ export const EXPECTED_HOSTS: Array<[RegExp, string]> = [
   // the welcome tour, which an idle run never ends), so neither AMO's
   // download nor its filter lists belong here.
   [/^(versioncheck(-bg)?\.)?addons\.mozilla\.org$/, "add-on updates"],
+  [
+    /^dl\.hunebrowser\.app$/,
+    "Hune's optional packs (light builds), update server (builds with a release key)",
+  ],
   [
     /^(github\.com|release-assets\.githubusercontent\.com|objects\.githubusercontent\.com)$/,
     "Hune's update check (builds with a release key)",
@@ -1403,6 +1418,7 @@ async function probeDlls(
   m: MarionetteClient,
   label: string,
   gpuUrl: string,
+  ai = true,
 ): Promise<Record<string, unknown>> {
   const r: Record<string, unknown> = {};
   const safe = async (name: string, fn: () => Promise<unknown>) => {
@@ -1450,12 +1466,178 @@ async function probeDlls(
     return typeof v === "string" ? JSON.parse(v) : { returned: v ?? null };
   });
   await m.setContext("chrome");
-  await safe(
-    "aiNative",
-    () => longScript(m, PROBE_AI, [label, "onnx-native"], 170),
-  );
+  if (ai) {
+    await safe(
+      "aiNative",
+      () => longScript(m, PROBE_AI, [label, "onnx-native"], 170),
+    );
+  }
   r.modulesAfter = await loadedPackModules();
   return r;
+}
+
+// ---------------------------------------------------------------------------
+// Optional packs fetched by a light build (package.ts --packs, CA-03 of the
+// packs task): a local server stands in for hune.packs.baseUrl. The first
+// start downloads every pack file into the install folder; the second
+// finds WebGPU (an adapter, the software fallback adapter, or the compiler
+// loaded) and asks for no pack.
+
+/** Whether a WebGPU probe result shows WebGPU working. */
+export function webgpuWorks(
+  probe: Record<string, unknown> | undefined,
+): boolean {
+  const gpu = probe?.webgpu as Record<string, unknown> | undefined;
+  const modules = (probe?.modulesAfter ?? []) as string[];
+  return Boolean(
+    gpu?.adapter || gpu?.fallbackAdapter ||
+      modules.includes("dxcompiler.dll"),
+  );
+}
+
+async function checkPacksDownload(
+  bin: string,
+  packsDir: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<string | void> {
+  const listFile = path.join(bin, PACK_LIST);
+  let list: PackFile[];
+  try {
+    list = parsePackList(Deno.readTextFileSync(listFile));
+  } catch {
+    return "not a light build (no hune-packs.txt)";
+  }
+  const requests: string[] = [];
+  const server = Deno.serve(
+    { hostname: "127.0.0.1", port: 0, onListen() {} },
+    (req) => {
+      const name = new URL(req.url).pathname.slice(1);
+      requests.push(name);
+      if (!/^[0-9a-f]{64}\.[a-z]+$/.test(name)) {
+        return new Response("", { status: 404 });
+      }
+      try {
+        return new Response(Deno.readFileSync(path.join(packsDir, name)));
+      } catch {
+        return new Response("", { status: 404 });
+      }
+    },
+  );
+  const headed = Boolean(Deno.env.get("GITHUB_ACTIONS"));
+  const prefs = {
+    "hune.packs.baseUrl": `http://127.0.0.1:${server.addr.port}/`,
+    "browser.aboutwelcome.enabled": false,
+    "hune.onboarding.shown": true,
+    "hune.onboarding.done": true,
+    ...(headed ? {} : { "dom.webgpu.allow-in-parent": true }),
+    "gfx.webgpu.ignore-blocklist": true,
+  };
+  const onDisk = () =>
+    list.filter((p) => {
+      try {
+        return Deno.statSync(path.join(bin, p.path)).size === p.size;
+      } catch {
+        return false;
+      }
+    }).map((p) => p.path);
+  const packConsole = async (m: MarionetteClient) =>
+    await m.executeScript(
+      `return Services.console.getMessageArray()
+        .map(e => e.message || e.errorMessage || "")
+        .filter(t => t.includes("[hune-packs]"));`,
+    );
+  d.headed = headed;
+  d.packs = list;
+  d.before = onDisk();
+  try {
+    // 1. First start: every pack file fetched, checked, renamed.
+    let s = await start(bin, { prefs, headed });
+    const t0 = Date.now();
+    while (onDisk().length < list.length && Date.now() - t0 < 180_000) {
+      await sleep(1000);
+    }
+    const first: Record<string, unknown> = {
+      seconds: (Date.now() - t0) / 1000,
+      requests: [...requests],
+      onDisk: onDisk(),
+      console: await packConsole(s.m),
+    };
+    await quit(s);
+    const hashes: Record<string, boolean> = {};
+    for (const p of list) {
+      try {
+        const data = Deno.readFileSync(path.join(bin, p.path));
+        const sha = Array.from(
+          new Uint8Array(await crypto.subtle.digest("SHA-256", data)),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
+        hashes[p.path] = sha === p.sha256;
+      } catch {
+        hashes[p.path] = false;
+      }
+    }
+    first.sha256Match = hashes;
+    d.firstStart = first;
+    if (!Object.values(hashes).every(Boolean)) {
+      f.push(finding(
+        "packs-download",
+        "the first start did not install every pack file",
+        JSON.stringify(first).slice(0, 1500),
+        "blocks daily use",
+        "hune/chrome/modules/HunePacks.sys.mjs",
+      ));
+      return;
+    }
+    // 2. Second start: WebGPU found, no pack asked for.
+    requests.length = 0;
+    const gpuFile = path.join(
+      Deno.makeTempDirSync({ prefix: "hune-qa-gpu-" }),
+      "gpu.html",
+    );
+    Deno.writeTextFileSync(
+      gpuFile,
+      `<!doctype html><meta charset="utf-8"><title>gpu</title>`,
+    );
+    s = await start(bin, { prefs, headed });
+    // browser-idle-startup has run by then (the first start fetched in
+    // a few seconds); the probe below takes longer still.
+    await sleep(20_000);
+    const probe = await probeDlls(
+      s.m,
+      "packsSecondStart",
+      path.toFileUrl(gpuFile).href,
+      false,
+    );
+    const second = {
+      requests: [...requests],
+      console: await packConsole(s.m),
+      probe,
+      webgpu: webgpuWorks(probe),
+    };
+    await quit(s);
+    d.secondStart = second;
+    if (second.requests.length) {
+      f.push(finding(
+        "packs-download",
+        "the second start asked for packs again",
+        second.requests.join(", "),
+        "visible bug",
+        "hune/chrome/modules/HunePacks.sys.mjs",
+      ));
+    }
+    if (!second.webgpu) {
+      f.push(finding(
+        "packs-download",
+        "WebGPU not found after the pack was fetched and Hune restarted",
+        JSON.stringify(probe).slice(0, 1500),
+        "visible bug",
+        "docs/light.md",
+      ));
+    }
+  } finally {
+    await server.shutdown();
+  }
 }
 
 async function checkPacks(
@@ -1803,6 +1985,18 @@ async function main(): Promise<void> {
     (d, f) => checkNetwork(bin, Number(arg("--network-seconds", "120")), d, f),
   );
   await go("packs", (d, f) => checkPacks(bin, d, f));
+  await go(
+    "packs-download",
+    (d, f) =>
+      checkPacksDownload(
+        bin,
+        path.resolve(
+          arg("--packs-dir", path.join(ROOT, "_dist", "hune-package", "packs")),
+        ),
+        d,
+        f,
+      ),
+  );
   Deno.exit(failed ? 1 : 0);
 }
 

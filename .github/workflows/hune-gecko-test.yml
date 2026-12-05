@@ -22,11 +22,18 @@ on:
         description: "Seconds of idle network log (docs/connections.md)"
         type: string
         default: "120"
+      packs:
+        description: "Light package (package.ts --packs) and the pack download check"
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       network_seconds:
         type: string
         default: "120"
+      packs:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -78,7 +85,17 @@ jobs:
         run: deno install
 
       - name: Build UI and package
-        run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")"
+        run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")" ${{ inputs.packs && '--packs' || '' }}
+
+      # The folder to copy into the bucket behind hune.packs.baseUrl.
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.packs }}
+        with:
+          name: hune-packs
+          path: gecko/_dist/hune-package/packs
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
 
       - name: Fetch Inno Setup
         run: |
@@ -115,6 +132,7 @@ jobs:
         run: |
           deno run -A hune/sizes.ts _dist/hune-package/windows/Hune --top 40 --depth 3 --dupes --json "$QA/sizes.json" > "$QA/sizes.txt"
           ls -l _dist/hune-package/*.zip _dist/hune-package/*.exe | tee -a "$QA/sizes.txt"
+          if [ -d _dist/hune-package/packs ]; then ls -l _dist/hune-package/packs | tee -a "$QA/sizes.txt"; fi
           head -3 "$QA/sizes.txt"
 
       - name: Checks of Hune's TypeScript
@@ -128,7 +146,7 @@ jobs:
 
       - name: Installer smoke test (install, registration, upgrade, uninstall)
         continue-on-error: true
-        run: deno run -A hune/qa.ts step installer "blocks daily use" -- pwsh -NoProfile -File hune/installer/smoke.ps1 -Setup "_dist/hune-package/${{ steps.setup.outputs.exe }}"
+        run: deno run -A hune/qa.ts step installer "blocks daily use" -- pwsh -NoProfile -File hune/installer/smoke.ps1 -Setup "_dist/hune-package/${{ steps.setup.outputs.exe }}" -Packs "_dist/hune-package/packs"
 
       - name: HKCU identical after install, upgrade and uninstall
         continue-on-error: true
@@ -169,6 +187,11 @@ jobs:
       - name: Pages, onboarding, bookmarks, offline start, reminder, prefs, idle network
         continue-on-error: true
         run: deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA" --network-seconds "${{ inputs.network_seconds }}"
+
+      - name: Optional packs fetched from a local server, WebGPU after a restart (light package)
+        if: ${{ inputs.packs }}
+        continue-on-error: true
+        run: deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA" --only packs-download --packs-dir _dist/hune-package/packs
 
       - name: Uninstall
         if: ${{ always() && steps.install.outcome == 'success' }}

@@ -198,8 +198,132 @@ begin
   Result := (Length(Name) = 12) and (CompareText(Copy(Name, 1, 5), 'unins') = 0);
 end;
 
-{ Empties Hune's folder except the uninstaller (unins000.*), so an upgrade
-  leaves no file of the previous version behind. }
+{ The optional pack files a light package left out (hune-packs.txt,
+  passed by hune/installer.ts as "sha256:name;..."; empty for a full
+  package): takes the next one off Rest. False when none is left. }
+function NextPack(var Rest: String; var Sha: String; var Name: String): Boolean;
+var
+  Item: String;
+  P: Integer;
+begin
+  Result := False;
+  while (Rest <> '') and not Result do
+  begin
+    P := Pos(';', Rest);
+    if P = 0 then
+    begin
+      Item := Rest;
+      Rest := '';
+    end else
+    begin
+      Item := Copy(Rest, 1, P - 1);
+      Delete(Rest, 1, P);
+    end;
+    P := Pos(':', Item);
+    if P > 0 then
+    begin
+      Sha := Copy(Item, 1, P - 1);
+      Name := Copy(Item, P + 1, Length(Item));
+      Result := True;
+    end;
+  end;
+end;
+
+{ Whether Dir holds the file Name with this SHA-256. }
+function HasFile(Dir: String; Name: String; Sha: String): Boolean;
+var
+  Have: String;
+begin
+  try
+    Have := GetSHA256OfFile(AddBackslash(Dir) + Name);
+  except
+    Have := '';
+  end;
+  Result := CompareText(Have, Sha) = 0;
+end;
+
+{ True for an optional pack file of this build that Dir already has with
+  the build's SHA-256: an upgrade keeps it, so it is not fetched again. A
+  file of another build is not kept. }
+function IsKeptPack(Dir: String; Name: String): Boolean;
+var
+  Rest, Sha, PackName: String;
+begin
+  Result := False;
+  Rest := '{#HunePacks}';
+  while NextPack(Rest, Sha, PackName) do
+    if CompareText(PackName, Name) = 0 then
+    begin
+      Result := HasFile(Dir, Name, Sha);
+      Exit;
+    end;
+end;
+
+{ The address of the packs: hune.packs.baseUrl of the build (passed by
+  hune/installer.ts), or /PACKSURL= on the command line (tests). https,
+  or http on this computer, as in the browser (HunePacksCore.mjs). }
+function PacksUrl(): String;
+begin
+  Result := ExpandConstant('{param:PACKSURL|{#HunePacksUrl}}');
+  if (Result <> '') and (Result[Length(Result)] <> '/') then
+    Result := Result + '/';
+  if not ((Copy(Result, 1, 8) = 'https://')
+    or (Copy(Result, 1, 17) = 'http://127.0.0.1:')
+    or (Copy(Result, 1, 17) = 'http://localhost:')) then
+    Result := '';
+end;
+
+{ An install for all users (Program Files): Hune cannot write its own
+  folder, so the setup fetches the optional packs of a light package
+  itself, from the same files as the browser (<url><sha256><extension>),
+  checked against the build's SHA-256 by DownloadTemporaryFile before they
+  are copied in. A pack that cannot be fetched is written in the setup log
+  and left out: the install goes on, WebGPU or local AI stay off until the
+  next upgrade fetches it. A per-user install leaves this to Hune at its
+  first start (HunePacks.sys.mjs). }
+procedure InstallPacks(Dir: String);
+var
+  Rest, Sha, Name, Url, Temp: String;
+begin
+  Rest := '{#HunePacks}';
+  if Rest = '' then
+    Exit;
+  Url := PacksUrl();
+  if Url = '' then
+  begin
+    Log('Hune packs: no https address, none fetched');
+    Exit;
+  end;
+  while NextPack(Rest, Sha, Name) do
+  begin
+    if HasFile(Dir, Name, Sha) then
+    begin
+      Log('Hune pack already there: ' + Name);
+      Continue;
+    end;
+    try
+      DownloadTemporaryFile(Url + Sha + ExtractFileExt(Name), Sha + ExtractFileExt(Name), Sha, nil);
+      Temp := ExpandConstant('{tmp}\') + Sha + ExtractFileExt(Name);
+      { FileCopy is not atomic: the copy is checked again, and a file
+        that is not the build's never stays in the folder. }
+      if FileCopy(Temp, AddBackslash(Dir) + Name, False)
+        and HasFile(Dir, Name, Sha) then
+        Log('Hune pack installed: ' + Name)
+      else
+      begin
+        DeleteFile(AddBackslash(Dir) + Name);
+        Log('Hune pack not installed, copy failed: ' + Name);
+      end;
+      DeleteFile(Temp);
+    except
+      Log('Hune pack not installed: ' + Name + ': ' + GetExceptionMessage);
+    end;
+  end;
+end;
+
+{ Empties Hune's folder except the uninstaller (unins000.*) and the
+  optional pack files of this build (IsKeptPack), so an upgrade leaves no
+  file of the previous version behind. }
 procedure ClearFolder(Dir: String);
 var
   Find: TFindRec;
@@ -211,7 +335,9 @@ begin
   try
     repeat
       if (Find.Name <> '.') and (Find.Name <> '..')
-        and not IsUninstallerFile(Find.Name) then
+        and not IsUninstallerFile(Find.Name)
+        and not ((Find.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0)
+          and IsKeptPack(Dir, Find.Name)) then
       begin
         Path := AddBackslash(Dir) + Find.Name;
         if Find.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then
@@ -229,6 +355,8 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
     ClearFolder(ExpandConstant('{app}'));
+  if (CurStep = ssPostInstall) and IsAdminInstallMode then
+    InstallPacks(ExpandConstant('{app}'));
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

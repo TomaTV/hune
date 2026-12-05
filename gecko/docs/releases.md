@@ -343,6 +343,49 @@ command; checked end to end in both modes.
   signed file's.
 - Firefox's own DLLs in the runtime keep their Mozilla/Floorp signatures.
 
+## Optional packs (light packages)
+
+`hune/package.ts --packs` makes a **light package**: WebGPU's shader
+compiler (`dxcompiler.dll`) and the local AI libraries (`onnxruntime.dll`,
+`mozinference.dll`) leave it, as they are, into
+`_dist/hune-package/packs/<sha256>.dll` (named by each file's SHA-256;
+not compressed, because the installer fetches the same files and Inno
+Setup cannot unpack gzip). Their size and SHA-256 are written into the
+build itself (`HuneBuild.mjs` `PACKS`, and `hune-packs.txt` next to
+`hune.exe`): no release key is involved, and a file of another build is
+never used. A per-user install: Hune fetches the missing ones at its first
+start. An install for all users: the setup fetches them (below).
+Details: `docs/light.md`, "Optional packs"; `docs/connections.md`.
+
+- **Default: full packages.** `PACKS_BY_DEFAULT = false` in
+  `hune/package.ts` until the packs are online. To make every build light,
+  set it to `true` (one line; `--full` still builds a full one). Before
+  that, the bucket must hold the packs of the builds people will run.
+- **Publishing.** The Windows and release workflows upload the folder as
+  the artifact `hune-packs` when the package is light. Copy its files as
+  they are under `packs/` in the R2 bucket (`https://dl.hunebrowser.app/packs/`,
+  `hune.packs.baseUrl`) **before** publishing the release. A build whose
+  runtime did not change has the same packs (same SHA-256, same names),
+  so most releases upload nothing new; never delete a pack an installed
+  build may still ask for.
+- **Updates and upgrades keep them.** The zip update moves the old
+  folder's pack files with the new list's size and SHA-256 into the new
+  folder (install script, `:packs`); the per-file list carries the pack
+  list (`packs`) and `planUpdate` keeps pack files with the release's
+  SHA-256; the installer's upgrade keeps them too (`IsKeptPack`,
+  `GetSHA256OfFile`). Any other copy is removed and fetched again.
+- **Installs for all users.** One setup for both modes, as Firefox's stub
+  and Chrome's online installer. Program Files cannot be written by Hune,
+  so in an install for all users the setup fetches each missing pack file
+  itself after installing (`hune.iss` `InstallPacks`:
+  `DownloadTemporaryFile` from the build's `hune.packs.baseUrl`, the
+  build's SHA-256 checked, then copied into the folder). A pack it cannot
+  fetch (no network, bucket not filled) is a line in the setup log
+  ("Hune pack not installed: ..."); the install goes on, and WebGPU or
+  local AI stay off until the next upgrade, which tries again. Hune asks
+  for nothing there. For tests, `/PACKSURL=<url>` replaces the address
+  (`hune/installer/smoke.ps1`).
+
 ## How a release is made
 
 1. Update the version in `hune/version.json` (`0.1.0-gecko.N`) and the
@@ -370,8 +413,8 @@ The workflow runs only on such a tag: it uses no CI time otherwise.
 1. `hunebrowser.app`: the site (`site/`, every route static; `SITE_URL`
    defaults to it).
 2. R2 bucket with the custom domain `dl.hunebrowser.app`, public read.
-   Paths: `updates/` (this file), later `packs/` (optional packs,
-   `docs/light.md`) and `wallpapers/` (`hune.wallpaper.packUrl`, empty
+   Paths: `updates/` (this file), `packs/` (optional packs of light
+   builds, "Optional packs" above) and `wallpapers/` (`hune.wallpaper.packUrl`, empty
    until photos are chosen).
 3. No database, no account service: everything served is a static file
    checked by its signature or hash.

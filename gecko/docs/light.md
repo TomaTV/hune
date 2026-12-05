@@ -406,22 +406,126 @@ under Firefox's 96.5 MB; not measured, since nothing was taken out of the
 package. Without the WebGPU pack the AI one alone (about 4.3 MB) leaves
 the installer about 1 MB above Firefox's.
 
-Not built, waiting for Thomas (the rest of the plan depends on it):
+The four questions of step 0, answered by Thomas on 2026-12-05
+(HANDOFF.md, "Thomas's decisions, 2026-12-05") and built in step 1 below:
 
-1. **No release key yet**, so no signed manifest: a build without the
-   packs could not verify (so not fetch) them, and every build until the
-   first signed release would lose WebGPU. Either the packs leave the
-   package with the first signed release, or their SHA-256 are written
-   into the build itself at packaging (`HuneBuild.mjs`, as the key is),
-   which needs no release key.
-2. **Updates and upgrades replace the install folder** (zip swap,
-   installer upgrade): packs fetched into it go with them. The updater
-   would have to carry them over (or fetch them again).
-3. **An install for all users** (Program Files) cannot write its folder:
-   no pack could be added there, as no update can.
-4. **When to fetch WebGPU's pack**: in the background at the first idle
-   start (simple, but every install downloads it) or when a page asks
-   (content script on `navigator.gpu`, then "restart to use WebGPU").
+1. **No release key yet.** Resolved: each pack file's size and SHA-256
+   are written into the build at packaging (`HuneBuild.mjs` `PACKS`, as
+   the key is), so no release key is needed.
+2. **Updates and upgrades replace the install folder.** Resolved: the zip
+   update, the per-file update and the installer's upgrade keep the pack
+   files that have the new build's SHA-256, and drop any other; a missing
+   one is fetched again at the next start.
+3. **An install for all users** cannot write its folder. Resolved (Thomas,
+   later the same day: one setup, as Firefox's stub and Chrome's online
+   installer do): the one light setup installs per user or for all users;
+   for all users the setup itself fetches the packs into Program Files.
+4. **When to fetch WebGPU's pack.** Resolved: in the background at the
+   first idle start, not when a page asks.
+
+#### Optional packs, step 1: built (2026-12-05)
+
+`hune/package.ts --packs` makes a **light package**; without it the
+package stays **full**, as before, until the packs are online
+(`PACKS_BY_DEFAULT = false` in `hune/package.ts`: setting it to `true`
+makes every build light, and `--full` still makes a full one).
+
+- **Packaging** (`hune/packs.ts`). `dxcompiler.dll` (pack `webgpu`),
+  `onnxruntime.dll` and `mozinference.dll` (pack `ai`) leave the package
+  into `_dist/hune-package/packs/<sha256>.dll` (each file as it is, named
+  by its SHA-256: the same name for every build that does not change the
+  runtime). Not compressed: the installer fetches the same files and Inno
+  Setup cannot unpack gzip, so one set serves both (39.1 MB to download
+  once, against 16.1 MB in gzip). Size and SHA-256 go into
+  `HuneBuild.mjs` (`PACKS`) and into `hune-packs.txt` next to `hune.exe`
+  (`<pack> <sha256> <size> <file>`, read by the install script and the
+  installer). DevTools stay (step 0). The CI uploads the folder as the
+  artifact `hune-packs`; it goes under `packs/` in the bucket.
+- **First start** (`hune/chrome/modules/HunePacks.sys.mjs`, logic in
+  `HunePacksCore.mjs`). At `browser-idle-startup`, every pack file of the
+  build that the install folder lacks is fetched from
+  `<hune.packs.baseUrl><sha256>.dll` (default
+  `https://dl.hunebrowser.app/packs/`; https only, or http on 127.0.0.1
+  for tests), written as it arrives into `<file>.<id>.hune-part` in the
+  install folder (`<id>` unique to the launch, so two Hune on two
+  profiles never write into each other's file; never more than the
+  build's size), checked (size and SHA-256 of the build), then renamed. A
+  `.hune-part` older than an hour (a Hune closed while downloading) is
+  removed at the next start. A failure (network, HTTP, other
+  bytes) installs nothing, writes one warning line ("[hune-packs]") and is
+  tried again at the next start. With every file there, no request. An
+  install folder that cannot be written asks for nothing. Files already
+  there are checked by size, and by SHA-256 once per build and install
+  folder (`hune.packs.checked`). The pack serves from the next start
+  (WebGPU); the AI libraries are loaded on demand. No request carries
+  anything about the user (`docs/connections.md`).
+- **Updates** (`HuneUpdateCore.mjs`). Zip update: after the swap the
+  install script moves the old folder's pack files whose size and
+  SHA-256 match the new `hune-packs.txt` (`certutil`) into the new folder.
+  Per-file update: `release.ts files` copies the pack list into the
+  per-file list (`packs`), and `planUpdate` keeps pack files with the
+  release's SHA-256 instead of removing them. Anything else is dropped and
+  fetched again.
+- **Installer** (`hune/installer/hune.iss`). `installer.ts` passes the pack
+  list (`HunePacks`); the upgrade's `ClearFolder` keeps the files whose
+  `GetSHA256OfFile` is the build's. Per user or for all users, as a full
+  setup. **For all users** (Program Files, which Hune cannot write), the
+  setup fetches each missing pack file itself after the install
+  (`InstallPacks`, `ssPostInstall`): `DownloadTemporaryFile` from the
+  build's `hune.packs.baseUrl` (passed by `installer.ts`; `/PACKSURL=` on
+  the command line for tests), which checks the build's SHA-256, then a
+  copy into the folder, whose SHA-256 is checked again (a copy cut short
+  or changed is deleted: no unchecked DLL stays in Program Files). A pack
+  it cannot fetch, or that does not match, is a line in the setup log
+  and is left out: the install goes on, WebGPU or local AI stay off, and
+  the next upgrade tries again (Hune itself asks for nothing there). Per
+  user, the setup fetches nothing: Hune does at its first start.
+
+Proof:
+
+- Unit tests: `hune/packs_test.ts` (in `check.ts`; `CA-02 :` tests: right
+  SHA-256 installed, wrong SHA-256 refused and nothing written, network
+  failure or HTTP 404 then a later success, files present make no request,
+  non-https address makes no request, read-only folder makes no request),
+  `hune/update_test.ts` and `hune/installer_test.ts` (`CA-04 :` tests: zip
+  update keeps the right pack files and drops another build's, per-file
+  plan keeps them, the per-file list carries the pack list, installer
+  keeps them).
+- Windows CI, light package (run 47486481560, f37c07f, `-f test=true -f
+  packs=true`): `package.ts --packs` left out the three DLLs (24.2, 11.9
+  and 3.0 MB, `sizes.ts`: none of them in the 333.0 MB, 12,688-file
+  package); `qa-packs-download.json`: a local server stood in for the
+  bucket, the first start fetched the three files (SHA-256 all match), the
+  second start made no pack request, found WebGPU (Microsoft Basic Render
+  Driver fallback adapter, `dxcompiler.dll` loaded); installer smoke:
+  "upgrade kept pack file dxcompiler.dll / onnxruntime.dll", "upgrade
+  removed mozinference.dll of another build".
+- Windows CI, light package, one setup for both modes and packs served as
+  they are (run 47491833343, 4624297, `-f test=true -f packs=true`):
+  **17/17 green**, 0 finding. Same `qa-packs-download` result with
+  `<sha256>.dll` files. Installer smoke, install for all users with a
+  local server (`/ALLUSERS /PACKSURL=`): installed in Program Files, the
+  setup fetched the three pack files (SHA-256 match) and logged them; an
+  upgrade with the server down still installs, keeps the two packs there,
+  leaves out the removed one and logs "Hune pack not installed:
+  dxcompiler.dll"; uninstall removes the folder and the HKLM key.
+
+Sizes (CI, same commit):
+
+| Package | Installer | Zip | Unpacked |
+| --- | --- | --- | --- |
+| Full (default), run 47488129263 (043f6aa, same code) | 102.0 MB (101,964,482 bytes) | 150.8 MB | 372.1 MB, 12,690 files |
+| Light (`--packs`), run 47486481560 (f37c07f) | **92.3 MB** (92,271,616 bytes) | 135.2 MB | 333.0 MB, 12,688 files |
+| Light, one setup for both modes, run 47491833343 (4624297) | **92.3 MB** (92,278,168 bytes) | 135.2 MB | |
+| Packs, downloaded once (first start, or setup for all users) | | | 39.1 MB as they are (24.2 + 11.9 + 3.0 MB); 16.1 MB if they were gzip |
+
+The light installer is 9.7 MB smaller than the full one (step 0
+estimated 11.2 MB) and 4.2 MB under Firefox 161's 96.5 MB. The full
+package's installer is about 13 KB larger than at the tip of `gecko`
+before this work (run 47479427068: setup artifact 101,951,788 bytes, an
+artifact being about 200 bytes more than its file; here the file is
+101,964,482 bytes): the two new modules and the pack code, the same
+files otherwise.
 
 #### An own Gecko runtime build (research, nothing compiled)
 

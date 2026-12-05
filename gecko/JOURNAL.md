@@ -2186,3 +2186,91 @@ PC (another session was measuring Hune there).
 - 12-language strings: English and French written, the others machine
   drafts. Obsolete strings ("installed on first start", "Not installed
   yet") removed from every page locale.
+
+## 2026-12-05 - Optional packs, step 1 (issue #44, `features/packs-optionnels`)
+
+Thomas's decisions of 2026-12-05 applied (HANDOFF.md): SHA-256 in the
+build, fetched at the first start in the background, kept by updates and
+upgrades, all-users installs keep every pack, `dl.hunebrowser.app/packs/`,
+full package by default. Details: docs/light.md "Optional packs, step 1",
+docs/releases.md "Optional packs", docs/connections.md.
+
+- **Format.** One gzip per file, named by the SHA-256 of the uncompressed
+  file (`<sha256>.gz`), as the per-file updates do (`files/<sha256>.gz`):
+  the browser checks the very bytes it installs, the install script and
+  the installer check the files on disk against the same value, and no
+  zip reader is needed in the browser. A pack (`webgpu`, `ai`) is a group
+  of such files. Choice made in the session; the brief asked for one
+  SHA-256 per pack, this is one per file of the pack.
+- **Files present** are checked by size at each start and by SHA-256
+  once per build and install folder (`hune.packs.checked`): every path
+  that puts a pack file there (download, update, installer) checks the
+  SHA-256 itself.
+- **Failures are warnings** in the console, not errors: Hune works
+  without its packs, and the QA's pages check counts Hune's console
+  errors (a light build on a runner with no bucket would fail it).
+- **All users.** One setup cannot be light and keep every pack: a light
+  setup installs per user only (`PrivilegesRequiredOverridesAllowed`
+  empty). Question for Thomas in HANDOFF.md.
+- **Local checks.** `deno run -A hune/check.ts`: all passed (pack tests
+  13, update tests with 4 `CA-04 :`); `deno task test:host`: 2312 passed;
+  `hune/strings.ts --check`: 0. The installer compiled with Inno Setup
+  6.7.4 on this PC from a dummy folder, full and light (`GetSHA256OfFile`
+  exists); no local install (it would touch Thomas's own install).
+  Mutation check: without the install script's `:packs` call, the
+  `CA-04 :` zip test fails.
+- **CI, light package** (run 47486481560, f37c07f, `-f test=true -f
+  packs=true`): package 333.0 MB in 12,688 files without the three DLLs,
+  zip 135.2 MB, installer **92.3 MB** (92,271,616 bytes), packs 16.1 MB
+  of gzip. `qa-packs-download`: first start fetched the three files from
+  a local server, all SHA-256 match; second start: no pack request, the
+  WebGPU fallback adapter (Microsoft Basic Render Driver, Dx12), and
+  `dxcompiler.dll` loaded. Installer smoke: pack files kept, another
+  build's removed. The run failed on two checks unrelated to packs:
+  `hkcu` (290 lines added by Windows itself during the run: Feedback Hub
+  and Narrator AppX registrations, nothing of Hune's) and `pages`
+  ("pdf (fr-night) did not load", page not drawn after 40 s).
+- **CI, full package (default)** (run 47488129263, 043f6aa, `-f
+  test=true`): first attempt 15/16, `pages` again with one PDF of six
+  not drawn ("pdf (de-day)", another language than the light run; same
+  Firefox error both times, `NS_ERROR_UNEXPECTED` in
+  `nsIScriptSecurityManager.getLoadContextContentPrincipal` from
+  `browser-custom-element.mjs`): a flaky check, not the packs. Second
+  attempt of the same run: **16/16 green**, 0 finding; 6 idle hosts as
+  before (no `dl.hunebrowser.app`: a full build asks for no pack).
+  Package 372.1 MB in 12,690 files, zip 150.8 MB, installer 101,964,482
+  bytes (about 13 KB above the `gecko` tip: the new modules).
+- **Installs for all users, Thomas's answer**: one setup, as Firefox's
+  stub and Chrome's online installer. The "per user only" restriction of
+  the light setup is gone; for all users, the setup fetches each missing
+  pack after installing (`hune.iss` `InstallPacks`,
+  `DownloadTemporaryFile` with the build's SHA-256, then `FileCopy`), from
+  the build's `hune.packs.baseUrl` (`installer.ts` reads it from
+  `prefs/hune.js`) or `/PACKSURL=` (tests). Failure: a setup log line,
+  the install goes on, the next upgrade tries again. Inno Setup cannot
+  unpack gzip, so the packs are now served as they are
+  (`<sha256>.dll`) and the browser downloads the same files: one set on
+  R2, 39.1 MB to download once instead of 16.1 MB. The script compiled
+  locally (Inno Setup 6.7.4, `Continue`, `DownloadTemporaryFile`,
+  `FileCopy`); `check.ts` all passed, `test:host` 2312 passed.
+  CI run 47491833343 (4624297, light): **17/17 green**, 0 finding;
+  installer smoke for all users with Python's `http.server` on
+  127.0.0.1: packs fetched by the setup into Program Files and logged; an
+  upgrade with the server down installed, kept the packs there, left out
+  the missing one and logged it; uninstall clean. `qa-packs-download`
+  unchanged with `.dll` files (second start: no request, WebGPU,
+  `dxcompiler.dll` loaded). Installer 92,278,168 bytes.
+- **Review fixes** (8a7952b). The release workflow publishes `packs/*`
+  (it looked for `*.gz`, which no longer exist). The setup checks each
+  pack's SHA-256 again after `FileCopy` and deletes the copy otherwise;
+  the installer smoke serves a corrupted `<sha256>.dll` for all users
+  (exit 0, pack absent, "Hune pack not installed" in the log). The
+  browser downloads into `<file>.<id>.hune-part`, `<id>` unique to the
+  launch (two Hune on one folder; a unit test with two parallel
+  downloads fails when the name is fixed), and removes `.hune-part` files
+  older than an hour. `check.ts` all passed (pack tests 15),
+  `test:host` 2312 passed. CI light run 47494118616: every pack and
+  installer check passed (corrupted pack refused, etc.), 16/17 because
+  of the flaky PDF check again ("pdf (de-night)"); CI full run
+  47495845886 on the same commit: **16/16 green**, installer
+  101,971,785 bytes (light: 92,271,324).

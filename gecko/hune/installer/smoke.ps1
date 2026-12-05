@@ -12,10 +12,14 @@
 # by hand, give a -Dir in a scratch folder.
 #
 #   pwsh -File hune/installer/smoke.ps1 -Setup <Hune-...-setup.exe> [-Dir <folder>\Hune]
+#       [-Packs _dist/hune-package/packs]  (a light setup: packs kept on upgrade)
 
 param(
   [Parameter(Mandatory = $true)][string]$Setup,
-  [string]$Dir = "$env:LOCALAPPDATA\Programs\Hune"
+  [string]$Dir = "$env:LOCALAPPDATA\Programs\Hune",
+  # Folder of <sha256>.dll pack files, for a light setup (package.ts
+  # --packs); its all-users part serves them with Python's http.server.
+  [string]$Packs = ''
 )
 $ErrorActionPreference = 'Stop'
 $AppId = '{B4E19A20-D627-4B9B-AA4E-DCB279E2A1D9}'
@@ -137,7 +141,105 @@ Check ((Run $Setup $installArgs) -eq 0) 'upgrade exits 0'
 Check (-not (Test-Path "$Dir\stale-file.txt")) 'upgrade removed an old file'
 Check (Test-Path "$Dir\unins000.exe") 'upgrade kept the uninstaller'
 Check (Test-Path "$Dir\hune.exe") 'upgrade kept hune.exe'
+
+# A light setup (package.ts --packs): the pack files Hune fetched into the
+# folder survive an upgrade when they have this build's SHA-256
+# (hune-packs.txt); one of another build is removed (CA-04).
+if (Test-Path "$Dir\hune-packs.txt") {
+  if (-not $Packs) { throw 'light setup: pass -Packs <_dist/hune-package/packs>' }
+  $Packs = (Resolve-Path $Packs).Path
+  $list = @(Get-Content "$Dir\hune-packs.txt" | Where-Object { $_ } | ForEach-Object {
+    $p = $_ -split ' '; [pscustomobject]@{ Sha = $p[1]; Size = [long]$p[2]; Name = $p[3] }
+  })
+  foreach ($f in $list) {
+    Copy-Item (Join-Path $Packs "$($f.Sha)$([IO.Path]::GetExtension($f.Name))") "$Dir\$($f.Name)"
+  }
+  $other = $list[-1]
+  [IO.File]::WriteAllBytes("$Dir\$($other.Name)", [byte[]]::new($other.Size))
+  Check ((Run $Setup $installArgs) -eq 0) 'upgrade over fetched packs exits 0'
+  foreach ($f in $list) {
+    $there = Test-Path "$Dir\$($f.Name)"
+    if ($f -eq $other) {
+      Check (-not $there) "upgrade removed $($f.Name) of another build"
+    } else {
+      Check ($there -and (Get-FileHash "$Dir\$($f.Name)" -Algorithm SHA256).Hash.ToLower() -eq $f.Sha) "upgrade kept pack file $($f.Name)"
+    }
+  }
+}
 Uninstall 'after an upgrade'
+
+# A light setup installed for all users (Program Files, which Hune cannot
+# write): the setup fetches the packs itself, here from a local server
+# (/PACKSURL=), checks their SHA-256 and installs them; with the server
+# down an upgrade still installs, keeps the packs already there, leaves
+# out the missing one and says so in its log (CA-04).
+if ($list) {
+  $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator)
+  if (-not $admin) {
+    Write-Host 'skip all users: not an administrator'
+  } else {
+    $AllDir = "$env:ProgramFiles\Hune"
+    $AllKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\${AppId}_is1"
+    $port = 8765
+    $url = "http://127.0.0.1:$port/"
+    $server = Start-Process -FilePath python -ArgumentList @('-m', 'http.server', "$port", '--bind', '127.0.0.1', '--directory', "`"$Packs`"") -PassThru -WindowStyle Hidden
+    try {
+      for ($i = 0; $i -lt 30; $i++) {
+        try { (New-Object Net.Sockets.TcpClient('127.0.0.1', $port)).Close(); break } catch { Start-Sleep -Seconds 1 }
+      }
+      $log = "$env:TEMP\hune-smoke-allusers.log"
+      $allArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ALLUSERS', "/PACKSURL=$url", "/LOG=`"$log`"")
+      Check ((Run $Setup $allArgs) -eq 0) 'all users: install exits 0'
+      Check (Test-Path "$AllDir\hune.exe") 'all users: installed in Program Files'
+      foreach ($f in $list) {
+        Check ((Test-Path "$AllDir\$($f.Name)") -and (Get-FileHash "$AllDir\$($f.Name)" -Algorithm SHA256).Hash.ToLower() -eq $f.Sha) "all users: setup fetched pack file $($f.Name)"
+      }
+      Check ((Get-Content $log -Raw) -match 'Hune pack installed: ') 'all users: setup log names the fetched packs'
+    } finally {
+      Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+    }
+    $gone = $list[0]
+    Remove-Item "$AllDir\$($gone.Name)"
+    $allArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ALLUSERS', "/PACKSURL=$url", "/LOG=`"$log`"")
+    Check ((Run $Setup $allArgs) -eq 0) 'all users: upgrade without the pack server exits 0'
+    Check (Test-Path "$AllDir\hune.exe") 'all users: upgrade installed'
+    Check (-not (Test-Path "$AllDir\$($gone.Name)")) "all users: unreachable $($gone.Name) left out"
+    foreach ($f in $list | Where-Object { $_ -ne $gone }) {
+      Check (Test-Path "$AllDir\$($f.Name)") "all users: upgrade kept pack file $($f.Name)"
+    }
+    Check ((Get-Content $log -Raw) -match [regex]::Escape("Hune pack not installed: $($gone.Name)")) 'all users: setup log says which pack is missing'
+
+    # A server that answers with other bytes under the right name: refused,
+    # nothing of it in Program Files, the install goes on.
+    $bad = Join-Path $env:TEMP 'hune-smoke-bad-packs'
+    Remove-Item $bad -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Path $bad | Out-Null
+    $badName = "$($gone.Sha)$([IO.Path]::GetExtension($gone.Name))"
+    $bytes = [IO.File]::ReadAllBytes((Join-Path $Packs $badName))
+    $bytes[0] = $bytes[0] -bxor 0xff
+    [IO.File]::WriteAllBytes((Join-Path $bad $badName), $bytes)
+    $server = Start-Process -FilePath python -ArgumentList @('-m', 'http.server', "$port", '--bind', '127.0.0.1', '--directory', "`"$bad`"") -PassThru -WindowStyle Hidden
+    try {
+      for ($i = 0; $i -lt 30; $i++) {
+        try { (New-Object Net.Sockets.TcpClient('127.0.0.1', $port)).Close(); break } catch { Start-Sleep -Seconds 1 }
+      }
+      Check ((Run $Setup $allArgs) -eq 0) 'all users: upgrade with a corrupted pack exits 0'
+    } finally {
+      Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+      Remove-Item $bad -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Check (-not (Test-Path "$AllDir\$($gone.Name)")) "all users: corrupted $($gone.Name) not installed"
+    Check ((Get-Content $log -Raw) -match [regex]::Escape("Hune pack not installed: $($gone.Name)")) 'all users: setup log says the corrupted pack was not installed'
+    foreach ($f in $list | Where-Object { $_ -ne $gone }) {
+      Check (Test-Path "$AllDir\$($f.Name)") "all users: kept pack file $($f.Name) after the corrupted one"
+    }
+    Check ((Run "$AllDir\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -eq 0) 'all users: uninstall exits 0'
+    for ($i = 0; $i -lt 30 -and (Test-Path $AllDir); $i++) { Start-Sleep -Seconds 1 }
+    Check (-not (Test-Path $AllDir)) 'all users: install folder removed'
+    Check (-not (Test-Path $AllKey)) 'all users: uninstall key removed'
+  }
+}
 } finally {
   if ($madeOtherHtml) { Remove-Item -Path $OtherHtml -Recurse -Force }
 }
