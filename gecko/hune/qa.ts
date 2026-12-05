@@ -1360,45 +1360,57 @@ async function checkRoutes(
       "about:preferences#privacy",
     ],
   ];
+  type Seen = { page: string; bar: string; loading: boolean };
+  const look = () =>
+    m.executeScript(`return {
+      page: gBrowser.currentURI.spec,
+      bar: gURLBar.value,
+      loading: gBrowser.selectedBrowser.webProgress?.isLoadingDocument ?? false,
+    };`) as Promise<Seen>;
+  // Enter in the address bar, once the new tab's blank page has loaded and
+  // the bar really has the focus (a tab just selected takes it back).
+  const TYPE = `
+    if (gBrowser.selectedBrowser.webProgress?.isLoadingDocument) return false;
+    window.focus();
+    gURLBar.focus();
+    if (!gURLBar.focused) return false;
+    gURLBar.value = arguments[0];
+    const tip = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
+    if (!tip.beginInputTransactionForTests(window)) return false;
+    const enter = new KeyboardEvent("", { key: "Enter", code: "Enter", keyCode: KeyboardEvent.DOM_VK_RETURN });
+    tip.keydown(enter); tip.keyup(enter);
+    return true;
+  `;
   const results: Record<string, unknown>[] = [];
   for (const [go, page, bar] of cases) {
     await m.executeScript(`
       const tab = gBrowser.addTrustedTab("about:blank");
       gBrowser.selectedTab = tab;
     `);
-    await sleep(300);
-    if (go.startsWith("hune:")) {
-      await m.executeScript(
-        `
-        window.focus();
-        gURLBar.focus();
-        gURLBar.value = arguments[0];
-        const tip = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
-        if (!tip.beginInputTransactionForTests(window)) return false;
-        const enter = new KeyboardEvent("", { key: "Enter", code: "Enter", keyCode: KeyboardEvent.DOM_VK_RETURN });
-        tip.keydown(enter); tip.keyup(enter);
-        return true;
-      `,
-        [go],
+    let seen: Seen | undefined;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      if (go.startsWith("hune:")) {
+        const typed = await poll(
+          () => m.executeScript(TYPE, [go]) as Promise<boolean>,
+          Boolean,
+          10,
+        );
+        if (!typed) continue;
+      } else {
+        await m.executeScript(
+          `gBrowser.selectedBrowser.fixupAndLoadURIString(arguments[0], {
+            triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+          });`,
+          [go],
+        );
+      }
+      seen = await poll(
+        look,
+        (v) => !!v && v.page === page && v.bar === bar && !v.loading,
+        10,
       );
-    } else {
-      await m.executeScript(
-        `gBrowser.selectedBrowser.fixupAndLoadURIString(arguments[0], {
-          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-        });`,
-        [go],
-      );
+      if (seen?.page === page) break;
     }
-    const seen = await poll(
-      () =>
-        m.executeScript(`return {
-          page: gBrowser.currentURI.spec,
-          bar: gURLBar.value,
-          loading: gBrowser.selectedBrowser.webProgress?.isLoadingDocument ?? false,
-        };`) as Promise<{ page: string; bar: string; loading: boolean }>,
-      (v) => !!v && v.page === page && v.bar === bar && !v.loading,
-      15,
-    );
     const ok = seen?.page === page && seen?.bar === bar;
     results.push({ go, page: seen?.page, bar: seen?.bar, ok });
     if (!ok) {
@@ -1410,9 +1422,12 @@ async function checkRoutes(
         "browser-features/chrome/common/hune-pages/",
       ));
     }
-    await m.executeScript(`gBrowser.removeTab(gBrowser.selectedTab);`);
+    d.routes = results;
+    await m.executeScript(
+      `try { gBrowser.removeTab(gBrowser.selectedTab); } catch {}`,
+    ).catch(() => {});
+    await sleep(300);
   }
-  d.routes = results;
   await quit(s);
 }
 
