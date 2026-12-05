@@ -24,6 +24,8 @@
 
 import { decodeBase64, encodeBase64 } from "@std/encoding/base64";
 import * as path from "@std/path";
+import { existsSync } from "@std/fs";
+import { PACK_LIST, parsePackList } from "./chrome/modules/HunePacksCore.mjs";
 import {
   type IndexFile,
   parseIndex,
@@ -177,7 +179,18 @@ export async function writeFileSet(
     }
     files.push({ path: rel, size: data.byteLength, sha256, compressed });
   }
-  const list = { product: "hune", version, target, files };
+  // A light package (package.ts --packs): its pack files are not in the
+  // release, and an update keeps the ones the install folder has with the
+  // same SHA-256 (HuneUpdateCore.mjs planUpdate).
+  const packList = path.join(root, PACK_LIST);
+  const list: ReleaseIndex = { product: "hune", version, target, files };
+  if (existsSync(packList)) {
+    list.packs = parsePackList(Deno.readTextFileSync(packList)).map((p) => ({
+      path: p.path,
+      size: p.size,
+      sha256: p.sha256,
+    }));
+  }
   const text = JSON.stringify(list);
   parseIndex(text, version); // what the browser will check
   const index = path.join(

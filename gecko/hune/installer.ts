@@ -17,6 +17,7 @@
 import * as path from "@std/path";
 import { existsSync } from "@std/fs";
 import { LICENCE_FILES } from "./apply.ts";
+import { PACK_LIST, parsePackList } from "./chrome/modules/HunePacksCore.mjs";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -70,6 +71,19 @@ export function checkSource(dir: string): string[] {
   return problems;
 }
 
+/**
+ * The optional packs a light package left out (hune-packs.txt, written by
+ * hune/packs.ts) as hune.iss reads them, "sha256:name;...": an upgrade
+ * keeps those files when they have this SHA-256, and the setup installs
+ * per user only. Empty for a full package.
+ */
+export function packsDefine(source: string): string {
+  const list = path.join(source, PACK_LIST);
+  if (!existsSync(list)) return "";
+  return parsePackList(Deno.readTextFileSync(list))
+    .map((f) => `${f.sha256}:${f.path}`).join(";");
+}
+
 /** ISCC.exe's arguments: every value hune.iss needs, as /D defines. */
 export function isccArgs(
   version: string,
@@ -87,6 +101,7 @@ export function isccArgs(
     HuneWizardImage: path.join(icons, "icon256.png"),
     HuneWizardSmallImage: ["icon48.png", "icon64.png", "icon128.png"]
       .map((f) => path.join(icons, f)).join(","),
+    HunePacks: packsDefine(source),
   };
   return [
     "/Qp",

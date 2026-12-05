@@ -11,6 +11,11 @@
 import * as path from "@std/path";
 import { copySync, existsSync } from "@std/fs";
 import { applyLocaleBranding } from "./locales.ts";
+import {
+  PACK_LIST,
+  type PackFile,
+  parsePackList,
+} from "./chrome/modules/HunePacksCore.mjs";
 
 export type Target = "windows" | "linux";
 
@@ -644,9 +649,15 @@ function cleanInstallFolder(binDir: string, options: ApplyOptions): void {
 /**
  * Hune's version and release public key for the updater
  * (hune/chrome/modules/HuneUpdate.sys.mjs), written at packaging. No key
- * (`NONE-YET`): the updater stays off and makes no request.
+ * (`NONE-YET`): the updater stays off and makes no request. `packs`: the
+ * files `package.ts --packs` took out of the package (hune/packs.ts), with
+ * their size and SHA-256; none in a full package.
  */
-export function buildModule(version: string, publicKey: string): string {
+export function buildModule(
+  version: string,
+  publicKey: string,
+  packs: PackFile[] = [],
+): string {
   const key = publicKey.trim() === "NONE-YET" ? "" : publicKey.trim();
   if (key) {
     const raw = Uint8Array.from(atob(key), (c) => c.charCodeAt(0));
@@ -663,6 +674,7 @@ export function buildModule(version: string, publicKey: string): string {
     "// hune/release-public-key.txt. Do not edit.",
     `export const VERSION = ${JSON.stringify(version)};`,
     `export const PUBLIC_KEY = ${JSON.stringify(key)};`,
+    `export const PACKS = ${JSON.stringify(packs)};`,
     "",
   ].join("\n");
 }
@@ -675,7 +687,12 @@ function applyBuildModule(binDir: string, options: ApplyOptions): void {
   const key = Deno.readTextFileSync(
     path.join(HUNE_DIR, "release-public-key.txt"),
   );
-  const text = buildModule(version, key);
+  // A light package applied again keeps its pack list (hune/packs.ts).
+  const list = path.join(binDir, PACK_LIST);
+  const packs = existsSync(list)
+    ? parsePackList(Deno.readTextFileSync(list))
+    : [];
+  const text = buildModule(version, key, packs);
   Deno.writeTextFileSync(
     path.join(binDir, "hune", "modules", "HuneBuild.mjs"),
     text,

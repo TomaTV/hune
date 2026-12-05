@@ -14,6 +14,7 @@ import {
   checkSource,
   fileVersion,
   isccArgs,
+  packsDefine,
   SCRIPT,
   setupName,
 } from "./installer.ts";
@@ -265,5 +266,36 @@ Deno.test("an update keeps the uninstaller and the version Windows shows", () =>
     lines.includes(
       'if /i "%LOC%"=="%APP%\\" %SYS%\\reg.exe add "%KEY%" /v DisplayVersion /d "%VER%" /f >nul 2>&1',
     ),
+  );
+});
+
+Deno.test("CA-04 : an installer upgrade keeps this build's pack files only", () => {
+  const dir = Deno.makeTempDirSync();
+  try {
+    assertEquals(packsDefine(dir), "");
+    Deno.writeTextFileSync(
+      path.join(dir, "hune-packs.txt"),
+      `webgpu ${"a".repeat(64)} 10 dxcompiler.dll\r\nai ${
+        "b".repeat(64)
+      } 20 onnxruntime.dll\r\n`,
+    );
+    assertEquals(
+      packsDefine(dir),
+      `${"a".repeat(64)}:dxcompiler.dll;${"b".repeat(64)}:onnxruntime.dll`,
+    );
+    const args = isccArgs(VERSION, dir, "C:\\out");
+    assert(args.includes(`/DHunePacks=${packsDefine(dir)}`));
+  } finally {
+    Deno.removeSync(dir, { recursive: true });
+  }
+  // The folder is emptied except the uninstaller and the pack files that
+  // have the build's SHA-256 (IsKeptPack); a light setup is per user only.
+  assert(ISS.includes("and not IsUninstallerFile(Find.Name)"));
+  assert(/and IsKeptPack\(Dir, Find\.Name\)\) then/.test(ISS));
+  assert(ISS.includes("Sha := GetSHA256OfFile(AddBackslash(Dir) + Name);"));
+  assert(ISS.includes("Rest := '{#HunePacks}';"));
+  assert(
+    /#if HunePacks == ""\r?\nPrivilegesRequiredOverridesAllowed=dialog commandline\r?\n#else[\s\S]*?\nPrivilegesRequiredOverridesAllowed=\r?\n#endif/
+      .test(ISS),
   );
 });

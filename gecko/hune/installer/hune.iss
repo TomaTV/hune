@@ -47,7 +47,16 @@ VersionInfoCopyright=Flukx Studio. MPL 2.0.
 DefaultDirName={autopf}\Hune
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+#if HunePacks == ""
 PrivilegesRequiredOverridesAllowed=dialog commandline
+#else
+; A light package (package.ts --packs): Hune fetches its optional packs
+; into the install folder at the first start, which an install for all
+; users (Program Files) cannot write. Such a setup installs per user only;
+; the full package keeps every pack for installs for all users
+; (docs/light.md "Optional packs").
+PrivilegesRequiredOverridesAllowed=
+#endif
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -198,8 +207,46 @@ begin
   Result := (Length(Name) = 12) and (CompareText(Copy(Name, 1, 5), 'unins') = 0);
 end;
 
-{ Empties Hune's folder except the uninstaller (unins000.*), so an upgrade
-  leaves no file of the previous version behind. }
+{ True for an optional pack file of this build (hune-packs.txt, passed by
+  hune/installer.ts as "sha256:name;...") that Dir already has with the
+  build's SHA-256: an upgrade keeps it, so Hune does not fetch it again.
+  A file of another build is not kept. }
+function IsKeptPack(Dir: String; Name: String): Boolean;
+var
+  Rest, Item, Sha: String;
+  P: Integer;
+begin
+  Result := False;
+  Rest := '{#HunePacks}';
+  while Rest <> '' do
+  begin
+    P := Pos(';', Rest);
+    if P = 0 then
+    begin
+      Item := Rest;
+      Rest := '';
+    end else
+    begin
+      Item := Copy(Rest, 1, P - 1);
+      Delete(Rest, 1, P);
+    end;
+    P := Pos(':', Item);
+    if (P > 0) and (CompareText(Copy(Item, P + 1, Length(Item)), Name) = 0) then
+    begin
+      try
+        Sha := GetSHA256OfFile(AddBackslash(Dir) + Name);
+      except
+        Sha := '';
+      end;
+      Result := CompareText(Sha, Copy(Item, 1, P - 1)) = 0;
+      Exit;
+    end;
+  end;
+end;
+
+{ Empties Hune's folder except the uninstaller (unins000.*) and the
+  optional pack files of this build (IsKeptPack), so an upgrade leaves no
+  file of the previous version behind. }
 procedure ClearFolder(Dir: String);
 var
   Find: TFindRec;
@@ -211,7 +258,9 @@ begin
   try
     repeat
       if (Find.Name <> '.') and (Find.Name <> '..')
-        and not IsUninstallerFile(Find.Name) then
+        and not IsUninstallerFile(Find.Name)
+        and not ((Find.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0)
+          and IsKeptPack(Dir, Find.Name)) then
       begin
         Path := AddBackslash(Dir) + Find.Name;
         if Find.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then

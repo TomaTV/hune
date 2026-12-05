@@ -12,10 +12,13 @@
 # by hand, give a -Dir in a scratch folder.
 #
 #   pwsh -File hune/installer/smoke.ps1 -Setup <Hune-...-setup.exe> [-Dir <folder>\Hune]
+#       [-Packs _dist/hune-package/packs]  (a light setup: packs kept on upgrade)
 
 param(
   [Parameter(Mandatory = $true)][string]$Setup,
-  [string]$Dir = "$env:LOCALAPPDATA\Programs\Hune"
+  [string]$Dir = "$env:LOCALAPPDATA\Programs\Hune",
+  # Folder of <sha256>.gz pack files, for a light setup (package.ts --packs).
+  [string]$Packs = ''
 )
 $ErrorActionPreference = 'Stop'
 $AppId = '{B4E19A20-D627-4B9B-AA4E-DCB279E2A1D9}'
@@ -137,6 +140,34 @@ Check ((Run $Setup $installArgs) -eq 0) 'upgrade exits 0'
 Check (-not (Test-Path "$Dir\stale-file.txt")) 'upgrade removed an old file'
 Check (Test-Path "$Dir\unins000.exe") 'upgrade kept the uninstaller'
 Check (Test-Path "$Dir\hune.exe") 'upgrade kept hune.exe'
+
+# A light setup (package.ts --packs): the pack files Hune fetched into the
+# folder survive an upgrade when they have this build's SHA-256
+# (hune-packs.txt); one of another build is removed (CA-04).
+if (Test-Path "$Dir\hune-packs.txt") {
+  if (-not $Packs) { throw 'light setup: pass -Packs <_dist/hune-package/packs>' }
+  $Packs = (Resolve-Path $Packs).Path
+  $list = @(Get-Content "$Dir\hune-packs.txt" | Where-Object { $_ } | ForEach-Object {
+    $p = $_ -split ' '; [pscustomobject]@{ Sha = $p[1]; Size = [long]$p[2]; Name = $p[3] }
+  })
+  foreach ($f in $list) {
+    $in = [IO.File]::OpenRead((Join-Path $Packs "$($f.Sha).gz"))
+    $out = [IO.File]::Create("$Dir\$($f.Name)")
+    $gz = New-Object IO.Compression.GZipStream($in, [IO.Compression.CompressionMode]::Decompress)
+    $gz.CopyTo($out); $gz.Close(); $out.Close(); $in.Close()
+  }
+  $other = $list[-1]
+  [IO.File]::WriteAllBytes("$Dir\$($other.Name)", [byte[]]::new($other.Size))
+  Check ((Run $Setup $installArgs) -eq 0) 'upgrade over fetched packs exits 0'
+  foreach ($f in $list) {
+    $there = Test-Path "$Dir\$($f.Name)"
+    if ($f -eq $other) {
+      Check (-not $there) "upgrade removed $($f.Name) of another build"
+    } else {
+      Check ($there -and (Get-FileHash "$Dir\$($f.Name)" -Algorithm SHA256).Hash.ToLower() -eq $f.Sha) "upgrade kept pack file $($f.Name)"
+    }
+  }
+}
 Uninstall 'after an upgrade'
 } finally {
   if ($madeOtherHtml) { Remove-Item -Path $OtherHtml -Recurse -Force }

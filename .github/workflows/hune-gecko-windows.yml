@@ -25,6 +25,10 @@ on:
         description: "Run the full Windows test pass instead (hune-gecko-test.yml)"
         type: boolean
         default: false
+      packs:
+        description: "Light package: optional packs out of the package (package.ts --packs, docs/light.md)"
+        type: boolean
+        default: false
   push:
     branches: [gecko]
     paths:
@@ -53,6 +57,7 @@ jobs:
     uses: ./.github/workflows/hune-gecko-test.yml
     with:
       network_seconds: "120"
+      packs: ${{ inputs.packs }}
 
   windows-portable:
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.test }}
@@ -99,7 +104,17 @@ jobs:
         run: deno install
 
       - name: Build UI and package
-        run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")"
+        run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")" ${{ inputs.packs && '--packs' || '' }}
+
+      # The folder to copy into the bucket behind hune.packs.baseUrl.
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.packs }}
+        with:
+          name: hune-packs
+          path: gecko/_dist/hune-package/packs
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
 
       - name: Read artifact name
         id: name
@@ -152,7 +167,7 @@ jobs:
 
       - name: Installer smoke test (silent per-user install, registration, upgrade, uninstall)
         shell: pwsh
-        run: ./hune/installer/smoke.ps1 -Setup "_dist/hune-package/${{ steps.setup.outputs.exe }}"
+        run: ./hune/installer/smoke.ps1 -Setup "_dist/hune-package/${{ steps.setup.outputs.exe }}" -Packs "_dist/hune-package/packs"
 
       - name: Checks of Hune's TypeScript (format, lint, types, tests)
         if: ${{ always() }}

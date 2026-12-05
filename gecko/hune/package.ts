@@ -14,6 +14,10 @@
 //   8. store Firefox's .js/.mjs without comments and indentation
 //      (hune/minify.ts; --no-minify skips it), and with --omni, pack
 //      chrome and resources into omni.ja (hune/omni.ts)
+//   8b. with --packs, take the optional packs out (hune/packs.ts): the
+//      WebGPU compiler and the local AI libraries go to
+//      _dist/hune-package/packs/<sha256>.gz, their SHA-256 into the build
+//      (full package by default: PACKS_BY_DEFAULT)
 //   9. zip it: _dist/hune-package/Hune-<version>-<target>-x86_64-portable.zip
 //      (the Windows installer is built from the same folder by
 //      hune/installer.ts)
@@ -24,6 +28,7 @@
 //   deno run -A hune/package.ts --target windows [--skip-ui-build] [--rcedit path] [--omni]
 //       [--skip-langpacks]  (development only: no built-in languages)
 //       [--no-minify]       (Firefox's scripts as Mozilla wrote them)
+//       [--packs | --full]  (optional packs out of the package, or in it)
 //   deno run -A hune/package.ts --check-names <unpacked Hune folder>
 
 import * as path from "@std/path";
@@ -33,6 +38,7 @@ import { applyHune, type Target } from "./apply.ts";
 import { installLangpacks } from "./langpacks.ts";
 import { packOmni } from "./omni.ts";
 import { minifyScripts } from "./minify.ts";
+import { takeOutPacks } from "./packs.ts";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -295,6 +301,26 @@ function assertFileNames(binDir: string): void {
   );
 }
 
+/**
+ * Whether the optional packs leave the package (hune/packs.ts). Until the
+ * packs are online at hune.packs.baseUrl, a package is full unless
+ * --packs is given. To make light packages the default, set this to true
+ * (docs/light.md "Optional packs"); --full then builds a full one.
+ */
+export const PACKS_BY_DEFAULT = false;
+
+export function withPacks(args: string[]): boolean {
+  if (args.includes("--packs")) return true;
+  if (args.includes("--full")) return false;
+  return PACKS_BY_DEFAULT;
+}
+
+function huneVersion(): string {
+  return JSON.parse(
+    Deno.readTextFileSync(path.join(ROOT, "hune", "version.json")),
+  ).version;
+}
+
 async function main(): Promise<void> {
   const checkOnly = arg("--check-names");
   if (checkOnly) {
@@ -346,6 +372,25 @@ async function main(): Promise<void> {
   } else {
     await minifyScripts(binDir, (m) => log(m));
   }
+  const packsDir = path.join(OUT, "packs");
+  if (existsSync(packsDir)) Deno.removeSync(packsDir, { recursive: true });
+  if (withPacks(Deno.args)) {
+    if (target !== "windows") throw new Error("--packs: Windows only");
+    const files = await takeOutPacks(
+      binDir,
+      packsDir,
+      huneVersion(),
+      Deno.readTextFileSync(path.join(ROOT, "hune", "release-public-key.txt")),
+    );
+    for (const f of files) {
+      log(
+        `pack ${f.pack}: ${f.path} (${
+          (f.size / 1e6).toFixed(1)
+        } MB) left out, sha256 ${f.sha256}`,
+      );
+    }
+    log(`packs to upload to hune.packs.baseUrl: ${packsDir}`);
+  }
   assertFileNames(binDir);
 
   // rcedit runs after hune/apply.ts: the same values as huneVersionValue,
@@ -377,9 +422,7 @@ async function main(): Promise<void> {
     ]);
   }
 
-  const version =
-    JSON.parse(Deno.readTextFileSync(path.join(ROOT, "hune", "version.json")))
-      .version;
+  const version = huneVersion();
   const finalDir = path.join(stage, "Hune");
   if (existsSync(finalDir)) Deno.removeSync(finalDir, { recursive: true });
   Deno.renameSync(binDir, finalDir);

@@ -60,6 +60,13 @@ pref("hune.update.page", "https://github.com/TomaTV/hune/releases/latest");
 // instead of trying again at every start).
 pref("hune.update.attempted", "");
 pref("hune.update.failedVersion", "");
+// Optional packs (docs/light.md "Optional packs"): files a light package
+// (package.ts --packs) leaves out, fetched once at the first start from
+// <baseUrl><sha256>.gz and checked against the SHA-256 written into the
+// build. https only. A full package (the default) fetches nothing.
+pref("hune.packs.baseUrl", "https://dl.hunebrowser.app/packs/");
+// Set by Hune: the install folder and pack list last checked by SHA-256.
+pref("hune.packs.checked", "");
 // confused_fox.pdf is removed from the package (hune/apply.ts): the "Open
 // with" fallback that opens it is off, Windows' settings page is used.
 pref("browser.shell.setDefaultPDFHandler.useOpenWith", false);
