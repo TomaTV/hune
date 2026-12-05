@@ -20,8 +20,8 @@ questions (end of this file).
   lays out differently at 200 %.
 - **Two runs compared**: the fresh run against run 47522986180: 206 of 250
   captures identical; the others differ by clock, memory figures, backup
-  dates, and the day 1x window screens of the fresh run, which were taken
-  while their pages still loaded (fixed in the bench, below).
+  dates, and the day 1x window screens of the fresh run, whose pages never
+  loaded (#49, Q7).
 - **Fixes checked** on a copy of that package with this branch's
   `hune/chrome` copied in (`buildp`): captures before and after, rects of
   the window parts measured with Marionette.
@@ -56,7 +56,7 @@ browser; the bench is fixed).
 | config | ok | ok | |
 | error-cert | ok | ok | |
 | error-network | ok | ok | |
-| passwords | question | question | Firefox's text about Sync and breach alerts (already in HANDOFF): Q3. The fresh run's day capture was blank (taken while loading): bench |
+| passwords | question | question | Firefox's text about Sync and breach alerts (already in HANDOFF): Q3. The fresh run's day capture was blank (#49 family, Q7) |
 | downloads-page | ok | ok | Firefox's own bare empty state |
 | addons | ok | ok | |
 | preferences | question | question | "Your browser is being managed by your organization" (Hune's enterprise policies) and "Account and sync": Q1, Q2 |
@@ -80,7 +80,7 @@ browser; the bench is fixed).
 | settings-shortcuts | fixed | fixed | the keys "click" and "wheel" stayed English (`settings.js:1403`, `docs/shots/v1-shortcut-words.png`) |
 | settings-about | ok | ok | |
 | window-new | ok | ok | |
-| sidebar-tabs | ok | ok | fresh run: taken while loading (spinners, blank page): bench |
+| sidebar-tabs | ok | ok | read on run 47522986180; in runs 47528573508 and 47538953247 every window screen by day is blank, "Waiting for 127.0.0.1…": not the bench's timing (it now waits 20 s, in vain) but #49, Q7 |
 | sidebar-pinned | ok | ok | |
 | sidebar-sleeping | ok | ok | |
 | folder | ok | ok | |
@@ -144,6 +144,17 @@ PDF), whenever it comes; a new tab of the same session stays blank too. The
 check now starts a new session for that page (`restart-*` in
 `qa-pages.json`). Why Gecko does not launch the process is not known.
 
+Final runs at e057fe3, all green on the first try:
+https://github.com/TomaTV/hune/actions/runs/47538953247 (the branch: its
+`visual` is the next `--baseline`, its installer the v1 candidate),
+https://github.com/TomaTV/hune/actions/runs/47538956692,
+https://github.com/TomaTV/hune/actions/runs/47538959862,
+https://github.com/TomaTV/hune/actions/runs/47538963552. The new session was
+used 5 times (all for the PDF, French or German). In the final run's visual
+report the window screens by day (1x and 2x) are blank, "Waiting for
+127.0.0.1…": the same failure in English, for the first web page of those
+sessions. Those captures are not a valid baseline; the night ones are.
+
 ## Code since 312bd86
 
 - Dead hub code removed: the `floorp-open-hub` gesture strings in 29
@@ -202,6 +213,11 @@ lists its browsers).
 - **Q6** The memory page shows 612 to 711 MB for two tabs on the runner
   (headless, cold). Which figure on Thomas's PC is "uses almost nothing"?
   Measure before saying it (`docs/light.md`).
-- **Q7** #49: the process that never starts is Gecko's side; the QA works
-  around it. Recommended: Thomas checks the real-use case (TESTER.md, last
-  list), and an upstream report only if he sees it.
+- **Q7** #49, the most important: on the Windows runner a session
+  sometimes never starts the content process its first web page or PDF
+  needs (blank tab), English included (final visual report). The QA works
+  around it with a new session; the browser is not fixed. Recommended:
+  Thomas checks it in real use first (TESTER.md "v1 candidate", item 9);
+  if he sees it, it blocks the v1 and needs a session on its own (try
+  `dom.ipc.processPrelaunch.enabled` back on, which Hune turned off for
+  memory, then report to Floorp).

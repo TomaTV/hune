@@ -30,11 +30,11 @@ Everything a script can see was checked on 2026-12-05
 8. **Compact mode** (Ctrl+B), all three choices, with and without
    bookmarks on the bar: nothing cut at the top of the tab list or the
    page, the bar comes back at the edge.
-9. **The first site and the first PDF, in French.** Start Hune (French),
-   open a website, then a PDF from your disk. If a tab stays blank
-   (white, the address on "about:blank"), restart Hune and note it: it
-   is what the QA hit on the CI in about one French or German start in
-   twelve (#49).
+9. **The first site and the first PDF.** Several times: start Hune, open
+   a website, then a PDF from your disk. If a tab stays blank (white,
+   "Waiting for…" or "about:blank"), note it, then restart Hune: it is
+   what the CI hits now and then (#49), mostly in French or German. If
+   you see it once, the v1 waits.
 10. **Installer and default browser.** Install, Settings > Default apps
     shows Hune, links from another app open in Hune.
 

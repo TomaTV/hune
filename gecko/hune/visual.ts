@@ -980,8 +980,9 @@ async function capture(
   try {
     await within(90_000, screen.prep(c));
     await c.m.setContext("chrome");
-    // Pages still loading were captured blank with spinners on a cold
-    // runner (run 47528573508, the day 1x window screens): wait for them.
+    // A capture waits for the tabs still loading (up to 20 s). A page
+    // still "Waiting for 127.0.0.1" after that never got its content
+    // process (issue #49, JOURNAL.md 2026-12-05 "final runs").
     await poll(
       () =>
         c.chrome(

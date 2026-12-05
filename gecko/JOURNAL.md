@@ -2408,3 +2408,29 @@ by one against what Hune uses. The full table is in `docs/light.md`,
   first site or PDF blank is in TESTER.md ("v1 candidate", item 9).
 - **Proof**: three Windows runs in a row at the same commit, see the next
   entry.
+
+## 2026-12-05 - Verification v1: final runs
+
+- Commit e057fe3, four Windows runs started together, all green on the
+  first try, 18 of 18 checks each:
+  - final run of the branch (its `visual` is the next `--baseline`, its
+    `hune-installer` the v1 candidate):
+    https://github.com/TomaTV/hune/actions/runs/47538953247
+  - proof runs at the same commit (`tmp/v1-pdf-proof-1..3`):
+    https://github.com/TomaTV/hune/actions/runs/47538956692,
+    https://github.com/TomaTV/hune/actions/runs/47538959862,
+    https://github.com/TomaTV/hune/actions/runs/47538963552
+- The new session of the pages check was needed 5 times in those 4 runs
+  (`restart-fr-day-pdf`, `restart-fr-night-pdf` ×3, `restart-de-day-pdf`),
+  always for the PDF, always French or German, always with no `file`
+  process in the list; each new session drew the PDF. So the check holds,
+  but the failure underneath is more frequent than the earlier runs showed
+  (5 of 16 French or German sessions).
+- **Same family, in English**: in the final run the visual bench's two
+  "day" window sessions (1x and 2x) show every local page "Waiting for
+  127.0.0.1…" and blank, the night sessions are drawn; in run 47528573508
+  the day 1x session did the same (the "still loading" captures, which the
+  bench now waits 20 s for, in vain). The first web page of those sessions
+  never got its process. This is the most important open point for the
+  v1: whether a real Hune on Windows can leave its first pages blank
+  (TESTER.md "v1 candidate", item 9; `docs/verification-v1.md` Q7).
