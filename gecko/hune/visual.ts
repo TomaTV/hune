@@ -392,6 +392,41 @@ const LISTED = "return document.readyState === 'complete' && " +
   "!!document.querySelector('.hp-head h1') && " +
   "!!document.querySelector('.drow, .row, .empty-note:not([hidden])');";
 
+// The importer has found its browsers and drawn the detail of the first.
+const IMPORT_DRAWN =
+  "return document.querySelector('.imp-none, .imp-kinds') !== null;";
+
+/**
+ * A hand-made Zen profile (no real data: an empty places.sqlite and a short
+ * extensions.json) so the importer's extension offer shows in the captures.
+ * It is written in the CI runner's own AppData, never on a desktop.
+ */
+async function plantImportFixture(c: Ctx): Promise<void> {
+  if (!(Deno.env.get("GITHUB_ACTIONS") || Deno.env.get("CI") === "true")) {
+    return;
+  }
+  await c.chrome(
+    `return (async () => {
+     const root = PathUtils.join(Services.dirsvc.get("AppData", Ci.nsIFile).path, "zen");
+     const dir = PathUtils.join(root, "Profiles", "hand.fixture");
+     await IOUtils.makeDirectory(dir, { createAncestors: true });
+     await IOUtils.writeUTF8(PathUtils.join(root, "profiles.ini"),
+       ["[Profile0]", "Name=Hand-made", "IsRelative=1", "Path=Profiles/hand.fixture", "Default=1", ""].join(String.fromCharCode(10)));
+     await IOUtils.write(PathUtils.join(dir, "places.sqlite"), new Uint8Array());
+     const addon = (id, name) => ({ id, type: "extension", location: "app-profile",
+       defaultLocale: { name } });
+     await IOUtils.writeJSON(PathUtils.join(dir, "extensions.json"), {
+       schemaVersion: 36,
+       addons: [
+         addon("{446900e4-71c2-419f-a6a7-df9c091e268b}", "Password manager"),
+         addon("addon@darkreader.org", "Dark mode for sites"),
+         addon("sponsorblocker@ajay.app", "Skip video sponsors"),
+       ],
+     });
+     })();`,
+  );
+}
+
 const setPref = (c: Ctx, name: string, value: string | number | boolean) =>
   c.chrome(
     `const p = Services.prefs, [n, v] = arguments;
@@ -536,6 +571,7 @@ const SCREENS: Screen[] = [
       `welcome-${s}`,
       `Welcome, step "${s}"`,
       `about:welcome?step=${s}`,
+      s === "import" ? IMPORT_DRAWN : DRAWN,
     )
   ),
   pageScreen("history", "History", "about:history", LISTED, seedLibrary),
@@ -981,10 +1017,10 @@ export const MASK_SCRIPT = `
   const box = document.querySelector(".hune-import");
   if (!box) return { importer: false, left: [] };
   let n = 0;
-  for (const o of box.querySelectorAll("select option")) {
+  for (const o of box.querySelectorAll(".imp-profile select option")) {
     o.textContent = "Profile " + (++n);
   }
-  const left = [...box.querySelectorAll("select option")]
+  const left = [...box.querySelectorAll(".imp-profile select option")]
     .map((o) => o.textContent).filter((t) => !/^Profile \\d+$/.test(t));
   return { importer: true, masked: n, left };
 `;
@@ -995,6 +1031,15 @@ export const MASK_SCRIPT = `
  * unmasked.
  */
 async function maskProfiles(c: Ctx): Promise<void> {
+  // Only the importer's pages (the welcome tour and the settings) can show
+  // a profile name: on any other page, and on the menu captures where a
+  // popup holds the page's context, there is nothing to mask.
+  try {
+    const spec = await c.chrome(
+      "return gBrowser.selectedBrowser.currentURI.spec;",
+    ) as string;
+    if (!/^(about:(welcome|settings)|hune:\/\/settings)/.test(spec)) return;
+  } catch { /* unknown page: mask as before */ }
   try {
     // A popup can take the page's browsing context for a moment (the menu
     // captures on the CI): try again before giving up. Names left behind
@@ -1199,6 +1244,9 @@ async function runSession(
   };
   try {
     await sleep(3000);
+    await plantImportFixture(c).catch((e) =>
+      console.log(`[visual] import fixture not planted: ${e}`)
+    );
     for (const sc of wanted) {
       const name = shotName({ screen: sc.id, theme, scale });
       const r = await capture(out, c, sc, name, popupMode);
