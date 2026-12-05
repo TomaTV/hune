@@ -2640,7 +2640,7 @@ async function checkNewTab(
         "intl.locale.requested": "fr",
         "hune.theme.mode": theme,
         "hune.firstrun.window": "always",
-        "hune.firstrun.testCloseMs": 4000,
+        "hune.firstrun.testCloseMs": 2000,
         "hune.firstrun.testShot": shot,
       },
     });
