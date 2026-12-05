@@ -401,16 +401,12 @@ async function plantImportFixture(c: Ctx): Promise<void> {
     return;
   }
   await c.chrome(
-    `const root = PathUtils.join(Services.dirsvc.get("AppData", Ci.nsIFile).path, "zen");
+    `return (async () => {
+     const root = PathUtils.join(Services.dirsvc.get("AppData", Ci.nsIFile).path, "zen");
      const dir = PathUtils.join(root, "Profiles", "hand.fixture");
      await IOUtils.makeDirectory(dir, { createAncestors: true });
      await IOUtils.writeUTF8(PathUtils.join(root, "profiles.ini"),
-       "[Profile0]
-Name=Hand-made
-IsRelative=1
-Path=Profiles/hand.fixture
-Default=1
-");
+       ["[Profile0]", "Name=Hand-made", "IsRelative=1", "Path=Profiles/hand.fixture", "Default=1", ""].join(String.fromCharCode(10)));
      await IOUtils.write(PathUtils.join(dir, "places.sqlite"), new Uint8Array());
      const addon = (id, name) => ({ id, type: "extension", location: "app-profile",
        defaultLocale: { name } });
@@ -421,7 +417,8 @@ Default=1
          addon("addon@darkreader.org", "Dark mode for sites"),
          addon("sponsorblocker@ajay.app", "Skip video sponsors"),
        ],
-     });`,
+     });
+     })();`,
   );
 }
 
