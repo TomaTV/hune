@@ -483,7 +483,7 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
   // Hune: its own history and bookmarks pages, in place of Firefox's
   // sidebar panels and Library window; and its memory page as about:usage
   // (hune://memory), leaving Firefox's technical about:memory as it is.
-  for (const name of ["history", "bookmarks", "usage"]) {
+  for (const name of ["history", "bookmarks", "usage", "hune-test"]) {
     const page = `chrome://hune-pages/content/${name}.html`;
     if (await isResourceAvailable(page)) customAboutPages[name] = page;
   }

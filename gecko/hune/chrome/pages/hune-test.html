@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data:; style-src chrome: 'unsafe-inline'">
+<title>Hune components</title>
+<link rel="icon" href="chrome://hune-pages/content/favicon.svg">
+<link rel="stylesheet" href="chrome://hune-pages/content/base.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/settings.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/hune-test.css">
+</head>
+<body>
+<main class="kit">
+  <h1>Hune components</h1>
+  <p class="note">Test build only. One screen to spot a style regression, day and night.</p>
+
+  <section>
+    <h2>Colours</h2>
+    <div class="swatches">
+      <div style="--c: var(--bg)"><span>bg</span></div>
+      <div style="--c: var(--text)"><span>text</span></div>
+      <div style="--c: var(--text-2)"><span>text-2</span></div>
+      <div style="--c: var(--muted)"><span>muted</span></div>
+      <div style="--c: var(--border)"><span>border</span></div>
+      <div style="--c: var(--field)"><span>field</span></div>
+      <div style="--c: var(--dusk)"><span>dusk</span></div>
+      <div style="--c: var(--focus)"><span>focus</span></div>
+      <div style="--c: var(--glow)"><span>glow</span></div>
+      <div style="--c: var(--tile)"><span>tile</span></div>
+      <div style="--c: var(--tile-2)"><span>tile-2</span></div>
+      <div style="--c: var(--tile-3)"><span>tile-3</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Type</h2>
+    <div class="group type">
+      <p class="display">Red Hat Display, the main voice</p>
+      <p class="mono">JetBrains Mono for technical details 0123456789</p>
+      <p class="serif">Instrument Serif italic, a rare signature</p>
+      <p class="small">Small and muted text for hints and captions.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Buttons and controls</h2>
+    <div class="group">
+      <div class="row">
+        <div class="text"><div class="label">Action</div><div class="hint">A button with a border.</div></div>
+        <button class="action" type="button">Do it</button>
+      </div>
+      <div class="row">
+        <div class="text"><div class="label">Disabled action</div></div>
+        <button class="action" type="button" disabled>Not now</button>
+      </div>
+      <div class="row">
+        <div class="text"><div class="label">Switch on</div></div>
+        <button class="switch" role="switch" aria-checked="true" aria-label="On"></button>
+      </div>
+      <div class="row">
+        <div class="text"><div class="label">Switch off</div></div>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Off"></button>
+      </div>
+      <div class="row">
+        <div class="text"><div class="label">Segmented choice</div></div>
+        <div class="segments" role="radiogroup">
+          <button role="radio" aria-checked="true">Day</button>
+          <button role="radio" aria-checked="false">Night</button>
+          <button role="radio" aria-checked="false">System</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fields</h2>
+    <div class="fields">
+      <label class="search"><span class="visually-hidden">Search</span><input type="search" placeholder="Search"></label>
+      <label class="search"><span class="visually-hidden">Text</span><input type="text" value="A typed value"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cards</h2>
+    <div class="cards">
+      <div class="card" style="--c: var(--tile)"><h3>Sand</h3><p>A tinted card.</p></div>
+      <div class="card" style="--c: var(--tile-2)"><h3>Dune rose</h3><p>A tinted card.</p></div>
+      <div class="card" style="--c: var(--tile-3)"><h3>Sage</h3><p>A tinted card.</p></div>
+    </div>
+  </section>
+</main>
+<script src="chrome://hune-pages/content/hune-test.js"></script>
+</body>
+</html>

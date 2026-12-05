@@ -19,6 +19,7 @@ export const HUNE_PAGES: Record<string, string> = {
   passwords: "about:logins",
   extensions: "about:addons",
   memory: "about:usage",
+  test: "about:hune-test",
 };
 
 /** about: address for a typed hune:// address, or null if it is not one. */

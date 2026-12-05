@@ -85,7 +85,7 @@ jobs:
         run: deno install
 
       - name: Build UI and package
-        run: deno run -A hune/package.ts --target windows --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")" ${{ inputs.packs && '--packs' || '' }}
+        run: deno run -A hune/package.ts --target windows --test-page --rcedit "$(cygpath -w "$PWD/_tools/rcedit-x64.exe")" ${{ inputs.packs && '--packs' || '' }}
 
       # The folder to copy into the bucket behind hune.packs.baseUrl.
       - uses: actions/upload-artifact@v4
@@ -187,6 +187,21 @@ jobs:
       - name: Pages, onboarding, bookmarks, offline start, reminder, prefs, idle network
         continue-on-error: true
         run: deno run -A hune/qa.ts --bin "${{ steps.install.outputs.dir }}" --out "$QA" --network-seconds "${{ inputs.network_seconds }}"
+
+      # Every screen, day and night, at 100 % and 200 % (hune/visual.ts,
+      # gecko/TESTER.md "Visual bench"). Menus and panels are captured from
+      # the screen of the runner. Never fails the pass: look at the report.
+      - name: Visual bench (screens, day and night, visual-report.html)
+        continue-on-error: true
+        run: deno run -A hune/visual.ts --bin "${{ steps.install.outputs.dir }}" --out _dist/hune-visual
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: visual
+          path: gecko/_dist/hune-visual
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Optional packs fetched from a local server, WebGPU after a restart (light package)
         if: ${{ inputs.packs }}
