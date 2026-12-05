@@ -407,3 +407,9 @@ button {
 .adblock + .note {
   margin-top: 10px;
 }
+
+.engine-icon {
+  order: -1;
+  flex: none;
+  object-fit: contain;
+}

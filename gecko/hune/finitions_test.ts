@@ -85,6 +85,10 @@ Deno.test("CA-01 : logos come from the engines and the installed browsers, not l
       `${page}: engine icons`,
     );
     assert(
+      !read(`hune/chrome/pages/${page}.js`).includes("b.prepend(img)"),
+      `${page}: the engine name stays the first child (qa.ts reads it)`,
+    );
+    assert(
       /img-src[^;]*moz-icon:/.test(read(`hune/chrome/pages/${page}.html`)),
       `${page}: the page may show moz-icon images`,
     );

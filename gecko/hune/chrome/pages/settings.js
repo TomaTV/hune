@@ -1131,7 +1131,7 @@
             img.alt = "";
             img.width = img.height = 18;
             img.src = url;
-            b.prepend(img);
+            b.append(img); // shown first through CSS order; the name stays the first child (qa.ts reads it)
           }
         } catch (_) { /* no icon: the name alone */ }
         // Hune's default (policies.json), shown as recommended.

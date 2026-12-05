@@ -668,3 +668,9 @@ kbd {
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text);
 }
+
+.engine-icon {
+  order: -1;
+  flex: none;
+  object-fit: contain;
+}
