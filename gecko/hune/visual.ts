@@ -941,10 +941,10 @@ export const MASK_SCRIPT = `
   const box = document.querySelector(".hune-import");
   if (!box) return { importer: false, left: [] };
   let n = 0;
-  for (const o of box.querySelectorAll("select option")) {
+  for (const o of box.querySelectorAll(".imp-profile select option")) {
     o.textContent = "Profile " + (++n);
   }
-  const left = [...box.querySelectorAll("select option")]
+  const left = [...box.querySelectorAll(".imp-profile select option")]
     .map((o) => o.textContent).filter((t) => !/^Profile \\d+$/.test(t));
   return { importer: true, masked: n, left };
 `;
