@@ -289,14 +289,16 @@ pref("browser.sessionstore.restore_tabs_lazily", true);
 pref("browser.sessionstore.interval", 60000);
 pref("media.autoplay.default", 1);
 // Full screen (a video, a game): no black fade in and out (Firefox's
-// "200 200" ms). The "is now full screen" notice stays, but for 1 s
-// (Firefox: 3 s): it guards against a page drawing a fake browser bar to
-// ask for a password; Thomas, 2026-12-05 (bugs-coeur B6, then kept short).
+// "200 200" ms), and no "is now full screen" notice at the top, neither at
+// once nor when the pointer reaches the top edge. Esc still leaves full
+// screen. The notice guards against a page drawing a fake browser bar;
+// Thomas chose calm over it after being told, 2026-12-05 (bugs-coeur B6).
 pref("full-screen-api.transition-duration.enter", "0 0");
 pref("full-screen-api.transition-duration.leave", "0 0");
-pref("full-screen-api.warning.timeout", 1000);
+pref("full-screen-api.warning.timeout", 0);
+pref("full-screen-api.warning.delay", -1);
 // Same notice when a site takes the keyboard in full screen (Esc held).
-pref("full-screen-api.keyboardlock-warning.timeout", 1000);
+pref("full-screen-api.keyboardlock-warning.timeout", 0);
 pref("media.autoplay.blocking_policy", 0);
 pref("browser.newtab.preload", false);
 // Floorp's inactivity unloading: tabs unused for 30 min go to sleep when the
