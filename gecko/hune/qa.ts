@@ -6,7 +6,7 @@
 // check is written down, the next one runs.
 //
 //   deno run -A hune/qa.ts --bin <Hune folder> [--out _dist/hune-qa]
-//       [--only pages,onboarding,bookmarks,offline,reminder,network]
+//       [--only pages,onboarding,bookmarks,features,offline,reminder,network]
 //       [--langs en-US,fr,de] [--themes day,night] [--network-seconds 120]
 //   deno run -A hune/qa.ts report [--out _dist/hune-qa]
 //   deno run -A hune/qa.ts step <name> <severity> [--out dir] -- <command...>
@@ -20,6 +20,9 @@
 //   onboarding  welcome's language follows the system; "nl" falls back to
 //               English pages; the first space is named in the language.
 //   bookmarks   no Mozilla default bookmark in a new profile.
+//   features    spaces, Ctrl+K palette, Glance, split view, mods, importer
+//               and Floorp's hub work; the Floorp actors Hune trimmed stay
+//               off web pages and the new tab (docs/light.md).
 //   offline     first start in French with no network: French menus from
 //               the built-in packs, no language-tools request.
 //   reminder    default browser reminder on the 3rd launch only (needs a
@@ -835,6 +838,222 @@ async function checkBookmarks(
     ));
   }
   await quit(s);
+}
+
+/**
+ * Visible features still work with Floorp's startup modules and actors
+ * trimmed (docs/light.md, "Floorp modules at start and in every page"), and
+ * the trimmed actors stay off web pages and Hune's new tab.
+ */
+async function checkFeatures(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const page = Deno.serve(
+    { hostname: "127.0.0.1", port: 0, onListen() {} },
+    () =>
+      new Response(
+        '<!doctype html><title>qa</title><input><iframe src="about:blank"></iframe>',
+        { headers: { "content-type": "text/html" } },
+      ),
+  );
+  const url = `http://127.0.0.1:${page.addr.port}/`;
+  const s = await start(bin, {
+    prefs: { "browser.aboutwelcome.enabled": false },
+  });
+  const { m } = s;
+  const since = await chromeNow(m);
+  const run = async (script: string, args: unknown[] = []) => {
+    await m.setContext("chrome");
+    try {
+      return await m.executeScript(script, args);
+    } catch (e) {
+      return { error: String(e) };
+    }
+  };
+  const fail = (what: string, got: unknown, severity: Severity) =>
+    f.push(finding("features", what, JSON.stringify(got), severity));
+  try {
+    await sleep(3000);
+    await run("gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0]);", [
+      url,
+    ]);
+    await poll(
+      () => run("return gBrowser.selectedBrowser.currentURI.spec;"),
+      (v) => v === url,
+    );
+    await sleep(1000);
+
+    const actors = await run(
+      `const wg = gBrowser.selectedBrowser.browsingContext.currentWindowGlobal;
+       return arguments[0].filter((n) => {
+         try { wg.getActor(n); return true; } catch { return false; }
+       });`,
+      [["NRWebScraper", "NRProgressiveWebApp", "NRWebPanelClipboard"]],
+    );
+    d.webPageActors = actors;
+    if (!Array.isArray(actors) || actors.length) {
+      fail("trimmed Floorp actors still on a web page", actors, "cosmetic");
+    }
+
+    const spaces = await run(
+      `return { id: window.workspacesFuncs?.getSelectedWorkspaceID?.() ?? null,
+        switcher: !!document.getElementById("hune-spaces") };`,
+    );
+    d.spaces = spaces;
+    if (!spaces?.id || !spaces?.switcher) {
+      fail(
+        "spaces not ready (no selected space or no switcher)",
+        spaces,
+        "blocks daily use",
+      );
+    }
+
+    const palette = await run(
+      `const shown = () => !!document.getElementById("command-palette-overlay");
+       const before = shown();
+       document.getElementById("key_search").doCommand();
+       return new Promise((r) => setTimeout(() => r(!before && shown()), 1000));`,
+    );
+    d.palette = palette;
+    if (palette !== true) {
+      fail(
+        "Ctrl+K (key_search) did not open the command palette",
+        palette,
+        "visible bug",
+      );
+    }
+    await run(
+      `window.dispatchEvent(new Event("floorp-command-palette-toggle"));`,
+    );
+
+    const glance = await run(
+      `window.dispatchEvent(new CustomEvent("HuneGlance", { detail: {
+         url: arguments[0], from: gBrowser.selectedBrowser,
+         principal: gBrowser.selectedBrowser.contentPrincipal } }));
+       return new Promise((r) => setTimeout(() => {
+         const layer = document.getElementById("hune-glance-layer");
+         r({ layer: !!layer, browser: !!layer?.querySelector("browser") });
+       }, 1500));`,
+      [url],
+    );
+    d.glance = glance;
+    if (!glance?.layer || !glance?.browser) {
+      fail("Glance did not open", glance, "visible bug");
+    }
+    await run(
+      `document.getElementById("hune-glance-layer")?.dispatchEvent(new MouseEvent("mousedown"));`,
+    );
+
+    const split = await run(
+      `const a = gBrowser.selectedTab;
+       const b = gBrowser.addTrustedTab(arguments[0]);
+       gBrowser.addTabSplitView([a, b]);
+       return new Promise((r) => setTimeout(() => {
+         const n = gBrowser.activeSplitView?.tabs?.length ?? 0;
+         gBrowser.activeSplitView?.unsplitTabs();
+         r(n);
+       }, 1500));`,
+      [url],
+    );
+    d.split = split;
+    if (split !== 2) {
+      fail("split view did not hold two tabs", split, "visible bug");
+    }
+
+    const mods = await run(
+      `return (async () => {
+       const dir = PathUtils.join(PathUtils.profileDir, "chrome", "CSS");
+       const file = PathUtils.join(dir, "qa-mod.css");
+       await IOUtils.makeDirectory(dir, { createAncestors: true });
+       await IOUtils.writeUTF8(file, "#qa-none { color: red }");
+       const uri = Services.io.newURI(PathUtils.toFileURI(file));
+       const sss = Cc["@mozilla.org/content/style-sheet-service;1"]
+         .getService(Ci.nsIStyleSheetService);
+       const on = () => [sss.AGENT_SHEET, sss.USER_SHEET, sss.AUTHOR_SHEET]
+         .some((t) => sss.sheetRegistered(uri, t));
+       const set = (enabled) => window.dispatchEvent(new CustomEvent("hune-mods",
+         { detail: JSON.stringify({ action: "set", name: "qa-mod.css", enabled }) }));
+       const wait = () => new Promise((r) => setTimeout(r, 1500));
+       set(true); await wait(); const enabled = on();
+       set(false); await wait(); const disabled = !on();
+       return { enabled, disabled };
+       })();`,
+    );
+    d.mods = mods;
+    if (!mods?.enabled || !mods?.disabled) {
+      fail("a mod could not be switched on and off", mods, "visible bug");
+    }
+
+    await run(`gBrowser.selectedTab = gBrowser.addTrustedTab("about:newtab");`);
+    await sleep(2000);
+    const newTab = await run(
+      `const wgc = gBrowser.selectedBrowser.contentWindow?.windowGlobalChild;
+       return arguments[0].filter((n) => {
+         try { return !!wgc?.getExistingActor(n); } catch { return false; }
+       });`,
+      [[
+        "NRStartPage",
+        "NRWelcomePage",
+        "NRSearchEngine",
+        "NRAppConstants",
+        "NRWorkspaces",
+        "NRWebScraper",
+      ]],
+    );
+    d.newTabFloorpActors = newTab;
+    if (!Array.isArray(newTab) || newTab.length) {
+      fail("Floorp actors created on Hune's new tab", newTab, "cosmetic");
+    }
+
+    await run(
+      `gBrowser.selectedTab = gBrowser.addTrustedTab("about:settings");`,
+    );
+    const importer = await poll(
+      () =>
+        run(
+          `return typeof gBrowser.selectedBrowser.contentWindow?.wrappedJSObject?.HuneImport?.mount;`,
+        ),
+      (v) => v === "function",
+    );
+    d.importer = importer;
+    if (importer !== "function") {
+      fail(
+        "the importer is not loaded in about:settings",
+        importer,
+        "blocks daily use",
+      );
+    }
+
+    await run(`gBrowser.selectedTab = gBrowser.addTrustedTab("about:hub");`);
+    const hub = await poll(
+      () =>
+        run(`const w = gBrowser.selectedBrowser.contentWindow?.wrappedJSObject;
+           return w ? ["NRSettingsSend", "NRGetConstants", "NRRestartBrowser",
+             "NRAddTab", "NRGetAccountInfo", "NRInitializeWorkspaces",
+             "NRGetStaticPanels", "NRExperimemmtSend", "NRGetCurrentProfile",
+             "NRI18n", "OSAutomotor"].filter((n) => !w[n]) : ["no window"];`),
+      (v) => Array.isArray(v) && !v.length,
+    );
+    d.hubMissing = hub;
+    if (!Array.isArray(hub) || hub.length) {
+      fail("Floorp's hub lacks its page API", hub, "visible bug");
+    }
+
+    const errors = huneErrors(await consoleErrors(m, since));
+    d.huneErrors = errors;
+    for (const e of errors) {
+      fail(
+        "console error from Hune while using the features",
+        e,
+        "visible bug",
+      );
+    }
+  } finally {
+    await quit(s);
+    await page.shutdown();
+  }
 }
 
 /**
@@ -1959,7 +2178,7 @@ async function main(): Promise<void> {
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
   const only = arg(
     "--only",
-    "pages,onboarding,bookmarks,sleeping-titles,offline,reminder,network,prefs",
+    "pages,onboarding,bookmarks,features,sleeping-titles,offline,reminder,network,prefs",
   ).split(",");
   const langs = arg("--langs", "en-US,fr,de").split(",");
   const themes = arg("--themes", "day,night").split(",");
@@ -1976,6 +2195,7 @@ async function main(): Promise<void> {
   await go("pages", (d, f) => checkPages(bin, langs, themes, d, f));
   await go("onboarding", (d, f) => checkOnboarding(bin, d, f));
   await go("bookmarks", (d, f) => checkBookmarks(bin, d, f));
+  await go("features", (d, f) => checkFeatures(bin, d, f));
   await go("sleeping-titles", (d, f) => checkSleepingTitles(bin, d, f));
   await go("offline", (d, f) => checkOffline(bin, d, f));
   await go("reminder", (d, f) => checkReminder(bin, d, f));

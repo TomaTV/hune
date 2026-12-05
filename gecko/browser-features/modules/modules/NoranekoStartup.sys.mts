@@ -143,6 +143,44 @@ function initializeVersionInfo(): void {
   Services.prefs.setStringPref("floorp.startup.oldVersion", nowVersion);
 }
 
+// Hune: Floorp OS (local automation server and its helpers) is off and
+// hidden in Hune. Its modules, the hidden frame of WebScraperServices and
+// the NRWebScraper actor of every page load only in a profile where it was
+// turned on, now or later (docs/light.md).
+const FLOORP_OS_PREFS = ["floorp.os.enabled", "floorp.mcp.enabled"];
+
+function floorpOSUsed(): boolean {
+  return FLOORP_OS_PREFS.some((pref) =>
+    Services.prefs.prefHasUserValue(pref) ||
+    Services.prefs.getBoolPref(pref, false)
+  );
+}
+
+function onFloorpOSPref(): void {
+  if (!floorpOSUsed()) return;
+  for (const pref of FLOORP_OS_PREFS) {
+    Services.prefs.removeObserver(pref, onFloorpOSPref);
+  }
+  loadFloorpOS();
+}
+
+function loadFloorpOS(): void {
+  executeOnce("floorp-os", () => {
+    const { registerFloorpOSActors } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/BrowserGlue.sys.mjs",
+    ) as { registerFloorpOSActors: () => void };
+    registerFloorpOSActors();
+    // int OS Modules
+    ChromeUtils.importESModule(
+      "resource://noraneko/modules/os-apis/OSGlue.sys.mjs",
+    );
+    // Localhost OS server (self-controlled by prefs)
+    ChromeUtils.importESModule(
+      "resource://noraneko/modules/os-server/server.sys.mjs",
+    );
+  });
+}
+
 export function onFinalUIStartup(): void {
   Services.obs.removeObserver(onFinalUIStartup, "final-ui-startup");
 
@@ -155,19 +193,22 @@ export function onFinalUIStartup(): void {
     .then(showReleaseNotesChoice)
     .catch(console.error);
 
-  // int OS Modules
-  ChromeUtils.importESModule(
-    "resource://noraneko/modules/os-apis/OSGlue.sys.mjs",
-  );
-  // Localhost OS server (self-controlled by prefs)
-  ChromeUtils.importESModule(
-    "resource://noraneko/modules/os-server/server.sys.mjs",
-  );
+  if (floorpOSUsed()) {
+    loadFloorpOS();
+  } else {
+    for (const pref of FLOORP_OS_PREFS) {
+      Services.prefs.addObserver(pref, onFloorpOSPref);
+    }
+  }
   // init i18n
   ChromeUtils.importESModule(
     "resource://noraneko/modules/i18n/I18n-Utils.sys.mjs",
   );
 
+  // Hune: Floorp's announcements feed is off (hune.js); not even loaded.
+  if (!Services.prefs.getBoolPref("floorp.notifications.enabled", true)) {
+    return;
+  }
   try {
     const { FloorpRemoteNotificationService } = ChromeUtils.importESModule(
       "resource://noraneko/modules/remote-notifications/FloorpRemoteNotificationService.sys.mjs",
@@ -552,6 +593,9 @@ async function registerCustomAboutPages(): Promise<void> {
 }
 
 async function setupBrowserOSComponents(): Promise<void> {
+  // Hune: see floorpOSUsed(). The hub's Floorp OS page (hidden) loads it
+  // through its actor when opened.
+  if (!floorpOSUsed()) return;
   await ChromeUtils.importESModule(
     "resource://noraneko/modules/os-automotor/OSAutomotor-manager.sys.mjs",
   );

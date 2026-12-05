@@ -7,6 +7,8 @@ import {
   type TestCase,
 } from "../../../chrome/test/utils/test_harness.ts";
 
+// Hune: NRProgressiveWebApp and NRWebPanelClipboard are not registered,
+// NRWebScraper only with Floorp OS (BrowserGlue.sys.mts).
 const EXPECTED_LOOPBACK_ACTORS = [
   "NRSettings",
   "NRExperimemmt",
@@ -16,20 +18,17 @@ const EXPECTED_LOOPBACK_ACTORS = [
   "NRAppConstants",
   "NRRestartBrowser",
   "NRWorkspaces",
-  "NRProgressiveWebApp",
   "NRPwaManager",
   "NRChromeModal",
   "NRProfileManager",
   "NRStartPage",
   "NRWelcomePage",
   "NRSearchEngine",
-  "NRWebScraper",
   "NROSAutomotor",
   "NRI18n",
   "NRPluginStore",
   "NRKeyboardShortcutFocus",
   "NRMouseGestureScroll",
-  "NRWebPanelClipboard",
 ];
 
 interface TestTab {

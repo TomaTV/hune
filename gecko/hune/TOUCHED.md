@@ -26,6 +26,10 @@ Floorp release, these are the only files that can conflict.
 | `libs/ui/assets/Floorp_Logo_B_{Light,Dark}.svg`, `libs/ui/brand.tsx` | Hune mark and wordmark (file names kept so no import changes) | G1 |
 | `browser-features/pages-{settings,newtab}/src/assets/favicon/favicon.svg` | Hune icon | G1 |
 | `browser-features/chrome/common/modal-parent/components/browser.tsx` | Modal browser remote only in dev: in production its chrome:// page runs in the parent, and the throwaway web process the remote browser started kept Gecko's script cache from being written (`docs/light.md`, start) | Start time |
+| `browser-features/modules/modules/BrowserGlue.sys.mts` (end of file) | Actors trimmed to what Hune uses: `NRProgressiveWebApp` and `NRWebPanelClipboard` (every frame, features out of the bundle) not registered; `NRWebScraper` registered only with Floorp OS (`registerFloorpOSActors`); hub-only actors match `about:hub*` instead of `about:*`; Floorp new tab and welcome actors no longer match `about:*` (`docs/light.md`, Floorp modules) | Start time, memory |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | Floorp OS (`OSGlue`, `os-server`, `OSAutomotor-manager`, `NRWebScraper`) loaded only in a profile where `floorp.os.enabled` or `floorp.mcp.enabled` was set; Floorp's announcements feed not loaded while off | Start time, memory |
+| `browser-features/chrome/common/command-palette/service.ts` | Command catalogue for the settings page cached at idle, not during window startup | Start time |
+| `browser-features/modules/actors/test/JSWindowActorRemoteType.test.mts` | Expected actor list without the three actors above | Start time, memory |
 
 Added by Hune (new files, no merge conflict possible):
 
@@ -88,4 +92,5 @@ Added by Hune for updates and the install folder:
 | `hune/chrome/modules/HuneStartupCache.sys.mjs`, `hune/chrome/hune.manifest` (one `category` line), `hune/apply.ts` `applyBuildId` | Startup caches kept between starts: the profile copy of `browser/buildid2` that Floorp's runtime checks, and a new `buildid2` for every package (`docs/light.md`, start) | Start time |
 | `hune/package.ts` `checkFileNames`, `--check-names` | Package fails on a "firefox" or "floorp" file name outside the resource folders | Install folder |
 | `hune/session-smoke.ts` `--bin` | Smoke test of a build outside `_dist/` | Install folder |
+| `hune/actors.ts`, `hune/compare.ts`, `hune/qa.ts` `features` | Which Floorp actors and startup modules a build loads; two builds compared with runs alternated; visible features checked after the trim | Start time, memory |
 | `.github/workflows/hune-gecko-release.yml` | Fails when the tag's version differs from `hune/version.json` | Updates |

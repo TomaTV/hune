@@ -60,6 +60,10 @@ function createWindow(closed = false) {
         if (timer !== undefined) timers.delete(timer);
         timerWindow.clearTimeout(timer);
       },
+      // The service builds its command list when the window is idle.
+      requestIdleCallback(): number {
+        return 0;
+      },
     }) as unknown as CommandPaletteWindow,
     listenerCount: (type: string) => listeners.get(type)?.size ?? 0,
     timerCount: () => timers.size,
