@@ -111,13 +111,13 @@
       "restore-time-days_plural": "{{days}} 天前"
     },
     "menu": {
-      "moveTabToAnotherWorkspace": "移动标签页到另一个工作区",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "在另一工作区打开链接",
-      "noOtherWorkspace": "无可用的工作区"
+      "moveTabToAnotherWorkspace": "将标签页移到其他空间",
+      "moveTabToAnotherWorkspaceAccessKey": "S",
+      "openLinkInWorkspace": "在其他空间中打开链接",
+      "noOtherWorkspace": "没有其他空间可用"
     },
     "error": {
-      "invalidWorkspaceID": "工作区 ID 无效（可能请求未更新）"
+      "invalidWorkspaceID": "空间 ID 无效（排序可能未更新）"
     },
     "containers": {
       "title": "Workspace Containers",

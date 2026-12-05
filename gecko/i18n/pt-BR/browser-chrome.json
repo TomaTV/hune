@@ -111,13 +111,13 @@
       "restore-time-days_plural": "{{days}} dias atrás"
     },
     "menu": {
-      "moveTabToAnotherWorkspace": "Mover aba para outra espaço de trabalho",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "Abrir link em outro espaço de trabalho",
-      "noOtherWorkspace": "Não há outros espaços de trabalho disponíveis"
+      "moveTabToAnotherWorkspace": "Mover aba para outro espaço",
+      "moveTabToAnotherWorkspaceAccessKey": "E",
+      "openLinkInWorkspace": "Abrir link em outro espaço",
+      "noOtherWorkspace": "Não há outros espaços disponíveis"
     },
     "error": {
-      "invalidWorkspaceID": "ID inválida para espaços de trabalho (talvez a ordem não esteja atualizada)"
+      "invalidWorkspaceID": "ID inválido para espaços (a ordem pode não estar atualizada)"
     },
     "containers": {
       "title": "Contêineres de espaços de trabalho",

@@ -745,7 +745,6 @@ function hideNewTabPage(): void {
   } else {
     hideFloorpStartLegacyHomePane();
   }
-
 }
 
 // Under the redesigned settings UI, the <setting-pane data-category="paneHome">
@@ -1098,7 +1097,30 @@ function initFloorpIPProtectionPreferences(): void {
   }
 }
 
+// The first pane of the redesigned settings is Firefox's "Account and sync",
+// named "General" in Hune (Fluent, hune/fluent-text.ts) with the account and
+// sync groups hidden (theme/pages.css): it gets the General icon, not the
+// Firefox account avatar Firefox's script sets on DOMContentLoaded.
+function initGeneralCategoryIcon(): void {
+  const run = (): void => {
+    const button = doc.getElementById("category-sync") as
+      | (HTMLElement & { iconSrc?: string })
+      | null;
+    if (button) {
+      button.iconSrc = "chrome://browser/skin/preferences/category-general.svg";
+    }
+  };
+
+  if (doc.readyState === "loading") {
+    doc.addEventListener("DOMContentLoaded", run, { once: true });
+  } else {
+    run();
+  }
+  doc.defaultView?.addEventListener("load", run, { once: true });
+}
+
 ensureI18NInitialized();
 ensureFloorpStartWarning();
 initHideNewTabPage();
 initFloorpIPProtectionPreferences();
+initGeneralCategoryIcon();

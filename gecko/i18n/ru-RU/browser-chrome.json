@@ -111,13 +111,13 @@
       "restore-time-days_plural": "{{days}} д. назад"
     },
     "menu": {
-      "moveTabToAnotherWorkspace": "Переместить вкладку в другое рабочее пространство",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "Открыть ссылку в другом рабочем пространстве",
-      "noOtherWorkspace": "Нет других рабочих пространств"
+      "moveTabToAnotherWorkspace": "Переместить вкладку в другое пространство",
+      "moveTabToAnotherWorkspaceAccessKey": "П",
+      "openLinkInWorkspace": "Открыть ссылку в другом пространстве",
+      "noOtherWorkspace": "Нет других пространств"
     },
     "error": {
-      "invalidWorkspaceID": "Неправильный идентификатор рабочих пространств (возможно не обновлён порядок)"
+      "invalidWorkspaceID": "Недопустимый идентификатор пространства (возможно, порядок не обновлён)"
     },
     "containers": {
       "title": "Контейнеры рабочего пространства",

@@ -111,13 +111,13 @@
       "restore-time-days_plural": "{{days}} 일 전"
     },
     "menu": {
-      "moveTabToAnotherWorkspace": "탭을 다른 워크스페이스로 이동",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "다른 워크스페이스에서 링크 열기",
-      "noOtherWorkspace": "사용 가능한 워크스페이스가 없습니다"
+      "moveTabToAnotherWorkspace": "탭을 다른 공간으로 이동",
+      "moveTabToAnotherWorkspaceAccessKey": "S",
+      "openLinkInWorkspace": "다른 공간에서 링크 열기",
+      "noOtherWorkspace": "다른 공간이 없습니다"
     },
     "error": {
-      "invalidWorkspaceID": "워크스페이스 ID가 유효하지 않습니다(주문이 업데이트되지 않았을 수 있음)"
+      "invalidWorkspaceID": "공간 ID가 올바르지 않습니다(순서가 업데이트되지 않았을 수 있음)"
     },
     "containers": {
       "title": "워크스페이스 컨테이너",

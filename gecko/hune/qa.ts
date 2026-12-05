@@ -497,7 +497,41 @@ interface PageSpec {
   url: string;
   /** A script (content) that returns true once the page is drawn. */
   ready: string;
+  /**
+   * A script (content) that returns "" when the page shows what Hune wants
+   * and the problem otherwise; arguments[0] is the language requested.
+   */
+  check?: string;
 }
+
+/** about:preferences: no policy banner, opens on General, no account or sync. */
+const PREFERENCES_CHECK = `
+  const shown = (el) => !!el && getComputedStyle(el).display !== "none";
+  const banner = document.getElementById("policies-container-content");
+  if (shown(banner)) return "the 'managed by your organization' banner is visible";
+  const first = document.getElementById("category-sync");
+  const imports = document.querySelector('setting-group[groupid="importBrowserData"]');
+  if (!imports || imports.offsetParent === null) {
+    return "does not open on the first pane (no import group drawn)";
+  }
+  const label = (first?.label || first?.getAttribute("label") || "").trim();
+  if (arguments[0].startsWith("en") && label && label !== "General") {
+    return "first pane is named '" + label + "', not 'General'";
+  }
+  const groups = [...document.querySelectorAll("setting-group")].filter((g) =>
+    ["account", "accountDisabled", "sync", "referrals"].includes(g.getAttribute("groupid")) && shown(g));
+  if (groups.length) return "account or sync group visible: " + groups.map((g) => g.getAttribute("groupid"));
+  return "";
+`;
+
+/** about:logins: nothing about Sync or breach alerts in the intro. */
+const LOGINS_CHECK = `
+  const intro = document.querySelector("login-intro");
+  const text = (intro?.shadowRoot?.textContent ?? "").replace(/\\s+/g, " ");
+  if (!text.includes("Hune") && arguments[0].startsWith("en")) return "intro not drawn: " + text.slice(0, 80);
+  const bad = text.match(/breach|firefox|mozilla|floorp|sign in|turn on sync/i);
+  return bad ? "intro still says '" + bad[0] + "'" : "";
+`;
 
 function pageList(pdfUrl: string): PageSpec[] {
   // about:downloads has no <body>: any drawn element counts.
@@ -517,9 +551,19 @@ function pageList(pdfUrl: string): PageSpec[] {
     { name: "config", url: "about:config", ready: body },
     { name: "memory", url: "about:memory", ready: body },
     { name: "downloads", url: "about:downloads", ready: body },
-    { name: "passwords", url: "about:logins", ready: body },
+    {
+      name: "passwords",
+      url: "about:logins",
+      ready: body,
+      check: LOGINS_CHECK,
+    },
     { name: "addons", url: "about:addons", ready: body },
-    { name: "preferences", url: "about:preferences", ready: body },
+    {
+      name: "preferences",
+      url: "about:preferences",
+      ready: body,
+      check: PREFERENCES_CHECK,
+    },
     {
       name: "certerror",
       url:
@@ -622,6 +666,27 @@ async function checkPages(
           }
           if (!loaded && STARTS_A_PROCESS.includes(p.name)) {
             error = await tabState(m);
+          }
+          if (p.check && loaded) {
+            // The panes and the intro are drawn a moment after the body.
+            let problem = "";
+            for (let i = 0; i < 20; i++) {
+              problem = String(
+                await m.executeScript(p.check, [lang]).catch((e: unknown) =>
+                  `check failed: ${e instanceof Error ? e.message : e}`
+                ),
+              );
+              if (!problem) break;
+              await sleep(500);
+            }
+            if (problem) {
+              f.push(finding(
+                "pages",
+                `${p.name} (${label}): ${problem}`,
+                p.url,
+                "visible bug",
+              ));
+            }
           }
           title = await m.getTitle();
           await sleep(1500); // late errors and fonts

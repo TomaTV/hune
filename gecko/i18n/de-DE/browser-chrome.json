@@ -111,13 +111,13 @@
       "restore-time-days_plural": "Vor {{days}} Tagen"
     },
     "menu": {
-      "moveTabToAnotherWorkspace": "Tab in anderen Arbeitsbereich verschieben",
-      "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "Link in anderem Arbeitsbereich öffnen",
-      "noOtherWorkspace": "Keine anderen Arbeitsbereiche verfügbar"
+      "moveTabToAnotherWorkspace": "Tab in anderen Bereich verschieben",
+      "moveTabToAnotherWorkspaceAccessKey": "B",
+      "openLinkInWorkspace": "Link in anderem Bereich öffnen",
+      "noOtherWorkspace": "Keine anderen Bereiche verfügbar"
     },
     "error": {
-      "invalidWorkspaceID": "Ungültige ID für Arbeitsbereich (Sortierung nicht aktualisiert)"
+      "invalidWorkspaceID": "Ungültige ID für Bereiche (Reihenfolge evtl. nicht aktualisiert)"
     },
     "containers": {
       "title": "Workspace Containers",
