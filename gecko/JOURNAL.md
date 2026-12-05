@@ -2621,8 +2621,10 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   (browser tiles with the icon of their installed `.exe`, history 90 days
   by default, passwords unticked and, ticked, a button for the exported
   file), search engine (each engine's icon from the search service),
-  ad blocking (uBlock Origin, strict protection, cookie banners), first
-  spaces. Every step can be skipped. Extensions stay in Settings, Import
+  ad blocking (uBlock Origin, strict protection, and Hune's own cookie
+  banner hiding: Firefox 161 has no cookie banner service, so the mock-up's
+  "Hune answers reject" became "banners are not shown, nothing is
+  accepted"), first spaces. Every step can be skipped. Extensions stay in Settings, Import
   (their install asks permissions in a browser window).
 - B8: `browser.privacySegmentation.createdShortcut` true by default, so
   Firefox's `StartupOSIntegration` never adds "Hune Private Browsing" to

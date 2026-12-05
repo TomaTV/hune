@@ -250,6 +250,21 @@ Deno.test("CA-01 : import: history 90 days by default, passwords only if ticked"
   assert(/browserIcon\(source\.key\)/.test(welcome));
 });
 
+Deno.test("CA-01 : ads step: the switches Hune really has, on by default", () => {
+  const js = read("chrome/pages/welcome.js");
+  // Hune's own banner hiding (Firefox 161 has no cookie banner service).
+  assert(/BANNERS_PREF = "hune\.cookies\.hideBanners"/.test(js));
+  assert(/getBoolPref\(BANNERS_PREF, true\)/.test(js));
+  assert(!/cookiebanners\.service/.test(js + read("prefs/firstrun.js")));
+  // Strict shown on before hune-privacy has applied it, and a choice made
+  // here is not overwritten by it.
+  assert(
+    /!Services\.prefs\.getBoolPref\("hune\.privacy\.strictApplied", false\)/
+      .test(js),
+  );
+  assert(/setBoolPref\("hune\.privacy\.strictApplied", true\)/.test(js));
+});
+
 Deno.test("CA-01 : B8: no private browsing shortcut made by Hune's first start", () => {
   const prefs = read("prefs/firstrun.js");
   assert(

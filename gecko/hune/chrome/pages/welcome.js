@@ -196,22 +196,40 @@
     });
   }
 
+  // The category as Firefox's settings switch it (the same calls as
+  // hune-privacy's first strict choice, which then stays out of the way).
+  const CATEGORY_PREF = "browser.contentblocking.category";
   const strictBox = document.getElementById("strict");
-  strictBox.checked =
-    Services.prefs.getStringPref("browser.contentblocking.category", "") === "strict";
-  strictBox.addEventListener("change", () =>
-    Services.prefs.setStringPref(
-      "browser.contentblocking.category",
-      strictBox.checked ? "strict" : "standard",
-    ));
-
-  const bannerBox = document.getElementById("cookie-banners");
-  bannerBox.checked = Services.prefs.getIntPref("cookiebanners.service.mode", 0) !== 0;
-  bannerBox.addEventListener("change", () => {
-    for (const p of ["cookiebanners.service.mode", "cookiebanners.service.mode.privateBrowsing"]) {
-      Services.prefs.setIntPref(p, bannerBox.checked ? 1 : 0);
+  // On a new profile Firefox may still read "standard" until hune-privacy
+  // has chosen strict, in the first browser window.
+  strictBox.checked = Services.prefs.getStringPref(CATEGORY_PREF, "") === "strict" ||
+    !Services.prefs.getBoolPref("hune.privacy.strictApplied", false);
+  strictBox.addEventListener("change", () => {
+    const category = strictBox.checked ? "strict" : "standard";
+    try {
+      const { ContentBlockingPrefs } = load(
+        "moz-src:///browser/components/protections/ContentBlockingPrefs.sys.mjs",
+      );
+      ContentBlockingPrefs.setPrefExpectations();
+      ContentBlockingPrefs.switchingCategory = true;
+      try {
+        ContentBlockingPrefs.setPrefsToCategory(category, false, true);
+      } finally {
+        ContentBlockingPrefs.switchingCategory = false;
+      }
+    } catch (e) {
+      console.error("[HuneWelcome] tracking protection", e);
     }
+    Services.prefs.setStringPref(CATEGORY_PREF, category);
+    Services.prefs.setBoolPref("hune.privacy.strictApplied", true);
   });
+
+  // Hune's own banner hiding (hune-privacy, the same switch as Settings).
+  const BANNERS_PREF = "hune.cookies.hideBanners";
+  const bannerBox = document.getElementById("cookie-banners");
+  bannerBox.checked = Services.prefs.getBoolPref(BANNERS_PREF, true);
+  bannerBox.addEventListener("change", () =>
+    Services.prefs.setBoolPref(BANNERS_PREF, bannerBox.checked));
 
   // --- spaces -----------------------------------------------------------
   // Names that match a purpose get its look in the browser (hune-spaces,

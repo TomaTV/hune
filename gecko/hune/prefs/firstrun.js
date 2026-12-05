@@ -13,7 +13,3 @@ pref("hune.firstrun.window", "auto");
 // True means "already made", so it is never made; private windows keep
 // their own taskbar group.
 pref("browser.privacySegmentation.createdShortcut", true);
-// Cookie banners: Hune answers "reject" where a site allows it (first
-// launch window, step "Ads", on by default), in every window.
-pref("cookiebanners.service.mode", 1);
-pref("cookiebanners.service.mode.privateBrowsing", 1);
