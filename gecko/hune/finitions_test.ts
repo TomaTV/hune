@@ -12,7 +12,12 @@ const root = path.fromFileUrl(new URL("../", import.meta.url));
 const read = (p: string) =>
   Deno.readTextFileSync(path.join(root, p)).replaceAll("\r\n", "\n");
 
-const css = read("hune/chrome/theme/hune.css");
+// hune.css only imports its area files (redesign T0): read them in order.
+const css = [
+  ...read("hune/chrome/theme/hune.css").matchAll(
+    /@import url\("([^"]+)"\);/g,
+  ),
+].map((m) => read(`hune/chrome/theme/${m[1]}`)).join("\n");
 const theme = "browser-features/chrome/common/hune-theme/";
 const index = read(theme + "index.ts");
 const spaces = read("browser-features/chrome/common/hune-spaces/index.ts");

@@ -1,0 +1,116 @@
+/* Hune browser chrome theme, panels and menus: Firefox's panels, popups, the main menu.
+ * Part of hune.css (see its header), split by area in the redesign's T0
+ * (design/refonte/PLAN.md, "Files each task owns"). Moved as it was. */
+
+/* ------------------------------------------------------------ panels and menus */
+
+:root[hune-theme] menupopup,
+:root[hune-theme] panel {
+  --panel-background: var(--hune-panel) !important;
+  --panel-color: var(--hune-text) !important;
+  --panel-border-color: var(--hune-border) !important;
+  --panel-border-radius: var(--hune-r-tile) !important;
+  --panel-shadow: 0 12px 40px -10px var(--hune-card-shadow) !important;
+}
+
+:root[hune-theme] menupopup > menuitem,
+:root[hune-theme] menupopup > menu {
+  border-radius: 8px !important;
+}
+
+:root[hune-theme] menupopup > :is(menuitem, menu)[_moz-menuactive] {
+  background-color: var(--hune-hover) !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .urlbarView {
+  border-radius: 0 0 var(--hune-r-tile) var(--hune-r-tile) !important;
+}
+
+:root[hune-theme] .urlbarView-row[selected] {
+  /* Firefox paints the selected row with the system selection colour
+     (blue on Linux); Hune keeps its own. */
+  background-color: transparent !important;
+  color: var(--hune-text) !important;
+}
+
+:root[hune-theme] .urlbarView-row[selected] :is(.urlbarView-url, .urlbarView-title-separator, .urlbarView-action) {
+  color: var(--hune-muted) !important;
+}
+
+:root[hune-theme] .urlbarView-row[selected] > .urlbarView-row-inner {
+  background-color: var(--hune-press) !important;
+  color: var(--hune-text) !important;
+}
+
+/* ------------------------------------------------------------ popups, forced */
+
+/* Popups carry their own colour scheme ("light dark") and draw their
+   content part with system colours: set both from the Hune theme so a
+   manual night (or day) choice reaches the menus too. */
+:root[hune-theme="day"] :is(panel, menupopup, tooltip) {
+  color-scheme: light !important;
+}
+
+:root[hune-theme="night"] :is(panel, menupopup, tooltip) {
+  color-scheme: dark !important;
+}
+
+:root[hune-theme] :is(panel, menupopup)::part(content) {
+  background-color: var(--hune-panel) !important;
+  color: var(--hune-text) !important;
+  border-color: var(--hune-border) !important;
+  border-radius: var(--hune-r-tile) !important;
+}
+
+:root[hune-theme] menupopup::part(content) {
+  border-radius: var(--hune-r-control) !important;
+  padding: 4px !important;
+}
+
+:root[hune-theme] tooltip {
+  background-color: var(--hune-panel) !important;
+  color: var(--hune-text) !important;
+  border-color: var(--hune-border) !important;
+  border-radius: 8px !important;
+}
+
+/* Popup windows are drawn opaque: a translucent popup shows white on
+   systems without a compositor. */
+:root[hune-theme] :is(panel, menupopup) panelview,
+:root[hune-theme] :is(panel, menupopup) panelmultiview {
+  background-color: var(--hune-panel) !important;
+}
+
+/* ---- Main menu: Hune's settings menu (hune-theme/appmenu.ts puts the
+   entries it keeps in order; everything else in the menu is hidden). ---- */
+#appMenu-mainView > .panel-subview-body[hune-ordered] > :not(#hune-appmenu-update, #appMenu-settings-button, #hune-appmenu-theme, #appMenu-history-button, #appMenu-bookmarks-button, #appMenu-downloads-button, #appMenu-passwords-button, #appMenu-extensions-themes-button, #hune-appmenu-memory, #hune-appmenu-import, #appMenu-zoom-controls, #appMenu-find-button2, #hune-appmenu-reader, #appMenu-translate-button, #appMenu-print-button2, #appMenu-help-button2, #appMenu-quit-button2, [id^="hune-appmenu-sep-"]) {
+  display: none !important;
+}
+
+/* An update downloaded and checked (hune/chrome/modules/HuneUpdate.sys.mjs):
+   a dot on the menu button, the first entry of the menu in the detail tint. */
+#PanelUI-menu-button[hune-update] > .toolbarbutton-badge-stack {
+  position: relative;
+}
+
+#PanelUI-menu-button[hune-update] > .toolbarbutton-badge-stack::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hune-dusk);
+  pointer-events: none;
+}
+
+#hune-appmenu-update {
+  color: var(--hune-dusk) !important;
+  font-weight: 600;
+}
+
+#hune-appmenu-update[hidden] {
+  display: none !important;
+}
