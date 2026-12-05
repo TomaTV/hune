@@ -218,7 +218,47 @@ milestone: `PROGRESS.md`. Windows checks for Thomas: `TESTER.md`.
 - `hune/migrate-profile.ts` (Zen or Firefox session into Hune, TESTER.md
   3m) tested on hand-made profiles only, not yet on a real Zen profile.
 
-## Next step
+## Current state (2026-12-05, evening)
+
+**Where we are.** The v1 candidate (CI run 47551529996) was tried for real
+by Thomas: "not a stable v1". The interface is too busy and inconsistent,
+and Firefox's own pages are still visible. The core bugs he hit are fixed
+and merged into `gecko`: Ctrl+T and the new-tab button on a fresh profile,
+"Make default" opening Explorer, two tabs at first launch, the full-screen
+transition (now a 1.5 s notice), videos pausing on space switch, floating
+player off by default. Also merged today: the v1 verification (#49 worked
+around on the QA side), Q1 to Q5, the 4-shard visual CI (40 to 19 min),
+the visual finishing, and the redesign mock-ups with their plan.
+
+**Known and open.**
+
+- #49: the first page of a session can stay blank (a `file` process that
+  does not start). One prelaunched web process reduces it (1 retry in 12
+  sessions against 5 in 16) but does not remove it. Figures in JOURNAL.md
+  "B5".
+- Thomas's first-run points that the redesign covers: top bar, sidebar,
+  settings as one section per tab, Hune pages everywhere (no
+  `about:preferences` or `about:addons`), onboarding as its own window
+  before the browser, native caption buttons.
+
+**Order from here.**
+
+1. The redesign, `design/refonte/PLAN.md` (issue "Redesign"): T0 alone,
+   then T1 to T8 and T12 in parallel, then T9 to T11.
+2. One installer at the end, tested by Thomas. The list in `TESTER.md`
+   ("v1 candidate") is redone after the redesign.
+3. If the v1 is good: domain, SignPath, release key, packs on R2
+   (`PACKS_BY_DEFAULT`), then the release (issue "v1 release"): merge
+   `gecko` into `main`, tag `v1.0.0`, delete `gecko`, point workflows and
+   docs at `main`. A `release/1.x` branch only if a maintenance fix needs
+   one.
+
+**In progress.** `import-zen` (history limited to 90 days, passwords on
+click, extensions), `refonte-t0`, and advert storyboards. Not covered by
+the redesign, each with its own issue: a calm loading state with the gust
+line, and the advert work.
+
+## Earlier next steps (to 2026-12-05 morning)
 
 Verification before the v1 candidate, 2026-12-05 (`features/verification-v1`):
 every screen of the visual bench read day and night (English on the CI,

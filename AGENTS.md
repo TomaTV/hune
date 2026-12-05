@@ -17,7 +17,9 @@ Hune's layer, packaged on Floorp's prebuilt Firefox 161 runtime with no
 Gecko compile (milestones G0 to G15 of `docs/plans/gecko.md`, results in
 `gecko/PROGRESS.md`, history in `gecko/JOURNAL.md`, state in
 `gecko/HANDOFF.md`, Windows checks in `gecko/TESTER.md`). Build
-instructions: `docs/building.md`.
+instructions: `docs/building.md`. The first real test of the v1 candidate
+(2026-12-05) found it not stable enough: the redesign of
+`design/refonte/PLAN.md` comes first.
 
 The repository also holds the design direction (`.da/`), research notes
 (`docs/research/`), plans (`docs/plans/`) and the site (`site/`).
@@ -83,8 +85,12 @@ Each phase ends with something that can be shown publicly.
 2. **Gecko switch** (G0 to G15, done on `gecko`, to be tested on Windows):
    Floorp fork, Hune's theme day and night, layout, spaces, onboarding,
    settings, mods, signed releases, upstream tracking.
-3. **First public build.** Windows tests passed, `gecko` merged, a signed
-   release, the landing page updated.
+3. **Redesign, then the first public build.** The redesign of
+   `design/refonte/` (T0 to T12), one installer tested by Thomas, then
+   Windows tests passed, a signed release, the landing page updated.
+   Release plan: merge `gecko` into `main`, tag `v1.0.0` (a `release/1.x`
+   branch only if a maintenance fix needs one), delete `gecko`, move the
+   workflows and docs from `gecko` to `main`.
 4. **Daily use.** Import checked on real profiles, memory measured
    (`gecko/docs/light.md`), French menus (language pack), user scripts.
 
