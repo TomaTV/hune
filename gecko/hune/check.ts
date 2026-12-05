@@ -33,6 +33,7 @@ const STEPS: [string, string[]][] = [
   ["omni tests", ["test", "-A", "hune/omni_test.ts"]],
   ["size tests", ["test", "-A", "hune/sizes_test.ts"]],
   ["qa tests", ["test", "-A", "hune/qa_test.ts"]],
+  ["visual tests", ["test", "-A", "hune/visual_test.ts"]],
   ["ad blocker tests", ["test", "-A", "hune/adblock_test.ts"]],
   ["minify tests", ["test", "-A", "hune/minify_test.ts"]],
   ["pack tests", ["test", "-A", "hune/packs_test.ts"]],
