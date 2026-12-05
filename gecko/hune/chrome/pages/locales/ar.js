@@ -364,8 +364,8 @@ globalThis.HuneLocales.ar = {
     "ملفات تعريف الارتباط (البقاء مسجّلًا)",
   "Form data":
     "بيانات النماذج",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "تأتي كلمات المرور من ملف تصدّره أولًا. {steps} تختار الملف بعد استيراد الباقي.",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "تأتي كلمات المرور من ملف تصدّره أولًا. {steps} بعد استيراد الباقي، يتيح لك زر اختيار الملف.",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "في {name}: كلمات المرور (about:logins)، القائمة ⋯، تصدير كلمات المرور.",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -572,4 +572,24 @@ globalThis.HuneLocales.ar = {
     "عملية نسخ احتياطي أخرى قيد التشغيل. حاول مرة أخرى بعد قليل.",
   "Backup is not available in this window.": "النسخ الاحتياطي غير متاح في هذه النافذة.",
   "That did not work. Try again.": "لم تنجح العملية. حاول مرة أخرى.",
+  "History to bring":
+    "السجل المراد جلبه",
+  "Last 90 days":
+    "آخر 90 يومًا",
+  "Everything":
+    "الكل",
+  "Skipped":
+    "تم التخطي",
+  "Choose the passwords file":
+    "اختيار ملف كلمات المرور",
+  "Install the selected extensions":
+    "تثبيت الإضافات المحددة",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "ثبّت الإضافات نفسها من addons.mozilla.org. لا يُثبَّت شيء قبل أن تنقر.",
+  "Installed":
+    "مثبّتة",
+  "Not on addons.mozilla.org":
+    "غير متوفرة على addons.mozilla.org",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "لا يمكن نقل إضافات Chromium هذه إلى Hune. ابحث عن الإضافات نفسها في addons.mozilla.org.",
 };

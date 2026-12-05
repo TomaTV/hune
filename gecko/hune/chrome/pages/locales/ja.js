@@ -364,8 +364,8 @@ globalThis.HuneLocales.ja = {
     "Cookie（ログイン状態を保持）",
   "Form data":
     "フォームデータ",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "パスワードは先にエクスポートしたファイルから読み込みます。{steps} 残りのインポート後にファイルを選びます。",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "パスワードは、先にエクスポートしたファイルから取り込みます。{steps} 残りの取り込みが終わると、ボタンでファイルを選べます。",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "{name} で：パスワード（about:logins）、⋯ メニュー、パスワードをエクスポート。",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -567,4 +567,24 @@ globalThis.HuneLocales.ja = {
   "Another backup is running. Try again in a moment.": "別のバックアップを実行中です。しばらくしてから再試行してください。",
   "Backup is not available in this window.": "このウィンドウではバックアップは利用できません。",
   "That did not work. Try again.": "うまくいきませんでした。もう一度お試しください。",
+  "History to bring":
+    "取り込む履歴",
+  "Last 90 days":
+    "直近90日",
+  "Everything":
+    "すべて",
+  "Skipped":
+    "スキップしました",
+  "Choose the passwords file":
+    "パスワードのファイルを選ぶ",
+  "Install the selected extensions":
+    "選択した拡張機能をインストール",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "同じものを addons.mozilla.org からインストールできます。クリックするまで何もインストールされません。",
+  "Installed":
+    "インストール済み",
+  "Not on addons.mozilla.org":
+    "addons.mozilla.org にありません",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "これらの Chromium 拡張機能は Hune に移せません。addons.mozilla.org で同じものを探してください。",
 };

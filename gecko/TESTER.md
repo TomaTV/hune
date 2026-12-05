@@ -294,6 +294,12 @@ import test.
       history, cookies (still signed in to a site), open tabs (asleep).
       Chrome or Edge: bookmarks and history; passwords through the CSV,
       then "Delete the file". `%TEMP%` has no `hune-import-*` folder after.
+- [ ] Import from Zen or Firefox with a big history: "History to bring"
+      is "Last 90 days" by default, "Everything" brings all of it; the count
+      climbs while the window stays usable. No file picker opens by itself:
+      passwords show "Skipped" (grey, not red) until you click "Choose the
+      passwords file". The profile's extensions are a ticked list: nothing
+      installs until "Install the selected extensions". Chromium: names only.
 - [ ] Spaces: "+": choose "Work", change the icon and the colour, Create:
       the window takes the colour; a private window stays violet. Double
       click the space name: the card for that space.

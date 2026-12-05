@@ -364,8 +364,8 @@ globalThis.HuneLocales.ru = {
     "Куки (оставаться в системе)",
   "Form data":
     "Данные форм",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "Пароли берутся из файла, который вы сначала экспортируете. {steps} Файл вы выберете после импорта остального.",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "Пароли берутся из файла, который вы сначала экспортируете. {steps} Когда остальное будет импортировано, кнопка позволит выбрать файл.",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "В {name}: Пароли (about:logins), меню ⋯, Экспорт паролей.",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -573,4 +573,24 @@ globalThis.HuneLocales.ru = {
     "Другая резервная копия уже создаётся. Попробуйте через минуту.",
   "Backup is not available in this window.": "Резервное копирование недоступно в этом окне.",
   "That did not work. Try again.": "Не получилось. Попробуйте ещё раз.",
+  "History to bring":
+    "Какую историю перенести",
+  "Last 90 days":
+    "Последние 90 дней",
+  "Everything":
+    "Всё",
+  "Skipped":
+    "Пропущено",
+  "Choose the passwords file":
+    "Выбрать файл с паролями",
+  "Install the selected extensions":
+    "Установить выбранные расширения",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "Установите те же расширения с addons.mozilla.org. Ничего не устанавливается до вашего щелчка.",
+  "Installed":
+    "Установлено",
+  "Not on addons.mozilla.org":
+    "Нет на addons.mozilla.org",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "Эти расширения Chromium нельзя перенести в Hune. Поищите такие же на addons.mozilla.org.",
 };

@@ -364,8 +364,8 @@ globalThis.HuneLocales.de = {
     "Cookies (angemeldet bleiben)",
   "Form data":
     "Formulardaten",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "Passwörter kommen aus einer Datei, die Sie zuerst exportieren. {steps} Die Datei wählen Sie, wenn der Rest importiert ist.",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "Passwörter kommen aus einer Datei, die Sie zuerst exportieren. {steps} Sobald der Rest importiert ist, können Sie die Datei über eine Schaltfläche auswählen.",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "In {name}: Passwörter (about:logins), das ⋯-Menü, Passwörter exportieren.",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -573,4 +573,24 @@ globalThis.HuneLocales.de = {
     "Eine andere Sicherung läuft. Gleich noch einmal versuchen.",
   "Backup is not available in this window.": "Sicherung ist in diesem Fenster nicht verfügbar.",
   "That did not work. Try again.": "Das hat nicht funktioniert. Erneut versuchen.",
+  "History to bring":
+    "Zu übernehmender Verlauf",
+  "Last 90 days":
+    "Letzte 90 Tage",
+  "Everything":
+    "Alles",
+  "Skipped":
+    "Übersprungen",
+  "Choose the passwords file":
+    "Passwortdatei auswählen",
+  "Install the selected extensions":
+    "Ausgewählte Erweiterungen installieren",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "Installieren Sie dieselben von addons.mozilla.org. Nichts wird installiert, bevor Sie klicken.",
+  "Installed":
+    "Installiert",
+  "Not on addons.mozilla.org":
+    "Nicht auf addons.mozilla.org",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "Diese Chromium-Erweiterungen lassen sich nicht in Hune übernehmen. Suchen Sie dieselben auf addons.mozilla.org.",
 };

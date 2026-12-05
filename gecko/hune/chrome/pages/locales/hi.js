@@ -363,8 +363,8 @@ globalThis.HuneLocales.hi = {
     "कुकीज़ (साइन इन रहें)",
   "Form data":
     "फ़ॉर्म डेटा",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "पासवर्ड उस फ़ाइल से आते हैं जिसे आप पहले निर्यात करते हैं। {steps} बाकी आयात होने के बाद आप फ़ाइल चुनेंगे।",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "पासवर्ड उस फ़ाइल से आते हैं जिसे आप पहले एक्सपोर्ट करते हैं। {steps} बाकी इंपोर्ट हो जाने पर एक बटन से आप फ़ाइल चुन सकते हैं।",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "{name} में: पासवर्ड (about:logins), ⋯ मेनू, पासवर्ड निर्यात करें।",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -571,4 +571,24 @@ globalThis.HuneLocales.hi = {
     "एक और बैकअप चल रहा है। थोड़ी देर बाद फिर कोशिश करें।",
   "Backup is not available in this window.": "इस विंडो में बैकअप उपलब्ध नहीं है।",
   "That did not work. Try again.": "यह नहीं हो सका। फिर से कोशिश करें।",
+  "History to bring":
+    "कितना इतिहास लाना है",
+  "Last 90 days":
+    "पिछले 90 दिन",
+  "Everything":
+    "सब कुछ",
+  "Skipped":
+    "छोड़ा गया",
+  "Choose the passwords file":
+    "पासवर्ड फ़ाइल चुनें",
+  "Install the selected extensions":
+    "चुने हुए एक्सटेंशन इंस्टॉल करें",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "वही एक्सटेंशन addons.mozilla.org से इंस्टॉल करें। आपके क्लिक करने तक कुछ भी इंस्टॉल नहीं होता।",
+  "Installed":
+    "इंस्टॉल हो गया",
+  "Not on addons.mozilla.org":
+    "addons.mozilla.org पर नहीं मिला",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "ये Chromium एक्सटेंशन Hune में नहीं आ सकते। addons.mozilla.org पर वैसे ही एक्सटेंशन खोजें।",
 };

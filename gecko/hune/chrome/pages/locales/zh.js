@@ -364,8 +364,8 @@ globalThis.HuneLocales.zh = {
     "Cookie（保持登录）",
   "Form data":
     "表单数据",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "密码来自你先导出的文件。{steps} 其余内容导入后再选择该文件。",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "密码来自你先导出的文件。{steps} 其余内容导入完成后，可以用按钮选择该文件。",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "在 {name} 中：密码（about:logins），⋯ 菜单，导出密码。",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -565,4 +565,24 @@ globalThis.HuneLocales.zh = {
   "Another backup is running. Try again in a moment.": "另一项备份正在运行。请稍后重试。",
   "Backup is not available in this window.": "此窗口中无法备份。",
   "That did not work. Try again.": "操作失败。请重试。",
+  "History to bring":
+    "要带来的历史记录",
+  "Last 90 days":
+    "最近 90 天",
+  "Everything":
+    "全部",
+  "Skipped":
+    "已跳过",
+  "Choose the passwords file":
+    "选择密码文件",
+  "Install the selected extensions":
+    "安装所选扩展",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "从 addons.mozilla.org 安装相同的扩展。点击之前不会安装任何内容。",
+  "Installed":
+    "已安装",
+  "Not on addons.mozilla.org":
+    "addons.mozilla.org 上没有",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "这些 Chromium 扩展无法移到 Hune。请在 addons.mozilla.org 上查找相同的扩展。",
 };
