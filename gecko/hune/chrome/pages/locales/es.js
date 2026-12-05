@@ -367,8 +367,8 @@ globalThis.HuneLocales.es = {
     "Cookies (seguir conectado)",
   "Form data":
     "Datos de formularios",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "Las contraseñas vienen de un archivo que exportas antes. {steps} Elegirás el archivo cuando el resto esté importado.",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "Las contraseñas vienen de un archivo que exportas primero. {steps} Cuando lo demás esté importado, un botón te deja elegir el archivo.",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "En {name}: Contraseñas (about:logins), el menú ⋯, Exportar contraseñas.",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -576,6 +576,26 @@ globalThis.HuneLocales.es = {
   "Backup is not available in this window.":
     "La copia de seguridad no está disponible en esta ventana.",
   "That did not work. Try again.": "No funcionó. Inténtalo de nuevo.",
+  "History to bring":
+    "Historial a traer",
+  "Last 90 days":
+    "Últimos 90 días",
+  "Everything":
+    "Todo",
+  "Skipped":
+    "Omitido",
+  "Choose the passwords file":
+    "Elegir el archivo de contraseñas",
+  "Install the selected extensions":
+    "Instalar las extensiones marcadas",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "Instala las mismas desde addons.mozilla.org. No se instala nada hasta que hagas clic.",
+  "Installed":
+    "Instalada",
+  "Not on addons.mozilla.org":
+    "No está en addons.mozilla.org",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "Estas extensiones de Chromium no pueden pasar a Hune. Busca las mismas en addons.mozilla.org.",
   "Pause videos when you change space":
     "Pausar los vídeos al cambiar de espacio",
   "The videos of the space you leave pause. Music keeps playing.":
