@@ -365,8 +365,8 @@ globalThis.HuneLocales.fr = {
     "Cookies (rester connecté)",
   "Form data":
     "Données de formulaire",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "Les mots de passe viennent d'un fichier que vous exportez d'abord. {steps} Vous choisirez le fichier une fois le reste importé.",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "Les mots de passe viennent d'un fichier que vous exportez d'abord. {steps} Une fois le reste importé, un bouton vous laisse choisir le fichier.",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "Dans {name} : Mots de passe (about:logins), le menu ⋯, Exporter les mots de passe.",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -573,6 +573,26 @@ globalThis.HuneLocales.fr = {
     "Une autre sauvegarde est en cours. Réessayez dans un instant.",
   "Backup is not available in this window.": "La sauvegarde n'est pas disponible dans cette fenêtre.",
   "That did not work. Try again.": "Cela n'a pas marché. Réessayez.",
+  "History to bring":
+    "Historique à apporter",
+  "Last 90 days":
+    "90 derniers jours",
+  "Everything":
+    "Tout",
+  "Skipped":
+    "Ignoré",
+  "Choose the passwords file":
+    "Choisir le fichier de mots de passe",
+  "Install the selected extensions":
+    "Installer les extensions cochées",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "Installez les mêmes depuis addons.mozilla.org. Rien n'est installé avant votre clic.",
+  "Installed":
+    "Installée",
+  "Not on addons.mozilla.org":
+    "Absente d'addons.mozilla.org",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "Ces extensions Chromium ne peuvent pas passer dans Hune. Cherchez les mêmes sur addons.mozilla.org.",
   "Pause videos when you change space":
     "Mettre en pause les vidéos en changeant d'espace",
   "The videos of the space you leave pause. Music keeps playing.":

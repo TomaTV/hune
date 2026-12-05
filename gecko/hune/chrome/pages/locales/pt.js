@@ -366,8 +366,8 @@ globalThis.HuneLocales.pt = {
     "Cookies (continuar conectado)",
   "Form data":
     "Dados de formulários",
-  "Passwords come from a file you export first. {steps} You pick the file after the rest is in.":
-    "As senhas vêm de um arquivo que você exporta antes. {steps} Você escolhe o arquivo depois que o resto for importado.",
+  "Passwords come from a file you export first. {steps} Once the rest is in, a button lets you choose the file.":
+    "As palavras-passe vêm de um ficheiro que exporta primeiro. {steps} Depois de importar o resto, um botão deixa-o escolher o ficheiro.",
   "In {name}: Passwords (about:logins), the ⋯ menu, Export passwords.":
     "No {name}: Senhas (about:logins), o menu ⋯, Exportar senhas.",
   "In {name}: Settings, Passwords, Export passwords (a .csv file).":
@@ -573,6 +573,26 @@ globalThis.HuneLocales.pt = {
     "Outro backup está em andamento. Tente de novo daqui a pouco.",
   "Backup is not available in this window.": "O backup não está disponível nesta janela.",
   "That did not work. Try again.": "Não deu certo. Tente de novo.",
+  "History to bring":
+    "Histórico a trazer",
+  "Last 90 days":
+    "Últimos 90 dias",
+  "Everything":
+    "Tudo",
+  "Skipped":
+    "Ignorado",
+  "Choose the passwords file":
+    "Escolher o ficheiro de palavras-passe",
+  "Install the selected extensions":
+    "Instalar as extensões selecionadas",
+  "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
+    "Instale as mesmas a partir de addons.mozilla.org. Nada é instalado antes do seu clique.",
+  "Installed":
+    "Instalada",
+  "Not on addons.mozilla.org":
+    "Não está em addons.mozilla.org",
+  "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
+    "Estas extensões do Chromium não podem passar para o Hune. Procure as mesmas em addons.mozilla.org.",
   "Pause videos when you change space":
     "Pausar vídeos ao mudar de espaço",
   "The videos of the space you leave pause. Music keeps playing.":
