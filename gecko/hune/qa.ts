@@ -24,6 +24,9 @@
 //               and the settings (backup of tabs and spaces) work; the
 //               Floorp actors Hune trimmed stay
 //               off web pages and the new tab (docs/light.md).
+//   routes      each hune:// address typed in the address bar and each
+//               about: page that leads to Hune's opens its page, and the
+//               bar shows hune://<name> (redesign T0).
 //   offline     first start in French with no network: French menus from
 //               the built-in packs, no language-tools request.
 //   reminder    default browser reminder on the 3rd launch only (needs a
@@ -1310,6 +1313,106 @@ async function checkSleepingTitles(
   } else {
     d.afterLanguageChange = "not checked: French is not built in";
   }
+  await quit(s);
+}
+
+/**
+ * hune:// addresses and the Firefox pages that lead to Hune's (redesign T0,
+ * browser-features/chrome/common/hune-pages/url.ts): each hune:// address
+ * typed in the address bar (Enter through the keyboard path) and each
+ * about: address loaded opens its page, and the bar shows hune://<name>.
+ */
+async function checkRoutes(
+  bin: string,
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const s = await start(bin, {
+    prefs: { "browser.aboutwelcome.enabled": false },
+  });
+  const { m } = s;
+  // [what is typed or loaded, the about: page it must open, what the bar
+  // must show]. about:preferences waits for T4: it stays Firefox's page.
+  const cases: [string, string, string][] = [
+    ["hune://settings", "about:settings", "hune://settings"],
+    [
+      "hune://settings/privacy",
+      "about:settings#privacy",
+      "hune://settings/privacy",
+    ],
+    ["hune://history", "about:history", "hune://history"],
+    ["hune://bookmarks", "about:bookmarks", "hune://bookmarks"],
+    ["hune://downloads", "about:downloads", "hune://downloads"],
+    ["hune://passwords", "about:logins", "hune://passwords"],
+    ["hune://extensions", "about:addons", "hune://extensions"],
+    ["hune://memory", "about:usage", "hune://memory"],
+    ["hune://config", "about:config", "hune://config"],
+    ["hune://hub", "about:settings", "hune://settings"],
+    ["about:hub", "about:hub", "hune://settings"],
+    ["about:usage", "about:usage", "hune://memory"],
+    ["about:logins", "about:logins", "hune://passwords"],
+    ["about:addons", "about:addons", "hune://extensions"],
+    ["about:downloads", "about:downloads", "hune://downloads"],
+    ["about:preferences", "about:preferences", "about:preferences"],
+    [
+      "about:preferences#privacy",
+      "about:preferences#privacy",
+      "about:preferences#privacy",
+    ],
+  ];
+  const results: Record<string, unknown>[] = [];
+  for (const [go, page, bar] of cases) {
+    await m.executeScript(`
+      const tab = gBrowser.addTrustedTab("about:blank");
+      gBrowser.selectedTab = tab;
+    `);
+    await sleep(300);
+    if (go.startsWith("hune:")) {
+      await m.executeScript(
+        `
+        window.focus();
+        gURLBar.focus();
+        gURLBar.value = arguments[0];
+        const tip = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
+        if (!tip.beginInputTransactionForTests(window)) return false;
+        const enter = new KeyboardEvent("", { key: "Enter", code: "Enter", keyCode: KeyboardEvent.DOM_VK_RETURN });
+        tip.keydown(enter); tip.keyup(enter);
+        return true;
+      `,
+        [go],
+      );
+    } else {
+      await m.executeScript(
+        `gBrowser.selectedBrowser.fixupAndLoadURIString(arguments[0], {
+          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+        });`,
+        [go],
+      );
+    }
+    const seen = await poll(
+      () =>
+        m.executeScript(`return {
+          page: gBrowser.currentURI.spec,
+          bar: gURLBar.value,
+          loading: gBrowser.selectedBrowser.webProgress?.isLoadingDocument ?? false,
+        };`) as Promise<{ page: string; bar: string; loading: boolean }>,
+      (v) => !!v && v.page === page && v.bar === bar && !v.loading,
+      15,
+    );
+    const ok = seen?.page === page && seen?.bar === bar;
+    results.push({ go, page: seen?.page, bar: seen?.bar, ok });
+    if (!ok) {
+      f.push(finding(
+        "routes",
+        `${go} does not open ${page} shown as ${bar}`,
+        `page ${JSON.stringify(seen?.page)}, bar ${JSON.stringify(seen?.bar)}`,
+        "visible bug",
+        "browser-features/chrome/common/hune-pages/",
+      ));
+    }
+    await m.executeScript(`gBrowser.removeTab(gBrowser.selectedTab);`);
+  }
+  d.routes = results;
   await quit(s);
 }
 
@@ -3042,7 +3145,7 @@ async function main(): Promise<void> {
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
   const only = arg(
     "--only",
-    "pages,onboarding,bookmarks,features,sleeping-titles,offline,reminder,network,prefs,migration,newtab,media,prelaunch",
+    "pages,onboarding,bookmarks,features,sleeping-titles,routes,offline,reminder,network,prefs,migration,newtab,media,prelaunch",
   ).split(",");
   const langs = arg("--langs", "en-US,fr,de").split(",");
   const themes = arg("--themes", "day,night").split(",");
@@ -3061,6 +3164,7 @@ async function main(): Promise<void> {
   await go("bookmarks", (d, f) => checkBookmarks(bin, d, f));
   await go("features", (d, f) => checkFeatures(bin, d, f));
   await go("sleeping-titles", (d, f) => checkSleepingTitles(bin, d, f));
+  await go("routes", (d, f) => checkRoutes(bin, d, f));
   await go("offline", (d, f) => checkOffline(bin, d, f));
   await go("reminder", (d, f) => checkReminder(bin, d, f));
   await go("prefs", (d, f) => checkPrefs(bin, d, f));
