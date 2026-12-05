@@ -82,10 +82,307 @@
   background-color: var(--hune-panel) !important;
 }
 
-/* ---- Main menu: Hune's settings menu (hune-theme/appmenu.ts puts the
-   entries it keeps in order; everything else in the menu is hidden). ---- */
-#appMenu-mainView > .panel-subview-body[hune-ordered] > :not(#hune-appmenu-update, #appMenu-settings-button, #hune-appmenu-theme, #appMenu-history-button, #appMenu-bookmarks-button, #appMenu-downloads-button, #appMenu-passwords-button, #appMenu-extensions-themes-button, #hune-appmenu-memory, #hune-appmenu-import, #appMenu-zoom-controls, #appMenu-find-button2, #hune-appmenu-reader, #appMenu-translate-button, #appMenu-print-button2, #appMenu-help-button2, #appMenu-quit-button2, [id^="hune-appmenu-sep-"]) {
+/* ---- Main menu (design/refonte/04-main-menu.html, T3). hune-theme/appmenu.ts
+   puts the entries it keeps in order; everything else in the menu is hidden,
+   Firefox's Help submenu included. ---- */
+#appMenu-mainView > .panel-subview-body[hune-ordered] > :not(#hune-appmenu-update, #appMenu-new-tab-button2, #appMenu-new-window-button2, #appMenu-new-private-window-button2, #hune-appmenu-history, #hune-appmenu-bookmarks, #hune-appmenu-downloads, #hune-appmenu-passwords, #hune-appmenu-extensions, #appMenu-zoom-controls, #appMenu-find-button2, #appMenu-print-button2, #appMenu-more-button2, #hune-appmenu-theme, #hune-appmenu-memory, #hune-appmenu-settings, #hune-appmenu-help, #appMenu-quit-button2, [id^="hune-appmenu-sep-"]) {
   display: none !important;
+}
+
+:root[hune-theme] #appMenu-mainView,
+:root[hune-theme] #hune-appmenu-historyView {
+  --panel-padding: 6px;
+  min-width: 300px;
+  font: 400 var(--t-ui)/var(--l-ui) var(--font-sans);
+  color: var(--text);
+}
+
+:root[hune-theme] :is(#appMenu-mainView, #hune-appmenu-historyView) .subviewbutton {
+  min-height: var(--h-item);
+  margin: 0;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: var(--t-ui);
+  gap: 10px;
+}
+
+:root[hune-theme] :is(#appMenu-mainView, #hune-appmenu-historyView) .subviewbutton:not([disabled]):hover,
+:root[hune-theme] :is(#appMenu-mainView, #hune-appmenu-historyView) .subviewbutton:not([disabled])[_moz-menuactive] {
+  background-color: var(--hover);
+  color: var(--text);
+}
+
+:root[hune-theme] :is(#appMenu-mainView, #hune-appmenu-historyView) .subviewbutton:not([disabled]):hover:active {
+  background-color: var(--press);
+}
+
+:root[hune-theme] :is(#appMenu-mainView, #hune-appmenu-historyView) .subviewbutton[disabled] {
+  opacity: .45;
+}
+
+/* Icons: Hune's own, drawn with a mask in the icon colour. */
+:root[hune-theme] #appMenu-mainView > .panel-subview-body > .subviewbutton > .toolbarbutton-icon {
+  display: none;
+}
+
+:root[hune-theme] #appMenu-mainView > .panel-subview-body > .subviewbutton[id]:not(#hune-appmenu-update)::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: var(--icon);
+  mask: var(--hune-mi, none) center / 16px no-repeat;
+}
+
+/* Shortcuts and the memory figure: mono, muted, at the right. */
+:root[hune-theme] :is(#appMenu-mainView, #hune-appmenu-historyView) .subviewbutton[shortcut]::after {
+  content: attr(shortcut);
+  margin-inline-start: auto;
+  color: var(--muted);
+  font: 500 var(--t-xs)/var(--l-xs) var(--font-mono);
+  letter-spacing: .02em;
+}
+
+#hune-appmenu-memory[shortcut]::after {
+  font-size: var(--t-sm);
+}
+
+:root[hune-theme] :is(#appMenu-mainView, #hune-appmenu-historyView) .toolbarbutton-text {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  text-align: start;
+}
+
+/* Submenu arrow. */
+:root[hune-theme] #appMenu-mainView .subviewbutton-nav::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-inline-start: auto;
+  background: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6%203.5L10.5%208%206%2012.5'/%3E%3C/svg%3E") center / 14px no-repeat;
+  list-style-image: none;
+}
+
+:root[hune-theme] #appMenu-mainView .subviewbutton-nav[dir="rtl"]::after,
+:root[hune-theme] #appMenu-mainView .subviewbutton-nav:-moz-locale-dir(rtl)::after {
+  transform: scaleX(-1);
+}
+
+:root[hune-theme] :is(#appMenu-mainView, #hune-appmenu-historyView) toolbarseparator {
+  margin: 6px 10px;
+  padding: 0;
+  border: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Zoom row: the label, then minus, value, plus and full screen. */
+:root[hune-theme] #appMenu-zoom-controls {
+  min-height: 36px;
+  padding: 2px 4px 2px 10px;
+  gap: 4px;
+  align-items: center;
+}
+
+:root[hune-theme] #appMenu-zoom-controls .toolbarbutton-1,
+:root[hune-theme] #appMenu-zoom-controls .subviewbutton {
+  min-height: var(--h-xs);
+  min-width: var(--h-xs);
+  margin: 0;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+}
+
+:root[hune-theme] #appMenu-zoomReset-button2 {
+  min-width: 48px;
+  font: 500 var(--t-sm)/1 var(--font-mono);
+  color: var(--text-2);
+}
+
+/* Theme row: the label, then three icons (system, day, night). */
+:root[hune-theme] .hune-appmenu-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 2px 4px 2px 10px;
+}
+
+:root[hune-theme] .hune-appmenu-row-label {
+  flex: 1;
+  margin: 0;
+  color: var(--text);
+}
+
+:root[hune-theme] #hune-appmenu-theme::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 4px;
+  background: var(--icon);
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M8%202a6%206%200%201%200%200%2012c.9%200%201.3-.6%201.3-1.2%200-.8-.6-1-.6-1.8%200-.6.5-1%201.1-1H11a3%203%200%200%200%203-3C14%204.3%2011.3%202%208%202z'/%3E%3Cpath%20d='M5%207.5h.01M7%204.8h.01M10.2%205.2h.01'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+:root[hune-theme] .hune-theme-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--r-control);
+  background: var(--hover);
+}
+
+:root[hune-theme] .hune-theme-opt {
+  width: 32px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border-radius: 9px;
+  appearance: none;
+  justify-content: center;
+  align-items: center;
+}
+
+:root[hune-theme] .hune-theme-opt > .toolbarbutton-icon,
+:root[hune-theme] .hune-theme-opt > .toolbarbutton-text {
+  display: none;
+}
+
+:root[hune-theme] .hune-theme-opt::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: var(--text-2);
+  mask: var(--hune-mi, none) center / 14px no-repeat;
+}
+
+:root[hune-theme] .hune-theme-opt:hover {
+  background: var(--hover);
+}
+
+:root[hune-theme] .hune-theme-opt[checked] {
+  background: var(--page);
+  box-shadow: var(--shadow-1);
+}
+
+:root[hune-theme] .hune-theme-opt[checked]::before {
+  background: var(--text);
+}
+
+:root[hune-theme="night"] .hune-theme-opt[checked] {
+  background: rgba(243, 234, 223, .16);
+  box-shadow: none;
+}
+
+:root[hune-theme] .hune-theme-opt:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* History submenu. */
+:root[hune-theme] .hune-appmenu-head {
+  margin: 0;
+  padding: 8px 10px 4px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-weight: 500;
+}
+
+:root[hune-theme] #hune-appmenu-historyView .subviewbutton .toolbarbutton-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[hune-theme] .hune-appmenu-back {
+  font-weight: 600;
+}
+
+:root[hune-theme] .hune-appmenu-back::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: var(--icon);
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M13%208H3M7%204L3%208l4%204'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+/* Icon variables of the entries. */
+#appMenu-new-tab-button2 {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M8%203v10M3%208h10'/%3E%3C/svg%3E");
+}
+
+#appMenu-new-window-button2 {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='2'%20y='3'%20width='12'%20height='10'%20rx='2'/%3E%3Cpath%20d='M2%206h12'/%3E%3C/svg%3E");
+}
+
+#appMenu-new-private-window-button2 {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%208s2.2-4%206-4%206%204%206%204-2.2%204-6%204-6-4-6-4z'/%3E%3Ccircle%20cx='8'%20cy='8'%20r='1.8'/%3E%3Cpath%20d='M3%2013L13%203'/%3E%3C/svg%3E");
+}
+
+#hune-appmenu-history {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='8'%20cy='8'%20r='6'/%3E%3Cpath%20d='M8%204.5V8l2.5%201.5'/%3E%3C/svg%3E");
+}
+
+#hune-appmenu-bookmarks {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%202.5h8v11L8%2010.5l-4%203z'/%3E%3C/svg%3E");
+}
+
+#hune-appmenu-downloads {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M8%202.5v8M4.5%207L8%2010.5%2011.5%207M3%2013.5h10'/%3E%3C/svg%3E");
+}
+
+#hune-appmenu-passwords {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='5.5'%20cy='10.5'%20r='3'/%3E%3Cpath%20d='M7.6%208.4l5.9-5.9M11%205l2%202'/%3E%3C/svg%3E");
+}
+
+#hune-appmenu-extensions {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%205.5h3V4a1.5%201.5%200%200%201%203%200v1.5h3v3h-1.5a1.5%201.5%200%200%200%200%203H12v2.5H3z'/%3E%3C/svg%3E");
+}
+
+#appMenu-find-button2 {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='7'%20cy='7'%20r='4.5'/%3E%3Cpath%20d='M10.5%2010.5L14%2014'/%3E%3C/svg%3E");
+}
+
+#appMenu-print-button2 {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.5%206V2.5h7V6'/%3E%3Crect%20x='2.5'%20y='6'%20width='11'%20height='5.5'%20rx='1.5'/%3E%3Cpath%20d='M4.5%209.5h7v4h-7z'/%3E%3C/svg%3E");
+}
+
+#appMenu-more-button2 {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3.5%208h.01M8%208h.01M12.5%208h.01'%20stroke-width='2.4'/%3E%3C/svg%3E");
+}
+
+#hune-appmenu-memory {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='4'%20y='4'%20width='8'%20height='8'%20rx='1.5'/%3E%3Cpath%20d='M6.5%201.5V4M9.5%201.5V4M6.5%2012v2.5M9.5%2012v2.5M1.5%206.5H4M1.5%209.5H4M12%206.5h2.5M12%209.5h2.5'/%3E%3C/svg%3E");
+}
+
+#hune-appmenu-settings {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2.5%204.5h6M11.5%204.5h2M2.5%2011.5h2M7.5%2011.5h6'/%3E%3Ccircle%20cx='10'%20cy='4.5'%20r='1.5'/%3E%3Ccircle%20cx='6'%20cy='11.5'%20r='1.5'/%3E%3C/svg%3E");
+}
+
+#hune-appmenu-help {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='8'%20cy='8'%20r='6'/%3E%3Cpath%20d='M6.3%206.3a1.8%201.8%200%201%201%202.5%201.7c-.5.2-.8.6-.8%201.1v.3M8%2011.3h.01'/%3E%3C/svg%3E");
+}
+
+#appMenu-quit-button2 {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M8%202v5.5'/%3E%3Cpath%20d='M4.6%204.2a5%205%200%201%200%206.8%200'/%3E%3C/svg%3E");
+}
+
+
+.hune-theme-opt[data-mode="system"] {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='2'%20y='2.5'%20width='12'%20height='8.5'%20rx='1.5'/%3E%3Cpath%20d='M6%2014h4M8%2011v3'/%3E%3C/svg%3E");
+}
+
+.hune-theme-opt[data-mode="day"] {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='8'%20cy='8'%20r='3'/%3E%3Cpath%20d='M8%201.5V3M8%2013v1.5M1.5%208H3M13%208h1.5M3.4%203.4l1%201M11.6%2011.6l1%201M3.4%2012.6l1-1M11.6%204.4l1-1'/%3E%3C/svg%3E");
+}
+
+.hune-theme-opt[data-mode="night"] {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M13%209.5A5.5%205.5%200%200%201%206.5%203a5.5%205.5%200%201%200%206.5%206.5z'/%3E%3C/svg%3E");
 }
 
 /* An update downloaded and checked (hune/chrome/modules/HuneUpdate.sys.mjs):
