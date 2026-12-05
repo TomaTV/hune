@@ -1,11 +1,11 @@
-/* Hune colours and type for the pages Hune inherits from Floorp (settings
- * hub, welcome, notes, ...). Registered as a user sheet by the hune-theme
+/* Hune colours and type for the pages Hune inherits from Floorp (welcome,
+ * notes, ...). Registered as a user sheet by the hune-theme
  * feature, so its !important rules win over the pages' own. The full
  * redesign of these pages is milestone G9; this sheet only swaps Floorp's
  * purple identity for Hune's tokens (.da/tokens.css). */
 
-@-moz-document url-prefix("about:hub"), url-prefix("about:welcome"),
-  url-prefix("chrome://noraneko-settings/"), url-prefix("chrome://noraneko-welcome/"),
+@-moz-document url-prefix("about:welcome"),
+  url-prefix("chrome://noraneko-welcome/"),
   url-prefix("chrome://noraneko-notes/"), url-prefix("chrome://noraneko-modal-child/") {
 
   @font-face {
@@ -211,12 +211,10 @@
 
 /* All settings without Mozilla's and Floorp's own parts: the Mozilla
  * account and Firefox Sync (Hune has neither), referrals, Firefox Suggest
- * and Mozilla's recommendations, Floorp's hub link and its notices. */
+ * and Mozilla's recommendations, and Floorp's notices. */
 @-moz-document url-prefix("about:preferences") {
   setting-group:is([groupid="account"], [groupid="accountDisabled"], [groupid="sync"],
     [groupid="referrals"], [groupid="firefoxSuggest"], [groupid="recommendations"]),
-  #category-nora-link,
-  #floorp-hub-warning,
   #floorp-start-warning {
     display: none !important;
   }

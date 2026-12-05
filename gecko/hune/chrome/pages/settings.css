@@ -580,3 +580,85 @@ kbd {
   border-color: var(--focus);
   box-shadow: 0 0 0 4px var(--glow);
 }
+
+/* Memory threshold */
+.field.number {
+  flex: none;
+  width: 88px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.field.number:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+/* Backup of tabs and spaces */
+.backup-auto,
+.backup-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.backup-auto {
+  justify-content: space-between;
+}
+
+.backups {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backups li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--field);
+}
+
+.backups li.empty {
+  display: block;
+  padding: 10px 16px;
+  border-style: dashed;
+}
+
+.backup-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.backups .remove {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.backups .remove:hover,
+.backups .remove:focus-visible {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}

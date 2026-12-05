@@ -513,4 +513,56 @@ globalThis.HuneLocales.ko = {
     "켜면 addons.mozilla.org에서 다운로드합니다. 끄면 모든 사이트에 광고가 표시됩니다.",
   "uBlock Origin is turned on or off in Privacy & security.":
     "uBlock Origin은 개인 정보 및 보안에서 켜고 끕니다.",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "프로필 폴더",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "Hune이 이 컴퓨터에서 북마크, 기록, 설정을 저장하는 위치입니다.",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "키보드로 탭, 기록 페이지, 북마크 또는 명령으로 이동합니다. 단축키는 '단축키'에 있습니다.",
+  "Palette finds open tabs": "팔레트에서 열린 탭 찾기",
+  "Palette finds history": "팔레트에서 기록 찾기",
+  "Palette finds bookmarks": "팔레트에서 북마크 찾기",
+  "Sleep when memory passes": "메모리가 이 값을 넘으면 절전",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "Hune이 전체적으로 이 메모리보다 많이 쓰면, 탭도 가장 오래된 것부터 절전 상태가 됩니다.",
+  "GB": "GB",
+  "Free memory when idle": "유휴 시 메모리 확보",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "자리를 비운 동안 Hune은 더 이상 필요 없는 메모리를 돌려줍니다.",
+  "Links that ask for a new window": "새 창을 요청하는 링크",
+  "Open them in a new tab, in this tab, or in a window of their own.": "새 탭, 이 탭 또는 별도의 창에서 엽니다.",
+  "This tab": "이 탭",
+  "New window": "새 창",
+  "Tab previews in the taskbar": "작업 표시줄의 탭 미리 보기",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "Windows 작업 표시줄의 Hune 아이콘에 마우스를 올리면 각 탭을 볼 수 있습니다.",
+  "Quit when the last tab of a space closes": "공간의 마지막 탭을 닫으면 종료",
+  "Off: closing the last tab of a space opens a new one.": "끄면 공간의 마지막 탭을 닫을 때 새 탭이 열립니다.",
+  "Reset spaces": "공간 초기화",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "공간을 처음 시작할 때처럼 되돌립니다. 열린 탭은 그대로 유지됩니다.",
+  "Click again to confirm": "한 번 더 클릭하여 확인",
+  "Spaces reset.": "공간을 초기화했습니다.",
+  "Backup of tabs and spaces": "탭과 공간 백업",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "열린 탭과 공간의 사본을 이 컴퓨터에 보관하여, 문제가 생기면 되돌릴 수 있습니다.",
+  "Back up automatically": "자동으로 백업",
+  "Save now": "지금 저장",
+  "Saved.": "저장했습니다.",
+  "Saved by you": "직접 저장함",
+  "Before a restore": "복원하기 전",
+  "Restore": "복원",
+  "Restored.": "복원했습니다.",
+  "Restored. {n} tabs could not be reopened.": "복원했습니다. 탭 {n}개를 다시 열 수 없었습니다.",
+  "Your open tabs are saved first, then replaced by this copy.": "열린 탭을 먼저 저장한 뒤 이 사본으로 바꿉니다.",
+  "No backup yet.": "아직 백업이 없습니다.",
+  "1 tab": "탭 1개",
+  "{n} tabs": "탭 {n}개",
+  "1 space": "공간 1개",
+  "{n} spaces": "공간 {n}개",
+  "Not available in a private window.": "비공개 창에서는 사용할 수 없습니다.",
+  "Another backup is running. Try again in a moment.": "다른 백업이 실행 중입니다. 잠시 후 다시 시도하세요.",
+  "Backup is not available in this window.": "이 창에서는 백업을 사용할 수 없습니다.",
+  "That did not work. Try again.": "작업이 실패했습니다. 다시 시도하세요.",
 };

@@ -516,4 +516,62 @@ globalThis.HuneLocales.ru = {
     "Если включено, загружается с addons.mozilla.org. Если выключено, реклама показывается на всех сайтах.",
   "uBlock Origin is turned on or off in Privacy & security.":
     "uBlock Origin включается и выключается в разделе «Приватность и защита».",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "Папка профиля",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "Где Hune хранит закладки, историю и настройки на этом компьютере.",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "Переход к вкладке, странице истории, закладке или команде с клавиатуры. Сочетание клавиш — в разделе «Сочетания клавиш».",
+  "Palette finds open tabs": "Палитра находит открытые вкладки",
+  "Palette finds history": "Палитра находит историю",
+  "Palette finds bookmarks": "Палитра находит закладки",
+  "Sleep when memory passes": "Усыплять при превышении памяти",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "Вкладки тоже усыпляются, сначала самые старые, когда Hune в сумме использует больше этого объёма памяти.",
+  "GB": "ГБ",
+  "Free memory when idle": "Освобождать память при простое",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "Пока вас нет, Hune возвращает память, которая ему больше не нужна.",
+  "Links that ask for a new window": "Ссылки, которые открывают новое окно",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "Открывать их в новой вкладке, в этой вкладке или в отдельном окне.",
+  "This tab": "Эта вкладка",
+  "New window": "Новое окно",
+  "Tab previews in the taskbar": "Превью вкладок на панели задач",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "Наведите курсор на значок Hune на панели задач Windows, чтобы увидеть каждую вкладку.",
+  "Quit when the last tab of a space closes":
+    "Выходить при закрытии последней вкладки пространства",
+  "Off: closing the last tab of a space opens a new one.":
+    "Выключено: закрытие последней вкладки пространства открывает новую.",
+  "Reset spaces": "Сбросить пространства",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "Возвращает пространства к состоянию при первом запуске. Вкладки остаются открытыми.",
+  "Click again to confirm": "Нажмите ещё раз для подтверждения",
+  "Spaces reset.": "Пространства сброшены.",
+  "Backup of tabs and spaces": "Резервная копия вкладок и пространств",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "Копия открытых вкладок и пространств на этом компьютере, чтобы вернуться к ней, если что-то пойдёт не так.",
+  "Back up automatically": "Создавать резервные копии автоматически",
+  "Save now": "Сохранить сейчас",
+  "Saved.": "Сохранено.",
+  "Saved by you": "Сохранено вручную",
+  "Before a restore": "Перед восстановлением",
+  "Restore": "Восстановить",
+  "Restored.": "Восстановлено.",
+  "Restored. {n} tabs could not be reopened.":
+    "Восстановлено. Не удалось снова открыть вкладок: {n}.",
+  "Your open tabs are saved first, then replaced by this copy.":
+    "Сначала открытые вкладки сохраняются, затем заменяются этой копией.",
+  "No backup yet.": "Резервных копий пока нет.",
+  "1 tab": "1 вкладка",
+  "{n} tabs": "{n} вкладок",
+  "1 space": "1 пространство",
+  "{n} spaces": "{n} пространств",
+  "Not available in a private window.": "Недоступно в приватном окне.",
+  "Another backup is running. Try again in a moment.":
+    "Другая резервная копия уже создаётся. Попробуйте через минуту.",
+  "Backup is not available in this window.": "Резервное копирование недоступно в этом окне.",
+  "That did not work. Try again.": "Не получилось. Попробуйте ещё раз.",
 };

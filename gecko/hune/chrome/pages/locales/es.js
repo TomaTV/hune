@@ -517,4 +517,62 @@ globalThis.HuneLocales.es = {
     "Activado, se descarga de addons.mozilla.org. Desactivado, los anuncios aparecen en todos los sitios.",
   "uBlock Origin is turned on or off in Privacy & security.":
     "uBlock Origin se activa o desactiva en Privacidad y seguridad.",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "Carpeta del perfil",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "Dónde guarda Hune tus marcadores, tu historial y tus ajustes en este equipo.",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "Ve a una pestaña, una página de tu historial, un marcador o un comando desde el teclado. Su atajo está en Atajos.",
+  "Palette finds open tabs": "La paleta encuentra las pestañas abiertas",
+  "Palette finds history": "La paleta encuentra el historial",
+  "Palette finds bookmarks": "La paleta encuentra los marcadores",
+  "Sleep when memory passes": "Suspender al superar la memoria de",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "Las pestañas también se suspenden, las más antiguas primero, cuando Hune usa más de esta memoria en total.",
+  "GB": "GB",
+  "Free memory when idle": "Liberar memoria en reposo",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "Mientras no estás, Hune devuelve la memoria que ya no necesita.",
+  "Links that ask for a new window": "Enlaces que piden una ventana nueva",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "Ábrelos en una pestaña nueva, en esta pestaña o en una ventana propia.",
+  "This tab": "Esta pestaña",
+  "New window": "Ventana nueva",
+  "Tab previews in the taskbar": "Vistas previas de pestañas en la barra de tareas",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "Pasa el cursor sobre el icono de Hune en la barra de tareas de Windows para ver cada pestaña.",
+  "Quit when the last tab of a space closes": "Salir al cerrar la última pestaña de un espacio",
+  "Off: closing the last tab of a space opens a new one.":
+    "Desactivado: al cerrar la última pestaña de un espacio se abre una nueva.",
+  "Reset spaces": "Restablecer espacios",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "Devuelve los espacios al estado del primer inicio. Tus pestañas siguen abiertas.",
+  "Click again to confirm": "Haz clic de nuevo para confirmar",
+  "Spaces reset.": "Espacios restablecidos.",
+  "Backup of tabs and spaces": "Copia de seguridad de pestañas y espacios",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "Una copia de tus pestañas y espacios abiertos, guardada en este equipo, para volver atrás si algo sale mal.",
+  "Back up automatically": "Hacer copia automáticamente",
+  "Save now": "Guardar ahora",
+  "Saved.": "Guardado.",
+  "Saved by you": "Guardada por ti",
+  "Before a restore": "Antes de una restauración",
+  "Restore": "Restaurar",
+  "Restored.": "Restaurado.",
+  "Restored. {n} tabs could not be reopened.":
+    "Restaurado. {n} pestañas no se pudieron volver a abrir.",
+  "Your open tabs are saved first, then replaced by this copy.":
+    "Primero se guardan tus pestañas abiertas y luego se sustituyen por esta copia.",
+  "No backup yet.": "Aún no hay copias de seguridad.",
+  "1 tab": "1 pestaña",
+  "{n} tabs": "{n} pestañas",
+  "1 space": "1 espacio",
+  "{n} spaces": "{n} espacios",
+  "Not available in a private window.": "No disponible en una ventana privada.",
+  "Another backup is running. Try again in a moment.":
+    "Otra copia de seguridad está en curso. Inténtalo de nuevo en un momento.",
+  "Backup is not available in this window.":
+    "La copia de seguridad no está disponible en esta ventana.",
+  "That did not work. Try again.": "No funcionó. Inténtalo de nuevo.",
 };

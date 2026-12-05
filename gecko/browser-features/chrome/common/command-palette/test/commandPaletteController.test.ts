@@ -130,13 +130,13 @@ function createController(): CommandPaletteController {
 
 /**
  * Resolves two stable, non-tab command ids from the live registry. Prefers
- * `floorp-open-settings` / `floorp-open-hub` (top-level Floorp actions
+ * `floorp-open-settings` / `floorp-toggle-share-mode` (top-level Floorp actions
  * registered unconditionally); otherwise falls back to the first two non-tab
  * commands discovered at module load. Used so the shortcut tests can build
  * shortcuts whose targets definitely resolve in the test window.
  */
 function resolveKnownCommandIds(): [string, string] {
-  const preferred = ["floorp-open-settings", "floorp-open-hub"];
+  const preferred = ["floorp-open-settings", "floorp-toggle-share-mode"];
   const present = new Set(getPaletteCommands(window).map((c) => c.id));
   const found = preferred.filter((id) => present.has(id));
   if (found.length >= 2) return [found[0], found[1]];

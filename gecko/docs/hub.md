@@ -3,8 +3,14 @@
 Issue #51. Plan decided 2026-12-05: port the useful sections of the hub
 (`browser-features/pages-settings/`, `about:hub`) into Hune's own settings
 page (`hune/chrome/pages/settings.*`, `about:settings`), then drop the hub
-bundle and its actors. This file is the list to decide from. Nothing is
-changed yet. Read on `origin/gecko` at 71c760e.
+bundle and its actors. This file is the list the work was decided from.
+Done on `features/hub-reprise`: the "take" rows are in `about:settings`
+(`hune/chrome/modules/HuneSettingsCore.mjs`, `hune/chrome/pages/settings.js`),
+`pages-settings` is no longer packaged, the hub actors are deleted
+(`NRWorkspaces` stays for the backup), and `about:hub` and `hune://hub`
+open Hune's settings. Left in the tree on purpose: the source of
+`pages-settings` and `libs/ui` (Floorp's dev server and vite aliases still
+point at them). Read on `origin/gecko` at 71c760e.
 
 ## How to read the tables
 

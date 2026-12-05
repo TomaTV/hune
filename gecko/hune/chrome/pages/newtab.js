@@ -134,7 +134,7 @@
     config: "config",
     newtab: "newtab",
     welcome: "welcome",
-    hub: "hub",
+    hub: "settings",
     history: "history",
     bookmarks: "bookmarks",
     downloads: "downloads",

@@ -210,11 +210,12 @@ Window actors (`browser-features/modules/modules/BrowserGlue.sys.mts`):
 | `NRWebScraper` | every frame of every web, file and about: page (`DOMContentLoaded`); its module in every web process | Floorp OS only (page scraping for local AI agents), off and hidden in Hune | Removed from start | Registered with Floorp OS, only in a profile where `hune.os.enabled` or `hune.mcp.enabled` was set |
 | `NRProgressiveWebApp` | every frame of every web page, a message to the parent at each `pageshow` | web apps (`pwa`), out of the bundle since the removal pass | Removed | Nothing listens to its message |
 | `NRWebPanelClipboard` | every frame of every web page | web panels (`panel-sidebar`), out of the bundle | Removed | No web panel can exist |
-| `NRKeyboardShortcutFocus` | every frame of every page (focus events) | Floorp's shortcuts (F2, shortcuts set in the hub) | Kept | Keeps a shortcut on a bare printable key from firing while the user types in a page. Later, maybe: register it only while such a shortcut is set (Hune's default, F2, does not need it) |
+| `NRKeyboardShortcutFocus` | every frame of every page (focus events) | Floorp's shortcuts (F2) | Kept | Keeps a shortcut on a bare printable key from firing while the user types in a page. Later, maybe: register it only while such a shortcut is set (Hune's default, F2, does not need it) |
 | `NRMouseGestureScroll` | never: no event, created only when asked | mouse gestures, out of the bundle | Kept | Costs nothing |
-| `NRExperimemmt`, `NRPanelSidebar`, `NRTabManager`, `NRSyncManager`, `NRAppConstants`, `NRRestartBrowser`, `NRWorkspaces`, `NRProfileManager`, `NROSAutomotor`, `NRI18n` | every about: page in the parent and privileged processes: Hune's new tab (at start and at each new tab), settings, history... | Floorp's hub (`about:hub`), the only one of their pages Hune packages | Deferred to the hub | Match `about:hub*` instead of `about:*` |
+| `NRWorkspaces` | every about: page in the parent and privileged processes: Hune's new tab (at start and at each new tab), settings, history... | the backup of tabs and spaces in Hune's settings | Deferred to the settings | Matches `about:settings*` and `about:hub*` (its alias) instead of `about:*` |
+| `NRExperimemmt`, `NRPanelSidebar`, `NRTabManager`, `NRSyncManager`, `NRAppConstants`, `NRRestartBrowser`, `NRProfileManager`, `NROSAutomotor`, `NRI18n`, `NRSettings`, `NRPwaManager` | Floorp's hub (`about:hub`) only | the hub, which is no longer packaged (issue #51) | Removed | Registration and sources deleted; Hune's settings page needs none of them |
 | `NRStartPage`, `NRWelcomePage`, `NRSearchEngine` | same | Floorp's new tab and welcome pages, not packaged | Removed from about: pages | Their own `chrome://` pages keep them |
-| `NRSettings`, `NRPwaManager`, `NRAboutPreferences`, `NRContextMenu`, `NRChromeModal` | the hub, `about:preferences`, the bookmarks windows, the modal dialog | hub, Firefox's settings, menus, space editing | Kept | Only on their pages |
+| `NRAboutPreferences`, `NRContextMenu`, `NRChromeModal` | `about:preferences`, the bookmarks windows, the modal dialog | Firefox's settings, menus, space editing | Kept | Only on their pages |
 | `NRChromeWebStore`, `NRPluginStore` | only on the Chrome Web Store and Floorp's plugin store | | Kept | Nothing on other pages |
 | Hune's `HuneGlance`, `HuneZoom` | a frame's first click; a tab's `pageshow` | Glance, zoom at the pointer | Kept | Hune features |
 
@@ -227,7 +228,7 @@ Startup modules (`NoranekoStartup.sys.mts`, the features loader):
 
 | Module | Used by | Now | Why |
 | --- | --- | --- | --- |
-| `OSGlue` (`WebScraperServices` and its hidden frame, `TabManagerServices`, `BrowserInfo`, `WorkspacesApiService`), `os-server`, `OSAutomotor-manager` (23 ms) | Floorp OS | Removed from start | Loaded only in a profile where Floorp OS was turned on, or when its prefs change; the hub's Floorp OS page (hidden) loads its manager through its actor |
+| `OSGlue` (`WebScraperServices` and its hidden frame, `TabManagerServices`, `BrowserInfo`, `WorkspacesApiService`), `os-server`, `OSAutomotor-manager` (23 ms) | Floorp OS | Removed from start | Loaded only in a profile where Floorp OS was turned on, or when its prefs change; the hub's Floorp OS page, hidden, was the only way to turn it on from the interface and is gone with the hub |
 | `FloorpRemoteNotificationService` | Floorp's announcements feed, off (`hune.notifications.enabled`) | Removed from start | Loaded only when the feed is on |
 | Command palette `cacheSelectableCommands` (19 ms per window) | the settings page's list of commands for shortcuts | Deferred to idle | The palette itself is unchanged |
 | `I18n-Utils`, i18next lookups (21 ms) | the words of every kept Floorp feature (palette, spaces, menus) | Kept | Needed before the first window is drawn |
@@ -328,8 +329,9 @@ Details:
   registers `noraneko-newtab` and `noraneko-welcome`. Their source stays
   (the dev server still builds them). Fonts: with `pages-welcome` gone,
   `pages-settings` holds the only copy, so no sharing mechanism is needed.
-  `about:hub` (Floorp's settings, `pages-settings`) is still reachable
-  (hub panel, mouse gesture), so it stays. Checked on the build after the
+  `about:hub` (Floorp's settings, `pages-settings`) was still reachable
+  (hub panel, mouse gesture) at that step, so it stayed (taken out in
+  "Floorp's hub taken out", below). Checked on the build after the
   change (Marionette, headless): `about:newtab`, `about:home` ("Nouvel
   onglet"), `about:welcome` ("Bienvenue dans Hune"), `about:settings` and
   `about:hub` all load their page.
@@ -618,6 +620,31 @@ before this work (run 47479427068: setup artifact 101,951,788 bytes, an
 artifact being about 200 bytes more than its file; here the file is
 101,964,482 bytes): the two new modules and the pack code, the same
 files otherwise.
+
+#### Floorp's hub taken out (issue #51)
+
+The useful rows of Floorp's hub moved into Hune's settings (`docs/hub.md`),
+then `pages-settings` stopped being packaged and the hub's actors were
+deleted (`NRWorkspaces` stays, for the backup). `about:hub` and
+`hune://hub` open Hune's settings.
+
+Measured on CI, `hune-gecko-windows.yml` with `test=true`, same full
+package. Before: run 47516901110 (71c760e, the tip of `gecko` before the
+inventory merge, no code change since). After: run 47522986180 (c22d29b,
+`features/hub-reprise`). Installer and zip are the artifacts' sizes (an
+artifact is about 200 bytes more than its file); unpacked is
+`hune/sizes.ts` on the folder.
+
+| | Before | After | Change |
+| --- | --- | --- | --- |
+| Installer | 101,966,770 bytes (102.0 MB) | 96,099,794 bytes (96.1 MB) | **-5.87 MB** |
+| Zip | 150,809,461 bytes (150.8 MB) | 144,383,465 bytes (144.4 MB) | -6.43 MB |
+| Unpacked | 372.2 MB, 12,696 files | 363.6 MB, 12,467 files | -8.6 MB, -229 files |
+
+`noraneko/pages-settings` alone was 8.45 MB in 198 files before (the
+estimate in `docs/hub.md` was 7 to 9 MB unpacked and about 3 MB on the
+installer: the installer lost more, the fonts and chunks compress less
+than guessed).
 
 #### An own Gecko runtime build (research, nothing compiled)
 

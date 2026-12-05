@@ -516,4 +516,62 @@ globalThis.HuneLocales.de = {
     "Eingeschaltet wird es von addons.mozilla.org geladen. Ausgeschaltet wird auf jeder Website Werbung angezeigt.",
   "uBlock Origin is turned on or off in Privacy & security.":
     "uBlock Origin wird unter Datenschutz & Sicherheit ein- oder ausgeschaltet.",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "Profilordner",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "Wo Hune Lesezeichen, Verlauf und Einstellungen auf diesem Computer speichert.",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "Mit der Tastatur zu einem Tab, einer Seite des Verlaufs, einem Lesezeichen oder einem Befehl springen. Die Taste steht unter Tastenkürzel.",
+  "Palette finds open tabs": "Die Palette findet offene Tabs",
+  "Palette finds history": "Die Palette findet den Verlauf",
+  "Palette finds bookmarks": "Die Palette findet Lesezeichen",
+  "Sleep when memory passes": "Ruhezustand ab einem Speicher von",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "Auch Tabs gehen in den Ruhezustand, die ältesten zuerst, sobald Hune insgesamt mehr als diesen Speicher nutzt.",
+  "GB": "GB",
+  "Free memory when idle": "Speicher im Leerlauf freigeben",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "Wenn man abwesend ist, gibt Hune Speicher zurück, den es nicht mehr braucht.",
+  "Links that ask for a new window": "Links, die ein neues Fenster verlangen",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "In einem neuen Tab, in diesem Tab oder in einem eigenen Fenster öffnen.",
+  "This tab": "Dieser Tab",
+  "New window": "Neues Fenster",
+  "Tab previews in the taskbar": "Tab-Vorschauen in der Taskleiste",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "Über das Hune-Symbol in der Windows-Taskleiste fahren, um jeden Tab zu sehen.",
+  "Quit when the last tab of a space closes":
+    "Beenden, wenn der letzte Tab eines Bereichs geschlossen wird",
+  "Off: closing the last tab of a space opens a new one.":
+    "Aus: Wenn der letzte Tab eines Bereichs geschlossen wird, öffnet sich ein neuer.",
+  "Reset spaces": "Bereiche zurücksetzen",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "Setzt die Bereiche auf den Stand des ersten Starts zurück. Die Tabs bleiben offen.",
+  "Click again to confirm": "Zur Bestätigung erneut klicken",
+  "Spaces reset.": "Bereiche zurückgesetzt.",
+  "Backup of tabs and spaces": "Sicherung von Tabs und Bereichen",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "Eine Kopie der offenen Tabs und Bereiche, auf diesem Computer gespeichert, um im Notfall zurückzukehren.",
+  "Back up automatically": "Automatisch sichern",
+  "Save now": "Jetzt sichern",
+  "Saved.": "Gesichert.",
+  "Saved by you": "Manuell gesichert",
+  "Before a restore": "Vor einer Wiederherstellung",
+  "Restore": "Wiederherstellen",
+  "Restored.": "Wiederhergestellt.",
+  "Restored. {n} tabs could not be reopened.":
+    "Wiederhergestellt. {n} Tabs konnten nicht erneut geöffnet werden.",
+  "Your open tabs are saved first, then replaced by this copy.":
+    "Die offenen Tabs werden zuerst gesichert und dann durch diese Kopie ersetzt.",
+  "No backup yet.": "Noch keine Sicherung.",
+  "1 tab": "1 Tab",
+  "{n} tabs": "{n} Tabs",
+  "1 space": "1 Bereich",
+  "{n} spaces": "{n} Bereiche",
+  "Not available in a private window.": "In einem privaten Fenster nicht verfügbar.",
+  "Another backup is running. Try again in a moment.":
+    "Eine andere Sicherung läuft. Gleich noch einmal versuchen.",
+  "Backup is not available in this window.": "Sicherung ist in diesem Fenster nicht verfügbar.",
+  "That did not work. Try again.": "Das hat nicht funktioniert. Erneut versuchen.",
 };

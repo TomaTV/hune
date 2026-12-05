@@ -516,4 +516,60 @@ globalThis.HuneLocales.pt = {
     "Ativado, é baixado de addons.mozilla.org. Desativado, deixa passar anúncios em todos os sites.",
   "uBlock Origin is turned on or off in Privacy & security.":
     "O uBlock Origin é ativado ou desativado em Privacidade e segurança.",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "Pasta do perfil",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "Onde o Hune guarda seus favoritos, histórico e configurações neste computador.",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "Vá a uma aba, a uma página do histórico, a um favorito ou a um comando pelo teclado. A tecla fica em Atalhos.",
+  "Palette finds open tabs": "A paleta encontra as abas abertas",
+  "Palette finds history": "A paleta encontra o histórico",
+  "Palette finds bookmarks": "A paleta encontra os favoritos",
+  "Sleep when memory passes": "Suspender quando a memória passar de",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "As abas também entram em suspensão, das mais antigas primeiro, quando o Hune usar mais do que esta memória no total.",
+  "GB": "GB",
+  "Free memory when idle": "Liberar memória quando ocioso",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "Enquanto você está ausente, o Hune devolve a memória de que não precisa mais.",
+  "Links that ask for a new window": "Links que pedem uma nova janela",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "Abri-los em uma nova aba, nesta aba ou em uma janela própria.",
+  "This tab": "Esta aba",
+  "New window": "Nova janela",
+  "Tab previews in the taskbar": "Miniaturas das abas na barra de tarefas",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "Passe o cursor sobre o ícone do Hune na barra de tarefas do Windows para ver cada aba.",
+  "Quit when the last tab of a space closes": "Fechar ao fechar a última aba de um espaço",
+  "Off: closing the last tab of a space opens a new one.":
+    "Desativado: fechar a última aba de um espaço abre uma nova.",
+  "Reset spaces": "Redefinir espaços",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "Volta os espaços ao estado do primeiro início. Suas abas continuam abertas.",
+  "Click again to confirm": "Clique de novo para confirmar",
+  "Spaces reset.": "Espaços redefinidos.",
+  "Backup of tabs and spaces": "Backup de abas e espaços",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "Uma cópia das suas abas e espaços abertos, guardada neste computador, para voltar atrás se algo der errado.",
+  "Back up automatically": "Fazer backup automaticamente",
+  "Save now": "Salvar agora",
+  "Saved.": "Salvo.",
+  "Saved by you": "Salvo por você",
+  "Before a restore": "Antes de uma restauração",
+  "Restore": "Restaurar",
+  "Restored.": "Restaurado.",
+  "Restored. {n} tabs could not be reopened.": "Restaurado. {n} abas não puderam ser reabertas.",
+  "Your open tabs are saved first, then replaced by this copy.":
+    "Suas abas abertas são salvas primeiro e depois substituídas por esta cópia.",
+  "No backup yet.": "Nenhum backup ainda.",
+  "1 tab": "1 aba",
+  "{n} tabs": "{n} abas",
+  "1 space": "1 espaço",
+  "{n} spaces": "{n} espaços",
+  "Not available in a private window.": "Não disponível em uma janela privativa.",
+  "Another backup is running. Try again in a moment.":
+    "Outro backup está em andamento. Tente de novo daqui a pouco.",
+  "Backup is not available in this window.": "O backup não está disponível nesta janela.",
+  "That did not work. Try again.": "Não deu certo. Tente de novo.",
 };

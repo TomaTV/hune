@@ -516,4 +516,60 @@ globalThis.HuneLocales.it = {
     "Attivo, viene scaricato da addons.mozilla.org. Disattivato, la pubblicità passa su tutti i siti.",
   "uBlock Origin is turned on or off in Privacy & security.":
     "uBlock Origin si attiva o disattiva in Privacy e sicurezza.",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "Cartella del profilo",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "Dove Hune conserva i tuoi segnalibri, la cronologia e le impostazioni su questo computer.",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "Vai a una scheda, a una pagina della cronologia, a un segnalibro o a un comando dalla tastiera. Il suo tasto si trova in Scorciatoie.",
+  "Palette finds open tabs": "La tavolozza trova le schede aperte",
+  "Palette finds history": "La tavolozza trova la cronologia",
+  "Palette finds bookmarks": "La tavolozza trova i segnalibri",
+  "Sleep when memory passes": "Sospendi quando la memoria supera",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "Anche le schede vanno in sospensione, prima le più vecchie, quando Hune usa più di questa memoria in totale.",
+  "GB": "GB",
+  "Free memory when idle": "Libera memoria quando inattivo",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "Quando sei via, Hune restituisce la memoria che non gli serve più.",
+  "Links that ask for a new window": "Link che chiedono una nuova finestra",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "Aprili in una nuova scheda, in questa scheda o in una finestra a parte.",
+  "This tab": "Questa scheda",
+  "New window": "Nuova finestra",
+  "Tab previews in the taskbar": "Anteprime delle schede nella barra delle applicazioni",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "Passa sull'icona di Hune nella barra delle applicazioni di Windows per vedere ogni scheda.",
+  "Quit when the last tab of a space closes": "Esci alla chiusura dell'ultima scheda di uno spazio",
+  "Off: closing the last tab of a space opens a new one.":
+    "Disattivato: chiudendo l'ultima scheda di uno spazio ne viene aperta una nuova.",
+  "Reset spaces": "Reimposta gli spazi",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "Riporta gli spazi com'erano al primo avvio. Le tue schede restano aperte.",
+  "Click again to confirm": "Fai clic di nuovo per confermare",
+  "Spaces reset.": "Spazi reimpostati.",
+  "Backup of tabs and spaces": "Backup di schede e spazi",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "Una copia delle schede e degli spazi aperti, salvata su questo computer, da cui tornare indietro se qualcosa va storto.",
+  "Back up automatically": "Fai il backup automaticamente",
+  "Save now": "Salva ora",
+  "Saved.": "Salvato.",
+  "Saved by you": "Salvato da te",
+  "Before a restore": "Prima di un ripristino",
+  "Restore": "Ripristina",
+  "Restored.": "Ripristinato.",
+  "Restored. {n} tabs could not be reopened.": "Ripristinato. {n} schede non sono state riaperte.",
+  "Your open tabs are saved first, then replaced by this copy.":
+    "Le schede aperte vengono prima salvate, poi sostituite da questa copia.",
+  "No backup yet.": "Nessun backup per ora.",
+  "1 tab": "1 scheda",
+  "{n} tabs": "{n} schede",
+  "1 space": "1 spazio",
+  "{n} spaces": "{n} spazi",
+  "Not available in a private window.": "Non disponibile in una finestra privata.",
+  "Another backup is running. Try again in a moment.":
+    "Un altro backup è in corso. Riprova tra un momento.",
+  "Backup is not available in this window.": "Il backup non è disponibile in questa finestra.",
+  "That did not work. Try again.": "Non ha funzionato. Riprova.",
 };

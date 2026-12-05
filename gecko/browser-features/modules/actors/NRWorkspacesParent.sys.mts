@@ -213,10 +213,11 @@ export class NRWorkspacesParent extends JSWindowActorParent {
         return false;
       }
       // Compare the page itself (no query/fragment) rather than a loose
-      // prefix, so e.g. a hypothetical about:hubfoo never matches.
+      // prefix, so e.g. a hypothetical about:settingsfoo never matches.
       const page = uri.spec.split(/[?#]/)[0];
       if (
-        page.startsWith("chrome://noraneko-settings/") || page === "about:hub"
+        page === "about:settings" || page === "about:hub" ||
+        page === "chrome://hune-pages/content/settings.html"
       ) {
         return true;
       }

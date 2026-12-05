@@ -21,7 +21,8 @@
 //               English pages; the first space is named in the language.
 //   bookmarks   no Mozilla default bookmark in a new profile.
 //   features    spaces, Ctrl+K palette, Glance, split view, mods, importer
-//               and Floorp's hub work; the Floorp actors Hune trimmed stay
+//               and the settings (backup of tabs and spaces) work; the
+//               Floorp actors Hune trimmed stay
 //               off web pages and the new tab (docs/light.md).
 //   offline     first start in French with no network: French menus from
 //               the built-in packs, no language-tools request.
@@ -1078,19 +1079,68 @@ async function checkFeatures(
       );
     }
 
+    // Floorp's hub is gone (issue #51): about:hub opens Hune's settings.
     await run(`gBrowser.selectedTab = gBrowser.addTrustedTab("about:hub");`);
-    const hub = await poll(
+    const hubSections = await poll(
       () =>
-        run(`const w = gBrowser.selectedBrowser.contentWindow?.wrappedJSObject;
-           return w ? ["NRSettingsSend", "NRGetConstants", "NRRestartBrowser",
-             "NRAddTab", "NRGetAccountInfo", "NRInitializeWorkspaces",
-             "NRGetStaticPanels", "NRExperimemmtSend", "NRGetCurrentProfile",
-             "NRI18n", "OSAutomotor"].filter((n) => !w[n]) : ["no window"];`),
-      (v) => Array.isArray(v) && !v.length,
+        run(
+          `return gBrowser.selectedBrowser.contentWindow?.document
+             ?.querySelectorAll("#sections section").length ?? 0;`,
+        ),
+      (v) => typeof v === "number" && v > 0,
     );
-    d.hubMissing = hub;
-    if (!Array.isArray(hub) || hub.length) {
-      fail("Floorp's hub lacks its page API", hub, "visible bug");
+    d.hubSections = hubSections;
+    if (!hubSections) {
+      fail(
+        "about:hub does not open Hune's settings",
+        hubSections,
+        "visible bug",
+      );
+    }
+
+    // Backup of tabs and spaces, from the settings page: the NRWorkspaces
+    // bridge, a copy made, listed, then deleted; Floorp's hub API is gone.
+    await run(
+      `gBrowser.selectedTab = gBrowser.addTrustedTab("about:settings");`,
+    );
+    const backup = await poll(
+      () =>
+        run(`return (async () => {
+           const w = gBrowser.selectedBrowser.contentWindow?.wrappedJSObject;
+           if (!w) return null;
+           const bridge = ["NRWorkspacesBackupNow", "NRWorkspacesListBackups",
+             "NRWorkspacesRestoreBackup", "NRWorkspacesDeleteBackup"];
+           const missing = bridge.filter((n) => typeof w[n] !== "function");
+           if (missing.length) return { missing };
+           const made = await w.NRWorkspacesBackupNow();
+           const list = await w.NRWorkspacesListBackups();
+           const listed = !!made.success && !!list.success &&
+             list.data.some((b) => b.fileName === made.data.fileName);
+           const deleted = made.success
+             ? !!(await w.NRWorkspacesDeleteBackup(made.data.fileName)).success
+             : false;
+           const hubApi = ["NRSettingsSend", "NRGetConstants", "NRI18n"]
+             .filter((n) => w[n]);
+           return { missing, listed, deleted, hubApi };
+           })();`),
+      (v) => v !== null,
+    );
+    d.backup = backup;
+    if (
+      !backup || backup.missing?.length || !backup.listed || !backup.deleted
+    ) {
+      fail(
+        "the backup of tabs and spaces does not work from the settings",
+        backup,
+        "visible bug",
+      );
+    }
+    if (backup?.hubApi?.length) {
+      fail(
+        "Floorp's hub API is still exposed to the settings",
+        backup.hubApi,
+        "cosmetic",
+      );
     }
 
     const errors = huneErrors(await consoleErrors(m, since));

@@ -463,7 +463,6 @@ async function checkNewtabUserPreference(): Promise<boolean> {
 
 const getCustomAboutPages = async (): Promise<Record<string, string>> => {
   const customAboutPages: Record<string, string> = {
-    hub: "chrome://noraneko-settings/content/index.html",
     welcome: "chrome://noraneko-welcome/content/index.html",
   };
 
@@ -480,6 +479,8 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
   const huneSettings = "chrome://hune-pages/content/settings.html";
   if (await isResourceAvailable(huneSettings)) {
     customAboutPages.settings = huneSettings;
+    // Floorp's hub is gone (issue #51): about:hub opens the same page.
+    customAboutPages.hub = huneSettings;
   }
 
   // Hune: its own history and bookmarks pages, in place of Firefox's
@@ -491,9 +492,6 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
   }
 
   // Check and fallback for Dev Mode
-  if (!(await isResourceAvailable(customAboutPages.hub))) {
-    customAboutPages.hub = launchDevPort.httpOrigin("settings", "/");
-  }
   if (!(await isResourceAvailable(customAboutPages.welcome))) {
     customAboutPages.welcome = launchDevPort.httpOrigin("welcome", "/");
   }

@@ -12,7 +12,7 @@ title: Workspace / tab backup v2(データ損失・プライバシー最優先)
 target:
   featureCheck:
     # どれか 1 つで存在を確認できればよい。どれも確認できなければ全項目 blocked
-    - 起動したブラウザで about:hub#/features/backup を開き、ax-tree または画面で backup 設定 UI が描画されること
+    - 起動したブラウザで about:settings (Tabs & spaces) を開き、ax-tree または画面で backup 設定 UI が描画されること
     - 起動した dev/stage の chrome context で globalThis.workspacesBackupFuncs.listBackups が呼べること
     - 起動した検証用ブラウザの auto backup により <profile>/workspaces/backup/ に新しい backup-*.jsonlz4 が生成されること
   note: hune.workspaces.backup.config には既定値が無く、設定を保存するまで prefs.js にも pref API にも現れない。pref が無いことは機能が無い根拠にならない
@@ -31,7 +31,7 @@ existingL0:
 sharedContext: |
   backup は <profile>/workspaces/backup/backup-YYYYMMDD-HHMMSS-<id>.jsonlz4 (UTC名・mozlz4)。
   既定: enabled:true, 間隔15分, 保持7日, pre-restore 10件。
-  設定 UI は about:hub#/features/backup。bridge は about:hub と packaged settings にだけ公開される。
+  設定 UI は about:settings (Tabs & spaces)。bridge は about:hub と packaged settings にだけ公開される。
   jsonlz4 の検査: python3 .agents/qa/tools/mozlz4.py <file> [--keys]
 
 driverHints: |
@@ -41,7 +41,7 @@ driverHints: |
     UI 駆動とし、backup 成果物は使い捨て profile のファイルシステムで検証する。
     evaluate による bridge 直接呼出しは CSP が許すビルド限定の fallback とし、
     利用できない driver しかない項目は fail ではなく blocked と記録する。
-    ブラウザ UI のアドレスバーで about:hub#/features/backup を開き、GET /tabs/list の
+    ブラウザ UI のアドレスバーで about:settings (Tabs & spaces) を開き、GET /tabs/list の
     browserId を POST /tabs/attach に渡す。ブラウザ UI を操作できなければ該当項目は blocked。
     接続済みのページで CSP が許す場合は evaluate で window の backup bridge を呼べる:
       NRWorkspacesBackupNow()          capture(manual) — Promise を返す bridge 関数
@@ -97,10 +97,10 @@ items:
     approach: welcome で OFF → タブ操作 → プロファイル dir に backup ファイル非存在を確認
     priority: P1
   - id: A-04
-    spec: welcome の「バックアップ設定を開く」が about:hub#/features/backup へ正しく遷移すること
+    spec: welcome の「バックアップ設定を開く」が about:settings (Tabs & spaces) へ正しく遷移すること
     tier: L2
     automation: auto
-    approach: disclosure のリンクを click し URL が about:hub#/features/backup になることを os-api で確認
+    approach: disclosure のリンクを click し URL が about:settings (Tabs & spaces) になることを os-api で確認
     priority: P2
   - id: A-05
     spec: Floorp Hub 左ナビと検索で Backup (Alpha) / バックアップ (Alpha) が見つかること

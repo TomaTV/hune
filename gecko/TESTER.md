@@ -83,8 +83,8 @@ the unpacked folder `gecko\_dist\hune-package\windows\Hune\`. Without
 - [ ] Main menu (≡) at night: dark from the **first** opening. In the cloud
       (no compositor) the first opening was light and the second right:
       tell me what you see on Windows.
-- [ ] The Hune Hub page (menu → Hune Hub) uses Hune's colours (sand by day,
-      dark night), no Floorp violet left.
+- [ ] Typing about:hub or hune://hub opens Hune's settings (about:settings),
+      in Hune's colours (sand by day, dark night).
 - [ ] Red Hat Display in the tabs and the address bar (not Segoe UI).
 
 ## 3b. Layout (5 min)
@@ -437,7 +437,15 @@ On the build of `gecko` after 2026-12-04 (installer or zip):
       without "(M)" or "(U)".
 - [ ] Open a PDF: no "PDFs just got easier" bar.
 - [ ] Passwords page (about:logins): text in a normal font, nothing odd.
-- [ ] Settings hub (about:hub): the logo is Hune's (finding 4 closed).
+- [ ] Settings, Tabs & spaces: Backup of tabs and spaces. Save now adds a
+      line to the list; Restore (click twice) brings the tabs of that copy
+      back; the cross deletes it. Automatic backup switches off and on.
+- [ ] Settings, Search: the command palette switch and the three
+      "Palette finds" switches change what F2 suggests.
+- [ ] Settings, Tabs & spaces: links that ask for a new window, tab
+      previews in the taskbar (Windows), quit on the last tab of a space,
+      reset spaces, sleep memory (GB), free memory when idle. General:
+      Profile folder opens in Explorer.
 
 Afternoon fixes (same build or later):
 
@@ -599,7 +607,7 @@ See `gecko/HANDOFF.md`, section "Broken or unverified".
 - [ ] Top right: one menu button only. In it: "Theme: …" changes the
       theme each click (the menu stays open), "Memory" opens the memory
       page, "Magnifier", "Settings" opens Hune's settings. No profiles,
-      AI window, web apps, Hub, restart.
+      AI window, web apps, restart.
 - [ ] Ctrl+T: lightly blurred, a large field, no engine button, results
       say "Suggestions" (not "Floorp Suggest" / "Firefox Suggest").
 - [ ] The address field never shows the engine button at its left; the

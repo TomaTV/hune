@@ -201,9 +201,6 @@ export const JAPANESE_COMMAND_READINGS: Readonly<
   "floorp-open-settings": [
     "せっていをひらく",
   ],
-  "floorp-open-hub": [
-    "ふろあぱはぶをひらく",
-  ],
   "floorp-show-pip": [
     "ぴくちゃーいんぴくちゃーをひょうじ",
   ],

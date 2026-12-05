@@ -84,166 +84,6 @@ const JS_WINDOW_ACTORS: {
     // Hune: about:settings is Hune's own page (hune/chrome/pages/settings.*).
     matches: ["about:preferences*"],
   },
-  NRSettings: {
-    parent: {
-      esModuleURI: localPathToResourceURI("../actors/NRSettingsParent.sys.mts"),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI("../actors/NRSettingsChild.sys.mts"),
-      // Vite dev pages run in a webIsolated remote type (e.g.
-      // "webIsolated=http://localhost"); without this the actor is never
-      // instantiated and window.NRSettingsRegisterReceiveCallback is never
-      // exported (see rpc.ts:56 "is not a function").
-      events: {
-        /**
-         * actorCreated seems to require any of events for init
-         */
-        DOMDocElementInserted: {},
-        DOMContentLoaded: {},
-        load: {},
-        pageshow: {},
-      },
-    },
-    //* port seems to not be supported
-    //https://searchfox.org/mozilla-central/rev/3966e5534ddf922b186af4777051d579fd052bad/dom/chrome-webidl/JSWindowActor.webidl#99
-    //https://searchfox.org/mozilla-central/rev/3966e5534ddf922b186af4777051d579fd052bad/dom/chrome-webidl/MatchPattern.webidl#17
-    matches: [
-      ...DEVELOPMENT_LOOPBACK_MATCHES,
-      // Keep settings actor matching limited to loopback development pages.
-      // Ordinary HTTP pages must not instantiate this privileged bridge.
-      // The packaged settings chrome route and its about:hub alias remain
-      // available for production.
-      "chrome://noraneko-settings/*",
-      "about:hub*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
-  NRExperimemmt: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRExperimemmtParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRExperimemmtChild.sys.mts",
-      ),
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "about:*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
-  NRPanelSidebar: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRPanelSidebarParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRPanelSidebarChild.sys.mts",
-      ),
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "about:*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
-  NRTabManager: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRTabManagerParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRTabManagerChild.sys.mts",
-      ),
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "about:*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
-  NRSyncManager: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRSyncManagerParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRSyncManagerChild.sys.mts",
-      ),
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "about:*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
-  NRAppConstants: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRAppConstantsParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRAppConstantsChild.sys.mts",
-      ),
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "about:*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
-  NRRestartBrowser: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRRestartBrowserParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRRestartBrowserChild.sys.mts",
-      ),
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "about:*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
   NRWorkspaces: {
     parent: {
       esModuleURI: localPathToResourceURI(
@@ -260,7 +100,6 @@ const JS_WINDOW_ACTORS: {
     },
     matches: [
       ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
       "about:*",
     ],
     ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
@@ -284,27 +123,6 @@ const JS_WINDOW_ACTORS: {
     safeForUntrustedWebProcess: true,
     allFrames: true,
   },
-  NRPwaManager: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRPwaManagerParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRPwaManagerChild.sys.mts",
-      ),
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "about:hub*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
   NRChromeModal: {
     child: {
       esModuleURI: localPathToResourceURI(
@@ -317,28 +135,6 @@ const JS_WINDOW_ACTORS: {
     matches: [
       ...DEVELOPMENT_LOCALHOST_MATCHES,
       "chrome://noraneko-modal-child/*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
-  NRProfileManager: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRProfileManagerParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NRProfileManagerChild.sys.mts",
-      ),
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "chrome://noraneko-profile-manager/*",
-      "about:*",
     ],
     ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
   },
@@ -429,46 +225,6 @@ const JS_WINDOW_ACTORS: {
     remoteTypes: WEB_FILE_AND_ABOUT_REMOTE_TYPES,
     safeForUntrustedWebProcess: true,
     allFrames: true,
-  },
-  NROSAutomotor: {
-    parent: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NROSAutomotorParent.sys.mts",
-      ),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI(
-        "../actors/NROSAutomotorChild.sys.mts",
-      ),
-      events: {
-        DOMContentLoaded: {},
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "about:*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
-  },
-  NRI18n: {
-    parent: {
-      esModuleURI: localPathToResourceURI("../actors/NRI18nParent.sys.mts"),
-    },
-    child: {
-      esModuleURI: localPathToResourceURI("../actors/NRI18nChild.sys.mts"),
-      events: {
-        DOMContentLoaded: {},
-      },
-    },
-    matches: [
-      ...DEVELOPMENT_LOCALHOST_MATCHES,
-      "chrome://noraneko-settings/*",
-      "chrome://noraneko-profile-manager/*",
-      "about:*",
-    ],
-    ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
   },
   NRChromeWebStore: {
     parent: {
@@ -593,20 +349,10 @@ const HUNE_UNUSED_ACTORS = ["NRProgressiveWebApp", "NRWebPanelClipboard"];
 // - Floorp OS (off and hidden in Hune): registered with its modules, only in
 //   a profile where it was turned on (NoranekoStartup.sys.mts).
 const FLOORP_OS_ACTORS = ["NRWebScraper"];
-// - Used by Floorp's hub, the only one of their pages Hune packages: no
-//   longer created on every about: page (Hune's new tab, settings...).
-const HUB_ONLY_ACTORS = [
-  "NRExperimemmt",
-  "NRPanelSidebar",
-  "NRTabManager",
-  "NRSyncManager",
-  "NRAppConstants",
-  "NRRestartBrowser",
-  "NRWorkspaces",
-  "NRProfileManager",
-  "NROSAutomotor",
-  "NRI18n",
-];
+// - The backup of tabs and spaces, reached from Hune's settings page
+//   (about:settings, and about:hub, its alias): not created on every about:
+//   page (Hune's new tab...). The hub's other actors are gone with it.
+const SETTINGS_ONLY_ACTORS = ["NRWorkspaces"];
 // - For Floorp's new tab and welcome pages, which Hune does not package.
 const UNPACKAGED_PAGE_ACTORS = [
   "NRStartPage",
@@ -619,8 +365,10 @@ function huneActors(names: (name: string) => boolean) {
   for (const [name, options] of Object.entries(JS_WINDOW_ACTORS)) {
     if (!names(name)) continue;
     let matches = options.matches;
-    if (matches && HUB_ONLY_ACTORS.includes(name)) {
-      matches = matches.map((m) => (m === "about:*" ? "about:hub*" : m));
+    if (matches && SETTINGS_ONLY_ACTORS.includes(name)) {
+      matches = matches.flatMap((m) =>
+        m === "about:*" ? ["about:settings*", "about:hub*"] : [m]
+      );
     } else if (matches && UNPACKAGED_PAGE_ACTORS.includes(name)) {
       matches = matches.filter((m) => m !== "about:*");
     }
