@@ -515,4 +515,61 @@ globalThis.HuneLocales.hi = {
     "चालू करने पर addons.mozilla.org से डाउनलोड होता है। बंद करने पर हर साइट पर विज्ञापन दिखते हैं।",
   "uBlock Origin is turned on or off in Privacy & security.":
     "uBlock Origin को गोपनीयता और सुरक्षा में चालू या बंद करें।",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "प्रोफ़ाइल फ़ोल्डर",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "Hune इस कंप्यूटर पर आपके बुकमार्क, इतिहास और सेटिंग्स कहाँ रखता है।",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "कीबोर्ड से किसी टैब, इतिहास के पन्ने, बुकमार्क या कमांड पर जाएँ। इसका शॉर्टकट शॉर्टकट्स में है।",
+  "Palette finds open tabs": "पैलेट खुले टैब खोजता है",
+  "Palette finds history": "पैलेट इतिहास खोजता है",
+  "Palette finds bookmarks": "पैलेट बुकमार्क खोजता है",
+  "Sleep when memory passes": "मेमोरी इतनी से ऊपर जाने पर स्लीप",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "जब Hune कुल मिलाकर इससे ज़्यादा मेमोरी इस्तेमाल करता है, तो टैब भी स्लीप में चले जाते हैं, सबसे पुराने पहले।",
+  "GB": "GB",
+  "Free memory when idle": "निष्क्रिय होने पर मेमोरी खाली करें",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "आपकी गैरमौजूदगी में Hune वह मेमोरी लौटा देता है जिसकी उसे अब ज़रूरत नहीं।",
+  "Links that ask for a new window": "नई विंडो माँगने वाले लिंक",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "उन्हें नए टैब में, इसी टैब में, या अलग विंडो में खोलें।",
+  "This tab": "यह टैब",
+  "New window": "नई विंडो",
+  "Tab previews in the taskbar": "टास्कबार में टैब पूर्वावलोकन",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "हर टैब देखने के लिए Windows टास्कबार में Hune के आइकन पर होवर करें।",
+  "Quit when the last tab of a space closes": "स्पेस का आखिरी टैब बंद होने पर बाहर निकलें",
+  "Off: closing the last tab of a space opens a new one.":
+    "बंद: स्पेस का आखिरी टैब बंद करने पर नया टैब खुलता है।",
+  "Reset spaces": "स्पेस रीसेट करें",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "स्पेस को पहली बार शुरू करने जैसा कर दिया जाता है। आपके टैब खुले रहते हैं।",
+  "Click again to confirm": "पुष्टि के लिए फिर से क्लिक करें",
+  "Spaces reset.": "स्पेस रीसेट किए गए।",
+  "Backup of tabs and spaces": "टैब और स्पेस का बैकअप",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "खुले टैब और स्पेस की एक प्रति, इस कंप्यूटर पर सहेजी गई, ताकि कुछ गड़बड़ होने पर वापस लौट सकें।",
+  "Back up automatically": "अपने-आप बैकअप लें",
+  "Save now": "अभी सहेजें",
+  "Saved.": "सहेजा गया।",
+  "Saved by you": "आपके द्वारा सहेजा गया",
+  "Before a restore": "पुनर्स्थापन से पहले",
+  "Restore": "पुनर्स्थापित करें",
+  "Restored.": "पुनर्स्थापित हो गया।",
+  "Restored. {n} tabs could not be reopened.":
+    "पुनर्स्थापित हो गया। {n} टैब फिर से नहीं खोले जा सके।",
+  "Your open tabs are saved first, then replaced by this copy.":
+    "पहले आपके खुले टैब सहेजे जाते हैं, फिर इस प्रति से बदल दिए जाते हैं।",
+  "No backup yet.": "अभी कोई बैकअप नहीं है।",
+  "1 tab": "1 टैब",
+  "{n} tabs": "{n} टैब",
+  "1 space": "1 स्पेस",
+  "{n} spaces": "{n} स्पेस",
+  "Not available in a private window.": "निजी विंडो में उपलब्ध नहीं।",
+  "Another backup is running. Try again in a moment.":
+    "एक और बैकअप चल रहा है। थोड़ी देर बाद फिर कोशिश करें।",
+  "Backup is not available in this window.": "इस विंडो में बैकअप उपलब्ध नहीं है।",
+  "That did not work. Try again.": "यह नहीं हो सका। फिर से कोशिश करें।",
 };

@@ -516,4 +516,56 @@ globalThis.HuneLocales.ja = {
     "オンにすると addons.mozilla.org からダウンロードされます。オフにするとすべてのサイトで広告が表示されます。",
   "uBlock Origin is turned on or off in Privacy & security.":
     "uBlock Origin は「プライバシーとセキュリティ」でオン・オフできます。",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "プロファイルのフォルダー",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "Hune がブックマーク、履歴、設定をこのコンピューターのどこに保存しているかを示します。",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "キーボードでタブ、履歴のページ、ブックマーク、コマンドへ移動します。キーは「ショートカット」にあります。",
+  "Palette finds open tabs": "パレットで開いているタブを検索",
+  "Palette finds history": "パレットで履歴を検索",
+  "Palette finds bookmarks": "パレットでブックマークを検索",
+  "Sleep when memory passes": "メモリがこの量を超えたらスリープ",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "Hune が合計でこのメモリを超えて使うと、古いタブから順にスリープ状態になります。",
+  "GB": "GB",
+  "Free memory when idle": "アイドル時にメモリを解放",
+  "While you are away, Hune gives back memory it no longer needs.": "離席中、Hune は不要になったメモリを解放します。",
+  "Links that ask for a new window": "新しいウィンドウを求めるリンク",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "新しいタブ、このタブ、または別のウィンドウで開きます。",
+  "This tab": "このタブ",
+  "New window": "新しいウィンドウ",
+  "Tab previews in the taskbar": "タスクバーでタブのプレビューを表示",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "Windows のタスクバーで Hune のアイコンにカーソルを合わせると、各タブが表示されます。",
+  "Quit when the last tab of a space closes": "スペースの最後のタブを閉じたら終了",
+  "Off: closing the last tab of a space opens a new one.": "オフ: スペースの最後のタブを閉じると、新しいタブが開きます。",
+  "Reset spaces": "スペースをリセット",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "スペースを初回起動時の状態に戻します。開いているタブはそのままです。",
+  "Click again to confirm": "もう一度クリックして確認",
+  "Spaces reset.": "スペースをリセットしました。",
+  "Backup of tabs and spaces": "タブとスペースのバックアップ",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "開いているタブとスペースのコピーをこのコンピューターに保存し、問題が起きた時に戻せるようにします。",
+  "Back up automatically": "自動でバックアップ",
+  "Save now": "今すぐ保存",
+  "Saved.": "保存しました。",
+  "Saved by you": "手動で保存",
+  "Before a restore": "復元する前",
+  "Restore": "復元",
+  "Restored.": "復元しました。",
+  "Restored. {n} tabs could not be reopened.": "復元しました。{n} 個のタブは再度開けませんでした。",
+  "Your open tabs are saved first, then replaced by this copy.": "開いているタブを先に保存してから、このコピーに置き換えます。",
+  "No backup yet.": "バックアップはまだありません。",
+  "1 tab": "1 個のタブ",
+  "{n} tabs": "{n} 個のタブ",
+  "1 space": "1 個のスペース",
+  "{n} spaces": "{n} 個のスペース",
+  "Not available in a private window.": "プライベートウィンドウでは利用できません。",
+  "Another backup is running. Try again in a moment.": "別のバックアップを実行中です。しばらくしてから再試行してください。",
+  "Backup is not available in this window.": "このウィンドウではバックアップは利用できません。",
+  "That did not work. Try again.": "うまくいきませんでした。もう一度お試しください。",
 };

@@ -516,4 +516,61 @@ globalThis.HuneLocales.ar = {
     "عند التشغيل يُنزَّل من addons.mozilla.org. عند الإيقاف تظهر الإعلانات في كل المواقع.",
   "uBlock Origin is turned on or off in Privacy & security.":
     "يُشغَّل uBlock Origin أو يُوقَف من الخصوصية والأمان.",
+
+  // hub taken over: backup, command palette, small settings (2026-12-05)
+  "Profile folder": "مجلد الملف الشخصي",
+  "Where Hune keeps your bookmarks, history and settings on this computer.":
+    "المكان الذي يحفظ فيه Hune إشاراتك المرجعية وسجلّ التصفح وإعداداتك على هذا الحاسوب.",
+  "Jump to a tab, a page of your history, a bookmark or a command from the keyboard. Its key is in Shortcuts.":
+    "انتقل إلى علامة تبويب أو صفحة من السجل أو إشارة مرجعية أو أمر من لوحة المفاتيح. اختصاره موجود في الاختصارات.",
+  "Palette finds open tabs": "تعثر اللوحة على علامات التبويب المفتوحة",
+  "Palette finds history": "تعثر اللوحة على السجل",
+  "Palette finds bookmarks": "تعثر اللوحة على الإشارات المرجعية",
+  "Sleep when memory passes": "السكون عند تجاوز الذاكرة",
+  "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
+    "تدخل علامات التبويب في وضع السكون أيضًا، الأقدم أولًا، عندما يستخدم Hune أكثر من هذا القدر من الذاكرة إجمالًا.",
+  "GB": "GB",
+  "Free memory when idle": "تحرير الذاكرة عند الخمول",
+  "While you are away, Hune gives back memory it no longer needs.":
+    "أثناء غيابك، يعيد Hune الذاكرة التي لم يعد يحتاجها.",
+  "Links that ask for a new window": "الروابط التي تطلب نافذة جديدة",
+  "Open them in a new tab, in this tab, or in a window of their own.":
+    "افتحها في علامة تبويب جديدة أو في هذه العلامة أو في نافذة مستقلة.",
+  "This tab": "علامة التبويب هذه",
+  "New window": "نافذة جديدة",
+  "Tab previews in the taskbar": "معاينات علامات التبويب في شريط المهام",
+  "Hover Hune's icon in the Windows taskbar to see each tab.":
+    "مرّر المؤشر على أيقونة Hune في شريط مهام Windows لرؤية كل علامة تبويب.",
+  "Quit when the last tab of a space closes": "الإغلاق عند إغلاق آخر علامة تبويب في مساحة",
+  "Off: closing the last tab of a space opens a new one.":
+    "متوقف: إغلاق آخر علامة تبويب في مساحة يفتح علامة جديدة.",
+  "Reset spaces": "إعادة ضبط المساحات",
+  "Puts the spaces back as on a first start. Your tabs stay open.":
+    "تعيد المساحات إلى حالتها عند أول تشغيل. تبقى علامات التبويب مفتوحة.",
+  "Click again to confirm": "انقر مرة أخرى للتأكيد",
+  "Spaces reset.": "أُعيد ضبط المساحات.",
+  "Backup of tabs and spaces": "نسخة احتياطية لعلامات التبويب والمساحات",
+  "A copy of your open tabs and spaces, kept on this computer, to come back to if something goes wrong.":
+    "نسخة من علامات التبويب والمساحات المفتوحة، محفوظة على هذا الحاسوب، للرجوع إليها إذا حدث خطأ ما.",
+  "Back up automatically": "النسخ الاحتياطي تلقائيًا",
+  "Save now": "حفظ الآن",
+  "Saved.": "تم الحفظ.",
+  "Saved by you": "محفوظة يدويًا",
+  "Before a restore": "قبل الاستعادة",
+  "Restore": "استعادة",
+  "Restored.": "تمت الاستعادة.",
+  "Restored. {n} tabs could not be reopened.":
+    "تمت الاستعادة. تعذّر إعادة فتح {n} من علامات التبويب.",
+  "Your open tabs are saved first, then replaced by this copy.":
+    "تُحفظ علامات التبويب المفتوحة أولًا، ثم تُستبدل بهذه النسخة.",
+  "No backup yet.": "لا توجد نسخة احتياطية بعد.",
+  "1 tab": "علامة تبويب واحدة",
+  "{n} tabs": "{n} علامات تبويب",
+  "1 space": "مساحة واحدة",
+  "{n} spaces": "{n} مساحات",
+  "Not available in a private window.": "غير متاحة في نافذة خاصة.",
+  "Another backup is running. Try again in a moment.":
+    "عملية نسخ احتياطي أخرى قيد التشغيل. حاول مرة أخرى بعد قليل.",
+  "Backup is not available in this window.": "النسخ الاحتياطي غير متاح في هذه النافذة.",
+  "That did not work. Try again.": "لم تنجح العملية. حاول مرة أخرى.",
 };
