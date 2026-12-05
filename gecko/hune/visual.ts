@@ -974,6 +974,16 @@ async function capture(
   try {
     await within(90_000, screen.prep(c));
     await c.m.setContext("chrome");
+    // Pages still loading were captured blank with spinners on a cold
+    // runner (run 47528573508, the day 1x window screens): wait for them.
+    await poll(
+      () =>
+        c.chrome(
+          "return gBrowser.tabs.some((t) => t.hasAttribute('busy'));",
+        ) as Promise<boolean>,
+      (busy) => !busy,
+      20,
+    );
     await sleep(c.settle);
     await maskProfiles(c);
     if (popupMode) {

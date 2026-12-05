@@ -487,8 +487,10 @@ Afternoon fixes (same build or later):
 
 One command takes a capture of every screen, day and night, at 100 % and
 200 %, and writes one page to look at them all. Nothing is clicked on your
-computer: the windows are headless, the pages are local, no real profile or
-browser of yours is read (the importer is pointed at an empty folder).
+computer: the windows are headless, the pages are local, no data of your
+browsers is read. The importer still lists the browsers it finds on the
+computer (names and profile counts, seen on 2026-12-05); every profile
+name is replaced by "Profile N" before a capture, or no capture is taken.
 
 On GitHub (no build on your side): run the Windows workflow with the test
 pass, `gh run list --workflow hune-gecko-windows.yml`, then

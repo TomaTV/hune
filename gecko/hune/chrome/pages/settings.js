@@ -1398,7 +1398,9 @@
       parts.forEach((k, i) => {
         if (i) dd.append("+");
         const kbd = document.createElement("kbd");
-        kbd.textContent = k;
+        // Key names stay as printed on the keyboard; "click" and "wheel"
+        // are words (locales/*.js).
+        kbd.textContent = t(k);
         dd.append(kbd);
       });
     };
