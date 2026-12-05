@@ -32,7 +32,7 @@
 
 import * as path from "@std/path";
 import { sessionKit } from "./qa.ts";
-import { CHANGED_RATIO, diffPngs, encodePng } from "./visual-diff.ts";
+import { diffPngs, encodePng, MIN_CHANGED_PIXELS } from "./visual-diff.ts";
 
 const { start, quit, poll, sleep, openTab, closeOtherTabs, consoleErrors } =
   sessionKit;
@@ -64,7 +64,7 @@ export interface Shot {
 
 export interface Change {
   name: string;
-  status: "same" | "changed" | "new";
+  status: "same" | "changed" | "new" | "removed";
   ratio?: number;
   changed?: number;
   sizeDiffers?: boolean;
@@ -92,11 +92,17 @@ export function shotName(s: Pick<Shot, "screen" | "theme" | "scale">): string {
   return `${s.screen}-${s.theme}-${s.scale}x.png`;
 }
 
-/** Compares every PNG of `current` with the one of the same name in `baseline`. */
+/**
+ * Compares every PNG of `current` with the one of the same name in
+ * `baseline`. A capture of the baseline that `current` lacks is "removed"
+ * (a screen gone, or one that failed this time); `inScope` limits that to
+ * the captures this run was meant to take (`--only`, `--themes`...).
+ */
 export async function compareFolders(
   baseline: string,
   current: string,
   diffDir: string,
+  inScope: (name: string) => boolean = () => true,
 ): Promise<Record<string, Change>> {
   const out: Record<string, Change> = {};
   Deno.mkdirSync(diffDir, { recursive: true });
@@ -117,7 +123,7 @@ export async function compareFolders(
       Deno.readFileSync(before),
       Deno.readFileSync(path.join(current, e.name)),
     );
-    const changed = d.ratio > CHANGED_RATIO || d.sizeDiffers;
+    const changed = d.changed > MIN_CHANGED_PIXELS || d.sizeDiffers;
     const change: Change = {
       name: e.name,
       status: changed ? "changed" : "same",
@@ -131,6 +137,10 @@ export async function compareFolders(
       change.diff = path.join(path.basename(diffDir), e.name);
     }
     out[e.name] = change;
+  }
+  for (const e of Deno.readDirSync(baseline)) {
+    if (!e.isFile || !e.name.endsWith(".png") || out[e.name]) continue;
+    if (inScope(e.name)) out[e.name] = { name: e.name, status: "removed" };
   }
   return out;
 }
@@ -240,6 +250,8 @@ export function renderReport(run: Run): string {
     }</code>: ${changedNames.length} changed, ${
       Object.values(changes).filter((c) => c.status === "new").length
     } new, ${
+      Object.values(changes).filter((c) => c.status === "removed").length
+    } removed, ${
       Object.values(changes).filter((c) => c.status === "same").length
     } unchanged.${
       changedNames.length
@@ -824,13 +836,29 @@ export const NOT_COVERED: Uncovered[] = [
 // ---------------------------------------------------------------------------
 // Capture
 
-function osScreenshot(file: string): Promise<boolean> {
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The part of the screen that is the Hune window (menus open inside it),
+ * never the whole desktop: the rectangle is clamped to the screen.
+ */
+function osScreenshot(file: string, r: Rect): Promise<boolean> {
   const script = `
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-    $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $v = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $w = New-Object System.Drawing.Rectangle ${Math.round(r.x)}, ${
+    Math.round(r.y)
+  }, ${Math.round(r.width)}, ${Math.round(r.height)}
+    $c = [System.Drawing.Rectangle]::Intersect($w, $v)
+    if ($c.Width -lt 100 -or $c.Height -lt 100) { exit 2 }
+    $bmp = New-Object System.Drawing.Bitmap $c.Width, $c.Height
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+    $g.CopyFromScreen($c.Left, $c.Top, 0, 0, $bmp.Size)
     $bmp.Save('${
     file.replaceAll("'", "''")
   }', [System.Drawing.Imaging.ImageFormat]::Png)`;
@@ -841,20 +869,46 @@ function osScreenshot(file: string): Promise<boolean> {
   }).output().then((o) => o.success);
 }
 
-/** Replaces the names of the computer's browser profiles in the page (importer). */
+/**
+ * Body of the script that hides the names of the computer's browser
+ * profiles in the importer (`.hune-import`, whatever the language) and
+ * returns what it saw. Tested in visual_test.ts with a fake document.
+ */
+export const MASK_SCRIPT = `
+  const box = document.querySelector(".hune-import");
+  if (!box) return { importer: false, left: [] };
+  let n = 0;
+  for (const o of box.querySelectorAll("select option")) {
+    o.textContent = "Profile " + (++n);
+  }
+  const left = [...box.querySelectorAll("select option")]
+    .map((o) => o.textContent).filter((t) => !/^Profile \\d+$/.test(t));
+  return { importer: true, masked: n, left };
+`;
+
+/**
+ * Hides the profile names before a capture. Throws when the script cannot
+ * run or leaves a name: a capture of the importer must never go out
+ * unmasked.
+ */
 async function maskProfiles(c: Ctx): Promise<void> {
   try {
     await c.m.setContext("content");
-    await within(
-      5000,
-      c.m.executeScript(
-        `let n = 0;
-         for (const o of document.querySelectorAll("select option")) {
-           if (/ used /.test(o.textContent)) o.textContent = "Profile " + (++n);
-         }`,
-      ),
+    const r = await within(5000, c.m.executeScript(MASK_SCRIPT)) as {
+      importer: boolean;
+      left: string[];
+    };
+    if (r?.left?.length) {
+      throw new Error("profile names left in the importer");
+    }
+  } catch (e) {
+    await c.m.setContext("chrome");
+    throw new Error(
+      `the importer could not be masked, no capture taken (${
+        e instanceof Error ? e.message : e
+      })`,
     );
-  } catch { /* a page with no script access has nothing to hide */ }
+  }
   await c.m.setContext("chrome");
 }
 
@@ -907,7 +961,8 @@ async function capture(
     await sleep(c.settle);
     await maskProfiles(c);
     if (popupMode) {
-      if (!await osScreenshot(path.join(out, file))) {
+      const rect = await c.m.send("WebDriver:GetWindowRect") as Rect;
+      if (!await osScreenshot(path.join(out, file), rect)) {
         throw new Error("the screen capture failed");
       }
     } else {
@@ -1174,6 +1229,13 @@ async function main(): Promise<void> {
     (IS_WINDOWS && !!Deno.env.get("GITHUB_ACTIONS") &&
       !Deno.args.includes("--no-popups"));
   const baseline = arg("--baseline", "");
+  const inCi = !!Deno.env.get("GITHUB_ACTIONS") ||
+    Deno.env.get("CI") === "true";
+  if (Deno.args.includes("--popups") && !inCi) {
+    throw new Error(
+      "--popups captures the screen of the machine: it runs on the CI only (CI=true), never on a desktop with your own windows",
+    );
+  }
 
   try {
     Deno.removeSync(path.join(out, "shots"), { recursive: true });
@@ -1254,6 +1316,16 @@ async function main(): Promise<void> {
       run.baseline,
       path.join(out, "shots"),
       path.join(out, "diff"),
+      (name) => {
+        const m = /^(.*)-(day|night)-(\d+)x\.png$/.exec(name);
+        if (!m) return false;
+        const [, screen, theme, scale] = m;
+        if (!themes.includes(theme) || !scales.includes(Number(scale))) {
+          return false;
+        }
+        const ran = shots.some((x) => x.screen === screen);
+        return screenIds.length ? screenIds.includes(screen) || ran : true;
+      },
     );
   }
   Deno.writeTextFileSync(
@@ -1267,14 +1339,33 @@ async function main(): Promise<void> {
 
   const captured = shots.filter((s) => s.file).length;
   const failed = shots.filter((s) =>
-    !s.file && s.group !== "popups" &&
+    !s.file && (s.group !== "popups" || popupsOn) &&
     s.screen !== "default-reminder"
   );
   const changed = Object.values(run.changes).filter((c) =>
-    c.status === "changed"
+    c.status === "changed" || c.status === "removed"
   );
+  const summary = Deno.env.get("GITHUB_STEP_SUMMARY");
+  if (summary) {
+    Deno.writeTextFileSync(
+      summary,
+      `### Visual bench\n\n${captured} captures, ${failed.length} failed${
+        failed.length
+          ? ":\n" +
+            failed.map((f) =>
+              `- ${f.screen} (${f.theme} ${f.scale}x): ${f.error}`
+            ).join("\n")
+          : ""
+      }${
+        baseline
+          ? `\n\n${changed.length} changed or removed against the baseline`
+          : ""
+      }\n\nThe report is \`visual-report.html\` in the \`visual\` artifact.\n`,
+      { append: true },
+    );
+  }
   console.log(
-    `[visual] ${captured} captures, ${failed.length} failed, ${changed.length} changed -> ${
+    `[visual] ${captured} captures, ${failed.length} failed, ${changed.length} changed or removed -> ${
       path.join(out, "visual-report.html")
     }`,
   );
@@ -1283,7 +1374,11 @@ async function main(): Promise<void> {
   }
   for (const c of changed) {
     console.log(
-      `  changed: ${c.name} (${((c.ratio ?? 0) * 100).toFixed(2)} %)`,
+      `  ${c.status}: ${c.name}${
+        c.status === "changed"
+          ? ` (${((c.ratio ?? 0) * 100).toFixed(2)} %)`
+          : ""
+      }`,
     );
   }
   Deno.exit(

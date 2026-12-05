@@ -508,10 +508,12 @@ bench cannot show.
 Comparing two runs: keep the `shots` folder of a run you checked by eye
 (not committed: the captures are of local test pages only, but they are
 big), then `--baseline <that folder>`. Every capture is compared with the
-one of the same name (pixel by pixel, a few levels of noise ignored); a
-changed screen has a red frame in the report and a `diff/` image with the
-changed pixels in red. `--fail-on-change` makes the command fail when a
-screen changed.
+one of the same name (pixel by pixel, a few levels of noise ignored per
+pixel); a screen with more than 16 changed pixels (a small icon, a border
+colour) has a red frame in the report and a `diff/` image with the changed
+pixels in red. A capture the baseline has and this run lacks (a screen gone,
+or one that failed) is listed as "removed". `--fail-on-change` makes the
+command fail when a screen changed or was removed.
 
 `about:hune-test` (or `hune://test`) shows the buttons, switches, fields,
 cards, colours and fonts of Hune on one screen, day and night. It is only in
@@ -520,13 +522,17 @@ release builds do not have it.
 
 Menus and panels (main menu, tab menu, page menu, space menu, downloads,
 address bar results, Ctrl+Tab): a headless window draws no popup, so these
-are taken from the screen of a real window. That is on by default on the
-Windows runner, off elsewhere (listed as not captured); `--popups` turns it
-on on your PC, but then a window opens on top of your work, so do it when you
-are not using the computer.
+are taken from the screen of a real window, cropped to the Hune window. That
+is on by default on the Windows runner and refused everywhere else:
+`--popups` stops with an error unless `CI=true` or `GITHUB_ACTIONS` is set,
+because a desktop with your own windows over Hune would end up in the
+captures. Elsewhere the popups are listed as not captured.
 
 On the runner the popups are cut by its small screen (1024 x 768): the menu
-is whole, the window behind it is not. The new tab is captured with its clock
+is whole, the window behind it is not. The profile names the importer finds
+on the computer are replaced by "Profile N" before every capture; if that
+cannot be done the capture is not taken and the screen is listed as failed.
+The job summary of the CI run gives the number of captures and failures. The new tab is captured with its clock
 and date off (they change every run and would mark every comparison).
 
 Not covered:

@@ -520,7 +520,7 @@ function applyPolicies(binDir: string, options: ApplyOptions): void {
   log("[hune] policies: distribution/policies.json written");
 }
 
-function applyChrome(binDir: string, options: ApplyOptions): void {
+export function applyChrome(binDir: string, options: ApplyOptions): void {
   const log = options.log ?? console.log;
   const src = path.join(HUNE_DIR, "chrome");
   if (!existsSync(src)) return;

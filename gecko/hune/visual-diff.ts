@@ -219,8 +219,12 @@ export function diffImages(a: Image, b: Image, tolerance = 8): Diff {
   };
 }
 
-/** A screen counts as changed above this share of changed pixels. */
-export const CHANGED_RATIO = 0.0005;
+/**
+ * A screen counts as changed above this many changed pixels: a small icon
+ * or a border colour moves more than that, anti-aliasing noise (already
+ * tolerated per pixel) does not.
+ */
+export const MIN_CHANGED_PIXELS = 16;
 
 export async function diffPngs(
   before: Uint8Array,
