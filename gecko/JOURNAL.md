@@ -2338,3 +2338,28 @@ by one against what Hune uses. The full table is in `docs/light.md`,
   in 40 s (5 other PDF cases drawn; the same intermittent case as
   QA-LAPTOP.md item 5); run 47498485135 (commit 95bce40): 17 of 17 green,
   `features` included.
+
+## 2026-12-05 - The QA PDF check fails at random (issue #49, `features/pdf-instable`)
+
+- **Evidence** (artifact `hune-qa` of run 47494118616, `qa-pages.json`, de-night):
+  the 12 pages before the PDF load (titles read, 0 to 3 console errors); the
+  PDF tab stays blank (white screenshot, `title` empty, no `#viewer` ever)
+  and its only console error is `NS_ERROR_UNEXPECTED ...
+  nsIScriptSecurityManager.getLoadContextContentPrincipal` from
+  `chrome://global/content/elements/browser-custom-element.mjs:1`, none from
+  Hune. The same PDF drew in the 5 other locale/theme runs of that run. The
+  other failed runs (47486481560 fr-night, 47488129263 de-day, 47496767237
+  fr-day) failed the same way, on a random locale. Only the PDF fails: it is
+  the one page whose `file:` load is turned into pdf.js by a stream converter.
+- **Cause**: no harness bug proven from the logs. The tab never gets a load
+  context, an error raised inside Firefox's own browser element: a Gecko-side
+  race on the PDF load. A harness weakness was fixed anyway: the new tab was
+  taken as "the last window handle" while the previous tab could still be
+  closing; the tab is now addressed by its browsing context id and closing
+  is waited for (`openTab`, `closeOtherTabs` in `hune/qa.ts`).
+- **Fix**: the PDF waits 15 s; if not drawn, its state is dumped
+  (`pdf-retry-<locale>-<theme>` in `qa-pages.json`) and one fresh tab is
+  tried for 40 s. A failure after that is still a finding. The retry is
+  allowed because the cause is in Gecko, not in Hune or the harness.
+- A run of the harness-only change (e179e6b), 47510268666, was green; a
+  second run was cancelled (rule: no CI while investigating).

@@ -591,10 +591,22 @@ async function checkPages(
         try {
           await openTab(m, p.url);
           // pdf.js on a busy runner once took longer than 20 s (QA-LAPTOP.md 5).
-          const wait = p.name === "pdf" ? 40 : 20;
+          const wait = p.name === "pdf" ? 15 : 20;
           loaded = Boolean(
             await poll(() => m.executeScript(p.ready), Boolean, wait),
           );
+          if (!loaded && p.name === "pdf") {
+            // Issue #49: now and then Gecko leaves the PDF tab blank (no load
+            // context, NS_ERROR_UNEXPECTED from browser-custom-element.mjs,
+            // nothing from Hune). One fresh tab; the first state is kept.
+            d[`pdf-retry-${label}`] = await pdfState(m);
+            await openTab(m, p.url);
+            await closeOtherTabs(m);
+            await m.setContext("content");
+            loaded = Boolean(
+              await poll(() => m.executeScript(p.ready), Boolean, 40),
+            );
+          }
           if (!loaded && p.name === "pdf") error = await pdfState(m);
           title = await m.getTitle();
           await sleep(1500); // late errors and fonts
@@ -624,7 +636,10 @@ async function checkPages(
           f.push(finding(
             "pages",
             `${p.name} (${label}) did not load`,
-            error || `page not drawn after ${p.name === "pdf" ? 40 : 20} s`,
+            error ||
+              `page not drawn after ${
+                p.name === "pdf" ? "15 s and a fresh tab (40 s)" : "20 s"
+              }`,
             p.name === "pdf" || p.name === "certerror"
               ? "visible bug"
               : "blocks daily use",
