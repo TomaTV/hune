@@ -5,7 +5,7 @@
 
 import i18next from "i18next";
 
-export const TAB_INLINE_EDIT_PREF = "floorp.tabs.inlineUrlEdit.enabled";
+export const TAB_INLINE_EDIT_PREF = "hune.tabs.inlineUrlEdit.enabled";
 export const TAB_INLINE_EDIT_INPUT_ID = "floorp-tab-inline-url-editor";
 export const TAB_INLINE_EDIT_CONTEXT_ITEM_ID =
   "floorp-tab-inline-url-editor-context-item";

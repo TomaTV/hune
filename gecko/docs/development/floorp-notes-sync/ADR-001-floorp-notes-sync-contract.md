@@ -7,7 +7,7 @@
 
 ## Context
 
-Floorp Notes exist on Desktop (Firefox-style `floorp.browser.note.memos`
+Floorp Notes exist on Desktop (Firefox-style `hune.browser.note.memos`
 preference) and iOS (local-only archive). Both clients must eventually share the
 same Notes data through the FxA/Application Services `sync15` preference sync
 path without ever silently losing user content. The iOS implementation already

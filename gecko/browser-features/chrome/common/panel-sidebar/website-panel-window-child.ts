@@ -19,7 +19,7 @@ import {
   unregisterWebPanelBrowserId,
 } from "./utils/web-panel-browser-registry.ts";
 
-const PANEL_SIDEBAR_DATA_PREF_NAME = "floorp.panelSidebar.data";
+const PANEL_SIDEBAR_DATA_PREF_NAME = "hune.panelSidebar.data";
 
 interface WebPanelTabBrowser {
   selectedTab: XULElement;

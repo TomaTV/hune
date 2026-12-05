@@ -8,7 +8,7 @@ import { launchDevPorts } from "./dev_port_offset.ts";
  * of this launch resolves to the port actually served. */
 const launchDevPort = launchDevPorts();
 
-const HTTP_LOADER_PREF = "nora.dev.allow_http_loader";
+const HTTP_LOADER_PREF = "hune.dev.allow_http_loader";
 
 async function importWithRetry(
   url: string,

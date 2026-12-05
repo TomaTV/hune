@@ -77,10 +77,10 @@ export async function saveWorkspaceSettings(
 
   // Finish each write before reporting success or failure to the save queue.
   await rpc.setStringPref(
-    "floorp.workspaces.v4.config",
+    "hune.workspaces.v4.config",
     JSON.stringify(newConfigs),
   );
-  await rpc.setBoolPref("floorp.workspaces.enabled", Boolean(settings.enabled));
+  await rpc.setBoolPref("hune.workspaces.enabled", Boolean(settings.enabled));
 }
 
 export async function getWorkspaceSettings(): Promise<
@@ -101,7 +101,7 @@ export async function getWorkspaceSettings(): Promise<
 }
 
 async function getWorkspacesEnabled(): Promise<boolean | null> {
-  return await rpc.getBoolPref("floorp.workspaces.enabled");
+  return await rpc.getBoolPref("hune.workspaces.enabled");
 }
 
 async function getWorkspacesConfigsExcludeEnabled(): Promise<
@@ -117,7 +117,7 @@ async function getWorkspacesConfigsExcludeEnabled(): Promise<
     exitOnLastTabClose: false,
   };
 
-  const result = await rpc.getStringPref("floorp.workspaces.v4.config");
+  const result = await rpc.getStringPref("hune.workspaces.v4.config");
   if (!result) {
     return defaultConfigs;
   }

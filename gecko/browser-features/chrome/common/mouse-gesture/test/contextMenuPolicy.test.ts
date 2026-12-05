@@ -6,7 +6,7 @@ import { handleContextMenuAfterMouseUp } from "../context-menu-policy.ts";
 
 function testContextMenuTiming(): void {
   const pref = "ui.context_menus.after_mouseup";
-  const legacyPref = "floorp.mousegesture.last_enabled_state";
+  const legacyPref = "hune.mousegesture.last_enabled_state";
   const saved = [pref, legacyPref].map((name) => ({
     name,
     value: Services.prefs.prefHasUserValue(name)

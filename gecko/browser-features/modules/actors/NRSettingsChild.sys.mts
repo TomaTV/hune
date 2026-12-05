@@ -106,7 +106,7 @@ export class NRSettingsChild extends JSWindowActorChild {
       return;
     }
     this.sendQuery("openExternalLink", { url }).catch((error) =>
-      console.error("[noraneko] NROpenExternalLink failed", error)
+      console.error("[hune] NROpenExternalLink failed", error)
     );
   }
 

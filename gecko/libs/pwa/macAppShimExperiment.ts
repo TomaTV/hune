@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 export const MAC_APP_SHIM_EXPERIMENT_ID = "pwa_mac_app_shim";
-export const MAC_APP_SHIM_PREF = "floorp.browser.nativeApp.appShim.enabled";
+export const MAC_APP_SHIM_PREF = "hune.browser.nativeApp.appShim.enabled";
 
 export interface MacAppShimEnrollment {
   id: string;

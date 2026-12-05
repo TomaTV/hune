@@ -89,7 +89,7 @@ function getWorkspaceData(): {
   order: string[];
   defaultID: string;
 } | null {
-  const WORKSPACE_DATA_PREF_NAME = "floorp.workspaces.v4.store";
+  const WORKSPACE_DATA_PREF_NAME = "hune.workspaces.v4.store";
   try {
     const prefValue = Services.prefs.getStringPref(
       WORKSPACE_DATA_PREF_NAME,

@@ -38,10 +38,10 @@ const MARIONETTE_PORT_FILE = path.join(
   "_dist",
   "marionette-port.txt",
 );
-const TEST_FILTER_PREF = "nora.tests.filter";
-const TEST_FILTER_COUNT_PREF = "nora.tests.filter.count";
-const TEST_FILTER_ITEM_PREF_PREFIX = "nora.tests.filter.";
-const TEST_RUN_ID_PREF = "nora.tests.run_id";
+const TEST_FILTER_PREF = "hune.tests.filter";
+const TEST_FILTER_COUNT_PREF = "hune.tests.filter.count";
+const TEST_FILTER_ITEM_PREF_PREFIX = "hune.tests.filter.";
+const TEST_RUN_ID_PREF = "hune.tests.run_id";
 const TEST_CONTROL_FILE = "nora-tests-control.json";
 const TEST_CONTROL_SCHEMA_VERSION = 1;
 const MAX_TEST_EXECUTION_TIMEOUT_MS = 1_800_000;
@@ -2188,7 +2188,7 @@ async function main(): Promise<number> {
     if (runningBeforeConnect && scopedRun) {
       writeLine(
         "ERROR",
-        "A running test browser was detected. Scoped runs require nora.tests.filter and nora.tests.run_id to be written before browser startup.",
+        "A running test browser was detected. Scoped runs require hune.tests.filter and hune.tests.run_id to be written before browser startup.",
       );
       writeLine(
         "ERROR",

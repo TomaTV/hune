@@ -6,7 +6,7 @@ import { StatusBarManager } from "../statusbar-manager.tsx";
 import { assertEquals, runTests } from "../../../test/utils/test_harness.ts";
 import type { Fixture } from "./types.ts";
 
-const pref = "noraneko.statusbar.enable";
+const pref = "hune.statusbar.enable";
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 // Keep native MutationObservers and Solid ownership. Chrome stubs exist only

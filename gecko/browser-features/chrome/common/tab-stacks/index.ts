@@ -34,8 +34,8 @@ import { PROXY_DRAG_END_EVENT, proxyDragLifecycle } from "./proxy-drag.ts";
 import { initializeTabStacksWhenReady } from "./startup.ts";
 import type { TabStacksChrome, TabStacksStartupWindow } from "./types.ts";
 
-export const ENABLED_PREF = "floorp.tabstacks.enabled";
-export const GROUP_KINDS_PREF = "floorp.tabstacks.groupKinds";
+export const ENABLED_PREF = "hune.tabstacks.enabled";
+export const GROUP_KINDS_PREF = "hune.tabstacks.groupKinds";
 
 /** Stacked-layers glyph: a chip's "favicon" at rest, so chips swap
  * icon -> X on hover exactly like tabs do (they have no favicon of their
@@ -286,7 +286,7 @@ export default class TabStacks extends NoraComponentBase {
     }
     if (!Services.prefs.getBoolPref(ENABLED_PREF, false)) {
       this.logger.info(
-        "Tab stacks disabled (floorp.tabstacks.enabled=false).",
+        "Tab stacks disabled (hune.tabstacks.enabled=false).",
       );
       return;
     }

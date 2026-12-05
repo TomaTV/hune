@@ -6,7 +6,7 @@ async function liveOperation(action, args) {
   if (
     Services.dirsvc.get("ProfD", Ci.nsIFile).path !== args.profile ||
     Services.prefs.getStringPref(
-        "floorp.workspaces.sync.acceptance-profile",
+        "hune.workspaces.sync.acceptance-profile",
         "",
       ) !== args.client
   ) throw new Error("Dedicated QA profile mismatch");
@@ -97,19 +97,19 @@ async function liveOperation(action, args) {
     );
   const metadata = (id) => {
     const store = JSON.parse(
-      Services.prefs.getStringPref("floorp.workspaces.v4.store"),
+      Services.prefs.getStringPref("hune.workspaces.v4.store"),
     );
     return store.data.find(([key]) => key === id)?.[1] ?? null;
   };
   const editMetadata = (id, update) => {
     const store = JSON.parse(
-      Services.prefs.getStringPref("floorp.workspaces.v4.store"),
+      Services.prefs.getStringPref("hune.workspaces.v4.store"),
     );
     store.data = store.data.map((
       [key, value],
     ) => [key, key === id ? { ...value, ...update } : value]);
     Services.prefs.setStringPref(
-      "floorp.workspaces.v4.store",
+      "hune.workspaces.v4.store",
       JSON.stringify(store),
     );
   };

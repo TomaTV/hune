@@ -11,7 +11,7 @@ For real external URL opens:
   local container mappings. Cold launches and new windows retain external
   requests on owned `about:blank` placeholders until
   `floorp-workspace-container-ready`; the site is not requested before then.
-  Builds without `floorp.workspaces.containerSync.enabled` retain the older
+  Builds without `hune.workspaces.containerSync.enabled` retain the older
   persisted default-workspace fallback.
 - Firefox's host guesses, including a valid guess of **0**, retain precedence.
 - Explicit container 0/N in normal link/tab APIs retains precedence.

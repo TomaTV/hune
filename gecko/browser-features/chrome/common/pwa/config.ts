@@ -10,12 +10,12 @@ import { defaultEnabled, strDefaultConfig } from "./default-pref";
 import { isRight } from "fp-ts/Either";
 
 // Initialize default preferences if they don't exist
-if (!Services.prefs.prefHasUserValue("floorp.browser.ssb.enabled")) {
-  Services.prefs.setBoolPref("floorp.browser.ssb.enabled", defaultEnabled);
+if (!Services.prefs.prefHasUserValue("hune.browser.ssb.enabled")) {
+  Services.prefs.setBoolPref("hune.browser.ssb.enabled", defaultEnabled);
 }
 
-if (!Services.prefs.prefHasUserValue("floorp.browser.ssb.config")) {
-  Services.prefs.setStringPref("floorp.browser.ssb.config", strDefaultConfig);
+if (!Services.prefs.prefHasUserValue("hune.browser.ssb.config")) {
+  Services.prefs.setStringPref("hune.browser.ssb.config", strDefaultConfig);
 }
 
 export class PwaConfig {
@@ -26,7 +26,7 @@ export class PwaConfig {
     const initialize = () => {
       this.enabled = createSignal(
         Services.prefs.getBoolPref(
-          "floorp.browser.ssb.enabled",
+          "hune.browser.ssb.enabled",
           defaultEnabled,
         ),
       );
@@ -54,7 +54,7 @@ export class PwaConfig {
 
       const initialConfig = loadConfig(
         Services.prefs.getStringPref(
-          "floorp.browser.ssb.config",
+          "hune.browser.ssb.config",
           strDefaultConfig,
         ),
       );
@@ -65,27 +65,27 @@ export class PwaConfig {
       const [config] = this.config;
 
       createEffect(() => {
-        Services.prefs.setBoolPref("floorp.browser.ssb.enabled", enabled());
+        Services.prefs.setBoolPref("hune.browser.ssb.enabled", enabled());
       });
 
       createEffect(() => {
         Services.prefs.setStringPref(
-          "floorp.browser.ssb.config",
+          "hune.browser.ssb.config",
           JSON.stringify(config()),
         );
       });
 
       const enabledObserver = () =>
         this.enabled[1](
-          Services.prefs.getBoolPref("floorp.browser.ssb.enabled"),
+          Services.prefs.getBoolPref("hune.browser.ssb.enabled"),
         );
       Services.prefs.addObserver(
-        "floorp.browser.ssb.enabled",
+        "hune.browser.ssb.enabled",
         enabledObserver,
       );
       onCleanup(() => {
         Services.prefs.removeObserver(
-          "floorp.browser.ssb.enabled",
+          "hune.browser.ssb.enabled",
           enabledObserver,
         );
       });
@@ -94,17 +94,17 @@ export class PwaConfig {
         this.config[1](
           loadConfig(
             Services.prefs.getStringPref(
-              "floorp.browser.ssb.config",
+              "hune.browser.ssb.config",
               strDefaultConfig,
             ),
           ),
         );
       };
 
-      Services.prefs.addObserver("floorp.browser.ssb.config", configObserver);
+      Services.prefs.addObserver("hune.browser.ssb.config", configObserver);
       onCleanup(() => {
         Services.prefs.removeObserver(
-          "floorp.browser.ssb.config",
+          "hune.browser.ssb.config",
           configObserver,
         );
       });

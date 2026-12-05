@@ -16,7 +16,7 @@ import type {
   HoverReloadUnloadTarget,
 } from "./types.ts";
 
-export const ENABLED_PREF = "floorp.tabs.hoverReload.enabled";
+export const ENABLED_PREF = "hune.tabs.hoverReload.enabled";
 export const HOVER_DELAY_MS = 700;
 export const ROOT_ATTR = "floorp-hover-reload";
 export const STAMP_ATTR = "floorp-show-refresh";

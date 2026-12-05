@@ -88,7 +88,7 @@ export async function runAllTests() {
     {
       name: "Preference changes migrate and persist the corrected key",
       fn: async () => {
-        const name = "floorp.design.configs";
+        const name = "hune.design.configs";
         const original = Services.prefs.getStringPref(name);
         try {
           for (const enabled of [true, false]) {

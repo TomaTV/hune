@@ -93,7 +93,7 @@ function testPanelSidebarPosition(): void {
 // ---------------------------------------------------------------------------
 
 function testSidebarDataPrefReadable(): void {
-  const prefName = "floorp.browser.sidebar2.data";
+  const prefName = "hune.browser.sidebar2.data";
   let threw = false;
   try {
     // The pref may or may not exist; getStringPref with a default should not throw
@@ -101,7 +101,7 @@ function testSidebarDataPrefReadable(): void {
   } catch {
     threw = true;
   }
-  assert(!threw, "reading floorp.browser.sidebar2.data pref should not throw");
+  assert(!threw, "reading hune.browser.sidebar2.data pref should not throw");
 }
 
 // ---------------------------------------------------------------------------

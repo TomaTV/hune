@@ -42,7 +42,7 @@ function withIntPrefs(prefs: [string, number][], fn: () => void): void {
 // ---------------------------------------------------------------------------
 
 function testInterfaceDefaultProton(): void {
-  withIntPref("floorp.browser.user.interface", 0, () => {
+  withIntPref("hune.browser.user.interface", 0, () => {
     assertEquals(
       getOldInterfaceConfig(),
       "proton",
@@ -54,8 +54,8 @@ function testInterfaceDefaultProton(): void {
 function testInterfaceCase3DefaultLepton(): void {
   withIntPrefs(
     [
-      ["floorp.browser.user.interface", 3],
-      ["floorp.lepton.interface", 0],
+      ["hune.browser.user.interface", 3],
+      ["hune.lepton.interface", 0],
     ],
     () => {
       assertEquals(
@@ -70,8 +70,8 @@ function testInterfaceCase3DefaultLepton(): void {
 function testInterfaceCase3Photon(): void {
   withIntPrefs(
     [
-      ["floorp.browser.user.interface", 3],
-      ["floorp.lepton.interface", 1],
+      ["hune.browser.user.interface", 3],
+      ["hune.lepton.interface", 1],
     ],
     () => {
       assertEquals(
@@ -86,8 +86,8 @@ function testInterfaceCase3Photon(): void {
 function testInterfaceCase3Protonfix(): void {
   withIntPrefs(
     [
-      ["floorp.browser.user.interface", 3],
-      ["floorp.lepton.interface", 3],
+      ["hune.browser.user.interface", 3],
+      ["hune.lepton.interface", 3],
     ],
     () => {
       assertEquals(
@@ -100,7 +100,7 @@ function testInterfaceCase3Protonfix(): void {
 }
 
 function testInterfaceCase8Fluerial(): void {
-  withIntPref("floorp.browser.user.interface", 8, () => {
+  withIntPref("hune.browser.user.interface", 8, () => {
     assertEquals(
       getOldInterfaceConfig(),
       "fluerial",
@@ -114,7 +114,7 @@ function testInterfaceCase8Fluerial(): void {
 // ---------------------------------------------------------------------------
 
 function testTabbarStyleHorizontal(): void {
-  withIntPref("floorp.tabbar.style", 0, () => {
+  withIntPref("hune.tabbar.style", 0, () => {
     assertEquals(
       getOldTabbarStyleConfig(),
       "horizontal",
@@ -124,7 +124,7 @@ function testTabbarStyleHorizontal(): void {
 }
 
 function testTabbarStyleMultirow(): void {
-  withIntPref("floorp.tabbar.style", 1, () => {
+  withIntPref("hune.tabbar.style", 1, () => {
     assertEquals(
       getOldTabbarStyleConfig(),
       "multirow",
@@ -134,7 +134,7 @@ function testTabbarStyleMultirow(): void {
 }
 
 function testTabbarStyleVertical(): void {
-  withIntPref("floorp.tabbar.style", 2, () => {
+  withIntPref("hune.tabbar.style", 2, () => {
     assertEquals(
       getOldTabbarStyleConfig(),
       "vertical",
@@ -148,7 +148,7 @@ function testTabbarStyleVertical(): void {
 // ---------------------------------------------------------------------------
 
 function testTabbarPositionDefault(): void {
-  withIntPref("floorp.browser.tabbar.settings", 0, () => {
+  withIntPref("hune.browser.tabbar.settings", 0, () => {
     assertEquals(
       getOldTabbarPositionConfig(),
       "default",
@@ -158,7 +158,7 @@ function testTabbarPositionDefault(): void {
 }
 
 function testTabbarPositionHide(): void {
-  withIntPref("floorp.browser.tabbar.settings", 1, () => {
+  withIntPref("hune.browser.tabbar.settings", 1, () => {
     assertEquals(
       getOldTabbarPositionConfig(),
       "hide-horizontal-tabbar",
@@ -168,7 +168,7 @@ function testTabbarPositionHide(): void {
 }
 
 function testTabbarPositionOptimise(): void {
-  withIntPref("floorp.browser.tabbar.settings", 2, () => {
+  withIntPref("hune.browser.tabbar.settings", 2, () => {
     assertEquals(
       getOldTabbarPositionConfig(),
       "optimise-to-vertical-tabbar",
@@ -178,7 +178,7 @@ function testTabbarPositionOptimise(): void {
 }
 
 function testTabbarPositionBottomNav(): void {
-  withIntPref("floorp.browser.tabbar.settings", 3, () => {
+  withIntPref("hune.browser.tabbar.settings", 3, () => {
     assertEquals(
       getOldTabbarPositionConfig(),
       "bottom-of-navigation-toolbar",
@@ -188,7 +188,7 @@ function testTabbarPositionBottomNav(): void {
 }
 
 function testTabbarPositionBottomWindow(): void {
-  withIntPref("floorp.browser.tabbar.settings", 4, () => {
+  withIntPref("hune.browser.tabbar.settings", 4, () => {
     assertEquals(
       getOldTabbarPositionConfig(),
       "bottom-of-window",
@@ -202,7 +202,7 @@ function testTabbarPositionBottomWindow(): void {
 // ---------------------------------------------------------------------------
 
 function testInterfaceInvalidValueReturnsProton(): void {
-  withIntPref("floorp.browser.user.interface", 99, () => {
+  withIntPref("hune.browser.user.interface", 99, () => {
     assertEquals(
       getOldInterfaceConfig(),
       "proton",
@@ -214,8 +214,8 @@ function testInterfaceInvalidValueReturnsProton(): void {
 function testInterfaceCase3InvalidLeptonReturnsLepton(): void {
   withIntPrefs(
     [
-      ["floorp.browser.user.interface", 3],
-      ["floorp.lepton.interface", 99],
+      ["hune.browser.user.interface", 3],
+      ["hune.lepton.interface", 99],
     ],
     () => {
       assertEquals(
@@ -228,7 +228,7 @@ function testInterfaceCase3InvalidLeptonReturnsLepton(): void {
 }
 
 function testTabbarStyleInvalidValueReturnsHorizontal(): void {
-  withIntPref("floorp.tabbar.style", 99, () => {
+  withIntPref("hune.tabbar.style", 99, () => {
     assertEquals(
       getOldTabbarStyleConfig(),
       "horizontal",
@@ -238,7 +238,7 @@ function testTabbarStyleInvalidValueReturnsHorizontal(): void {
 }
 
 function testTabbarPositionInvalidValueReturnsDefault(): void {
-  withIntPref("floorp.browser.tabbar.settings", 99, () => {
+  withIntPref("hune.browser.tabbar.settings", 99, () => {
     assertEquals(
       getOldTabbarPositionConfig(),
       "default",

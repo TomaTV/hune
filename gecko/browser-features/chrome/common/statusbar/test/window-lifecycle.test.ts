@@ -49,9 +49,9 @@ async function closeNativeWindow(win: StatusbarTestWindow): Promise<void> {
 }
 
 async function testNativeOwnerClosePreservesArea(): Promise<void> {
-  const hadPref = Services.prefs.prefHasUserValue("noraneko.statusbar.enable");
+  const hadPref = Services.prefs.prefHasUserValue("hune.statusbar.enable");
   const previous = Services.prefs.getBoolPref(
-    "noraneko.statusbar.enable",
+    "hune.statusbar.enable",
     false,
   );
   const originalPlacements = browserWindow.CustomizableUI.getWidgetIdsInArea(
@@ -61,7 +61,7 @@ async function testNativeOwnerClosePreservesArea(): Promise<void> {
   let first: StatusbarTestWindow | null = null;
   let survivor: StatusbarTestWindow | null = null;
   try {
-    Services.prefs.setBoolPref("noraneko.statusbar.enable", true);
+    Services.prefs.setBoolPref("hune.statusbar.enable", true);
     first = browserWindow.OpenBrowserWindow();
     await waitFor(
       () =>
@@ -103,9 +103,9 @@ async function testNativeOwnerClosePreservesArea(): Promise<void> {
     if (first && !first.closed) first.close();
     if (survivor && !survivor.closed) survivor.close();
     if (hadPref) {
-      Services.prefs.setBoolPref("noraneko.statusbar.enable", previous);
+      Services.prefs.setBoolPref("hune.statusbar.enable", previous);
     } else {
-      Services.prefs.clearUserPref("noraneko.statusbar.enable");
+      Services.prefs.clearUserPref("hune.statusbar.enable");
     }
   }
 }

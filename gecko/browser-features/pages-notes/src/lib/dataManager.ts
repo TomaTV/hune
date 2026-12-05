@@ -14,7 +14,7 @@ export {
   precedes,
 } from "./merge.ts";
 
-export const NOTES_PREF_NAME = "floorp.browser.note.memos";
+export const NOTES_PREF_NAME = "hune.browser.note.memos";
 
 export interface NotesData {
   ids?: string[];
@@ -130,11 +130,11 @@ export async function loadSyncState(
       return { state: parsed as SyncState, context: read.context };
     }
     console.warn(
-      "[Floorp Notes] Sync state pref has unexpected shape, resetting to empty.",
+      "[Hune Notes] Sync state pref has unexpected shape, resetting to empty.",
     );
     return { state: emptySyncState(), context: read.context };
   } catch (e) {
-    console.warn("[Floorp Notes] Failed to parse sync state, resetting:", e);
+    console.warn("[Hune Notes] Failed to parse sync state, resetting:", e);
     return { state: emptySyncState(), context: read.context };
   }
 }

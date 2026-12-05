@@ -5,8 +5,8 @@ import { PwaConfig } from "../config.ts";
 import type { PwaConfigTestInstance } from "./types.ts";
 import { assertEquals, runTests } from "../../../test/utils/test_harness.ts";
 
-const ENABLED_PREF = "floorp.browser.ssb.enabled";
-const CONFIG_PREF = "floorp.browser.ssb.config";
+const ENABLED_PREF = "hune.browser.ssb.enabled";
+const CONFIG_PREF = "hune.browser.ssb.config";
 // The production singleton keeps its private constructor. Exercise that same
 // constructor with a test-owned lifetime, using the real preference service.
 const TestPwaConfig = PwaConfig as unknown as {

@@ -5,14 +5,14 @@ import type {} from "solid-styled-jsx";
 
 export class DownloadBarManager {
   _showDownloadBar = createSignal(
-    Services.prefs.getBoolPref("noraneko.downloadbar.enable", false),
+    Services.prefs.getBoolPref("hune.downloadbar.enable", false),
   );
   showDownloadBar = this._showDownloadBar[0];
   setShowDownloadBar = this._showDownloadBar[1];
   constructor() {
     //? this effect will not called when pref is changed to same value.
     Services.prefs.addObserver(
-      "noraneko.downloadbar.enable",
+      "hune.downloadbar.enable",
       this.observerDownloadbarPref,
     );
     if (!globalThis.gFloorp) {
@@ -26,7 +26,7 @@ export class DownloadBarManager {
   init() {
     createEffect(() => {
       Services.prefs.setBoolPref(
-        "noraneko.downloadbar.enable",
+        "hune.downloadbar.enable",
         this.showDownloadBar(),
       );
     });
@@ -39,7 +39,7 @@ export class DownloadBarManager {
   //if we use just method, `this` will be broken
   private observerDownloadbarPref = () => {
     this.setShowDownloadBar((_prev) => {
-      return Services.prefs.getBoolPref("noraneko.downloadbar.enable");
+      return Services.prefs.getBoolPref("hune.downloadbar.enable");
     });
   };
 }

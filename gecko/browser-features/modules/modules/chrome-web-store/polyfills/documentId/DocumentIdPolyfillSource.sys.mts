@@ -96,7 +96,7 @@ export const DOCUMENT_ID_POLYFILL_SOURCE = `
 
     log(...args) {
       if (this.debugMode) {
-        console.log("[Floorp DocumentId Polyfill]", ...args);
+        console.log("[Hune DocumentId Polyfill]", ...args);
       }
     }
 
@@ -182,7 +182,7 @@ export const DOCUMENT_ID_POLYFILL_SOURCE = `
 
   function installDocumentIdPolyfill(options) {
     if (typeof chrome === "undefined") {
-      console.warn("[Floorp DocumentId Polyfill] Not in extension context");
+      console.warn("[Hune DocumentId Polyfill] Not in extension context");
       return false;
     }
 
@@ -217,7 +217,7 @@ export const DOCUMENT_ID_POLYFILL_SOURCE = `
     }
 
     if (options?.debug) {
-      console.log("[Floorp DocumentId Polyfill] Successfully installed");
+      console.log("[Hune DocumentId Polyfill] Successfully installed");
     }
 
     return true;

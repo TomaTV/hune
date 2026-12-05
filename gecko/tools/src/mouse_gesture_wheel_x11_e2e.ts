@@ -2,8 +2,8 @@
 
 import { MarionetteClient } from "./browser_connector.ts";
 
-const ENABLED_PREF = "floorp.mousegesture.enabled";
-const CONFIG_PREF = "floorp.mousegesture.config";
+const ENABLED_PREF = "hune.mousegesture.enabled";
+const CONFIG_PREF = "hune.mousegesture.config";
 const PREVENTION_TIMEOUT_MS = 500;
 const SAFE_SCROLL_UP_ACTION = "gecko-zoom-in";
 const SAFE_SCROLL_DOWN_ACTION = "gecko-zoom-out";

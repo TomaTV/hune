@@ -155,7 +155,7 @@ export const RichTextEditor = ({ onChange, initialContent }: RichTextEditorProps
                 .setMeta("addToHistory", false)
                 .run();
         } catch (error) {
-            console.error("[Floorp Notes] Failed to apply editor content:", error);
+            console.error("[Hune Notes] Failed to apply editor content:", error);
         }
     }, [editor, initialContent]);
 

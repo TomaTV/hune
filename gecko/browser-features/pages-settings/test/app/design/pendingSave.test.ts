@@ -13,9 +13,9 @@ import {
 } from "../../../src/app/design/dataManager.ts";
 import type { TabbarStyle } from "#features-chrome/common/designs/utils/tabbar-style-sync.ts";
 
-const CONFIG = "floorp.design.configs";
+const CONFIG = "hune.design.configs";
 const NATIVE = "sidebar.verticalTabs";
-const SPLIT = "floorp.splitView.dragToSplitCreate.enabled";
+const SPLIT = "hune.splitView.dragToSplitCreate.enabled";
 
 async function withState(fn: () => Promise<void>): Promise<void> {
   const config = Services.prefs.getStringPref(CONFIG);

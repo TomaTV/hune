@@ -25,11 +25,11 @@ export function savePanelSidebarSettings(
 ): Promise<void> {
   const { enabled, ...configData } = data;
   const write = async () => {
-    const previous = await rpc.getStringPref("floorp.panelSidebar.config");
+    const previous = await rpc.getStringPref("hune.panelSidebar.config");
     const config = { ...(previous ? JSON.parse(previous) : {}), ...configData };
     await Promise.all([
-      rpc.setBoolPref("floorp.panelSidebar.enabled", enabled),
-      rpc.setStringPref("floorp.panelSidebar.config", JSON.stringify(config)),
+      rpc.setBoolPref("hune.panelSidebar.enabled", enabled),
+      rpc.setStringPref("hune.panelSidebar.config", JSON.stringify(config)),
     ]);
   };
   const pending = panelConfigWriteQueue.then(write, write);
@@ -42,8 +42,8 @@ export async function getPanelSidebarSettings(): Promise<
 > {
   await panelConfigWriteQueue;
   const [enabled, configResult] = await Promise.all([
-    rpc.getBoolPref("floorp.panelSidebar.enabled"),
-    rpc.getStringPref("floorp.panelSidebar.config"),
+    rpc.getBoolPref("hune.panelSidebar.enabled"),
+    rpc.getStringPref("hune.panelSidebar.config"),
   ]);
 
   if (!configResult) {
@@ -64,7 +64,7 @@ export async function getPanelSidebarSettings(): Promise<
 }
 
 export async function getPanelsList(): Promise<Panels | null> {
-  const result = await rpc.getStringPref("floorp.panelSidebar.data");
+  const result = await rpc.getStringPref("hune.panelSidebar.data");
   if (!result) {
     return null;
   }
@@ -80,7 +80,7 @@ export async function getPanelsList(): Promise<Panels | null> {
 
 export async function savePanelsList(panels: Panels): Promise<void> {
   await rpc.setStringPref(
-    "floorp.panelSidebar.data",
+    "hune.panelSidebar.data",
     JSON.stringify({ data: panels }),
   );
 }

@@ -27,7 +27,7 @@ async function testConfigStoreUpdatePersistsToPref(): Promise<void> {
     assertEquals(
       persisted.closePopupAfterClick,
       updatedValue,
-      "setConfigStore update should persist to floorp.workspaces.v4.config",
+      "setConfigStore update should persist to hune.workspaces.v4.config",
     );
   } finally {
     setConfigStore("closePopupAfterClick", originalValue);

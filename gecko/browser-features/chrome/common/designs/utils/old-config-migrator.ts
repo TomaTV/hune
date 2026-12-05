@@ -63,12 +63,12 @@ export const LEGACY_ALIASES: Partial<Record<ChromeExtrasKey, string[]>> = {
  * Seed the chrome-extras settings from the old `userChrome.*` prefs.
  *
  * Called while building the default config; `deepMerge` then lets the value
- * already stored in `floorp.design.configs` win, so this only has an effect on
+ * already stored in `hune.design.configs` win, so this only has an effect on
  * the first run after the upgrade.
  */
 function getMigrationDesign(): string {
   try {
-    const raw = Services.prefs.getStringPref("floorp.design.configs", "");
+    const raw = Services.prefs.getStringPref("hune.design.configs", "");
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (
@@ -151,9 +151,9 @@ export function syncLegacyChromeExtrasPrefs(
 }
 
 export const getOldInterfaceConfig = () => {
-  switch (Services.prefs.getIntPref("floorp.browser.user.interface", 0)) {
+  switch (Services.prefs.getIntPref("hune.browser.user.interface", 0)) {
     case 3:
-      switch (Services.prefs.getIntPref("floorp.lepton.interface", 0)) {
+      switch (Services.prefs.getIntPref("hune.lepton.interface", 0)) {
         case 1:
           return "photon";
         case 3:
@@ -171,7 +171,7 @@ export const getOldInterfaceConfig = () => {
 };
 
 export const getOldTabbarStyleConfig = () => {
-  switch (Services.prefs.getIntPref("floorp.tabbar.style", 0)) {
+  switch (Services.prefs.getIntPref("hune.tabbar.style", 0)) {
     case 1:
       return "multirow";
     case 2:
@@ -182,7 +182,7 @@ export const getOldTabbarStyleConfig = () => {
 };
 
 export const getOldTabbarPositionConfig = () => {
-  switch (Services.prefs.getIntPref("floorp.browser.tabbar.settings", 0)) {
+  switch (Services.prefs.getIntPref("hune.browser.tabbar.settings", 0)) {
     case 1:
       return "hide-horizontal-tabbar";
     case 2:

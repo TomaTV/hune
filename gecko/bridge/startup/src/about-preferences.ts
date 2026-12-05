@@ -17,7 +17,7 @@
 function devSettingsUrl(pathname: string): string {
   let offset = 0;
   try {
-    const value = Services.prefs.getIntPref("nora.dev.port_offset", 0);
+    const value = Services.prefs.getIntPref("hune.dev.port_offset", 0);
     if (Number.isInteger(value) && value >= 0) {
       offset = value;
     }
@@ -151,14 +151,14 @@ function getI18nextInstance(): I18NextLike | null {
       logFloorpHub("Successfully resolved i18next instance from module.");
     } else {
       console.error(
-        "Floorp Hub:",
+        "Hune Hub:",
         "Imported module did not expose a usable i18next instance.",
         module,
       );
       i18nextInstance = null;
     }
   } catch (error) {
-    console.error("Floorp Hub:", "Failed to import i18next module", error);
+    console.error("Hune Hub:", "Failed to import i18next module", error);
     i18nextInstance = null;
   }
 
@@ -202,7 +202,7 @@ function ensureI18NInitialized(): void {
   logI18nextDiagnostics(instance);
   if (!instance.isInitialized) {
     console.warn(
-      "Floorp Hub:",
+      "Hune Hub:",
       "i18next not initialized; using fallback strings.",
     );
     return;
@@ -230,7 +230,7 @@ function bindGlobalI18nInitializedObserver(): void {
         // Log with a clear prefix to make debugging easier in runtime logs.
         try {
           console.error(
-            "Floorp Hub: error in noraneko-i18n-initialized observer",
+            "Hune Hub: error in noraneko-i18n-initialized observer",
             e,
           );
         } catch {
@@ -257,7 +257,7 @@ function openFloorpHub(): void {
     "navigator:browser",
   ) as FirefoxWindow;
   logFloorpHub("Opening Floorp Hub tab in browser window.");
-  win.gBrowser.selectedTab = win.gBrowser.addTab("about:hub", {
+  win.gBrowser.selectedTab = win.gBrowser.addTab("about:settings", {
     relatedToCurrent: true,
     triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
   });
@@ -325,7 +325,7 @@ function createFloorpHubWarning(): void {
   ) as XULElement | null;
   if (!paneContainer || !mainPrefPane) {
     console.warn(
-      "Floorp Hub:",
+      "Hune Hub:",
       "Pane container or mainPrefPane not found; cannot insert warning.",
     );
     return;
@@ -428,7 +428,7 @@ function logI18nextDiagnostics(instance: I18NextLike | null): void {
       hasMessageKey: hasMessage,
     });
   } catch (error) {
-    console.error("Floorp Hub:", "Failed to run i18next diagnostics", error);
+    console.error("Hune Hub:", "Failed to run i18next diagnostics", error);
   }
 }
 
@@ -590,7 +590,7 @@ function bindI18nHandlersForWarning(): void {
       }, 200);
     }
   } catch (error) {
-    console.error("Floorp Hub:", "Failed to bind i18n handlers", error);
+    console.error("Hune Hub:", "Failed to bind i18n handlers", error);
   }
 }
 
@@ -616,7 +616,7 @@ function bindLocaleObserverForWarning(): void {
     localeObserverBound = true;
     logFloorpHub("Bound locale change observer for warning banner.");
   } catch (error) {
-    console.error("Floorp Hub:", "Failed to bind locale observer", error);
+    console.error("Hune Hub:", "Failed to bind locale observer", error);
   }
 }
 
@@ -825,7 +825,7 @@ function createFloorpStartWarning(): void {
       "navigator:browser",
     ) as FirefoxWindow;
     win.gBrowser.selectedTab = win.gBrowser.addTab(
-      "about:hub#/features/design",
+      "about:settings",
       {
         relatedToCurrent: true,
         triggeringPrincipal: Services.scriptSecurityManager
@@ -854,7 +854,7 @@ function createFloorpStartWarning(): void {
     }
   } else {
     console.warn(
-      "Floorp Hub:",
+      "Hune Hub:",
       ".pane-container or #mainPrefPane not found; inserting warning at document top.",
     );
     const parent = doc.body ?? doc.documentElement;
@@ -908,7 +908,7 @@ function getI18nUtils(): {
     i18nUtilsInstance = module.I18nUtils;
     logFloorpHub("Retrieved I18nUtils instance.");
   } catch (error) {
-    console.error("Floorp Hub:", "Failed to import I18n-Utils.sys.mjs", error);
+    console.error("Hune Hub:", "Failed to import I18n-Utils.sys.mjs", error);
     i18nUtilsInstance = null;
   }
 
@@ -935,7 +935,7 @@ function isSettingsRedesignEnabled(): boolean {
 // (i.e. uiCustomization.disableFloorpStart is falsy).
 function isFloorpStartEnabled(): boolean {
   try {
-    const pref = Services.prefs.getStringPref("floorp.design.configs");
+    const pref = Services.prefs.getStringPref("hune.design.configs");
     const config = JSON.parse(pref)?.uiCustomization?.disableFloorpStart;
     return !config;
   } catch {
@@ -1078,7 +1078,7 @@ function initHideNewTabPage(): void {
     Services.obs.addObserver(hideNewTabPage, "home-pane-loaded");
   } catch (error) {
     console.error(
-      "[Floorp Hub]",
+      "[Hune Hub]",
       "Failed to add home-pane-loaded observer",
       error,
     );
@@ -1144,7 +1144,7 @@ function loadFloorpIPProtectionDisclosure():
   } catch (error) {
     floorpIPProtectionDisclosure = null;
     console.error(
-      "[FloorpIPProtectionPreferences]",
+      "[HuneIPProtectionPreferences]",
       "Failed to load IP Protection disclosure; skipping preferences adaptation.",
       error,
     );

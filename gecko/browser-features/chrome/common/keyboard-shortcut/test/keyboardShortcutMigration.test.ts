@@ -8,7 +8,7 @@ import {
   assertEquals,
 } from "../../../test/utils/test_harness.ts";
 
-const LEGACY_PREF = "floorp.browser.nora.csk.data";
+const LEGACY_PREF = "hune.browser.nora.csk.data";
 
 function withStringPref(value: string, fn: () => void): void {
   Services.prefs.setStringPref(LEGACY_PREF, value);

@@ -17,7 +17,7 @@ export type DevEnvProfileOptions = {
   allowBrowserHttpLoader?: boolean;
   /**
    * Dev/test port offset of the launch that owns this profile (FDH Gate 2
-   * task 2-B). When > 0 the profile gets `nora.dev.port_offset` for the
+   * task 2-B). When > 0 the profile gets `hune.dev.port_offset` for the
    * browser-side port resolver and `marionette.port` = browserRemote + offset
    * so Marionette cannot overlap between concurrent worktrees. When 0
    * (default/absent) the user.js keeps the pre-offset port behavior for the
@@ -52,17 +52,17 @@ user_pref("security.allow_parent_unrestricted_js_loads", true);
 user_pref("security.sandbox.content.level", 1);
 user_pref("remote.active-protocols", 1);
 user_pref("browser.newtabpage.enabled", true);
-user_pref("floorp.mcp.enabled", true);
+user_pref("hune.mcp.enabled", true);
 // Local launch profile isolation; runtime also checks the startup mode.
 user_pref("${PROFILE_TOKEN_PREF}", true);
 // Dev-only Floorp OS-Server port, shifted by the launch offset (KAN-135).
 user_pref("${OS_SERVER_PORT_PREF}", ${osServerPortForOffset(portOffset)});
 user_pref("browser.sessionstore.resume_from_crash", false);
-user_pref("nora.dev.allow_http_loader", ${allowBrowserHttpLoader});
+user_pref("hune.dev.allow_http_loader", ${allowBrowserHttpLoader});
 ${
     portOffset > 0
       ? `user_pref("marionette.port", ${marionettePortForOffset(portOffset)});
-user_pref("nora.dev.port_offset", ${portOffset});
+user_pref("hune.dev.port_offset", ${portOffset});
 `
       : ""
   }${allowBrowserHttpLoader ? `${CHROME_BASELINE_CSP_PREF}\n` : ""}`;
@@ -86,11 +86,11 @@ function clearStaleLaunchPrefs(profileDir: string): void {
   }
   const kept = content.split("\n").filter((line) => {
     const trimmed = line.trim();
-    return !trimmed.startsWith('user_pref("nora.dev.port_offset"') &&
+    return !trimmed.startsWith('user_pref("hune.dev.port_offset"') &&
       !trimmed.startsWith('user_pref("marionette.port"') &&
       // KAN-135: a reused profile must not keep a stale shifted OS-Server
       // port from a previous launch of this profile.
-      !trimmed.startsWith('user_pref("floorp.os.server.port"');
+      !trimmed.startsWith('user_pref("hune.os.server.port"');
   });
   if (kept.length === content.split("\n").length) return;
   try {

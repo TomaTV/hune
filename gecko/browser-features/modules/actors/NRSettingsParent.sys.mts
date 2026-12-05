@@ -37,7 +37,7 @@ function openExternalLinkInBrowser(
     });
     return true;
   } catch (error) {
-    console.error("[noraneko] openExternalLinkInBrowser failed", error);
+    console.error("[hune] openExternalLinkInBrowser failed", error);
     return false;
   }
 }
@@ -149,7 +149,7 @@ export class NRSettingsParent extends JSWindowActorParent {
       case "getStringPref": {
         const name = data && typeof data.name === "string" ? data.name : null;
         if (!name) return null;
-        if (name === "floorp.browser.note.memos") {
+        if (name === "hune.browser.note.memos") {
           return FloorpNotesStorage.getSnapshot().value;
         }
         if (Services.prefs.getPrefType(name) != Services.prefs.PREF_STRING) {
@@ -210,7 +210,7 @@ export class NRSettingsParent extends JSWindowActorParent {
             ? data.prefValue
             : null;
           if (!name || val === null) return null;
-          if (name === "floorp.browser.note.memos") {
+          if (name === "hune.browser.note.memos") {
             FloorpNotesStorage.writeLocal(val);
           } else Services.prefs.setStringPref(name, val);
         }

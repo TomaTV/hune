@@ -87,7 +87,7 @@ function testZenModeAttributeToggle(): void {
 }
 
 function testStatusBarPrefToggle(): void {
-  const prefKey = "noraneko.statusbar.enable";
+  const prefKey = "hune.statusbar.enable";
   const originalValue = Services.prefs.getBoolPref(prefKey, false);
 
   try {

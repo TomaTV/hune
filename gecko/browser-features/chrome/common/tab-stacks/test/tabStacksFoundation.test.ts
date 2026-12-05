@@ -452,7 +452,7 @@ function testDragIdRoundTrip(): void {
 }
 
 function testEnabledPrefConstant(): void {
-  assertEquals(ENABLED_PREF, "floorp.tabstacks.enabled", "pref name constant");
+  assertEquals(ENABLED_PREF, "hune.tabstacks.enabled", "pref name constant");
 }
 
 export async function runAllTests(): Promise<void> {

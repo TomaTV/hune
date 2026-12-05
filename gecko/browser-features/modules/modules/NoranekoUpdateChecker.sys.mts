@@ -12,9 +12,9 @@ import { launchDevPorts } from "../common/dev-port-offset.ts";
 /** Launch-local dev port resolver (FDH Gate 2 task 2-B). */
 const launchDevPort = launchDevPorts();
 
-const PREF_OLD_VERSION2 = "floorp.startup.oldVersion2";
+const PREF_OLD_VERSION2 = "hune.startup.oldVersion2";
 // Legacy preference from older Floorp versions (pre-version2 system)
-const PREF_OLD_VERSION_LEGACY = "floorp.startup.oldVersion";
+const PREF_OLD_VERSION_LEGACY = "hune.startup.oldVersion";
 
 export type UpdateType = "major" | "minor" | "patch" | null;
 
@@ -129,7 +129,7 @@ function getUpdateType(oldVersion: string, newVersion: string): UpdateType {
 function getUpdateXmlUrl(): string {
   // DEV ENVIRONMENT OVERRIDE
   const url = launchDevPort.httpOrigin("updateDevServer", "/update.xml");
-  console.log(`[NoranekoUpdateChecker] Using DEV URL: ${url}`);
+  console.log(`[HuneUpdateChecker] Using DEV URL: ${url}`);
   return url;
 }
 
@@ -145,7 +145,7 @@ export async function fetchRemoteUpdateInfo(): Promise<
 
     if (!response.ok) {
       console.error(
-        `[NoranekoUpdateChecker] Failed to fetch update.xml: ${response.status}`,
+        `[HuneUpdateChecker] Failed to fetch update.xml: ${response.status}`,
       );
       return null;
     }
@@ -153,7 +153,7 @@ export async function fetchRemoteUpdateInfo(): Promise<
     const xmlText = await response.text();
     return parseUpdateXml(xmlText);
   } catch (error) {
-    console.error("[NoranekoUpdateChecker] Error fetching update.xml:", error);
+    console.error("[HuneUpdateChecker] Error fetching update.xml:", error);
     return null;
   }
 }
@@ -170,7 +170,7 @@ function parseUpdateXml(xmlText: string): RemoteUpdateInfo | null {
     const parserError = doc.querySelector("parsererror");
     if (parserError) {
       console.error(
-        "[NoranekoUpdateChecker] XML parsing error:",
+        "[HuneUpdateChecker] XML parsing error:",
         parserError.textContent,
       );
       return null;
@@ -178,7 +178,7 @@ function parseUpdateXml(xmlText: string): RemoteUpdateInfo | null {
 
     const updateElement = doc.querySelector("update");
     if (!updateElement) {
-      console.error("[NoranekoUpdateChecker] No <update> element found in XML");
+      console.error("[HuneUpdateChecker] No <update> element found in XML");
       return null;
     }
 
@@ -199,7 +199,7 @@ function parseUpdateXml(xmlText: string): RemoteUpdateInfo | null {
       updateType: updateElement.getAttribute("type") ?? "major",
     };
   } catch (error) {
-    console.error("[NoranekoUpdateChecker] Error parsing update.xml:", error);
+    console.error("[HuneUpdateChecker] Error parsing update.xml:", error);
     return null;
   }
 }
@@ -231,7 +231,7 @@ export async function checkForVersion2Updates(): Promise<Version2UpdateStatus> {
   // Validate remote version - if empty, treat as no update available
   if (!remoteVersion2) {
     console.warn(
-      "[NoranekoUpdateChecker] Remote appVersion2 is empty, skipping update check",
+      "[HuneUpdateChecker] Remote appVersion2 is empty, skipping update check",
     );
     return {
       hasUpdate: false,
@@ -324,7 +324,7 @@ export function checkIfUpdatedOnStartup(): UpdateInfo {
   // - Treat as an update from "unknown" to current version
   if (!hasVersion2Pref && hasLegacyPref) {
     console.log(
-      `[NoranekoUpdateChecker] Migrating from legacy version system. Legacy version: ${legacyOldVersion}`,
+      `[HuneUpdateChecker] Migrating from legacy version system. Legacy version: ${legacyOldVersion}`,
     );
     return {
       isFirstRun: false,
@@ -370,17 +370,17 @@ export async function triggerUpdateIfNeeded(): Promise<{
   const status = await checkForVersion2Updates();
 
   if (!status.hasUpdate) {
-    console.log("[NoranekoUpdateChecker] No version2 update available");
+    console.log("[HuneUpdateChecker] No version2 update available");
     return { triggered: false, status };
   }
 
   console.log(
-    `[NoranekoUpdateChecker] Version2 update detected: ${status.localVersion2} -> ${status.remoteVersion2}`,
+    `[HuneUpdateChecker] Version2 update detected: ${status.localVersion2} -> ${status.remoteVersion2}`,
   );
 
   // IMPLEMENTATION DELETED AS REQUESTED
   console.log(
-    "[NoranekoUpdateChecker] Update execution logic has been removed.",
+    "[HuneUpdateChecker] Update execution logic has been removed.",
   );
 
   return { triggered: false, status };

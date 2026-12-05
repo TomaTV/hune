@@ -19,8 +19,8 @@ import {
   type WheelActions as PolicyWheelActions,
 } from "./wheel-action-policy.ts";
 
-export const MOUSE_GESTURE_ENABLED_PREF = "floorp.mousegesture.enabled";
-export const MOUSE_GESTURE_CONFIG_PREF = "floorp.mousegesture.config";
+export const MOUSE_GESTURE_ENABLED_PREF = "hune.mousegesture.enabled";
+export const MOUSE_GESTURE_CONFIG_PREF = "hune.mousegesture.config";
 
 /**
  * Gesture direction types matching the existing preference format.

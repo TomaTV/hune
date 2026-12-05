@@ -26,8 +26,8 @@ interface CatalogServiceModule {
 
 const OWNER_ID = "settings-catalog-actor-test";
 const SURFACE_KEY = "test.settings.catalog";
-const BOOL_CAS_PREF = "floorp.test.context-menu.settings-cas.bool";
-const STRING_CAS_PREF = "floorp.test.context-menu.settings-cas.string";
+const BOOL_CAS_PREF = "hune.test.context-menu.settings-cas.bool";
+const STRING_CAS_PREF = "hune.test.context-menu.settings-cas.string";
 
 function makeSnapshot(): ContextMenuCatalogSnapshot {
   return {

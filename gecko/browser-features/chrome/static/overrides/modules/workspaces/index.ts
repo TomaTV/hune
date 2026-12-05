@@ -203,7 +203,7 @@ export const overrides = [
       let relatedToCurrent = false;
       let where = "tab";
       const OPEN_NEW_TAB_POSITION_PREF = Services.prefs.getIntPref(
-        "floorp.browser.tabs.openNewTabPosition",
+        "hune.browser.tabs.openNewTabPosition",
       );
 
       switch (OPEN_NEW_TAB_POSITION_PREF) {

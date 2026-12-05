@@ -12,17 +12,17 @@ import {
 function testPrefNamesMatchExpectedValues(): void {
   assertEquals(
     PanelSidebarStaticNames.panelSidebarDataPrefName,
-    "floorp.panelSidebar.data",
+    "hune.panelSidebar.data",
     "data pref name should stay stable",
   );
   assertEquals(
     PanelSidebarStaticNames.panelSidebarConfigPrefName,
-    "floorp.panelSidebar.config",
+    "hune.panelSidebar.config",
     "config pref name should stay stable",
   );
   assertEquals(
     PanelSidebarStaticNames.panelSidebarEnabledPrefName,
-    "floorp.panelSidebar.enabled",
+    "hune.panelSidebar.enabled",
     "enabled pref name should stay stable",
   );
 }
@@ -37,7 +37,7 @@ function testPrefNamesAreNonEmptyAndUnique(): void {
   for (const value of values) {
     assert(value.length > 0, "preference name should not be empty");
     assert(
-      value.startsWith("floorp.panelSidebar."),
+      value.startsWith("hune.panelSidebar."),
       `preference should use panelSidebar namespace: ${value}`,
     );
   }

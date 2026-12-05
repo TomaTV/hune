@@ -2,8 +2,8 @@
 
 export const CONTEXT_MENU_SCHEMA_VERSION = 1 as const;
 
-export const CONTEXT_MENU_ENABLED_PREF = "floorp.contextMenu.enabled";
-export const CONTEXT_MENU_CONFIG_PREF = "floorp.contextMenu.config";
+export const CONTEXT_MENU_ENABLED_PREF = "hune.contextMenu.enabled";
+export const CONTEXT_MENU_CONFIG_PREF = "hune.contextMenu.config";
 
 export type ContextMenuItemKey = string;
 export type ContextMenuContainerKey = string;

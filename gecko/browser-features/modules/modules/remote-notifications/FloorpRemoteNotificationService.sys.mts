@@ -29,15 +29,15 @@ const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs",
 );
 
-const FEED_URL_PREF = "floorp.notifications.feedUrl";
-const ENABLED_PREF = "floorp.notifications.enabled";
-const HISTORY_PREF = "floorp.notifications.history.v1";
-const LAST_CHECK_PREF = "floorp.notifications.lastCheck";
-const INITIAL_DELAY_PREF = "floorp.notifications.initialDelayMs";
-const INTERVAL_PREF = "floorp.notifications.intervalHours";
+const FEED_URL_PREF = "hune.notifications.feedUrl";
+const ENABLED_PREF = "hune.notifications.enabled";
+const HISTORY_PREF = "hune.notifications.history.v1";
+const LAST_CHECK_PREF = "hune.notifications.lastCheck";
+const INITIAL_DELAY_PREF = "hune.notifications.initialDelayMs";
+const INTERVAL_PREF = "hune.notifications.intervalHours";
 const DEFAULT_FEED_URL =
   "https://updates.floorp.app/notifications/v1/notifications.json";
-const CACHE_FILE = "floorp-remote-notifications-cache-v1.json";
+const CACHE_FILE = "hune-remote-notifications-cache-v1.json";
 const NOTIFICATION_VALUE_PREFIX = "floorp-remote-notification:";
 const MAX_FEED_BYTES = 256 * 1024;
 const WINDOW_PRESENT_RETRY_LIMIT = 5;
@@ -144,7 +144,7 @@ function saveHistory(history: RemoteNotificationHistory): void {
       JSON.stringify(Object.fromEntries(entries)),
     );
   } catch (error) {
-    console.error("[FloorpRemoteNotifications] failed to save history", error);
+    console.error("[HuneRemoteNotifications] failed to save history", error);
   }
 }
 
@@ -163,7 +163,7 @@ async function writeCache(payloadText: string): Promise<void> {
     };
     await IOUtils.writeUTF8(cachePath(), JSON.stringify(cached));
   } catch (error) {
-    console.error("[FloorpRemoteNotifications] failed to write cache", error);
+    console.error("[HuneRemoteNotifications] failed to write cache", error);
   }
 }
 
@@ -261,7 +261,7 @@ async function loadVerifiedFeed(): Promise<RemoteNotificationFeed | null> {
   const feedUrl = prefString(FEED_URL_PREF, DEFAULT_FEED_URL);
   if (!usableFeedUrl(feedUrl)) {
     console.error(
-      "[FloorpRemoteNotifications] feed URL is not allowed",
+      "[HuneRemoteNotifications] feed URL is not allowed",
       feedUrl,
     );
     return null;
@@ -270,7 +270,7 @@ async function loadVerifiedFeed(): Promise<RemoteNotificationFeed | null> {
     return await fetchValidatedFeed(feedUrl);
   } catch (error) {
     console.warn(
-      "[FloorpRemoteNotifications] remote fetch failed; trying cache",
+      "[HuneRemoteNotifications] remote fetch failed; trying cache",
       error,
     );
   }
@@ -279,7 +279,7 @@ async function loadVerifiedFeed(): Promise<RemoteNotificationFeed | null> {
   const cachedFeed = parseFeed(cached.payloadText);
   if (!cachedFeed) {
     console.warn(
-      "[FloorpRemoteNotifications] cached payload failed validation",
+      "[HuneRemoteNotifications] cached payload failed validation",
     );
   }
   return cachedFeed;
@@ -306,7 +306,7 @@ function readPrefValue(
 function currentDesignInterface(): string | null {
   try {
     const parsed = JSON.parse(
-      prefString("floorp.design.configs", ""),
+      prefString("hune.design.configs", ""),
     ) as unknown;
     if (typeof parsed !== "object" || parsed === null) return null;
     const globalConfigs = (parsed as Record<string, unknown>).globalConfigs;
@@ -335,7 +335,7 @@ async function detectProtonCustomTheme(): Promise<boolean> {
     return /firefox-ui-fix|lepton|photon/i.test(userChrome);
   } catch (error) {
     console.warn(
-      "[FloorpRemoteNotifications] custom theme detection failed",
+      "[HuneRemoteNotifications] custom theme detection failed",
       error,
     );
     return false;
@@ -484,7 +484,7 @@ async function presentInWindow(
           }
         } catch (error) {
           console.error(
-            "[FloorpRemoteNotifications] button action failed",
+            "[HuneRemoteNotifications] button action failed",
             error,
           );
         }
@@ -528,7 +528,7 @@ async function presentInWindow(
     return true;
   } catch (error) {
     console.error(
-      "[FloorpRemoteNotifications] failed to present notification",
+      "[HuneRemoteNotifications] failed to present notification",
       error,
     );
     return false;
@@ -572,7 +572,7 @@ function queueNextPresentation(win: RemoteNotificationWindow): void {
   setTimeout(() => {
     presentMatchingInWindow(win).catch((error) => {
       console.error(
-        "[FloorpRemoteNotifications] queued presentation failed",
+        "[HuneRemoteNotifications] queued presentation failed",
         error,
       );
     });
@@ -616,7 +616,7 @@ function observeWindow(win: RemoteNotificationWindow): void {
     }
     presentMatchingInWindow(win).catch((error) => {
       console.error(
-        "[FloorpRemoteNotifications] window presentation failed",
+        "[HuneRemoteNotifications] window presentation failed",
         error,
       );
     });
@@ -663,7 +663,7 @@ function closeStaleNotifications(win: RemoteNotificationWindow): void {
         openNotification.close();
       } catch (error) {
         console.error(
-          "[FloorpRemoteNotifications] failed to close stale notification",
+          "[HuneRemoteNotifications] failed to close stale notification",
           error,
         );
       }
@@ -682,7 +682,7 @@ async function runCheck(): Promise<void> {
     Services.prefs.setStringPref(LAST_CHECK_PREF, new Date().toISOString());
     for (const win of browserWindows()) await presentMatchingInWindow(win);
   } catch (error) {
-    console.error("[FloorpRemoteNotifications] check failed", error);
+    console.error("[HuneRemoteNotifications] check failed", error);
   } finally {
     checkRunning = false;
   }

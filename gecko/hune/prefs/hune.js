@@ -19,17 +19,17 @@ pref("startup.homepage_welcome_url", "");
 pref("startup.homepage_welcome_url.additional", "");
 pref("startup.homepage_override_url", "");
 pref("browser.startup.homepage_override.mstone", "ignore");
-pref("floorp.startup.homepage_override_url.ja", "");
+pref("hune.startup.homepage_override_url.ja", "");
 pref("app.releaseNotesURL", "");
 pref("app.releaseNotesURL.aboutDialog", "");
 pref("app.update.url.manual", "");
 pref("app.update.url.details", "");
 pref("app.feedback.baseURL", "");
 pref("app.support.baseURL", "https://support.mozilla.org/kb/");
-pref("floorp.releaseNotes.mode", "disabled");
-pref("floorp.releaseNotes.choiceConfirmed", true);
-pref("floorp.notifications.enabled", false);
-pref("floorp.experiments.participationPolicy", "never");
+pref("hune.releaseNotes.mode", "disabled");
+pref("hune.releaseNotes.choiceConfirmed", true);
+pref("hune.notifications.enabled", false);
+pref("hune.experiments.participationPolicy", "never");
 pref("browser.aboutwelcome.enabled", false);
 pref("trailhead.firstrun.didSeeAboutWelcome", true);
 
@@ -287,8 +287,8 @@ pref("browser.newtab.preload", false);
 // Floorp's inactivity unloading: tabs unused for 30 min go to sleep when the
 // browser holds more than 1.5 GB (Firefox's discard keeps history, scroll
 // and form data through session restore).
-pref("floorp.tabs.autoUnload", '{"enabled":true,"memoryThresholdMB":1536,"minInactiveMinutes":30,"excludePatterns":[]}');
-pref("floorp.memory.idleReclaim", '{"enabled":true,"idleThresholdSec":300,"pollIntervalSec":60,"minIntervalSec":600,"minResidentMB":600,"reclaimOnGhostWindows":true}');
+pref("hune.tabs.autoUnload", '{"enabled":true,"memoryThresholdMB":1536,"minInactiveMinutes":30,"excludePatterns":[]}');
+pref("hune.memory.idleReclaim", '{"enabled":true,"idleThresholdSec":300,"pollIntervalSec":60,"minIntervalSec":600,"minResidentMB":600,"reclaimOnGhostWindows":true}');
 
 // ---------------------------------------------------------------------------
 // Interface defaults
@@ -329,7 +329,7 @@ pref("sidebar.visibility", "always-show");
 pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
 pref("sidebar.main.tools", "bookmarks,history");
 pref("sidebar.new-sidebar.has-used", true);
-pref("floorp.panelSidebar.enabled", false);
+pref("hune.panelSidebar.enabled", false);
 pref("browser.tabs.inTitlebar", 1);
 pref("browser.uidensity", 0);
 
@@ -378,7 +378,7 @@ pref("hune.newtab.recent", false);
 // hune-newtab-background; it never leaves the device).
 // Floorp's shortcuts without its zen mode (Ctrl+Alt+Z hid the top bar):
 // Hune's compact modes on Ctrl+B do that job. F2 keeps the command palette.
-pref("floorp.keyboardshortcut.config", "{\"schemaVersion\":2,\"enabled\":true,\"shortcuts\":{\"floorp-toggle-command-palette\":{\"key\":\"F2\",\"modifiers\":{\"alt\":false,\"ctrl\":false,\"meta\":false,\"shift\":false},\"action\":\"floorp-toggle-command-palette\"}}}");
+pref("hune.keyboardshortcut.config", "{\"schemaVersion\":2,\"enabled\":true,\"shortcuts\":{\"floorp-toggle-command-palette\":{\"key\":\"F2\",\"modifiers\":{\"alt\":false,\"ctrl\":false,\"meta\":false,\"shift\":false},\"action\":\"floorp-toggle-command-palette\"}}}");
 
 // Old sleeping tabs outside folders fold under the "Earlier" heading, closed
 // by default, so a long list stays short (the heading opens it).

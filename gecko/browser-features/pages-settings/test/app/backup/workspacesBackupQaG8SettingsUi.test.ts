@@ -100,7 +100,7 @@ function installMocks(mocks: Mocks): () => void {
   const originalSetString = rpc.setStringPref;
   const originalGetBool = rpc.getBoolPref;
   rpc.getStringPref = (name: string) => {
-    assertEquals(name, "floorp.workspaces.backup.config", "only config read");
+    assertEquals(name, "hune.workspaces.backup.config", "only config read");
     return mocks.configReadError
       ? Promise.reject(new Error("injected read failure"))
       : Promise.resolve(mocks.config);
@@ -112,7 +112,7 @@ function installMocks(mocks: Mocks): () => void {
   };
   rpc.getBoolPref = (name: string) =>
     Promise.resolve(
-      name === "floorp.workspaces.enabled" ? mocks.workspacesEnabled : null,
+      name === "hune.workspaces.enabled" ? mocks.workspacesEnabled : null,
     );
   return () => {
     for (const name of BRIDGE_NAMES) {

@@ -48,22 +48,22 @@ import type {
  * relying on the pref being physically unset.
  */
 
-const PREF = "floorp.commandPalette.enabled";
-const WIDTH_PREF = "floorp.commandPalette.width";
-const CATEGORY_PRIORITY_PREF = "floorp.commandPalette.categoryPriority";
-const MAX_RESULTS_PREF = "floorp.commandPalette.maxResultsPerCategory";
-const MAX_BOOKMARK_SUGGESTIONS_PREF = "floorp.commandPalette.maxBookmarkSuggestions";
-const MAX_HISTORY_SUGGESTIONS_PREF = "floorp.commandPalette.maxHistorySuggestions";
-const MAX_TABS_RESULTS_PREF = "floorp.commandPalette.maxTabsResults";
-const SHORTCUTS_PREF = "floorp.commandPalette.shortcuts";
-const SELECTABLE_COMMANDS_PREF = "floorp.commandPalette.selectableCommands";
-const MAX_HEIGHT_PREF = "floorp.commandPalette.maxHeight";
-const OFFSET_TOP_PREF = "floorp.commandPalette.offsetTop";
-const HORIZONTAL_ALIGN_PREF = "floorp.commandPalette.horizontalAlign";
-const FONT_SIZE_PREF = "floorp.commandPalette.fontSize";
-const SHOW_TABS_PREF = "floorp.commandPalette.showTabs";
-const SHOW_HISTORY_PREF = "floorp.commandPalette.showHistory";
-const SHOW_BOOKMARKS_PREF = "floorp.commandPalette.showBookmarks";
+const PREF = "hune.commandPalette.enabled";
+const WIDTH_PREF = "hune.commandPalette.width";
+const CATEGORY_PRIORITY_PREF = "hune.commandPalette.categoryPriority";
+const MAX_RESULTS_PREF = "hune.commandPalette.maxResultsPerCategory";
+const MAX_BOOKMARK_SUGGESTIONS_PREF = "hune.commandPalette.maxBookmarkSuggestions";
+const MAX_HISTORY_SUGGESTIONS_PREF = "hune.commandPalette.maxHistorySuggestions";
+const MAX_TABS_RESULTS_PREF = "hune.commandPalette.maxTabsResults";
+const SHORTCUTS_PREF = "hune.commandPalette.shortcuts";
+const SELECTABLE_COMMANDS_PREF = "hune.commandPalette.selectableCommands";
+const MAX_HEIGHT_PREF = "hune.commandPalette.maxHeight";
+const OFFSET_TOP_PREF = "hune.commandPalette.offsetTop";
+const HORIZONTAL_ALIGN_PREF = "hune.commandPalette.horizontalAlign";
+const FONT_SIZE_PREF = "hune.commandPalette.fontSize";
+const SHOW_TABS_PREF = "hune.commandPalette.showTabs";
+const SHOW_HISTORY_PREF = "hune.commandPalette.showHistory";
+const SHOW_BOOKMARKS_PREF = "hune.commandPalette.showBookmarks";
 
 // `Services` is a Firefox global available in the browser test environment.
 // deno-lint-ignore no-explicit-any

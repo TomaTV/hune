@@ -153,7 +153,7 @@ function testUICustomizationDefaultNavbarTop(): void {
 }
 
 function testUICustomizationNavbarBottom(): void {
-  withBoolPref("floorp.navbar.bottom", true, () => {
+  withBoolPref("hune.navbar.bottom", true, () => {
     const result = getOldUICustomizationConfig();
     assertEquals(
       result.navbar.position,
@@ -164,7 +164,7 @@ function testUICustomizationNavbarBottom(): void {
 }
 
 function testUICustomizationSearchBarTop(): void {
-  withBoolPref("floorp.search.top.mode", true, () => {
+  withBoolPref("hune.search.top.mode", true, () => {
     const result = getOldUICustomizationConfig();
     assertEquals(
       result.navbar.searchBarTop,
@@ -177,8 +177,8 @@ function testUICustomizationSearchBarTop(): void {
 function testUICustomizationDisplayPrefs(): void {
   withBoolPrefs(
     [
-      ["floorp.disable.fullscreen.notification", true],
-      ["floorp.delete.browser.border", true],
+      ["hune.disable.fullscreen.notification", true],
+      ["hune.delete.browser.border", true],
     ],
     () => {
       const result = getOldUICustomizationConfig();
@@ -199,9 +199,9 @@ function testUICustomizationDisplayPrefs(): void {
 function testUICustomizationSpecialPrefs(): void {
   withBoolPrefs(
     [
-      ["floorp.Tree-type.verticaltab.optimization", true],
-      ["floorp.optimized.msbutton.ope", true],
-      ["floorp.extensions.STG.like.floorp.workspaces.enabled", true],
+      ["hune.Tree-type.verticaltab.optimization", true],
+      ["hune.optimized.msbutton.ope", true],
+      ["hune.extensions.STG.like.floorp.workspaces.enabled", true],
     ],
     () => {
       const result = getOldUICustomizationConfig();
@@ -226,7 +226,7 @@ function testUICustomizationSpecialPrefs(): void {
 
 function testUICustomizationMultirowNewtab(): void {
   withBoolPref(
-    "floorp.browser.tabbar.multirow.newtab-inside.enabled",
+    "hune.browser.tabbar.multirow.newtab-inside.enabled",
     true,
     () => {
       const result = getOldUICustomizationConfig();
@@ -317,9 +317,9 @@ function testDefaultConfigTabDefaults(): void {
 function testDefaultConfigWithPrefs(): void {
   withIntPrefs(
     [
-      ["floorp.browser.user.interface", 8],
-      ["floorp.tabbar.style", 2],
-      ["floorp.browser.tabbar.settings", 4],
+      ["hune.browser.user.interface", 8],
+      ["hune.tabbar.style", 2],
+      ["hune.browser.tabbar.settings", 4],
     ],
     () => {
       const config = createDefaultOldObjectConfigs();

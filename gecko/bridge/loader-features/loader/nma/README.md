@@ -88,8 +88,8 @@ Complete the port in this order:
     `DEFAULT_NMA_TRUSTED_CONFIG.allowedRepositories`
   - Update `NMA_PATHS.FILE_PATTERN` to match Floorp's archive naming convention
 
-- [ ] **Rename `PREF_HASH_STATE` in `core.ts`** from `"noraneko.nma.hash_state"`
-  to `"floorp.nma.hash_state"` — see critical notes below
+- [x] **`PREF_HASH_STATE` in `core.ts`** is `"hune.nma.hash_state"`, a key of
+  its own (Floorp and noraneko each had another) — see critical notes below
 
 ---
 
@@ -106,10 +106,9 @@ Three things that must be correct for NMA to work safely:
    reordered. Setting `isActive` before verification completes would allow
    unverified modules to be loaded.
 
-3. **Pref key collision** — if `PREF_HASH_STATE` stays as
-   `"noraneko.nma.hash_state"`, Floorp and noraneko share the same preference
-   on any system where both are installed. Rename to `"floorp.nma.hash_state"`
-   before enabling NMA in production.
+3. **Pref key collision** — `PREF_HASH_STATE` must not equal the key of another
+   browser's NMA state; `"hune.nma.hash_state"` is Hune's own, so Floorp and
+   noraneko do not share it on a system where they are installed together.
 
 ---
 

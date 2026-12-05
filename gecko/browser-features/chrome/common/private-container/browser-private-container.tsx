@@ -26,7 +26,7 @@ export class FloorpPrivateContainer {
     const tabContainer = globalThis.gBrowser?.tabContainer;
     if (!tabContainer) {
       console.error(
-        "[FloorpPrivateContainer] Tab container is unavailable; skip listener registration.",
+        "[HunePrivateContainer] Tab container is unavailable; skip listener registration.",
       );
       return;
     }
@@ -46,7 +46,7 @@ export class FloorpPrivateContainer {
     const sessionInitialized = globalThis.SessionStore?.promiseInitialized;
     sessionInitialized?.catch((error: Error) => {
       console.error(
-        "[FloorpPrivateContainer] SessionStore initialization failure detected",
+        "[HunePrivateContainer] SessionStore initialization failure detected",
         error,
       );
     });
@@ -166,7 +166,7 @@ export class FloorpPrivateContainer {
   public static openWithPrivateContainer(url: URI) {
     let relatedToCurrent = false; //"relatedToCurrent" decide where to open the new tab. Default work as last tab (right side). Floorp use this.
     const _OPEN_NEW_TAB_POSITION_PREF = Services.prefs.getIntPref(
-      "floorp.browser.tabs.openNewTabPosition",
+      "hune.browser.tabs.openNewTabPosition",
       -1,
     );
     switch (_OPEN_NEW_TAB_POSITION_PREF) {
@@ -183,13 +183,13 @@ export class FloorpPrivateContainer {
       .getPrivateContainerUserContextId();
     if (!privateContainerUserContextID) {
       console.error(
-        "[FloorpPrivateContainer] Failed to resolve private container userContextId",
+        "[HunePrivateContainer] Failed to resolve private container userContextId",
       );
       return;
     }
 
     console.info(
-      "[FloorpPrivateContainer] Opening URL in private container tab",
+      "[HunePrivateContainer] Opening URL in private container tab",
       {
         url: String(url),
       },
@@ -208,7 +208,7 @@ export class FloorpPrivateContainer {
 
     if (!newTab?.linkedBrowser) {
       console.error(
-        "[FloorpPrivateContainer] Failed to create browser element for private container tab",
+        "[HunePrivateContainer] Failed to create browser element for private container tab",
       );
       return;
     }
@@ -242,7 +242,7 @@ export class FloorpPrivateContainer {
       });
     } catch (error) {
       console.error(
-        "[FloorpPrivateContainer] Failed to load URL in private container tab",
+        "[HunePrivateContainer] Failed to load URL in private container tab",
         error,
       );
     }
@@ -281,7 +281,7 @@ export class FloorpPrivateContainer {
           ) as nsIPrincipal;
         } catch (error) {
           console.error(
-            "[FloorpPrivateContainer] Failed to deserialize tab principal",
+            "[HunePrivateContainer] Failed to deserialize tab principal",
             error,
           );
           continue;
@@ -347,7 +347,7 @@ export class FloorpPrivateContainer {
           );
         } catch (e) {
           console.error(
-            "[FloorpPrivateContainer] Failed to apply history disabling to reopened tab:",
+            "[HunePrivateContainer] Failed to apply history disabling to reopened tab:",
             e,
           );
         }

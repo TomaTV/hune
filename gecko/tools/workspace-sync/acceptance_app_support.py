@@ -227,7 +227,7 @@ def install_profile_certificates(profile, certificates):
 
 def profile_preferences(name, port, proxy):
     return {
-        "floorp.workspaces.sync.acceptance-profile": name,
+        "hune.workspaces.sync.acceptance-profile": name,
         "marionette.port": port,
         "remote.prefs.recommended": False,
         "services.sync.registerEngines": "FloorpWorkspaces",
@@ -237,7 +237,7 @@ def profile_preferences(name, port, proxy):
         "services.sync.engineStatusChanged.floorp-workspaces-v2": True,
         "services.sync.client.name": f"Floorp Workspace Sync QA {name}",
         "browser.shell.checkDefaultBrowser": False,
-        "floorp.browser.welcome.page.shown": True,
+        "hune.browser.welcome.page.shown": True,
         "browser.startup.homepage_override.mstone": "ignore",
         "app.update.auto": False,
         "signon.rememberSignons": False,

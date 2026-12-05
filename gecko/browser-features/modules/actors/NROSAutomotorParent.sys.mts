@@ -57,7 +57,7 @@ export class NROSAutomotorParent extends JSWindowActorParent {
             platformSupported: osAutomotorManager.isPlatformSupported(),
             installedVersion: osAutomotorManager.getInstalledVersion(),
             serverToken: Services.prefs.getStringPref(
-              "floorp.os.server.token",
+              "hune.os.server.token",
               "",
             ),
           });

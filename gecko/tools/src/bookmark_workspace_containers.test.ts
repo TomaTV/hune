@@ -73,8 +73,8 @@ async function fixture() {
         getBoolPref: (name: string, fallback: boolean) =>
           ({
             "privacy.userContext.enabled": state.containersEnabled,
-            "floorp.workspaces.enabled": state.workspacesEnabled,
-            "floorp.workspaces.containerSync.enabled":
+            "hune.workspaces.enabled": state.workspacesEnabled,
+            "hune.workspaces.containerSync.enabled":
               state.containerSyncEnabled,
           })[name] ?? fallback,
       },

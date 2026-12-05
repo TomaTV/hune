@@ -22,8 +22,8 @@ declare const ChromeUtils:
   }
   | undefined;
 
-const KEYBOARD_SHORTCUT_ENABLED_PREF = "floorp.keyboardshortcut.enabled";
-const KEYBOARD_SHORTCUT_CONFIG_PREF = "floorp.keyboardshortcut.config";
+const KEYBOARD_SHORTCUT_ENABLED_PREF = "hune.keyboardshortcut.enabled";
+const KEYBOARD_SHORTCUT_CONFIG_PREF = "hune.keyboardshortcut.config";
 
 export function getKeyboardShortcutPlatform(): string {
   try {

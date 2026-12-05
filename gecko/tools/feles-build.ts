@@ -109,7 +109,7 @@ async function runDev(portOffset = 0): Promise<void> {
     portOffset,
   });
   // Writes the offset into the launch profile (only when > 0): the pref
-  // `nora.dev.port_offset` for the browser-side resolver and `marionette.port`
+  // `hune.dev.port_offset` for the browser-side resolver and `marionette.port`
   // so Marionette does not overlap between concurrent worktrees.
   DevEnvManager.setup({ allowBrowserHttpLoader: true, portOffset });
 

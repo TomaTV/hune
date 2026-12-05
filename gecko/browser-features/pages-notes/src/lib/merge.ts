@@ -440,7 +440,7 @@ export function mergeNotesThreeWay(
     .map((id) => mergedByID.get(id)!);
 
   console.info(
-    `[Floorp Notes] Three-way merge result: ${merged.length} notes, hadConflicts=${hadConflicts}`,
+    `[Hune Notes] Three-way merge result: ${merged.length} notes, hadConflicts=${hadConflicts}`,
   );
   return {
     merged,

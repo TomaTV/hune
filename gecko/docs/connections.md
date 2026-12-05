@@ -40,8 +40,8 @@ no longer does (`JOURNAL.md`, 21:28–21:40):
 | `www.google.com` (`/s2/favicons`) | Floorp's sidebar and new tab fetched favicons from Google's favicon service | `page-icon:` (local favicon cache) in `panel-sidebar/utils/favicon-getter.ts` and `pages-newtab/.../TopSiteTile.tsx` |
 | `translate.google.com`, `docs.floorp.app` | Default web panels of Floorp's sidebar | Removed from `panel-sidebar/utils/default-prerf.ts` |
 | `update.googleapis.com`, `edgedl.me.gvt1.com`, `csp.withgoogle.com` | Widevine CDM download from Google through the Chromium updater | `media.gmp-widevinecdm.allow-chromium-update` = `false`, DRM off |
-| `blog.floorp.app` | Floorp release notes tab | `RELEASE_NOTES_URL` emptied in `NoranekoStartup.sys.mts`, `floorp.releaseNotes.mode` = `disabled` |
-| `updates.floorp.app` | Floorp experiments and remote notifications | `DEFAULT_EXPERIMENTS_URL` emptied in `experiments/Experiments.sys.mts`; `floorp.notifications.enabled` = `false` |
+| `blog.floorp.app` | Floorp release notes tab | `RELEASE_NOTES_URL` emptied in `NoranekoStartup.sys.mts`, `hune.releaseNotes.mode` = `disabled` |
+| `updates.floorp.app` | Floorp experiments and remote notifications | `DEFAULT_EXPERIMENTS_URL` emptied in `experiments/Experiments.sys.mts`; `hune.notifications.enabled` = `false` |
 | `www.startpage.com`, `search.brave.com`, `www.qwant.com`, `www.ecosia.org` (`/favicon.ico`) | Icons of the search engines added by policy | Icons embedded as `data:` monograms in `policies.json` |
 | Telemetry, studies, Normandy, Pocket, sponsored tiles, captive portal, connectivity checks, Safe Browsing (Google), geolocation (Google), region lookup, DNS and link prefetch | Firefox defaults | `hune/prefs/hune.js` and `policies.json` |
 

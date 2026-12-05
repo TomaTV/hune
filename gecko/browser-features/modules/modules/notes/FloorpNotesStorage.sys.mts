@@ -13,8 +13,8 @@ import {
 } from "../../common/notes-record.ts";
 import { mergeNotesThreeWay } from "../../../pages-notes/src/lib/merge.ts";
 
-const NOTES_PREF = "floorp.browser.note.memos";
-const BASE_PREF = "floorp.browser.note.syncState";
+const NOTES_PREF = "hune.browser.note.memos";
+const BASE_PREF = "hune.browser.note.syncState";
 const CONTEXT_CHANGED = "floorp-notes:context-changed";
 const ACCOUNT_TOPICS = [
   "weave:service:start-over",
@@ -245,7 +245,7 @@ export const FloorpNotesStorage = {
     } catch (error) {
       assertEpoch(snapshot.epoch);
       console.warn(
-        "[Floorp Notes] Account unavailable; retaining local notes.",
+        "[Hune Notes] Account unavailable; retaining local notes.",
         error,
       );
       uid = null;

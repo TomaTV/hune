@@ -76,7 +76,7 @@ Deno.test("test bootstrap publishes an exact failure state for the captured run"
   assertEquals(startupErrors, ["Error: loader blocked by CSP"]);
   assertEquals(prefs.saves, [null]);
   assertEquals(prefs.writes, [{
-    name: "nora.tests.state",
+    name: "hune.tests.state",
     value: JSON.stringify({
       status: "error",
       results: [],

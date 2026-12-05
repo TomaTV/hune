@@ -38,7 +38,7 @@
  *    legitimately let the tab "float" — they are exempt.
  *
  * The test switches the active design live by rewriting the
- * `floorp.design.configs` pref (observed synchronously by the design
+ * `hune.design.configs` pref (observed synchronously by the design
  * system's pref observer, which re-runs the Solid effects that re-register
  * AGENT_SHEETs and re-paint — no restart needed) and toggles light/dark via
  * `ui.systemUsesDarkTheme` (which overrides `prefers-color-scheme`, the very
@@ -336,7 +336,7 @@ async function waitForTransitionsToFinish(
 /** The active design name, read live from the pref. */
 function getActiveDesignFromPref(): DesignName | null {
   try {
-    const raw = Services.prefs.getStringPref("floorp.design.configs", "");
+    const raw = Services.prefs.getStringPref("hune.design.configs", "");
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
       globalConfigs?: { userInterface?: unknown };
@@ -358,7 +358,7 @@ function getActiveDesignFromPref(): DesignName | null {
 }
 
 /**
- * Switch the active design live by rewriting the `floorp.design.configs` pref.
+ * Switch the active design live by rewriting the `hune.design.configs` pref.
  * The design system observes this pref (`configs.ts: updateConfigFromPref`)
  * and re-runs its Solid createEffects to re-register AGENT_SHEETs and
  * re-paint — so this works without relying on the Solid setter being wired
@@ -372,7 +372,7 @@ function getActiveDesignFromPref(): DesignName | null {
  */
 async function setActiveDesign(name: DesignName): Promise<boolean> {
   try {
-    const raw = Services.prefs.getStringPref("floorp.design.configs", "");
+    const raw = Services.prefs.getStringPref("hune.design.configs", "");
     const parsed = raw ? JSON.parse(raw) : {};
     if (!parsed || typeof parsed !== "object") {
       return false;
@@ -380,7 +380,7 @@ async function setActiveDesign(name: DesignName): Promise<boolean> {
     parsed.globalConfigs = parsed.globalConfigs ?? {};
     parsed.globalConfigs.userInterface = name;
     Services.prefs.setStringPref(
-      "floorp.design.configs",
+      "hune.design.configs",
       JSON.stringify(parsed),
     );
   } catch (e) {

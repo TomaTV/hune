@@ -260,7 +260,7 @@ export default function FloorpOS() {
                         }
                         await navigator.clipboard.writeText(status.serverToken);
                       } catch (e) {
-                        console.error("[Floorp OS]", "Failed to copy token:", e);
+                        console.error("[Hune OS]", "Failed to copy token:", e);
                       }
                     }}
                   >

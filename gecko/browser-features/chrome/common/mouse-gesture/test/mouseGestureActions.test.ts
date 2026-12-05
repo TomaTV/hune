@@ -183,8 +183,8 @@ const rawTests: TestCase[] = [
       fn(mockWin);
       assert(switchToTabCalled, "should call win.switchToTabHavingURI()");
       assert(
-        typeof receivedURI === "string" && receivedURI.includes("about:hub"),
-        "should pass about:hub URI to switchToTabHavingURI",
+        typeof receivedURI === "string" && receivedURI.includes("about:settings"),
+        "should pass about:settings URI to switchToTabHavingURI",
       );
     },
   },

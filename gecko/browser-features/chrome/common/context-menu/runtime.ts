@@ -10,8 +10,8 @@ import type {
 import { CONTEXT_MENU_ENABLED_PREF } from "./types.ts";
 
 export const CONTEXT_MENU_EXPERIMENT_ID = "context_menu_customization";
-const POLICY_PREF = "floorp.experiments.participationPolicy";
-const LAST_POLICY_PREF = "floorp.experiments.lastPolicy";
+const POLICY_PREF = "hune.experiments.participationPolicy";
+const LAST_POLICY_PREF = "hune.experiments.lastPolicy";
 
 /** Owns only the availability watchers until Flasco permits the customizer. */
 export class ContextMenuRuntime {

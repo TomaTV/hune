@@ -277,7 +277,7 @@ function testNormalizeHorizontalAlignTopFallsBack(): void {
 // ---------------------------------------------------------------------------
 //
 // `parseShortcuts` is the chrome-side strict parser for the
-// `floorp.commandPalette.shortcuts` pref. It accepts a JSON string and a
+// `hune.commandPalette.shortcuts` pref. It accepts a JSON string and a
 // fallback, returning the parsed array only when every element matches the
 // `{prefix:string, commandId:string}` shape. Any malformed input rejects the
 // WHOLE array and yields `defaultVal` (the settings parser mirrors this but
@@ -457,7 +457,7 @@ function testParseShortcutsEmptyDefaultHonored(): void {
 // ---------------------------------------------------------------------------
 //
 // `parseSelectableCommands` is the chrome-side strict parser for the
-// `floorp.commandPalette.selectableCommands` pref (the command catalogue the
+// `hune.commandPalette.selectableCommands` pref (the command catalogue the
 // settings page reads). It always falls back to [] on any malformed input —
 // there is no `defaultVal` parameter. Each element must match
 // `{id:string, label:string, category:string}`.

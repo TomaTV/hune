@@ -16,7 +16,7 @@ type TestState = {
 };
 
 function encodePrefState(state: TestState): string {
-  return `user_pref("nora.tests.state", ${
+  return `user_pref("hune.tests.state", ${
     JSON.stringify(JSON.stringify(state))
   });\n`;
 }
@@ -56,7 +56,7 @@ async function assertPrefEscapeRoundTrip(
   if (escapedRaw === raw) {
     throw new Error(`fixture did not contain ${sourceEscape}`);
   }
-  const pref = `user_pref("nora.tests.state", "${escapedRaw}");\n`;
+  const pref = `user_pref("hune.tests.state", "${escapedRaw}");\n`;
   assertStringIncludes(pref, replacementEscape);
 
   const dir = await Deno.makeTempDir();

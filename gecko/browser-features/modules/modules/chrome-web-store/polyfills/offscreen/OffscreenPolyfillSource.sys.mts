@@ -9,7 +9,7 @@ export const OFFSCREEN_POLYFILL_SOURCE = `
   // Generated from OffscreenPolyfill.sys.mts
 
   const OFFSCREEN_LOAD_TIMEOUT_MS = 10000;
-  const DEBUG_PREF_KEY = "extensions.floorp.debug";
+  const DEBUG_PREF_KEY = "extensions.hune.debug";
 
   class OffscreenPolyfillImpl {
     constructor(options) {
@@ -123,14 +123,14 @@ export const OFFSCREEN_POLYFILL_SOURCE = `
 
     log(...args) {
       if (this.debugMode) {
-        console.log("[Floorp Offscreen Polyfill]", ...args);
+        console.log("[Hune Offscreen Polyfill]", ...args);
       }
     }
   }
 
   function installOffscreenPolyfill(options) {
     if (typeof chrome === "undefined") {
-      console.warn("[Floorp Offscreen Polyfill] Not in Chrome extension context");
+      console.warn("[Hune Offscreen Polyfill] Not in Chrome extension context");
       return false;
     }
 
@@ -151,7 +151,7 @@ export const OFFSCREEN_POLYFILL_SOURCE = `
     }
 
     if (options?.debug) {
-      console.log("[Floorp Offscreen Polyfill] Successfully installed");
+      console.log("[Hune Offscreen Polyfill] Successfully installed");
     }
 
     return true;

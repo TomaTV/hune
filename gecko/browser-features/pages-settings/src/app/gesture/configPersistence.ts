@@ -6,8 +6,8 @@ import {
   normalizeWheelActions,
 } from "#features-chrome/common/mouse-gesture/wheel-action-policy.ts";
 
-export const MOUSE_GESTURE_ENABLED_PREF = "floorp.mousegesture.enabled";
-export const MOUSE_GESTURE_CONFIG_PREF = "floorp.mousegesture.config";
+export const MOUSE_GESTURE_ENABLED_PREF = "hune.mousegesture.enabled";
+export const MOUSE_GESTURE_CONFIG_PREF = "hune.mousegesture.config";
 
 const MIN_CONTEXT_MENU_DISTANCE = 5;
 const GESTURE_DIRECTIONS = new Set([

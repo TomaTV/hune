@@ -1336,7 +1336,7 @@ def main(argv: list[str] | None = None) -> int:
     clear_results()
 
     print(f"Verifying Floorp OS Server API at {BASE_URL}")
-    print("Ensure 'floorp.os.enabled' is set to true in about:config")
+    print("Ensure 'hune.os.enabled' is set to true in about:config")
     print("-" * 50)
 
     upload_file_path = create_temp_upload_file()

@@ -6,7 +6,7 @@
  * Loaded by chrome_root.ts when MODE === "test".
  * Discovers all @colocated-env browser test files via import.meta.glob,
  * runs them sequentially, and writes structured results to
- * globalThis.__TEST_RESULTS__ and the Firefox pref "nora.tests.state".
+ * globalThis.__TEST_RESULTS__ and the Firefox pref "hune.tests.state".
  * The host-side collector reads results from the profile's prefs.js file.
  */
 
@@ -56,11 +56,11 @@ interface TestState {
   error?: string;
 }
 
-const TEST_STATE_PREF = "nora.tests.state";
-const TEST_FILTER_PREF = "nora.tests.filter";
-const TEST_FILTER_COUNT_PREF = "nora.tests.filter.count";
-const TEST_FILTER_ITEM_PREF_PREFIX = "nora.tests.filter.";
-const TEST_RUN_ID_PREF = "nora.tests.run_id";
+const TEST_STATE_PREF = "hune.tests.state";
+const TEST_FILTER_PREF = "hune.tests.filter";
+const TEST_FILTER_COUNT_PREF = "hune.tests.filter.count";
+const TEST_FILTER_ITEM_PREF_PREFIX = "hune.tests.filter.";
+const TEST_RUN_ID_PREF = "hune.tests.run_id";
 const TEST_CONTROL_FILE = "nora-tests-control.json";
 const TEST_CONTROL_SCHEMA_VERSION = 1;
 const DOWNLOADED_FIREFOX_TEST_EXPORT = "__NORA_DOWNLOADED_FIREFOX_TEST__";

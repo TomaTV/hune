@@ -78,7 +78,7 @@ function WelcomeShell() {
 
 export default function App() {
   useEffect(() => {
-    void rpc.setBoolPref("floorp.browser.welcome.page.shown", true)
+    void rpc.setBoolPref("hune.browser.welcome.page.shown", true)
       .catch((error) =>
         console.error("[Welcome] Failed to mark page shown", error)
       );

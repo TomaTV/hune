@@ -468,7 +468,7 @@ export const actions: GestureActionRegistration[] = [
       // Toggle Floorp's Panel Sidebar, not Firefox's built-in SidebarController.
       // SidebarController.toggle() opens Firefox's native sidebar (History, etc.)
       // which is not what Floorp users expect for "Toggle Sidebar".
-      const prefName = "floorp.panelSidebar.enabled";
+      const prefName = "hune.panelSidebar.enabled";
       const current = Services.prefs.getBoolPref(prefName, true);
       Services.prefs.setBoolPref(prefName, !current);
     },
@@ -528,7 +528,7 @@ export const actions: GestureActionRegistration[] = [
   {
     name: "floorp-open-hub",
     fn: (win) => {
-      win.switchToTabHavingURI(Services.io.newURI("about:hub"), true);
+      win.switchToTabHavingURI(Services.io.newURI("about:settings"), true);
     },
   },
   {

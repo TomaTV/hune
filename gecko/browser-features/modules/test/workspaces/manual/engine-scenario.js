@@ -3,7 +3,7 @@
 // deno-lint-ignore no-unused-vars
 async function runScenario() {
   if (
-    !Services.prefs.getBoolPref("floorp.workspaces.sync.manual-test", false)
+    !Services.prefs.getBoolPref("hune.workspaces.sync.manual-test", false)
   ) throw new Error("Dedicated test profile required");
   const win = Services.wm.getMostRecentWindow("navigator:browser");
   const module = ChromeUtils.importESModule(
@@ -480,7 +480,7 @@ async function runScenario() {
   completed.push(
     "repeated incoming failure survives native retry pruning and recovers",
   );
-  Services.prefs.setBoolPref("floorp.workspaces.enabled", false);
+  Services.prefs.setBoolPref("hune.workspaces.enabled", false);
   assert(
     engine.enabled && engine.shouldSkipSync(),
     "disabled feature skips transport without changing the native engine preference",
@@ -513,7 +513,7 @@ async function runScenario() {
     engine.wipeServer = originalWipeServer;
   }
   await api.capture();
-  Services.prefs.setBoolPref("floorp.workspaces.enabled", true);
+  Services.prefs.setBoolPref("hune.workspaces.enabled", true);
   completed.push("disabled feature never blocks Sync");
   const disabledParent = uuid(), disabledChild = uuid();
   const disabledRecords = [
@@ -521,7 +521,7 @@ async function runScenario() {
     record(disabledChild, tabEntity(disabledChild, disabledParent)),
   ];
   const incomingTelemetry = { addIncomingFailedReason: () => {} };
-  Services.prefs.setBoolPref("floorp.workspaces.enabled", false);
+  Services.prefs.setBoolPref("hune.workspaces.enabled", false);
   const disabledFailures = await engine._applyRecords(
     disabledRecords,
     incomingTelemetry,
@@ -547,7 +547,7 @@ async function runScenario() {
     "services.sync.floorp-workspaces-v2.lastSync",
     "12345",
   );
-  Services.prefs.setBoolPref("floorp.workspaces.enabled", true);
+  Services.prefs.setBoolPref("hune.workspaces.enabled", true);
   await api.capture();
   assert(
     Services.prefs.getStringPref(
@@ -580,7 +580,7 @@ async function runScenario() {
   );
   completed.push("disabled in-flight records persist and replay on re-enable");
 
-  Services.prefs.setBoolPref("floorp.workspaces.enabled", false);
+  Services.prefs.setBoolPref("hune.workspaces.enabled", false);
   assert(
     (await engine._applyRecords([tomb(disabledChild)], incomingTelemetry))
       .includes(disabledChild) &&
@@ -590,7 +590,7 @@ async function runScenario() {
       ),
     "incoming tab tombstones do not alter disabled local state",
   );
-  Services.prefs.setBoolPref("floorp.workspaces.enabled", true);
+  Services.prefs.setBoolPref("hune.workspaces.enabled", true);
   await api.capture();
   assert(
     (await engine._applyRecords([tomb(disabledChild)], incomingTelemetry))
@@ -626,7 +626,7 @@ async function runScenario() {
     incomingTelemetry,
   );
   await disabledApplyEntered;
-  Services.prefs.setBoolPref("floorp.workspaces.enabled", false);
+  Services.prefs.setBoolPref("hune.workspaces.enabled", false);
   releaseDisabledApply();
   assert(
     (await pendingDisabledApply).includes(disabledApplyParent) &&
@@ -639,7 +639,7 @@ async function runScenario() {
     !snapshots.has(disabledApplyParent),
     "ordinary capture cannot retry UI work while disabled",
   );
-  Services.prefs.setBoolPref("floorp.workspaces.enabled", true);
+  Services.prefs.setBoolPref("hune.workspaces.enabled", true);
   await api.capture();
   assert(
     snapshots.has(disabledApplyParent) &&

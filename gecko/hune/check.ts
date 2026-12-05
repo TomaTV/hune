@@ -37,6 +37,9 @@ const STEPS: [string, string[]][] = [
   ["ad blocker tests", ["test", "-A", "hune/adblock_test.ts"]],
   ["minify tests", ["test", "-A", "hune/minify_test.ts"]],
   ["pack tests", ["test", "-A", "hune/packs_test.ts"]],
+  ["rename tests", ["test", "-A", "hune/rename_test.ts"]],
+  ["pref migration tests", ["test", "-A", "hune/pref_migration_test.ts"]],
+  ["rename check", ["run", "-A", "hune/rename.ts", "--check"]],
 ];
 
 let failed = 0;

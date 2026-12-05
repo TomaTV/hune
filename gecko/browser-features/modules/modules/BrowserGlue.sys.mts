@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+// Hune: first import, moves Floorp-named prefs and files (docs/rename.md).
+import "../common/migrate-floorp-names.ts";
+
 const { ActorManagerParent } = ChromeUtils.importESModule(
   "resource://gre/modules/ActorManagerParent.sys.mjs",
 );
@@ -21,7 +24,7 @@ function localPathToResourceURI(path: string) {
 const STARTUP_MODE = Services.prefs.getStringPref("nora.startup.mode", "");
 const ALLOW_DEVELOPMENT_WEB_ACTORS =
   (STARTUP_MODE === "dev" || STARTUP_MODE === "test") &&
-  Services.prefs.getBoolPref("nora.dev.allow_http_loader", false);
+  Services.prefs.getBoolPref("hune.dev.allow_http_loader", false);
 const DEVELOPMENT_LOCALHOST_MATCHES = ALLOW_DEVELOPMENT_WEB_ACTORS
   ? ["*://localhost/*"]
   : [];

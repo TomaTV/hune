@@ -19,7 +19,7 @@ const cfg=arguments[0], done=arguments[arguments.length-1];
     throw new Error('Owned probe control differs');
   const deadline=Date.now()+30000;
   while(Date.now()<deadline && Date.now()<control.expiresAtMs){
-    const text=Services.prefs.getStringPref('nora.tests.state','');
+    const text=Services.prefs.getStringPref('hune.tests.state','');
     if(text.length>8192) throw new Error('Owned probe bootstrap bound');
     if(text){
       const state=JSON.parse(text);

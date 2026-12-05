@@ -12,7 +12,7 @@ const { ContextualIdentityService } = ChromeUtils.importESModule(
 // deno-lint-ignore no-namespace
 export namespace PrivateContainer {
   export const ENABLE_PRIVATE_CONTAINER_PREF =
-    "floorp.privateContainer.enabled";
+    "hune.privateContainer.enabled";
   export const PRIVATE_CONTAINER_L10N_ID = "floorp-private-container-name";
   export function getPrivateContainer() {
     const currentContainers = ContextualIdentityService._identities;

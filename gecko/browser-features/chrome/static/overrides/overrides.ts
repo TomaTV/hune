@@ -26,7 +26,7 @@ export class Overrides {
 
   get loadedModules() {
     return JSON.parse(
-      Services.prefs.getStringPref("noraneko.features.enabled", "{common: []}"),
+      Services.prefs.getStringPref("hune.features.enabled", "{common: []}"),
     ).common as string[];
   }
 

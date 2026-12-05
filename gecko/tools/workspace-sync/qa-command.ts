@@ -37,7 +37,7 @@ try {
   client = await MarionetteClient.connect(target.marionettePort);
   await client.setContext("chrome");
   const checked = await client.executeScript(
-    `return Services.dirsvc.get("ProfD",Ci.nsIFile).path===arguments[0]&&Services.prefs.getStringPref("floorp.workspaces.sync.acceptance-profile","")===arguments[1];`,
+    `return Services.dirsvc.get("ProfD",Ci.nsIFile).path===arguments[0]&&Services.prefs.getStringPref("hune.workspaces.sync.acceptance-profile","")===arguments[1];`,
     [target.profile, target.name],
   );
   if (checked !== true) throw new Error("Dedicated QA identity check failed");

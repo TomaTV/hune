@@ -39,7 +39,7 @@ async function testContainerIndicators(
   await SidebarController.promiseInitialized;
   const wasExpanded = SidebarController.sidebarMain.expanded;
   const originalTab = gBrowser.selectedTab;
-  const designPref = "floorp.design.configs";
+  const designPref = "hune.design.configs";
   const verticalPref = "sidebar.verticalTabs";
   const hadDesign = Services.prefs.prefHasUserValue(designPref);
   const savedDesign = Services.prefs.getStringPref(designPref, "{}");

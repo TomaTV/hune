@@ -113,7 +113,7 @@ function createController(): CommandPaletteController {
 // ---------------------------------------------------------------------------
 //
 // The shortcut feature aliases a user-chosen `@prefix` to an existing palette
-// command id (stored in the `floorp.commandPalette.shortcuts` pref). Typing
+// command id (stored in the `hune.commandPalette.shortcuts` pref). Typing
 // `@` lists every shortcut at the top of the palette; `@xxx` filters by
 // exact-prefix > starts-with > includes. Each shortcut renders as a pseudo
 // `PaletteCommand` with `category: "shortcut"` and a synthetic id
@@ -123,7 +123,7 @@ function createController(): CommandPaletteController {
 //
 // `updateSearch("@")` routes through a 30ms debounce (non-empty query), so
 // every shortcut test must await a short tick before asserting on
-// `filteredCommands()`. Every test snapshots the `floorp.commandPalette.shortcuts`
+// `filteredCommands()`. Every test snapshots the `hune.commandPalette.shortcuts`
 // pref before mutating it and restores the snapshot in `finally` (see
 // `snapshotShortcutsPref` / `restoreShortcutsPref` above), keeping the shared
 // pref hermetic across the suite — and across real dev profiles.
@@ -153,7 +153,7 @@ const [KNOWN_ID, KNOWN_ID_2] = resolveKnownCommandIds();
 // ---------------------------------------------------------------------------
 //
 // `setShortcuts(...)` persists through the config module's effect, which writes
-// the new value into the `floorp.commandPalette.shortcuts` pref. A test that
+// the new value into the `hune.commandPalette.shortcuts` pref. A test that
 // only calls `setShortcuts([])` in its `finally` therefore leaves the pref
 // overwritten with "[]" — destroying a real user's shortcuts in a dev profile.
 // Every test that mutates the shortcuts pref therefore snapshots the raw pref
@@ -161,7 +161,7 @@ const [KNOWN_ID, KNOWN_ID_2] = resolveKnownCommandIds();
 // pref fires the config module's pref observer, which resyncs the in-memory
 // shortcuts signal, so the restore fully undoes the mutation.
 
-const SHORTCUTS_PREF = "floorp.commandPalette.shortcuts";
+const SHORTCUTS_PREF = "hune.commandPalette.shortcuts";
 
 interface ShortcutsPrefSnapshot {
   hadUserValue: boolean;

@@ -87,7 +87,7 @@ export function commitMigratedPreferences(
 
 export function migratePanelSidebarData() {
   const oldData = Services.prefs.getCharPref(
-    "floorp.browser.sidebar2.data",
+    "hune.browser.sidebar2.data",
     undefined,
   );
 
@@ -98,26 +98,26 @@ export function migratePanelSidebarData() {
 
       // Create a new config
       const globalWidth = Services.prefs.getIntPref(
-        "floorp.browser.sidebar2.global.webpanel.width",
+        "hune.browser.sidebar2.global.webpanel.width",
         400,
       );
 
       const autoUnload = Services.prefs.getBoolPref(
-        "floorp.browser.sidebar2.hide.to.unload.panel.enabled",
+        "hune.browser.sidebar2.hide.to.unload.panel.enabled",
         false,
       );
 
       const position_start = Services.prefs.getBoolPref(
-        "floorp.browser.sidebar.right",
+        "hune.browser.sidebar.right",
         true,
       );
 
       let displayed = Services.prefs.getBoolPref(
-        "floorp.browser.sidebar.is.displayed",
+        "hune.browser.sidebar.is.displayed",
         true,
       );
       const enabled = Services.prefs.getBoolPref(
-        "floorp.browser.sidebar.enable",
+        "hune.browser.sidebar.enable",
         true,
       );
 
@@ -135,7 +135,7 @@ export function migratePanelSidebarData() {
         webExtensionRunningEnabled: false,
       };
       const serializedConfig = JSON.stringify(config);
-      const legacyPrefName = "floorp.browser.sidebar2.data";
+      const legacyPrefName = "hune.browser.sidebar2.data";
       commitMigratedPreferences(Services.prefs, {
         legacyPrefName,
         dataPrefName: PanelSidebarStaticNames.panelSidebarDataPrefName,

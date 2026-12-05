@@ -85,7 +85,7 @@ function testConstantsExist(): void {
 function testConstantValuesAreValid(): void {
   assertEquals(
     PrivateContainer.ENABLE_PRIVATE_CONTAINER_PREF,
-    "floorp.privateContainer.enabled",
+    "hune.privateContainer.enabled",
     "ENABLE_PRIVATE_CONTAINER_PREF should be the expected pref name",
   );
   assertEquals(

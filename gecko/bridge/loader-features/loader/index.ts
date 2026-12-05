@@ -18,14 +18,14 @@ import {
   _rejectOtherLoadStates,
 } from "./modules-hooks.ts";
 
-console.log("[noraneko] Initializing scripts...");
+console.log("[hune] Initializing scripts...");
 
 export default async function initScripts() {
-  console.log("[noraneko] initScripts called");
+  console.log("[hune] initScripts called");
   try {
-    Services.prefs.setStringPref("nora.loader.initialized", String(Date.now()));
+    Services.prefs.setStringPref("hune.loader.initialized", String(Date.now()));
   } catch (e) {
-    console.error("[noraneko] Failed to set loader initialized marker:", e);
+    console.error("[hune] Failed to set loader initialized marker:", e);
   }
 
   // Import required modules and initialize i18n
@@ -49,7 +49,7 @@ export default async function initScripts() {
 
   // Get enabled features from preferences
   const enabled_features = JSON.parse(
-    Services.prefs.getStringPref("noraneko.features.enabled", "{}"),
+    Services.prefs.getStringPref("hune.features.enabled", "{}"),
   ) as typeof MODULES_KEYS;
 
   // Load enabled modules
@@ -63,13 +63,13 @@ function setPrefFeatures(all_features_keys: typeof MODULES_KEYS) {
   // Set up preferences for features
   const prefs = Services.prefs.getDefaultBranch(null as unknown as string);
   prefs.setStringPref(
-    "noraneko.features.all",
+    "hune.features.all",
     JSON.stringify(all_features_keys),
   );
-  Services.prefs.lockPref("noraneko.features.all");
+  Services.prefs.lockPref("hune.features.all");
 
   prefs.setStringPref(
-    "noraneko.features.enabled",
+    "hune.features.enabled",
     JSON.stringify(all_features_keys),
   );
 }
@@ -114,7 +114,7 @@ async function loadEnabledModules(
               ...(module as Omit<LoaderModule, "name">),
             };
           } catch (e) {
-            console.error(`[noraneko] Failed to load module ${moduleName}:`, e);
+            console.error(`[hune] Failed to load module ${moduleName}:`, e);
             return null;
           }
         }),
@@ -132,7 +132,7 @@ async function initializeModules(modules: LoaderModule[]) {
       await module?.initBeforeSessionStoreInit?.();
     } catch (e) {
       console.error(
-        `[noraneko] Failed to initBeforeSessionStoreInit module ${module.name}:`,
+        `[hune] Failed to initBeforeSessionStoreInit module ${module.name}:`,
         e,
       );
     }
@@ -153,7 +153,7 @@ async function initializeModules(modules: LoaderModule[]) {
       }
       _registerModuleLoadState(module.name, true);
     } catch (e) {
-      console.error(`[noraneko] Failed to init module ${module.name}:`, e);
+      console.error(`[hune] Failed to init module ${module.name}:`, e);
       _registerModuleLoadState(module.name, false);
     }
   }

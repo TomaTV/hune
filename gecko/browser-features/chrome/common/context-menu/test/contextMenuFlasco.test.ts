@@ -28,8 +28,8 @@ import {
   type ContextMenuCatalogSnapshot,
 } from "../types.ts";
 
-const POLICY_PREF = "floorp.experiments.participationPolicy";
-const LAST_POLICY_PREF = "floorp.experiments.lastPolicy";
+const POLICY_PREF = "hune.experiments.participationPolicy";
+const LAST_POLICY_PREF = "hune.experiments.lastPolicy";
 const POPUP_ID = "floorp-context-menu-flasco-test";
 const SAVED_CONFIG = JSON.stringify({
   schemaVersion: 1,

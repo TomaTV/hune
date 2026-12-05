@@ -13,8 +13,8 @@ import type {
 } from "../../../common/notes-storage-types.ts";
 
 function testSnapshotsDuringNativeNotification(): void {
-  const pref = "floorp.browser.note.memos";
-  const basePref = "floorp.browser.note.syncState";
+  const pref = "hune.browser.note.memos";
+  const basePref = "hune.browser.note.syncState";
   assert(!Services.prefs.prefIsLocked(pref), "The test Notes pref is writable");
   const hadUserValue = Services.prefs.prefHasUserValue(pref);
   assert(

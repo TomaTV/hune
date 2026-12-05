@@ -2,8 +2,8 @@
 
 import { MarionetteClient } from "./browser_connector.ts";
 
-const ENABLED_PREF = "floorp.mousegesture.enabled";
-const CONFIG_PREF = "floorp.mousegesture.config";
+const ENABLED_PREF = "hune.mousegesture.enabled";
+const CONFIG_PREF = "hune.mousegesture.config";
 const STATE_KEY = "__floorpMouseGestureDrawnE2EState";
 const POINTER_ID = "floorp-drawn-e2e-mouse";
 

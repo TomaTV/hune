@@ -26,7 +26,7 @@ const args = parseArgs(Deno.args, {
   default: { port: 2828 },
 });
 const key = `floorp2823_${crypto.randomUUID().replaceAll("-", "")}`;
-const storePref = "floorp.workspaces.v4.store";
+const storePref = "hune.workspaces.v4.store";
 const forcePref =
   "browser.link.force_default_user_context_id_for_external_opens";
 const defaultID = "01234567-89ab-cdef-0123-456789abcdef";
@@ -255,7 +255,7 @@ const {NavigableManager} = ChromeUtils.importESModule('chrome://remote/content/s
 window.floorp2823Backup = {
   store: Services.prefs.getStringPref(arguments[0]), selected: workspacesFuncs.getSelectedWorkspaceID(),
   handle: NavigableManager.getIdForBrowser(gBrowser.selectedBrowser), contexts: [],
-  prefs: [arguments[1], 'floorp.workspaces.enabled'].map(name => ({name,
+  prefs: [arguments[1], 'hune.workspaces.enabled'].map(name => ({name,
     had: Services.prefs.prefHasUserValue(name), value: Services.prefs.getBoolPref(name, name !== arguments[1])})),
 };
 const workspace = ContextualIdentityService.create('External workspace test', 'fingerprint', 'blue').userContextId;
@@ -269,7 +269,7 @@ store.data.push([arguments[2], {name:'External default workspace', icon:null, us
 store.order.push(arguments[2]);
 Services.prefs.setStringPref(arguments[0], JSON.stringify(store));
 Services.prefs.setBoolPref(arguments[1], false);
-Services.prefs.setBoolPref('floorp.workspaces.enabled', true);
+Services.prefs.setBoolPref('hune.workspaces.enabled', true);
 return {workspace, other};`,
       [storePref, forcePref, defaultID],
     );
@@ -349,7 +349,7 @@ return {workspace, other};`,
 
     for (
       const [pref, value, label] of [[forcePref, true, "forced-default"], [
-        "floorp.workspaces.enabled",
+        "hune.workspaces.enabled",
         false,
         "disabled",
       ]] as const
@@ -523,14 +523,14 @@ async function cold(binary: string): Promise<void> {
     "marionette.port": port,
     "remote.active-protocols": 0,
     "privacy.userContext.enabled": true,
-    "floorp.workspaces.enabled": true,
+    "hune.workspaces.enabled": true,
     [storePref]: store,
     [forcePref]: false,
     "browser.startup.page": 0,
     "browser.sessionstore.resume_from_crash": false,
     "browser.shell.checkDefaultBrowser": false,
     "browser.startup.homepage_override.mstone": "ignore",
-    "nora.dev.allow_http_loader": true,
+    "hune.dev.allow_http_loader": true,
     "security.chrome_baseline_csp.enabled": false,
     "security.disallow_privileged_https_script_loads": false,
     "security.allow_parent_unrestricted_js_loads": true,

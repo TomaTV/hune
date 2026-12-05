@@ -11,7 +11,7 @@ const { ContextualIdentityService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
 );
 
-const RESTART_PREF = "floorp.ssb.restart.pending";
+const RESTART_PREF = "hune.ssb.restart.pending";
 
 export interface RestartEntry {
   id: string;
@@ -132,7 +132,7 @@ export interface SsbRestartDependencies {
 const defaultDependencies: SsbRestartDependencies = {
   restarting: () => Services.startup.restarting,
   wasRestarted: () => Services.startup.wasRestarted,
-  enabled: () => Services.prefs.getBoolPref("floorp.browser.ssb.enabled", true),
+  enabled: () => Services.prefs.getBoolPref("hune.browser.ssb.enabled", true),
   windows: currentWindows,
   read: () => Services.prefs.getStringPref(RESTART_PREF, ""),
   write: (value) => Services.prefs.setStringPref(RESTART_PREF, value),

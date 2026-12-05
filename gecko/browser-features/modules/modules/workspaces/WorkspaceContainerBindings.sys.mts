@@ -42,7 +42,7 @@ const { ContextualIdentityService } = ChromeUtils.importESModule(
 
 const STORAGE_PATH = PathUtils.join(
   PathUtils.profileDir,
-  "floorp-workspace-container-bindings.json",
+  "hune-workspace-container-bindings.json",
 );
 
 function listIdentities(): LocalWorkspaceContainer[] {

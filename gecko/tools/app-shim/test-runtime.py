@@ -624,8 +624,8 @@ def main():
                 directory.initWithPath(arguments[0]);
                 Services.io.getProtocolHandler('resource').QueryInterface(Ci.nsIResProtocolHandler)
                     .setSubstitution('noraneko', Services.io.newFileURI(directory));
-                Services.prefs.setBoolPref('floorp.browser.nativeApp.appShim.enabled', true);
-                Services.prefs.setBoolPref('floorp.browser.nativeApp.keepRunningAfterBrowserQuit', true);
+                Services.prefs.setBoolPref('hune.browser.nativeApp.appShim.enabled', true);
+                Services.prefs.setBoolPref('hune.browser.nativeApp.keepRunningAfterBrowserQuit', true);
                 const {{MacNativeAppRuntime}} = ChromeUtils.importESModule('resource://noraneko/modules/pwa/NativeAppRuntime.sys.mjs');
                 {STATE}.runtime = new MacNativeAppRuntime({{
                     profileDirectory:arguments[1], applicationsDirectory:arguments[2],
@@ -891,7 +891,7 @@ def main():
                 client.context("chrome")
                 if args.quit_all:
                     report["phase"] = "browser-quit-all"
-                    client.script(f"Services.prefs.setBoolPref('floorp.browser.nativeApp.keepRunningAfterBrowserQuit', false); {STATE}.normalWindow.focus();")
+                    client.script(f"Services.prefs.setBoolPref('hune.browser.nativeApp.keepRunningAfterBrowserQuit', false); {STATE}.normalWindow.focus();")
                     events = client.script(f"return {STATE}.events;")
                     time.sleep(0.2)
                     native_quit(host.pid)

@@ -14,26 +14,26 @@ const TEXT_ENCODER = new TextEncoder();
 // -- Logging utilities --------------------------------------------------------
 
 export function log(...args: unknown[]) {
-  console.log("[Floorp OS-Server]", ...args);
+  console.log("[Hune OS-Server]", ...args);
 }
 
 export function warn(...args: unknown[]) {
-  console.warn("[Floorp OS-Server]", ...args);
+  console.warn("[Hune OS-Server]", ...args);
 }
 
 export function err(...args: unknown[]) {
-  console.error("[Floorp OS-Server]", ...args);
+  console.error("[Hune OS-Server]", ...args);
 }
 
 /**
- * Performance logging — only emits when the pref `floorp.os.perf.log` is true.
+ * Performance logging — only emits when the pref `hune.os.perf.log` is true.
  * Zero overhead when disabled (single fast pref lookup).
  *
- * To enable: set `floorp.os.perf.log` = true in about:config
+ * To enable: set `hune.os.perf.log` = true in about:config
  */
 export function logPerf(label: string, ms: number) {
-  if (!Services.prefs.getBoolPref("floorp.os.perf.log", false)) return;
-  console.debug(`[Floorp OS-Perf] ${label} ${ms}ms`);
+  if (!Services.prefs.getBoolPref("hune.os.perf.log", false)) return;
+  console.debug(`[Hune OS-Perf] ${label} ${ms}ms`);
 }
 
 // -- HTTP parsing -------------------------------------------------------------

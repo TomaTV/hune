@@ -172,7 +172,7 @@ function App() {
       snapshot: NotesPreferenceSnapshot,
     ) => {
       console.info(
-        `[Floorp Notes] Detected external change to pref "${prefName}", running three-way merge…`,
+        `[Hune Notes] Detected external change to pref "${prefName}", running three-way merge…`,
       );
 
       try {
@@ -215,13 +215,13 @@ function App() {
 
         if (result.hadConflicts) {
           console.warn(
-            `[Floorp Notes] Sync merge completed with ${result.conflictCount} conflict(s). Conflict copies created.`,
+            `[Hune Notes] Sync merge completed with ${result.conflictCount} conflict(s). Conflict copies created.`,
           );
         } else {
-          console.info("[Floorp Notes] Sync merge completed — no conflicts.");
+          console.info("[Hune Notes] Sync merge completed — no conflicts.");
         }
       } catch (err) {
-        console.error("[Floorp Notes] Failed to apply sync merge:", err);
+        console.error("[Hune Notes] Failed to apply sync merge:", err);
       }
     };
 
@@ -253,16 +253,16 @@ function App() {
           );
         })
         .catch((err) => {
-          console.error("[Floorp Notes] Failed to queue sync merge:", err);
+          console.error("[Hune Notes] Failed to queue sync merge:", err);
         });
     };
 
-    console.debug("[Floorp Notes] Registering sync pref observer…");
+    console.debug("[Hune Notes] Registering sync pref observer…");
     addPrefObserver(NOTES_PREF_NAME, onPrefChanged);
 
     return () => {
       disposed = true;
-      console.debug("[Floorp Notes] Removing sync pref observer.");
+      console.debug("[Hune Notes] Removing sync pref observer.");
       removePrefObserver(onPrefChanged);
     };
   }, [isLoading, enqueuePersistence, selectCurrentNote, writeNotesPref]);
@@ -411,7 +411,7 @@ function App() {
         dialogTitle: t("notes.export"),
       });
     } catch (error) {
-      console.error("[Floorp Notes] Failed to export note:", error);
+      console.error("[Hune Notes] Failed to export note:", error);
       setExportError(true);
     }
   }, [selectedNote, title, t]);

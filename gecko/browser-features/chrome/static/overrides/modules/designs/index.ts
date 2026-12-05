@@ -9,7 +9,7 @@ export const overrides = [
   () => {
     // Override the default newtab url in tabbar. If pref seted.
     // Experimental feature. Malware can change this pref to redirect user to malware site.
-    const newtabOverrideURL = "floorp.newtab.overrides.newtaburl";
+    const newtabOverrideURL = "hune.newtab.overrides.newtaburl";
     if (Services.prefs.getStringPref(newtabOverrideURL, "") != "") {
       const { AboutNewTab } = ChromeUtils.importESModule(
         "resource:///modules/AboutNewTab.sys.mjs",

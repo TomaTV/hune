@@ -4,7 +4,7 @@
  * Launch-port resolver for the dev port table (FDH Gate 2 task 2-B).
  *
  * A dev/test launch that runs with a non-zero port offset writes the integer
- * pref `DEV_PORT_OFFSET_PREF` (`nora.dev.port_offset`) into the launch
+ * pref `DEV_PORT_OFFSET_PREF` (`hune.dev.port_offset`) into the launch
  * profile. Browser-privileged code (bridge startup, actors, chrome scripts,
  * privileged dev pages) then builds the URLs and trust decisions that match
  * the ports the launch actually uses through this resolver instead of the

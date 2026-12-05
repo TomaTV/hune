@@ -39,6 +39,7 @@ import { installLangpacks } from "./langpacks.ts";
 import { packOmni } from "./omni.ts";
 import { minifyScripts } from "./minify.ts";
 import { takeOutPacks } from "./packs.ts";
+import { loadTable, rewriteRuntime } from "./rename.ts";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -172,6 +173,9 @@ function applyFloorpPatches(binDir: string, target: Target): void {
     run("git", ["apply", file], binDir, env);
   }
   log(`${patches.length} Floorp runtime patches checked`);
+  // The patched files read Floorp's prefs: they get Hune's names (rename.ts).
+  const renamed = rewriteRuntime(binDir, dir, loadTable());
+  log(`${renamed.length} patched runtime file(s) use Hune's pref names`);
 }
 
 function applyFloorpPrefs(binDir: string): void {

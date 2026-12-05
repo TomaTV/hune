@@ -16,8 +16,8 @@ turning it off is not considered.
 | `browser.tabs.unloadOnLowMemory` | `true` on Windows, `false` on Linux (runtime's `firefox.js`) | `true` | When the system is low on memory, unload tabs least recently used first, skipping tabs with media, picture-in-picture or calls. | Firefox 93 release notes; Mozilla Hacks, "Reducing Out-of-Memory Crashes" (2021): it prevents crashes, did not lower average memory in Mozilla's tests (note 19 §1.4). |
 | `browser.low_commit_space_threshold_percent` | not set in `firefox.js` (built-in default, not checked) | `20` | Windows only: "low memory" starts when less than 20 % of commit space is left, so the unloading above starts earlier. | Firefox `browser/components/tabunloader/TabUnloader.sys.mjs` reads it. |
 | `browser.tabs.min_inactive_duration_before_unload` | `600000` | `600000` (kept, written for clarity) | A tab is a candidate only after 10 min without use. | Same module. |
-| `floorp.tabs.autoUnload` | off | on, 30 min, above 1.5 GB | Floorp's timer: tabs unused for 30 min are discarded while the whole browser holds more than 1.5 GB. Uses `gBrowser.discardBrowser`, which keeps history, scroll position and form data through session restore. | `browser-features/chrome/common/tab-auto-unload/` |
-| `floorp.memory.idleReclaim` | off | on | After 5 min of user idle and above 600 MB, asks Gecko to minimise memory (GC, CC, heap trim). | `browser-features/chrome/common/idle-memory-reclaim/` |
+| `hune.tabs.autoUnload` | off | on, 30 min, above 1.5 GB | Floorp's timer: tabs unused for 30 min are discarded while the whole browser holds more than 1.5 GB. Uses `gBrowser.discardBrowser`, which keeps history, scroll position and form data through session restore. | `browser-features/chrome/common/tab-auto-unload/` |
+| `hune.memory.idleReclaim` | off | on | After 5 min of user idle and above 600 MB, asks Gecko to minimise memory (GC, CC, heap trim). | `browser-features/chrome/common/idle-memory-reclaim/` |
 | `browser.sessionstore.restore_on_demand` | `true` | `true` | At start, only the selected tab loads; others load when clicked. | Firefox session restore docs. |
 | `browser.sessionstore.restore_pinned_tabs_on_demand` | `false` | `true` | Same for pinned tabs. | Same. |
 | `browser.sessionstore.restore_tabs_lazily` | `true` | `true` | Restored tabs have no browser until shown. | Same. |
@@ -29,7 +29,7 @@ turning it off is not considered.
 Sites that never sleep: Settings > Tabs & spaces lists them (a host,
 which covers its subdomains, or an address with `*`), and the memory
 page has "Keep this site awake" on each row. Both write
-`excludePatterns` in `floorp.tabs.autoUnload`; Floorp's timer marks the
+`excludePatterns` in `hune.tabs.autoUnload`; Floorp's timer marks the
 matching tabs `undiscardable`, so Firefox's low-memory unloading skips
 them too.
 
@@ -38,7 +38,7 @@ the whole browser's memory (`ChromeUtils.requestProcInfo`) is measured
 before a sleep started from the page and 3 s after, and the difference
 is added up since Hune started (a default-branch pref, not saved). The
 tabs Floorp's timer put to sleep are counted, not measured (its
-`floorp.tabs.autoUnload.stats`). Linux test build, one `file:` page of
+`hune.tabs.autoUnload.stats`). Linux test build, one `file:` page of
 3000 lines put to sleep: 57 to 58 MB given back over two runs
 (`_scratch/sleep2.ts`, not committed). Windows numbers come from the
 measurement plan below.
@@ -64,7 +64,7 @@ Gecko build:
    - **Start:** time to first paint of the new tab, and memory 25 s after
      start, with and without `dom.ipc.processPrelaunch.enabled`.
    - **Sleeping tabs:** 10 tabs, wait 31 min idle (or set
-     `minInactiveMinutes` to 1 in `floorp.tabs.autoUnload` for the test),
+     `minInactiveMinutes` to 1 in `hune.tabs.autoUnload` for the test),
      check `about:unloads`, measure again; then click each tab and check
      scroll position and a half-filled form come back.
    - **uBlock Origin on/off** on Reddit and YouTube (offered in the
@@ -207,7 +207,7 @@ Window actors (`browser-features/modules/modules/BrowserGlue.sys.mts`):
 
 | Actor | Where it was created | Used by | Now | Why |
 | --- | --- | --- | --- | --- |
-| `NRWebScraper` | every frame of every web, file and about: page (`DOMContentLoaded`); its module in every web process | Floorp OS only (page scraping for local AI agents), off and hidden in Hune | Removed from start | Registered with Floorp OS, only in a profile where `floorp.os.enabled` or `floorp.mcp.enabled` was set |
+| `NRWebScraper` | every frame of every web, file and about: page (`DOMContentLoaded`); its module in every web process | Floorp OS only (page scraping for local AI agents), off and hidden in Hune | Removed from start | Registered with Floorp OS, only in a profile where `hune.os.enabled` or `hune.mcp.enabled` was set |
 | `NRProgressiveWebApp` | every frame of every web page, a message to the parent at each `pageshow` | web apps (`pwa`), out of the bundle since the removal pass | Removed | Nothing listens to its message |
 | `NRWebPanelClipboard` | every frame of every web page | web panels (`panel-sidebar`), out of the bundle | Removed | No web panel can exist |
 | `NRKeyboardShortcutFocus` | every frame of every page (focus events) | Floorp's shortcuts (F2, shortcuts set in the hub) | Kept | Keeps a shortcut on a bare printable key from firing while the user types in a page. Later, maybe: register it only while such a shortcut is set (Hune's default, F2, does not need it) |
@@ -228,7 +228,7 @@ Startup modules (`NoranekoStartup.sys.mts`, the features loader):
 | Module | Used by | Now | Why |
 | --- | --- | --- | --- |
 | `OSGlue` (`WebScraperServices` and its hidden frame, `TabManagerServices`, `BrowserInfo`, `WorkspacesApiService`), `os-server`, `OSAutomotor-manager` (23 ms) | Floorp OS | Removed from start | Loaded only in a profile where Floorp OS was turned on, or when its prefs change; the hub's Floorp OS page (hidden) loads its manager through its actor |
-| `FloorpRemoteNotificationService` | Floorp's announcements feed, off (`floorp.notifications.enabled`) | Removed from start | Loaded only when the feed is on |
+| `FloorpRemoteNotificationService` | Floorp's announcements feed, off (`hune.notifications.enabled`) | Removed from start | Loaded only when the feed is on |
 | Command palette `cacheSelectableCommands` (19 ms per window) | the settings page's list of commands for shortcuts | Deferred to idle | The palette itself is unchanged |
 | `I18n-Utils`, i18next lookups (21 ms) | the words of every kept Floorp feature (palette, spaces, menus) | Kept | Needed before the first window is drawn |
 | Spaces start (31 ms) | spaces | Kept | The window shows the selected space's tabs |
@@ -242,8 +242,8 @@ After the change (`hune/actors.ts`, same machine, both builds): Hune's
 new tab creates one Floorp actor (`NRKeyboardShortcutFocus`) instead of
 15; a web page's process loads one actor module instead of four; none of
 the Floorp OS modules nor the announcements feed is loaded. A profile
-with `floorp.os.enabled` set loads all of Floorp OS at start as before,
-and setting `floorp.mcp.enabled` while running loads it then (its server
+with `hune.os.enabled` set loads all of Floorp OS at start as before,
+and setting `hune.mcp.enabled` while running loads it then (its server
 answered on its port, `NRWebScraper` registered).
 
 Measured on Thomas's PC (machine above), headless, below normal

@@ -1,27 +1,27 @@
 import { rpc } from "../../lib/rpc/rpc.ts";
 import type { CommandPaletteFormData } from "../../types/pref.ts";
 
-const COMMAND_PALETTE_ENABLED_PREF = "floorp.commandPalette.enabled";
-const COMMAND_PALETTE_WIDTH_PREF = "floorp.commandPalette.width";
-const COMMAND_PALETTE_MAX_HEIGHT_PREF = "floorp.commandPalette.maxHeight";
-const COMMAND_PALETTE_OFFSET_TOP_PREF = "floorp.commandPalette.offsetTop";
+const COMMAND_PALETTE_ENABLED_PREF = "hune.commandPalette.enabled";
+const COMMAND_PALETTE_WIDTH_PREF = "hune.commandPalette.width";
+const COMMAND_PALETTE_MAX_HEIGHT_PREF = "hune.commandPalette.maxHeight";
+const COMMAND_PALETTE_OFFSET_TOP_PREF = "hune.commandPalette.offsetTop";
 const COMMAND_PALETTE_HORIZONTAL_ALIGN_PREF =
-  "floorp.commandPalette.horizontalAlign";
-const COMMAND_PALETTE_FONT_SIZE_PREF = "floorp.commandPalette.fontSize";
-const COMMAND_PALETTE_SHOW_TABS_PREF = "floorp.commandPalette.showTabs";
-const COMMAND_PALETTE_SHOW_HISTORY_PREF = "floorp.commandPalette.showHistory";
+  "hune.commandPalette.horizontalAlign";
+const COMMAND_PALETTE_FONT_SIZE_PREF = "hune.commandPalette.fontSize";
+const COMMAND_PALETTE_SHOW_TABS_PREF = "hune.commandPalette.showTabs";
+const COMMAND_PALETTE_SHOW_HISTORY_PREF = "hune.commandPalette.showHistory";
 const COMMAND_PALETTE_SHOW_BOOKMARKS_PREF =
-  "floorp.commandPalette.showBookmarks";
+  "hune.commandPalette.showBookmarks";
 const COMMAND_PALETTE_CATEGORY_PRIORITY_PREF =
-  "floorp.commandPalette.categoryPriority";
+  "hune.commandPalette.categoryPriority";
 const COMMAND_PALETTE_MAX_RESULTS_PER_CATEGORY_PREF =
-  "floorp.commandPalette.maxResultsPerCategory";
+  "hune.commandPalette.maxResultsPerCategory";
 const COMMAND_PALETTE_MAX_BOOKMARK_SUGGESTIONS_PREF =
-  "floorp.commandPalette.maxBookmarkSuggestions";
+  "hune.commandPalette.maxBookmarkSuggestions";
 const COMMAND_PALETTE_MAX_HISTORY_SUGGESTIONS_PREF =
-  "floorp.commandPalette.maxHistorySuggestions";
+  "hune.commandPalette.maxHistorySuggestions";
 const COMMAND_PALETTE_MAX_TABS_RESULTS_PREF =
-  "floorp.commandPalette.maxTabsResults";
+  "hune.commandPalette.maxTabsResults";
 
 // KEEP IN SYNC with the chrome-side command-palette config:
 // - browser-features/chrome/common/command-palette/config.ts
@@ -34,9 +34,9 @@ const COMMAND_PALETTE_MAX_TABS_RESULTS_PREF =
 // built-in reserved prefixes handled directly by the controller — no pref
 // entry is needed. `loadShortcuts()` migrates away any stale "s" or "t"
 // entries that linger from before the prefixes were reserved.
-const COMMAND_PALETTE_SHORTCUTS_PREF = "floorp.commandPalette.shortcuts";
+const COMMAND_PALETTE_SHORTCUTS_PREF = "hune.commandPalette.shortcuts";
 const COMMAND_PALETTE_SELECTABLE_COMMANDS_PREF =
-  "floorp.commandPalette.selectableCommands";
+  "hune.commandPalette.selectableCommands";
 
 /**
  * Prefixes reserved for built-in command palette behavior. The settings UI
@@ -411,7 +411,7 @@ export async function getCommandPaletteSettings(): Promise<
 }
 
 // ---------------------------------------------------------------------------
-// @prefix shortcuts (floorp.commandPalette.shortcuts)
+// @prefix shortcuts (hune.commandPalette.shortcuts)
 // ---------------------------------------------------------------------------
 //
 // A user-editable mapping from an `@prefix` (typed without the leading `@`)

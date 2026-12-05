@@ -10,7 +10,7 @@ import {
  *
  * Ties the shared port table to the launch profile: when the dev/test launch
  * runs with `--port-offset`, the launcher writes the integer pref
- * `nora.dev.port_offset` into the profile, and everything browser-privileged
+ * `hune.dev.port_offset` into the profile, and everything browser-privileged
  * in that launch resolves dev/test URLs and trust decisions through this
  * module so they match the ports actually in use.
  */

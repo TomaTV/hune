@@ -22,7 +22,7 @@ import {
 import type { Panel } from "../../../chrome/common/panel-sidebar/utils/type.ts";
 import { route } from "./settings.test.ts";
 import { management } from "./management-bridge.ts";
-const panels = () => json("floorp.panelSidebar.data").data as Panel[];
+const panels = () => json("hune.panelSidebar.data").data as Panel[];
 export async function runManagementTests() {
   await until(
     () => document.querySelector('a[href="/features/design"]'),
@@ -80,7 +80,7 @@ export async function runManagementTests() {
       await input("#panel-zoomLevel", "1.25");
       await input("#panel-userContextId", "1");
       await click("input[name=userAgent]");
-      faults.write = "floorp.panelSidebar.data";
+      faults.write = "hune.panelSidebar.data";
       try {
         await button("Save");
         await until(

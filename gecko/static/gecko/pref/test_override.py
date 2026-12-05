@@ -50,13 +50,13 @@ console.log(JSON.stringify(values));
 
     def test_repository_json_defaults(self):
         values = self.run_fixture((ROOT / "override.ini").read_text())
-        self.assertEqual(json.loads(values["floorp.splitView.config"]), {
+        self.assertEqual(json.loads(values["hune.splitView.config"]), {
             "layout": "horizontal", "maxPanes": 4,
         })
-        self.assertEqual(json.loads(values["floorp.splitView.paneSizes"]), {
+        self.assertEqual(json.loads(values["hune.splitView.paneSizes"]), {
             "flexRatios": [0.5, 0.5], "gridColRatio": 0.5, "gridRowRatio": 0.5,
         })
-        self.assertEqual(json.loads(values["floorp.memory.idleReclaim"]), {
+        self.assertEqual(json.loads(values["hune.memory.idleReclaim"]), {
             "enabled": False, "idleThresholdSec": 60, "pollIntervalSec": 60,
             "minIntervalSec": 300, "minResidentMB": 400,
             "reclaimOnGhostWindows": True,

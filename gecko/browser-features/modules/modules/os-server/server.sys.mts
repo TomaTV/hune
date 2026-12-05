@@ -71,10 +71,10 @@ const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
 // -- Constants ----------------------------------------------------------------
 
 const DEFAULT_PORT = 58261;
-const PREF_ENABLED = "floorp.os.enabled";
-const PREF_MCP_ENABLED = "floorp.mcp.enabled";
-const PREF_PORT = "floorp.os.server.port";
-const PREF_TOKEN = "floorp.os.server.token";
+const PREF_ENABLED = "hune.os.enabled";
+const PREF_MCP_ENABLED = "hune.mcp.enabled";
+const PREF_PORT = "hune.os.server.port";
+const PREF_TOKEN = "hune.os.server.token";
 
 // -- HTTP method helper -------------------------------------------------------
 
@@ -197,7 +197,7 @@ class LocalHttpServer implements nsIServerSocketListener {
 
         if (isPortError) {
           err(
-            `Please try: 1) Change 'floorp.os.server.port' in about:config to another port (e.g., 58262), 2) Restart Floorp, or 3) Check your firewall settings`,
+            `Please try: 1) Change 'hune.os.server.port' in about:config to another port (e.g., 58262), 2) Restart Floorp, or 3) Check your firewall settings`,
           );
           return;
         }

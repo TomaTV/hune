@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-export const TAB_STRIP_WHEEL_GUARD_PREF = "floorp.tabstrip.wheelguard";
+export const TAB_STRIP_WHEEL_GUARD_PREF = "hune.tabstrip.wheelguard";
 export const WHEEL_GUARD_AXIS_QUARANTINE = 1;
 export const WHEEL_GUARD_REVERSAL_HOLD = 2;
 export const WHEEL_GUARD_SUPPORTED_MASK = 3;
