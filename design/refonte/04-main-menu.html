@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: main menu</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .mainmenu { top: 40px; right: 146px; width: 300px; }
+  .zoom { display: flex; align-items: center; gap: 2px; }
+  .zoom .v { width: 48px; text-align: center; font: 500 var(--t-sm)/1 var(--font-mono); color: var(--text-2); }
+  .mem { font: 500 var(--t-sm)/1 var(--font-mono); color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>4. Main menu</h2>
+  <h3>Why</h3>
+  <p>Today there are two menus (Hune's and Firefox's hamburger panel) and Settings sits at the very top (feedback 23). One menu now, ordered by how often each thing is used: make something new, find something you had, act on this page, then Hune itself, then quit. Settings moves to the Hune group near the bottom, where people look for it in most desktop apps; <kbd>Ctrl+,</kbd> opens it from anywhere.</p>
+  <h3>Order and content</h3>
+  <ol>
+    <li><b>New:</b> new tab, new window, new private window.</li>
+    <li><b>Your things:</b> history, bookmarks, downloads, passwords, extensions: each opens its Hune page in a tab.</li>
+    <li><b>This page:</b> zoom (inline: minus, value, plus, full screen), find in page, print, and "Plus d'outils" (save page, translate, reader view, developer tools).</li>
+    <li><b>Hune:</b> theme (three icons inline), memory with its live total, settings, help and what's new.</li>
+    <li><b>Quit.</b></li>
+  </ol>
+  <p>When an update is ready, one line "Redémarrer pour mettre à jour" appears above everything, with the dusk dot; nothing else moves.</p>
+  <h3>What goes</h3>
+  <ul>
+    <li>"Importer depuis un autre navigateur": moves to Settings › General and the first-launch window.</li>
+    <li>"Theme: night" as a text item: replaced by the inline three-icon switch.</li>
+    <li>"Help and Report" submenu with Firefox's entries (troubleshooting, report deceptive site, switch device…): one "Aide et nouveautés" page.</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>Firefox's app menu (hamburger panel: sync account row, "More tools", "Customize toolbar", "Report broken site", "Sign in"), its Help submenu, Floorp's additions to it, and Hune's current main menu.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const mi = (ic, t, k = "", extra = "", cls = "") => `<div class="mi ${cls}">${icon(ic)}<span class="t">${t}</span>${extra}${k ? `<kbd>${k}</kbd>` : ""}</div>`;
+  const menu = `
+    <div class="menu mainmenu">
+      ${mi("plus", "Nouvel onglet", "Ctrl+T")}
+      ${mi("window", "Nouvelle fenêtre", "Ctrl+N")}
+      ${mi("private", "Nouvelle fenêtre privée", "Ctrl+Maj+P")}
+      <div class="msep"></div>
+      ${mi("clock", "Historique", "Ctrl+H", "", "hover")}
+      ${mi("bookmark", "Marque-pages", "Ctrl+Maj+O")}
+      ${mi("download", "Téléchargements", "Ctrl+J")}
+      ${mi("key", "Mots de passe")}
+      ${mi("puzzle", "Extensions", "Ctrl+Maj+A")}
+      <div class="msep"></div>
+      <div class="mrow" style="padding-left:10px">${icon("zoom")}<span class="t" style="margin-left:4px">Zoom</span><span class="zoom"><span class="ib xs">${icon("minus", "s14")}</span><span class="v">100 %</span><span class="ib xs">${icon("plus", "s14")}</span><span class="ib xs" style="margin-left:6px">${icon("expand", "s14")}</span></span></div>
+      ${mi("search", "Rechercher dans la page", "Ctrl+F")}
+      ${mi("print", "Imprimer…", "Ctrl+P")}
+      ${mi("more", "Plus d'outils", "", `<span style="color:var(--muted)">${icon("chevr", "s14")}</span>`)}
+      <div class="msep"></div>
+      <div class="mrow" style="padding-left:10px">${icon("palette")}<span class="t" style="margin-left:4px">Thème</span><span class="seg"><span class="on">${icon("monitor", "s14")}</span><span>${icon("sun", "s14")}</span><span>${icon("moon", "s14")}</span></span></div>
+      ${mi("chip", "Mémoire", "", `<span class="mem">612 Mo</span>`)}
+      ${mi("sliders", "Paramètres", "Ctrl+,")}
+      ${mi("help", "Aide et nouveautés")}
+      <div class="msep"></div>
+      ${mi("power", "Quitter Hune", "Ctrl+Maj+Q")}
+    </div>`;
+  huneWindow({
+    url: `<b>carnetsdudesert.fr</b>/phenomenes/dunes-chantantes`,
+    content: demoArticle(),
+    overlay: menu,
+    menuOpen: true,
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: first launch</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .desk { height: 100vh; min-height: 600px; display: grid; place-items: center; background: linear-gradient(160deg, #D9D3CB, #B9B0A4); }
+  :root[data-theme="night"] .desk { background: linear-gradient(160deg, #15131A, #07060A); }
+  .ob {
+    position: relative; width: min(1080px, 100vw - 96px); height: min(700px, 100vh - 64px);
+    display: grid; grid-template-columns: 360px minmax(0, 1fr); border-radius: 8px; overflow: hidden; /* Windows 11 rounds every window at 8 px */
+    background: var(--page); box-shadow: 0 30px 80px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.12);
+  }
+  .ob .caption { position: absolute; top: 0; right: 0; height: 36px; z-index: 2; }
+  .ob .caption span { width: 46px; }
+  .art { position: relative; background: url("../../.da/hero-day.jpg") 62% center / cover; color: var(--text); display: flex; flex-direction: column; justify-content: space-between; padding: 28px; }
+  :root[data-theme="night"] .art { background-image: url("../../.da/hero-night.jpg"); }
+  .brand { display: flex; align-items: center; gap: 10px; font: 500 26px/1 var(--font-sans); letter-spacing: -.04em; }
+  .steps { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: var(--r-tile); background: var(--glass); backdrop-filter: blur(16px); }
+  .step { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; }
+  .step .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 500 var(--t-xs)/1 var(--font-mono); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--muted); }
+  .step.done .n { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+  .step.on { background: var(--page); color: var(--text); box-shadow: var(--shadow-1); }
+  .step.on .n { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
+  .body { display: flex; flex-direction: column; min-width: 0; padding: 56px 56px 32px; }
+  .count { font: 500 var(--t-sm)/1 var(--font-mono); color: var(--muted); }
+  .body h1 { margin: 12px 0 8px; font: 600 var(--t-2xl)/var(--l-2xl) var(--font-sans); letter-spacing: -.02em; }
+  .body .lead { margin: 0 0 28px; color: var(--muted); font-size: var(--t-body); line-height: var(--l-body); max-width: 520px; }
+  .content { flex: 1; min-height: 0; }
+  .actions { display: flex; align-items: center; gap: 8px; padding-top: 20px; }
+  .actions .sp { flex: 1; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { border-radius: var(--r-card); padding: 10px 10px 14px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 12px; }
+  .card.on { box-shadow: inset 0 0 0 2px var(--accent); }
+  .card .lbl { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-weight: 500; font-size: var(--t-body); }
+  .card .lbl .radio { margin-left: auto; }
+  .card .d { padding: 0 4px; color: var(--muted); font-size: var(--t-sm); margin-top: -8px; }
+  .mini { height: 120px; border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: 30% 1fr; grid-template-rows: 14px 1fr; gap: 0 6px; padding: 8px; }
+  .mini.day { background: #F5ECDF; } .mini.night { background: #0E0C11; }
+  .mini.sys { background: linear-gradient(90deg, #F5ECDF 50%, #0E0C11 50%); }
+  .mini i { display: block; border-radius: 4px; }
+  .mini .u { grid-column: 2; height: 8px; margin-top: 1px; }
+  .mini .s { grid-row: 2; display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+  .mini .s i { height: 6px; }
+  .mini .p { grid-row: 2; grid-column: 2; border-radius: 8px; }
+  .mini.day .u, .mini.day .s i { background: rgba(43,33,24,.12); } .mini.day .p { background: #FFFDF9; }
+  .mini.night .u, .mini.night .s i { background: rgba(243,234,223,.12); } .mini.night .p { background: #1E1A24; }
+  .mini.sys .u, .mini.sys .s i { background: rgba(128,118,110,.35); } .mini.sys .p { background: linear-gradient(90deg, #FFFDF9 29%, #1E1A24 29%); } .mini.sys .u { background: linear-gradient(90deg, rgba(43,33,24,.12) 29%, rgba(243,234,223,.12) 29%); }
+
+  .langs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 640px; }
+  .lang { display: flex; align-items: center; gap: 10px; height: var(--h-lg); padding: 0 14px; border-radius: var(--r-control); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--t-body); }
+  .lang .s { margin-left: auto; color: var(--muted); font-size: var(--t-sm); }
+  .lang.on { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 500; }
+
+  .browsers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+  .browser { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px 12px; border-radius: var(--r-tile); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
+  .browser .s { font-size: var(--t-sm); color: var(--muted); font-weight: 400; }
+  .browser.on { box-shadow: inset 0 0 0 2px var(--accent); }
+  .what { border-radius: var(--r-tile); box-shadow: inset 0 0 0 1px var(--line); }
+  .what .srow { min-height: 46px; padding: 6px 16px; gap: 12px; }
+  .what .srow .main .t { font-weight: 400; }
+
+  .engines { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-width: 640px; }
+  .engine { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 14px 0 12px; border-radius: var(--r-tile); box-shadow: inset 0 0 0 1px var(--line); }
+  .engine .t { flex: 1; font-weight: 500; font-size: var(--t-body); }
+  .engine .t small { display: block; font-weight: 400; color: var(--muted); font-size: var(--t-sm); }
+  .engine.on { box-shadow: inset 0 0 0 2px var(--accent); }
+
+  .block { border-radius: var(--r-card); background: var(--tint-sage); color: var(--text); padding: 6px 4px; max-width: 640px; }
+  .block .srow + .srow { box-shadow: inset 0 1px 0 var(--line); }
+  .shieldbig { width: 40px; height: 40px; border-radius: var(--r-control); display: grid; place-items: center; background: var(--page); color: var(--tint-sage-ink); flex: none; }
+
+  .spaces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 700px; }
+  .space { border-radius: var(--r-card); padding: 16px; height: 128px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: inset 0 0 0 1px var(--line); }
+  .space .top { display: flex; justify-content: space-between; align-items: center; }
+  .space b { font-size: var(--t-lg); font-weight: 600; }
+  .space small { color: var(--muted); font-size: var(--t-sm); }
+  .space.sand { background: var(--sp-sand); box-shadow: none; } .space.sage { background: var(--sp-sage); box-shadow: none; }
+  .space.add { color: var(--muted); align-items: center; justify-content: center; gap: 8px; flex-direction: row; font-weight: 500; }
+  .hint { display: flex; align-items: center; gap: 14px; margin-top: 20px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--hover); color: var(--text-2); max-width: 700px; }
+  .hint .dots { gap: 0; }
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="ob">
+    <div id="caption"></div>
+    <div class="art">
+      <div class="brand" id="brand"></div>
+      <div class="steps" id="steps"></div>
+    </div>
+    <div class="body" id="body"></div>
+  </div>
+</div>
+
+<section class="notes">
+  <h2>2. First launch</h2>
+  <p class="states">Steps: <a href="?state=1">1 theme</a><a href="?state=2">2 language</a><a href="?state=3">3 import</a><a href="?state=4">4 search</a><a href="?state=5">5 ad blocking</a><a href="?state=6">6 spaces</a></p>
+  <h3>Why</h3>
+  <p>Thomas wants the first run to feel like an arrival, before any browser chrome shows (feedback 4, V7, B3). A dedicated 1080×700 window opens first, alone; the browser window opens only when it closes, on one tab, with the chosen theme, language and spaces already applied. No more "Nouvel onglet" plus "Bienvenue dans Hune" at the same time, no Firefox colours flashing.</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>Today the welcome tour is a page in a tab (<code>chrome://hune-welcome</code>) next to a new tab. Now: its own window, native Windows minimise and close, no maximise.</li>
+    <li>Language becomes a step (a language pack is applied before the browser starts, so menus are French from the first second).</li>
+    <li>Import asks what to bring, and history is limited to 90 days by default (B4: 94,205 entries took too long). Passwords never open a file picker unless the user ticks them.</li>
+    <li>Search engines and browsers get logo slots (grey placeholders here, labelled "logo"; real marks need each owner's terms checked).</li>
+    <li>uBlock Origin is ticked by default and can be unticked; it is then listed in Extensions like any other.</li>
+    <li>Spaces step teaches the switch: dots at the bottom of the sidebar and <kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>.</li>
+    <li>Every step can be skipped; "Revoir l'accueil" in Settings › General reopens this window.</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul>
+    <li>Firefox's about:welcome onboarding, Floorp's welcome page and its "Floorp Hub" first-run tab, Firefox's migration wizard (<code>about:welcomeback</code> / migration dialog) at first run, the "set as default" bar at first start.</li>
+  </ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const step = Math.min(6, Math.max(1, Number(STATE) || 1));
+  const names = ["Thème", "Langue", "Importer", "Recherche", "Publicités", "Espaces"];
+  document.getElementById("caption").outerHTML = caption(["min", "close"]);
+  document.getElementById("brand").innerHTML = `${logo(30)}<span>Hune</span>`;
+  document.getElementById("steps").innerHTML = names.map((n, i) => {
+    const cls = i + 1 < step ? "done" : i + 1 === step ? "on" : "";
+    const mark = i + 1 < step ? icon("check", "s14") : i + 1;
+    return `<div class="step ${cls}"><span class="n">${mark}</span>${n}</div>`;
+  }).join("");
+
+  const check = (on) => `<span class="check${on ? " on" : ""}">${on ? icon("check", "s14") : ""}</span>`;
+  const ph = (cls = "") => `<span class="logo-ph ${cls}">logo</span>`;
+
+  const steps = {
+    1: {
+      h: "Choisissez votre lumière",
+      lead: "Le jour, du sable clair. La nuit, un vrai désert sombre. Vous pourrez changer à tout moment dans Paramètres, Apparence.",
+      c: `<div class="cards">
+        ${[["day", "Jour", "Sable clair", false], ["night", "Nuit", "Désert sombre", false], ["sys", "Comme Windows", "Suit le mode de Windows", true]].map(([k, t, d, on]) => `
+          <div class="card${on ? " on" : ""}">
+            <div class="mini ${k}"><i class="u"></i><span class="s"><i></i><i></i><i style="width:70%"></i></span><i class="p"></i></div>
+            <div class="lbl">${icon(k === "day" ? "sun" : k === "night" ? "moon" : "monitor")}${t}<span class="radio${on ? " on" : ""}"></span></div>
+            <div class="d">${d}</div>
+          </div>`).join("")}
+      </div>`,
+    },
+    2: {
+      h: "Dans quelle langue ?",
+      lead: "Pour les menus et les pages de Hune. Les sites gardent leur propre langue.",
+      c: `<div class="langs">
+        ${[["Français", "Détectée", true], ["English", ""], ["Deutsch", ""], ["Español", ""], ["Italiano", ""], ["Português (Brasil)", ""], ["Русский", ""], ["中文 (简体)", ""], ["日本語", ""], ["한국어", ""], ["हिन्दी", ""], ["العربية", ""]].map(([l, s, on]) => `
+          <div class="lang${on ? " on" : ""}">${l}<span class="s">${s}</span>${on ? `<span class="radio on"></span>` : ""}</div>`).join("")}
+      </div>`,
+    },
+    3: {
+      h: "Apportez vos affaires",
+      lead: "Hune lit vos données sur cet ordinateur et les écrit dans Hune. Rien ne quitte votre appareil.",
+      c: `<div class="browsers">
+          <div class="browser on">${ph("lg")}Zen<span class="s">Profil principal</span></div>
+          <div class="browser">${ph("lg")}Chrome<span class="s">2 profils</span></div>
+          <div class="browser">${ph("lg")}Edge<span class="s">Profil principal</span></div>
+          <div class="browser">${ph("lg")}Firefox<span class="s">Profil principal</span></div>
+        </div>
+        <div class="what">
+          <div class="srow">${check(true)}<div class="main"><div class="t">Marque-pages</div></div><span class="meta">155</span></div>
+          <div class="srow">${check(true)}<div class="main"><div class="t">Historique</div></div><span class="select" style="min-width:0;height:28px">90 derniers jours ${icon("chevd", "s14")}</span></div>
+          <div class="srow">${check(true)}<div class="main"><div class="t">Cookies, pour rester connecté</div></div><span class="meta">883</span></div>
+          <div class="srow">${check(true)}<div class="main"><div class="t">Onglets ouverts</div></div><span class="meta">12</span></div>
+          <div class="srow">${check(false)}<div class="main"><div class="t">Mots de passe</div><div class="d">Depuis un fichier CSV exporté du navigateur, demandé seulement si coché</div></div></div>
+        </div>`,
+    },
+    4: {
+      h: "Votre moteur de recherche",
+      lead: "Ce que vous tapez dans la barre d'adresse part vers ce moteur. Hune ne voit rien et ne garde rien.",
+      c: `<div class="engines">
+        ${[["DuckDuckGo", "Ne vous suit pas", true], ["Qwant", "Hébergé en Europe"], ["Ecosia", "Plante des arbres"], ["Brave Search", "Index indépendant"], ["Google", ""], ["Bing", ""], ["Wikipédia", "Pour chercher dans l'encyclopédie"], ["Autre moteur…", "Ajouter une adresse"]].map(([n, d, on]) => `
+          <div class="engine${on ? " on" : ""}">${n.endsWith("…") ? `<span class="logo-ph" style="background:var(--hover)">${icon("plus", "s14")}</span>` : ph()}<span class="t">${n}${d ? `<small>${d}</small>` : ""}</span><span class="radio${on ? " on" : ""}"></span></div>`).join("")}
+      </div>`,
+    },
+    5: {
+      h: "Moins de pubs, moins de pistage",
+      lead: "Activé par défaut. Vous pouvez tout décocher ici ou plus tard dans Paramètres, Confidentialité.",
+      c: `<div class="block">
+          <div class="srow"><span class="shieldbig">${icon("shield", "s20")}</span><div class="main"><div class="t">Bloquer les publicités avec uBlock Origin</div><div class="d">Extension libre, installée depuis le catalogue officiel. Elle apparaîtra dans Extensions, et vous pourrez la retirer.</div></div><span class="toggle on"></span></div>
+          <div class="srow"><span class="shieldbig">${icon("eye", "s20")}</span><div class="main"><div class="t">Protection stricte contre le pistage</div><div class="d">Bloque les traceurs entre sites, les mineurs de cryptomonnaie et les empreintes numériques.</div></div><span class="toggle on"></span></div>
+          <div class="srow"><span class="shieldbig">${icon("check", "s20")}</span><div class="main"><div class="t">Refuser les bannières de cookies</div><div class="d">Quand un site le permet, Hune répond « refuser » pour vous.</div></div><span class="toggle on"></span></div>
+        </div>`,
+    },
+    6: {
+      h: "Rangez vos onglets par espace",
+      lead: "Un espace par partie de votre vie : ses propres onglets, sa couleur, et ses propres connexions si vous le voulez.",
+      c: `<div class="spaces">
+          <div class="space sand"><span class="top"><b>Personnel</b>${check(true)}</span><small>Couleur sable</small></div>
+          <div class="space sage"><span class="top"><b>Travail</b>${check(true)}</span><small>Couleur sauge</small></div>
+          <div class="space"><span class="top"><b>Études</b>${check(false)}</span><small>Couleur rose</small></div>
+          <div class="space add">${icon("plus")}Autre</div>
+        </div>
+        <div class="hint"><span class="dots"><span class="dot on" style="--ink: var(--sp-sand-ink)"><i></i></span><span class="dot" style="--ink: var(--sp-sage-ink)"><i></i></span></span><span>Pour changer d'espace, cliquez sur un point en bas de la barre latérale, ou faites <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd>…</span></div>`,
+    },
+  };
+  const s = steps[step];
+  document.getElementById("body").innerHTML = `
+    <div class="count">${step} / 6</div>
+    <h1>${s.h}</h1>
+    <p class="lead">${s.lead}</p>
+    <div class="content">${s.c}</div>
+    <div class="actions">
+      ${step > 1 ? `<span class="btn ghost lg">${icon("back")}Retour</span>` : ""}
+      <span class="sp"></span>
+      ${step < 6 ? `<span class="btn quiet lg">Passer</span>` : ""}
+      <span class="btn primary xl">${step === 3 ? "Importer et continuer" : step === 6 ? "Ouvrir Hune" : "Continuer"}</span>
+    </div>`;
+</script>
+</body>
+</html>

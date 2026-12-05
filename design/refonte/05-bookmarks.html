@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: bookmarks</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .two { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
+  .folders { display: flex; flex-direction: column; gap: 2px; }
+  .folders .sb-row { color: var(--text-2); }
+  .folders .sb-row.on { background: var(--hover); color: var(--text); font-weight: 500; }
+  .folders .n { font: 500 var(--t-xs)/1 var(--font-mono); color: var(--muted); }
+  .crumb { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-bottom: 12px; font-weight: 500; }
+  .crumb b { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>5b. Bookmarks, <code>hune://bookmarks</code></h2>
+  <h3>Why</h3>
+  <p>Imported bookmarks (155 from Zen in Thomas's test) need a calm place to live now that there is no bookmarks bar. Folders on the left of the page, their content on the right, the same header as every Hune page.</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>No bookmarks toolbar and no "Pour un accès rapide…" text anywhere; the star in the address bar saves to "Non classés", and pinned sites in the sidebar cover quick access.</li>
+    <li>Site icons are drawn from a 32 px source at 16 px, never upscaled (V3: cut or pixelated icons).</li>
+    <li>Drag and drop between folders; export and import as HTML stay in the "⋯" button.</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>Firefox's Library window (Bookmarks), the bookmarks sidebar, the bookmarks toolbar and its empty-state text, the "Edit bookmark" panel restyled as a Hune popover, Hune's current <code>chrome://hune-bookmarks</code>.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const folders = [["Tous les marque-pages", 155, true], ["Non classés", 6], ["Importés de Zen", 120], ["Lecture", 18], ["Recettes", 9], ["Outils", 8]];
+  const items = [
+    ["sand", "gust", "Atlas des vents", "atlas-des-vents.org"],
+    ["sage", "globe", "Météo marine, toutes les côtes", "meteo-cotes.fr"],
+    ["rose", "globe", "Boulangerie lente, recettes", "boulangerie-lente.fr"],
+    ["dusk", "globe", "Randonnées bretonnes", "randos-bretonnes.fr"],
+    ["sage", "note", "Revue du soir", "revue-du-soir.fr"],
+    ["sand", "globe", "Carnets du désert", "carnetsdudesert.fr"],
+    ["rose", "calendar", "Calendrier des marées 2027", "marees.info"],
+  ];
+  const body = `
+    <div class="two">
+      <div class="folders">
+        ${folders.map(([t, n, on]) => `<div class="sb-row${on ? " on" : ""}">${icon(on ? "bookmark" : "folder")}<span class="t">${t}</span><span class="n">${n}</span></div>`).join("")}
+      </div>
+      <div>
+        <div class="crumb">Tous les marque-pages ${icon("chevr", "s14")}<b>Importés de Zen</b></div>
+        <div class="list">
+          <div class="row">${icon("folder")}<div class="main"><span class="t">Barre personnelle</span><span class="d">42 marque-pages</span></div>${icon("chevr", "s14")}</div>
+          ${items.map(([f, g, t, d], i) => `<div class="row${i === 2 ? " hovered" : ""}">${fav(f, g)}<div class="main"><span class="t">${t}</span><span class="d">${d}</span></div>${i === 2 ? `<span class="ib xs">${icon("more", "s14")}</span>` : ""}</div>`).join("")}
+        </div>
+      </div>
+    </div>`;
+  huneWindow({
+    url: `hune://<b>bookmarks</b>`,
+    mono: true,
+    hunePage: { id: "bookmarks", t: "Marque-pages" },
+    active: "bookmarks",
+    content: hunePageLayout({
+      title: "Marque-pages",
+      lead: "155 marque-pages, sur cet ordinateur.",
+      tools: `<div class="field">${icon("search", "s14")}Rechercher</div><span class="btn">${icon("plus", "s14")}Dossier</span><span class="ib">${icon("more")}</span>`,
+      body,
+    }),
+  });
+</script>
+</body>
+</html>

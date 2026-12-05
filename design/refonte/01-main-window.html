@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: main window</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .cursor { position: absolute; z-index: 11; width: 14px; height: 20px; }
+  .cursor path { fill: #fff; stroke: #111; stroke-width: 1.2; }
+</style>
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>1. Main window</h2>
+  <p class="states">States: <a href="?">sidebar</a><a href="?state=compact">compact</a><a href="?state=peek">compact, sidebar peeking</a><a href="?state=context">right-click menu</a><a href="?state=right">sidebar on the right</a> · add <code>&amp;theme=night</code> for night.</p>
+
+  <h3>Why</h3>
+  <p>Thomas did not know where to go: too many buttons on top, thin borders everywhere, a background that stops abruptly. The window now has two zones only: the sidebar for everything about tabs and spaces, a single top row for the page you are on. One flat frame colour, washed by the space colour across the whole window so nothing is cut; the page is an inset card with no border.</p>
+
+  <h3>Top bar: what stays</h3>
+  <ul>
+    <li>Sidebar toggle (also <kbd>Ctrl+B</kbd>).</li>
+    <li>Back, and forward only when there is somewhere to go; reload (stop while loading).</li>
+    <li>Address bar, wide (fills the space up to 1120 px): one site button (padlock, opens site info and permissions), the domain in ink and the path muted, the uBlock Origin count, the bookmark star. The gust line under the address while loading (Thomas likes it).</li>
+    <li>One main menu button (<code>⋯</code>), then the native Windows caption buttons, drawn by Windows.</li>
+  </ul>
+  <h3>Top bar: what goes</h3>
+  <ul>
+    <li>The extensions puzzle button and every extension icon: extensions live in <code>hune://extensions</code>; a user can pin one into the address bar.</li>
+    <li>The separate tracking-protection shield and permission icons: merged into the site button.</li>
+    <li>Reader view, translate, zoom level, picture-in-picture: shown inside the address bar only when they apply.</li>
+    <li>Home button, downloads button (a download shows as a row at the bottom of the sidebar while it runs), the bookmarks toolbar and its "Pour un accès rapide…" text.</li>
+    <li>Custom caption buttons, and the Windows system menu on right-click (Restaurer, Déplacer, Taille…): right-click opens Hune's layout menu; <kbd>Alt+Space</kbd> still opens the Windows one.</li>
+    <li>The sidebar resize line and the "invisible bar" above the spaces; the "TODAY" label.</li>
+  </ul>
+
+  <h3>Sidebar</h3>
+  <ul>
+    <li>Top to bottom: New tab (<kbd>Ctrl+T</kbd>), three pinned sites, folders, tabs, the space bar.</li>
+    <li>Space bar: the space name, then one dot per space in its colour. A click on a dot switches; hovering shows the name and its shortcut (<kbd>Ctrl+1</kbd>…<kbd>Ctrl+9</kbd>). The current space is the long dot.</li>
+    <li>Sleeping tabs are greyed, not hidden. No lines between items: spacing and the selected pill do the work.</li>
+  </ul>
+
+  <h3>Compact mode and the right-click menu</h3>
+  <ul>
+    <li>Right-click on the top bar or the sidebar: compact mode (off, hide the sidebar, hide the top bar too), sidebar left or right, address bar on top or in the sidebar.</li>
+    <li>In compact mode the page takes the whole width; moving the pointer to the window edge slides the sidebar over the page (peek), without moving the page.</li>
+    <li>Only one thing animates at a time (sidebar width or the peek slide, 240 ms by default), and the duration is a setting: instant, fast 160 ms, default 240 ms, soft 320 ms (Settings › Appearance and <code>hune://config</code>).</li>
+  </ul>
+
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul>
+    <li>Floorp's navigation toolbar and its customisable buttons, the bookmarks toolbar, the tab bar (Floorp vertical tabs), Floorp workspaces' popup, Floorp's panel sidebar, the hamburger menu button, the Firefox caption buttons in the tab strip, the Firefox titlebar context menu ("Customize toolbar…", toolbars list).</li>
+  </ul>
+  <p>Site icons are placeholders (tinted squares). Mock data only.</p>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const article = demoArticle();
+
+  const contextMenu = `
+    <svg class="cursor" style="left: 150px; top: min(352px, calc(100vh - 388px))" viewBox="0 0 14 20"><path d="M1 1v15l4-4 3 6 2-1-3-6h5z"/></svg>
+    <div class="menu" style="left: 158px; top: min(360px, calc(100vh - 380px)); width: 300px">
+      <div class="mi">${icon("plus")}<span class="t">Nouvel onglet</span><kbd>Ctrl+T</kbd></div>
+      <div class="mi">${icon("undo")}<span class="t">Rouvrir l'onglet fermé</span><kbd>Ctrl+Maj+T</kbd></div>
+      <div class="msep"></div>
+      <div class="mhead">Mode compact</div>
+      <div class="mchoice"><span class="radio on"></span><span class="t">Désactivé</span></div>
+      <div class="mchoice hover mi"><span class="radio"></span><span class="t">Masquer la barre latérale</span><kbd>Ctrl+Maj+B</kbd></div>
+      <div class="mchoice"><span class="radio"></span><span class="t">Masquer aussi la barre du haut</span></div>
+      <div class="msep"></div>
+      <div class="mrow"><span class="t">Barre latérale</span><span class="seg"><span class="on">Gauche</span><span>Droite</span></span></div>
+      <div class="mrow"><span class="t">Adresse</span><span class="seg"><span class="on">En haut</span><span>Sur le côté</span></span></div>
+      <div class="msep"></div>
+      <div class="mi">${icon("sliders")}<span class="t">Plus d'options de disposition</span></div>
+    </div>`;
+
+  const url = `<b>carnetsdudesert.fr</b>/phenomenes/dunes-chantantes`;
+  const s = STATE;
+  huneWindow({
+    url,
+    content: article,
+    mode: s === "compact" ? "compact" : s === "peek" ? "peek" : "normal",
+    side: s === "right" ? "right" : "left",
+    loading: s === "compact",
+    overlay: s === "context" ? contextMenu : "",
+    tip: s === null ? 1 : undefined,
+  });
+</script>
+</body>
+</html>

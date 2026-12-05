@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: extensions</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .ext { padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; }
+  .ext + .ext, .ext + .opts, .opts + .ext { box-shadow: inset 0 1px 0 var(--line); }
+  .ext .main { flex: 1; min-width: 0; }
+  .ext .main .t { font-size: var(--t-body); font-weight: 500; display: flex; gap: 8px; align-items: center; }
+  .ext .main .d { color: var(--muted); font-size: var(--t-sm); margin-top: 2px; }
+  .ext .ctl { display: flex; align-items: center; gap: 6px; padding-top: 4px; }
+  .opts { padding: 0 16px 6px 58px; background: var(--hover); }
+  .opts .srow { padding: 8px 0; min-height: 44px; }
+  .opts .srow .main .t { font-weight: 400; }
+  .opts .srow + .srow { box-shadow: inset 0 1px 0 var(--line); }
+</style>
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>5e. Extensions and mods, <code>hune://extensions</code></h2>
+  <h3>Why</h3>
+  <p>about:addons was Firefox's look in the middle of Hune (feedback 24). Extensions and Hune's CSS mods now share one page with two tabs. uBlock Origin, installed at first launch, is listed like any extension and can be turned off or removed (feedback 5).</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>Each extension: on/off, options, and a fold-out with private windows, site access and "Épingler dans la barre d'adresse" (the only way an extension icon reaches the top bar).</li>
+    <li>"Trouver des extensions" opens the official catalogue in a tab; installing still uses Gecko's own confirmation.</li>
+    <li>Themes are not offered: Hune's day and night themes and mods replace them.</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>about:addons (extensions, themes, plugins, recommendations, its gear menu), the toolbar extensions button and its panel, Floorp's mod manager, the "Extensions &amp; mods" section of Hune's current settings.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const ext = (name, d, on, extra = "", tags = "") => `
+    <div class="ext"><span class="logo-ph lg">logo</span>
+      <div class="main"><div class="t">${name}${tags}</div><div class="d">${d}</div></div>
+      <div class="ctl">${extra}<span class="toggle${on ? " on" : ""}"></span></div>
+    </div>`;
+  const body = `
+    <div class="group-title">3 extensions</div>
+    <div class="list">
+      ${ext("uBlock Origin", "Bloque les publicités et les traceurs. Installée au premier lancement.", true, `<span class="btn sm quiet">Options</span><span class="ib">${icon("chevd", "s14")}</span>`, '<span class="tag ok">Épinglée</span>')}
+      <div class="opts">
+        <div class="srow"><div class="main"><div class="t">Épingler dans la barre d'adresse</div></div><span class="toggle on"></span></div>
+        <div class="srow"><div class="main"><div class="t">Autoriser en navigation privée</div></div><span class="toggle on"></span></div>
+        <div class="srow"><div class="main"><div class="t">Accès aux sites</div><div class="d">Tous les sites</div></div><span class="btn sm quiet">Retirer</span></div>
+      </div>
+      ${ext("Dark Reader", "Assombrit les sites qui n'ont pas de mode nuit.", true, `<span class="btn sm quiet">Options</span><span class="ib">${icon("chevr", "s14")}</span>`)}
+      ${ext("SponsorBlock", "Saute les passages sponsorisés des vidéos.", false, `<span class="ib">${icon("chevr", "s14")}</span>`)}
+    </div>`;
+  huneWindow({
+    url: `hune://<b>extensions</b>`,
+    mono: true,
+    hunePage: { id: "extensions", t: "Extensions" },
+    active: "extensions",
+    content: hunePageLayout({
+      title: "Extensions",
+      lead: "Ce qui s'ajoute à Hune. Chaque extension peut lire certaines pages : n'installez que celles en qui vous avez confiance.",
+      tools: `<span class="seg"><span class="on">Extensions</span><span>Mods</span></span><span class="btn">${icon("search", "s14")}Trouver des extensions</span>`,
+      body,
+    }),
+  });
+</script>
+</body>
+</html>

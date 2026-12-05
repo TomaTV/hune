@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: history</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>5a. History, <code>hune://history</code></h2>
+  <h3>Why</h3>
+  <p>One searchable list, grouped by day, that covers every space (each row shows its space's dot). It is the same page whatever opens it: the main menu, <kbd>Ctrl+H</kbd> or the address bar. No sidebar of links to other library pages (feedback 22).</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>Same header on all six Hune pages: 22 px title, one line of context, search field and at most two buttons on the right.</li>
+    <li>Filters are chips (period, space), not a tree. Rows are 40 px high with the time in mono.</li>
+    <li>Hovering a row shows its two actions (open in a new tab, delete); right-click has the rest.</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>Firefox's Library window (History), the history sidebar, the "Clear recent history" dialog (now "Effacer…", a Hune sheet), Hune's current <code>chrome://hune-history</code> with its library nav.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const dot = (sp) => `<span class="dot on" style="--ink: var(--sp-${sp}-ink); width:16px"><i style="width:7px"></i></span>`;
+  const row = ([time, f, g, t, d, sp], hovered) => `
+    <div class="row${hovered ? " hovered" : ""}"><span class="time">${time}</span>${fav(f, g)}<div class="main"><span class="t">${t}</span><span class="d">${d}</span></div>
+    ${hovered ? `<span class="ib xs">${icon("plus", "s14")}</span><span class="ib xs">${icon("trash", "s14")}</span>` : ""}${dot(sp)}</div>`;
+  const today = [
+    ["18:42", "sand", "gust", "Pourquoi les dunes chantent", "carnetsdudesert.fr", "sand"],
+    ["18:30", "rose", "note", "Retours de test du 5 décembre", "notes.local", "sage"],
+    ["17:55", "sage", "note", "Feuille de route v1", "notes.local", "sage"],
+    ["16:12", "rose", "globe", "Pain au levain, la méthode lente", "boulangerie-lente.fr", "sand"],
+    ["14:03", "sage", "globe", "Météo marine, Bretagne nord", "meteo-cotes.fr", "sand"],
+    ["11:20", "dusk", "globe", "Sentier des douaniers, carte", "randos-bretonnes.fr", "sand"],
+  ];
+  const yesterday = [
+    ["22:10", "rose", "globe", "Les vents du Sahara, carte animée", "atlas-des-vents.org", "rose"],
+    ["21:47", "sand", "note", "Lire plus lentement, essai", "revue-du-soir.fr", "rose"],
+    ["09:15", "sage", "calendar", "Agenda de la semaine", "agenda.local", "sage"],
+  ];
+  const body = `
+    <div class="chips" style="margin-bottom: 24px">
+      <span class="chip on">Tout</span><span class="chip">Aujourd'hui</span><span class="chip">Hier</span><span class="chip">7 derniers jours</span>
+      <span style="flex:1"></span>
+      <span class="chip">${dot("sand")}Tous les espaces ${icon("chevd", "s14")}</span>
+    </div>
+    <div class="group-title">Aujourd'hui, jeudi 5 décembre</div>
+    <div class="list">${today.map((r, i) => row(r, i === 1)).join("")}</div>
+    <div class="group-title">Hier</div>
+    <div class="list">${yesterday.map((r) => row(r)).join("")}</div>`;
+  huneWindow({
+    url: `hune://<b>history</b>`,
+    mono: true,
+    hunePage: { id: "history", t: "Historique" },
+    active: "history",
+    content: hunePageLayout({
+      title: "Historique",
+      lead: "Tous vos espaces, sur cet ordinateur uniquement.",
+      tools: `<div class="field">${icon("search", "s14")}Rechercher dans l'historique</div><span class="btn">Effacer…</span>`,
+      body,
+    }),
+  });
+</script>
+</body>
+</html>

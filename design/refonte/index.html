@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign mock-ups</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  body { background: var(--bg); }
+  main { max-width: 1240px; margin: 0 auto; padding: 48px 32px 80px; }
+  h1 { margin: 0; font: 600 32px/38px var(--font-sans); letter-spacing: -.02em; }
+  .intro { color: var(--text-2); font-size: var(--t-body); line-height: 1.6; max-width: 760px; margin: 12px 0 8px; }
+  .toggle-theme { display: flex; gap: 8px; margin: 20px 0 40px; }
+  .toggle-theme a { text-decoration: none; }
+  section.screen { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px; padding: 32px 0; border-top: 1px solid var(--line); }
+  section.screen h2 { margin: 0 0 8px; font: 600 var(--t-xl)/var(--l-xl) var(--font-sans); }
+  section.screen h2 small { font: 500 var(--t-sm) var(--font-mono); color: var(--muted); margin-right: 8px; }
+  section.screen p { margin: 0 0 12px; color: var(--text-2); font-size: var(--t-body); line-height: 1.55; }
+  section.screen .links { display: flex; flex-wrap: wrap; gap: 6px; }
+  section.screen .links a { text-decoration: none; }
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .shots a { display: block; border-radius: var(--r-tile); overflow: hidden; box-shadow: var(--shadow-1); }
+  .shots img { display: block; width: 100%; height: auto; }
+  .shots.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hune: the redesign, in mock-ups</h1>
+  <p class="intro">Static mock-ups for Thomas to approve before anyone codes. Every screen is in day and night, uses only <code>.da/tokens.css</code> and <code>refonte.css</code> (sheet 6), with real French text. Open a screen for its states and, below the artboard, why it changes and which Firefox or Floorp UI it replaces. Screenshots: <code>shots/</code>, at 1920×1080 and 1366×768, from <code>deno run -A design/refonte/shoot.ts</code>. Implementation plan: <a href="PLAN.md">PLAN.md</a>.</p>
+  <div class="toggle-theme"><a class="chip" href="?theme=day">Day</a><a class="chip" href="?theme=night">Night</a></div>
+  <div id="list"></div>
+</main>
+<script src="shell.js"></script>
+<script>
+  const T = THEME;
+  const SCREENS = [
+    ["1", "Main window", "01-main-window", "Two zones only: the sidebar for tabs, folders and spaces; one top row for the page. Native Windows caption buttons, no stray lines, a right-click menu for compact mode and sidebar side.", [[null, "Sidebar"], ["compact", "Compact"], ["peek", "Compact, peek"], ["context", "Right-click menu"], ["right", "Sidebar right"]]],
+    ["2", "First launch", "02-first-launch", "A dedicated window before the browser: theme, language, import, search engine, ad blocking, first spaces.", [["1", "Theme"], ["2", "Language"], ["3", "Import"], ["4", "Search"], ["5", "Ad blocking"], ["6", "Spaces"]]],
+    ["3", "Settings", "03-settings", "One section per page at hune://settings/&lt;section&gt;; every user-facing option of about:preferences folded in.", [["general", "General"], ["appearance", "Appearance"], ["privacy", "Privacy"]]],
+    ["4", "Main menu", "04-main-menu", "One menu, ordered by use: new, your things, this page, Hune, quit. Settings near the bottom.", [[null, "Menu"]]],
+    ["5a", "History", "05-history", "Grouped by day, every space, one search, two filters.", [[null, "History"]]],
+    ["5b", "Bookmarks", "05-bookmarks", "Folders and their content in one page; no bookmarks bar.", [[null, "Bookmarks"]]],
+    ["5c", "Downloads", "05-downloads", "By day, one action per row, progress in the dusk colour.", [[null, "Downloads"]]],
+    ["5d", "Passwords", "05-passwords", "List and one login at a time; on this computer only.", [[null, "Passwords"]]],
+    ["5e", "Extensions", "05-extensions", "Replaces about:addons; uBlock Origin listed like any extension; mods in the same page.", [[null, "Extensions"]]],
+    ["5f", "Memory", "05-memory", "Says it counts every space, breaks the total down by space, every action in place.", [[null, "Memory"]]],
+    ["6", "Design system", "06-design-system", "Type scale, heights, radii, borders, colours, icons. Nothing else is allowed.", [[null, "Sheet"]]],
+  ];
+  document.getElementById("list").innerHTML = SCREENS.map(([n, t, f, why, states]) => {
+    const shots = states.map(([s, label]) => {
+      const q = s ? `state=${s}&theme=${T}` : `theme=${T}`;
+      const img = [f, s, T, "1920"].filter(Boolean).join("-");
+      return `<a href="${f}.html?${q}" title="${label}"><img loading="lazy" src="shots/${img}.png" alt="${t}, ${label}, ${T === "night" ? "night" : "day"}"></a>`;
+    }).join("");
+    return `<section class="screen">
+      <div><h2><small>${n}</small>${t}</h2><p>${why}</p>
+        <div class="links">${states.map(([s, label]) => `<a class="chip" href="${f}.html?${s ? `state=${s}&` : ""}theme=${T}">${label}</a>`).join("")}</div></div>
+      <div class="shots${states.length > 2 ? " many" : ""}">${shots}</div>
+    </section>`;
+  }).join("");
+</script>
+</body>
+</html>

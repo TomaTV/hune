@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: settings</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .set-body .list + .group-title { margin-top: var(--s-5); }
+  .wall { display: flex; gap: 8px; }
+  .wall i { width: 64px; height: 40px; border-radius: 10px; display: block; }
+  .wall i.on { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--accent); }
+  .about { display: flex; align-items: center; gap: 16px; padding: 20px 16px; }
+  .about b { font: 600 var(--t-lg)/var(--l-lg) var(--font-sans); display: block; }
+</style>
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>3. Settings</h2>
+  <p class="states">Sections: <a href="?state=general">general</a><a href="?state=appearance">appearance</a><a href="?state=tabs">tabs</a><a href="?state=search">search</a><a href="?state=privacy">privacy</a><a href="?state=passwords">passwords</a><a href="?state=downloads">downloads</a><a href="?state=shortcuts">shortcuts</a><a href="?state=advanced">advanced</a><a href="?state=about">about</a></p>
+  <h3>Why</h3>
+  <p>Today Hune's settings are one long scrolling page, and Firefox's about:preferences is still reachable with its own look, a policy banner and "Compte et synchronisation" (feedback 18, 24). Now there is one settings, Hune's: a left nav where each item is its own page, the address stays <code>hune://settings/&lt;section&gt;</code>, and every user-facing option of about:preferences lives in one of ten sections. about:preferences redirects to <code>hune://settings</code>.</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>One section per page; the nav never scrolls; a search field finds any setting and jumps to its page.</li>
+    <li>Page titles in Red Hat Display 600, 22 px (no more serif italic "Settings").</li>
+    <li>Thirteen sections become ten: Import moves into General, Wallpaper into Appearance, Menus into Advanced, Extensions and mods to <code>hune://extensions</code>.</li>
+    <li>"Définir par défaut" opens Windows' default apps page (B2), not File Explorer.</li>
+    <li>New: animation duration (feedback 13), what happens to a playing video when you leave its tab (B7), space colour and gradient direction (V5).</li>
+  </ul>
+  <h3>about:preferences folded in</h3>
+  <table>
+    <tr><th>Firefox (about:preferences)</th><th>Hune</th></tr>
+    <tr><td>General › Startup, default browser, tabs (Ctrl+Tab, links in tabs, warn on close)</td><td>General; Tabs and spaces</td></tr>
+    <tr><td>General › Language and appearance (theme, fonts, zoom, languages for websites)</td><td>Appearance (theme, text, zoom); General (language, website languages)</td></tr>
+    <tr><td>General › Files and applications (download folder, what to do with each file type, DRM)</td><td>Downloads and files; DRM in Privacy</td></tr>
+    <tr><td>General › Updates</td><td>General (Hune's signed updates)</td></tr>
+    <tr><td>General › Performance, Browsing (smooth scrolling, autoscroll, search as you type, cursor browsing, picture-in-picture)</td><td>Advanced</td></tr>
+    <tr><td>General › Network settings (proxy)</td><td>Advanced</td></tr>
+    <tr><td>Home (home page, new tab content)</td><td>Appearance › New tab</td></tr>
+    <tr><td>Search (default engine, suggestions, shortcuts, address bar sources)</td><td>Search</td></tr>
+    <tr><td>Privacy and security (tracking protection, cookies and site data, history, address bar, permissions, data collection, HTTPS-only, DNS over HTTPS, certificates)</td><td>Privacy and security</td></tr>
+    <tr><td>Privacy › Logins and passwords, autofill (addresses, cards), primary password</td><td>Passwords and autofill</td></tr>
+    <tr><td>Sync, Firefox account, More from Mozilla, Firefox Labs</td><td>Removed (no sync service)</td></tr>
+    <tr><td>Floorp Hub (Floorp's own settings: workspaces, panel sidebar, design, mouse gestures, shortcuts)</td><td>Tabs and spaces, Appearance, Shortcuts; the rest stays off</td></tr>
+  </table>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>about:preferences (all panes), Floorp Hub settings, Firefox's "Connection settings" and "Fonts" dialogs (now inline rows), Hune's current one-page <code>chrome://hune-settings</code>.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const SECTIONS = [
+    ["general", "Général", "sliders"],
+    ["appearance", "Apparence", "palette"],
+    ["tabs", "Onglets et espaces", "layers"],
+    ["search", "Recherche", "search"],
+    ["privacy", "Confidentialité et sécurité", "shield"],
+    ["passwords", "Mots de passe", "key"],
+    ["downloads", "Téléchargements et fichiers", "download"],
+    ["shortcuts", "Raccourcis clavier", "keyboard"],
+    ["advanced", "Avancé", "code"],
+    ["about", "À propos de Hune", "info"],
+  ];
+  const cur = SECTIONS.find((s) => s[0] === STATE) ? STATE : "general";
+
+  const r = (t, d, ctl, cls = "") => `<div class="srow ${cls}"><div class="main"><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ""}</div>${ctl ?? ""}</div>`;
+  const seg = (items, on) => `<span class="seg">${items.map((x, i) => `<span class="${i === on ? "on" : ""}">${x}</span>`).join("")}</span>`;
+  const tog = (on) => `<span class="toggle${on ? " on" : ""}"></span>`;
+  const sel = (t) => `<span class="select">${t}${icon("chevd", "s14")}</span>`;
+  const btn = (t, cls = "") => `<span class="btn ${cls}">${t}</span>`;
+  const group = (title, rows) => `<div class="group-title">${title}</div><div class="list">${rows.join("")}</div>`;
+
+  const BODY = {
+    general: [
+      "Démarrage, langue et mises à jour.",
+      group("Démarrage", [
+        r("Au lancement de Hune", "Seul l'onglet actif se charge ; les autres attendent que vous les ouvriez.", seg(["Rouvrir mes onglets", "Nouvel onglet"], 0)),
+        r("Navigateur par défaut", "Hune n'est pas encore votre navigateur par défaut. Le bouton ouvre les Applications par défaut de Windows.", btn("Définir par défaut", "primary")),
+      ]),
+      group("Langue", [
+        r("Langue de Hune", "Menus, Paramètres et pages de Hune.", sel("Français")),
+        r("Langues préférées des sites", "Français, English", btn("Modifier", "sm")),
+      ]),
+      group("Vos données", [
+        r("Importer d'un autre navigateur", "Marque-pages, historique, cookies, onglets, mots de passe. Tout reste sur cet ordinateur.", btn("Importer…")),
+        r("Revoir l'accueil", "Rouvre la fenêtre de premier lancement : thème, langue, import, recherche, espaces.", btn("Ouvrir", "sm")),
+      ]),
+      group("Mises à jour", [
+        r("Hune 1.0.0 est à jour", "Vérifié il y a 2 heures. Les mises à jour sont signées.", btn("Rechercher", "sm")),
+        r("Installer les mises à jour automatiquement", "", tog(true)),
+      ]),
+    ],
+    appearance: [
+      "Thème, disposition, animations et texte.",
+      group("Thème", [r("Lumière", "", seg(["Comme Windows", "Jour", "Nuit"], 0))]),
+      group("Disposition", [
+        r("Barre latérale", "", seg(["À gauche", "À droite"], 0)),
+        r("Barre d'adresse", "Dans la barre du haut, ou en tête de la barre latérale.", seg(["En haut", "Sur le côté"], 0)),
+        r("Mode compact", "Aussi dans le menu du clic droit sur la barre latérale.", sel("Désactivé")),
+      ]),
+      group("Animations", [
+        r("Durée des animations", "Barre latérale, mode compact, changement d'espace. Une seule chose bouge à la fois.", seg(["Aucune", "Rapide", "Normale", "Douce"], 2)),
+      ]),
+      group("Nouvel onglet", [
+        r("Fond", "Dunes, couleur de l'espace, dégradé ou votre photo.", `<span class="wall"><i class="on" style="background: url(../../.da/${THEME === "night" ? "hero-night" : "hero-day"}.jpg) center/cover"></i><i style="background: var(--sp-sand)"></i><i style="background: linear-gradient(135deg, var(--sp-rose), var(--sp-sage))"></i><i style="background: var(--hover); display:grid; place-items:center; color: var(--muted)">${icon("plus", "s14")}</i></span>`),
+      ]),
+      group("Texte", [
+        r("Taille du texte des pages", "", sel("Moyenne (16 px)")),
+        r("Zoom par défaut", "", sel("100 %")),
+      ]),
+    ],
+    tabs: [
+      "Mise en veille, son, espaces.",
+      group("Mise en veille", [
+        r("Mettre en veille les onglets inactifs", "Ils gardent leur place, leur défilement et vos formulaires, et rendent leur mémoire.", tog(true)),
+        r("Après", "", sel("30 minutes"), "sub"),
+        r("Sites jamais mis en veille", "2 sites", btn("Gérer", "sm"), "sub"),
+      ]),
+      group("Vidéo et son", [
+        r("Quand vous quittez un onglet qui lit une vidéo", "La musique seule continue toujours.", sel("Mettre la vidéo en pause")),
+      ]),
+      group("Onglets", [
+        r("Ctrl+Tab passe d'abord au dernier onglet utilisé", "Avec un aperçu, comme Alt+Tab dans Windows.", tog(true)),
+        r("Ouvrir dans un onglet les liens qui demandent une fenêtre", "", tog(true)),
+        r("Prévenir avant de fermer plusieurs onglets", "", tog(false)),
+      ]),
+      group("Espaces", [
+        r(`<span style="display:flex;align-items:center;gap:8px"><span class="dot on" style="--ink: var(--sp-sand-ink); width:auto"><i></i></span>Personnel</span>`, "Sable, dégradé vers le bas à droite · Ctrl+1", btn("Modifier", "sm")),
+        r(`<span style="display:flex;align-items:center;gap:8px"><span class="dot on" style="--ink: var(--sp-sage-ink); width:auto"><i></i></span>Travail</span>`, "Sauge, couleur unie · Ctrl+2 · connexions séparées", btn("Modifier", "sm")),
+        r("Chaque nouvel espace a ses propres connexions", "Cookies séparés : vous pouvez être connecté à deux comptes.", tog(false)),
+      ]),
+    ],
+    search: [
+      "Le moteur et ce que cherche la barre d'adresse.",
+      group("Moteur par défaut", [
+        ...[["DuckDuckGo", true], ["Qwant"], ["Ecosia"], ["Brave Search"], ["Google"], ["Bing"]].map(([n, on]) => `<div class="srow"><span class="logo-ph">logo</span><div class="main"><div class="t">${n}</div></div><span class="radio${on ? " on" : ""}"></span></div>`),
+      ]),
+      group("Barre d'adresse", [
+        r("Suggestions du moteur pendant la saisie", "Ce que vous tapez est envoyé au moteur avant d'appuyer sur Entrée.", tog(true)),
+        r("Chercher aussi dans les onglets ouverts, l'historique et les marque-pages", "", tog(true)),
+        r("Raccourcis de recherche", "@ddg, @qw, @eco, @wiki", btn("Gérer", "sm")),
+      ]),
+    ],
+    privacy: [
+      "Ce que Hune bloque, et ce qu'il garde sur cet ordinateur.",
+      group("Blocage", [
+        r("Protection contre le pistage", "Stricte bloque les traceurs entre sites, les empreintes et les mineurs. Si un site casse, désactivez-la pour lui depuis la barre d'adresse.", seg(["Standard", "Stricte", "Personnalisée"], 1)),
+        r("Publicités : uBlock Origin", `<span class="tag ok">Activé</span>&nbsp; Géré dans Extensions`, btn("Options", "sm")),
+        r("Refuser les bannières de cookies", "", tog(true)),
+      ]),
+      group("Historique et données", [
+        r("Historique", "", sel("Conserver l'historique")),
+        r("Tout effacer quand Hune se ferme", "Cookies, données de sites et historique.", tog(false)),
+        r("Cookies et données de sites", "412 Mo sur cet ordinateur", `<span style="display:flex;gap:8px">${btn("Gérer", "sm")}${btn("Effacer…", "sm")}</span>`),
+      ]),
+      group("Connexion", [
+        r("HTTPS uniquement", "Hune vous prévient avant d'ouvrir un site non chiffré.", tog(true)),
+        r("DNS sécurisé", "", sel("Protection par défaut")),
+      ]),
+      group("Autorisations des sites", [
+        r("Localisation, caméra, micro, notifications", "Demander à chaque site", btn("Gérer", "sm")),
+        r("Lecture automatique et fenêtres pop-up", "Bloquées", btn("Gérer", "sm")),
+      ]),
+      group("Autres", [
+        r("Contenu protégé (DRM)", "Pour certains services de vidéo et de musique. Le module n'est téléchargé que si vous l'activez.", tog(false)),
+        r("Certificats", "", btn("Afficher", "sm")),
+        r("Collecte de données", "Hune n'envoie aucune donnée d'utilisation. Il n'y a rien à désactiver.", `<span class="tag ok">Aucune</span>`),
+      ]),
+    ],
+    passwords: [
+      "Stockés sur cet ordinateur. Hune n'a pas de synchronisation.",
+      group("Mots de passe", [
+        r("Proposer d'enregistrer les mots de passe", "", tog(true)),
+        r("Remplir automatiquement", "", tog(true)),
+        r("Mot de passe principal", "Demande un mot de passe avant d'afficher ou de remplir les autres.", tog(false)),
+        r("214 mots de passe enregistrés", "", btn("Afficher", "sm")),
+      ]),
+      group("Remplissage", [
+        r("Adresses", "", tog(true)),
+        r("Cartes bancaires", "", tog(false)),
+      ]),
+    ],
+    downloads: [
+      "Où vont les fichiers et comment ils s'ouvrent.",
+      group("Téléchargements", [
+        r("Dossier", "C:\\Users\\Toma\\Téléchargements", btn("Changer", "sm")),
+        r("Toujours demander où enregistrer", "", tog(false)),
+      ]),
+      group("Types de fichiers", [
+        r("Documents PDF", "", sel("Ouvrir dans Hune")),
+        r("Archives ZIP", "", sel("Enregistrer")),
+        r("Images", "", sel("Ouvrir dans Hune")),
+        r("Autres types", "12 types", btn("Gérer", "sm")),
+      ]),
+    ],
+    shortcuts: [
+      "Cliquez sur un raccourci pour le changer.",
+      group("Onglets et espaces", [
+        ...[["Nouvel onglet", "Ctrl+T"], ["Fermer l'onglet", "Ctrl+W"], ["Rouvrir l'onglet fermé", "Ctrl+Maj+T"], ["Onglet suivant", "Ctrl+Tab"], ["Espace 1 à 9", "Ctrl+1 … Ctrl+9"], ["Afficher ou masquer la barre latérale", "Ctrl+B"], ["Mode compact", "Ctrl+Maj+B"]].map(([t, k]) => r(t, "", `<kbd>${k}</kbd>`)),
+      ]),
+      group("Page", [
+        ...[["Barre d'adresse", "Ctrl+L"], ["Rechercher dans la page", "Ctrl+F"], ["Recharger", "Ctrl+R"]].map(([t, k]) => r(t, "", `<kbd>${k}</kbd>`)),
+      ]),
+    ],
+    advanced: [
+      "Pour aller plus loin.",
+      group("Navigation", [
+        r("Défilement doux", "", tog(true)),
+        r("Défilement automatique (clic molette)", "", tog(true)),
+        r("Rechercher en tapant", "Taper du texte sur une page la cherche.", tog(false)),
+        r("Navigation au curseur", "", tog(false)),
+      ]),
+      group("Système", [
+        r("Accélération matérielle", "", tog(true)),
+        r("Proxy", "Utilise les réglages de Windows.", btn("Modifier", "sm")),
+      ]),
+      group("Menus", [
+        r("Menu de la page et menu des onglets", "Choisir les entrées affichées au clic droit.", btn("Personnaliser", "sm")),
+      ]),
+      group("Expert", [
+        r(`<span class="mono" style="font-size:13px">hune://config</span>`, "Tous les réglages internes. À utiliser avec soin.", btn("Ouvrir", "sm")),
+        r("Remettre Hune à zéro", "Garde marque-pages, historique et mots de passe.", btn("Réinitialiser…", "sm danger")),
+      ]),
+    ],
+    about: [
+      "",
+      `<div class="list"><div class="about">${logo(40)}<div><b>Hune 1.0.0</b><span style="color:var(--muted)">64 bits · à jour</span></div></div>
+        ${r("Logiciel libre", "Mozilla Public License 2.0", btn("Code source", "sm"))}
+        ${r("Crédits", "Hune est construit sur Floorp et sur le moteur Gecko de Firefox, par Mozilla.", btn("Licences", "sm"))}</div>`,
+    ],
+  };
+
+  const [lead, ...blocks] = BODY[cur];
+  const title = SECTIONS.find((s) => s[0] === cur)[1];
+  const content = `
+    <div class="set">
+      <nav class="set-nav">
+        <div class="h">Paramètres</div>
+        <div class="field" style="margin: 0 0 12px">${icon("search", "s14")}Rechercher un réglage</div>
+        ${SECTIONS.map(([id, t, ic]) => `${id === "about" ? '<div class="sep"></div>' : ""}<div class="it${id === cur ? " on" : ""}">${icon(ic)}${t}</div>`).join("")}
+      </nav>
+      <div class="set-body">
+        <h1>${title}</h1>
+        ${lead ? `<p class="lead">${lead}</p>` : ""}
+        ${blocks.join("")}
+      </div>
+    </div>`;
+
+  huneWindow({
+    url: `hune://settings/<b>${cur}</b>`,
+    mono: true,
+    hunePage: { id: "settings", t: "Paramètres" },
+    active: "settings",
+    content,
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune redesign: downloads</title>
+<link rel="stylesheet" href="../../.da/tokens.css">
+<link rel="stylesheet" href="refonte.css">
+<style>
+  .ficon { width: 32px; height: 32px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--hover); color: var(--icon); flex: none; }
+  .bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 40%; border-radius: 2px; background: var(--dusk); }
+  .row .main .d.bad { color: var(--danger); }
+</style>
+</head>
+<body>
+<div id="win" class="win"></div>
+
+<section class="notes">
+  <h2>5c. Downloads, <code>hune://downloads</code></h2>
+  <h3>Why</h3>
+  <p>Downloads get the same page pattern as history: a list by day, one clear action per row. While a download runs, a row with its progress also shows at the bottom of the sidebar, so the top bar needs no downloads button.</p>
+  <h3>What changes from today</h3>
+  <ul>
+    <li>Progress uses the dusk colour (orange by day, violet by night), the same as the address-bar loader.</li>
+    <li>Blocked and failed downloads say why in one line, in plain French, with the one action that helps.</li>
+    <li>"Ouvrir le dossier" opens File Explorer on the downloads folder (this is the one button meant to open Explorer).</li>
+  </ul>
+  <h3>Replaces (Firefox / Floorp UI)</h3>
+  <ul><li>Firefox's downloads panel (toolbar arrow), the Library window (Downloads), about:downloads, Hune's current downloads page.</li></ul>
+</section>
+
+<script src="shell.js"></script>
+<script>
+  const r = (ic, t, d, action, opts = {}) => `
+    <div class="row">${`<span class="ficon">${icon(ic)}</span>`}
+      <div class="main"><span class="t">${t}</span><span class="d${opts.bad ? " bad" : ""}">${d}</span>${opts.progress ? '<div class="bar"><i></i></div>' : ""}</div>
+      ${action}
+    </div>`;
+  const body = `
+    <div class="group-title">En cours</div>
+    <div class="list">
+      ${r("file", "carte-des-sentiers-bretagne.pdf", "38 Mo sur 96 Mo · encore 12 s · randos-bretonnes.fr", `<span class="ib">${icon("x", "s14")}</span>`, { progress: true })}
+    </div>
+    <div class="group-title">Aujourd'hui</div>
+    <div class="list">
+      ${r("file", "rapport-dunes-chantantes.pdf", "2,4 Mo · carnetsdudesert.fr", `<span class="btn sm">Ouvrir</span><span class="ib">${icon("folder", "s14")}</span>`)}
+      ${r("file", "photos-cote-nord.zip", "184 Mo · meteo-cotes.fr", `<span class="btn sm">Ouvrir</span><span class="ib">${icon("folder", "s14")}</span>`)}
+      ${r("audio", "chant-des-dunes.flac", "Échec : la connexion a été perdue à 61 %", `<span class="btn sm">Réessayer</span>`, { bad: true })}
+      ${r("shield", "outil-gratuit.exe", "Bloqué : ce fichier est connu pour être dangereux", `<span class="btn sm quiet">Détails</span>`, { bad: true })}
+    </div>
+    <div class="group-title">Cette semaine</div>
+    <div class="list">
+      ${r("file", "recette-levain.pdf", "640 Ko · boulangerie-lente.fr · lundi", `<span class="btn sm">Ouvrir</span><span class="ib">${icon("folder", "s14")}</span>`)}
+    </div>`;
+  huneWindow({
+    url: `hune://<b>downloads</b>`,
+    mono: true,
+    hunePage: { id: "downloads", t: "Téléchargements" },
+    active: "downloads",
+    content: hunePageLayout({
+      title: "Téléchargements",
+      lead: "Dans C:\\Users\\Toma\\Téléchargements",
+      tools: `<span class="btn">${icon("folder", "s14")}Ouvrir le dossier</span><span class="btn quiet">Effacer la liste</span>`,
+      body,
+    }),
+  });
+</script>
+</body>
+</html>
