@@ -141,3 +141,11 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/pages/ui.css` (new, imported by `base.css`), `hune/chrome/pages/{downloads,passwords,extensions}.{html,js}` (new, empty) | Shared components of the redesign, opt-in with `class="ui"`; empty pages for T5 and T6 | Redesign T0 |
 | `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
 | `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |
+
+## Redesign T2: sidebar, spaces and compact mode
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `hune/visual.ts` (screens `sidebar-mockup`, `sidebar-right`, `compact-peek`, `address-side`, `address-side-hidden`, `spaces-tip`, `spaces-icons`, `menu-layout`, `menu-layout-address-side`; `space-edit` through the space menu; `closeOverlays` resets T2's prefs) | T2's screens on the visual bench, compared with `design/refonte/shots/01-main-window-*` | Redesign T2 |
+| `hune/finitions_test.ts` (two tests) | The space shortcut and layout motion tests follow T2: Ctrl+1 to 9 go to spaces, the motion is one slide of the sidebar (`hune.ui.animationMs`) instead of a cross-fade | Redesign T2 |
+| `docs/shortcuts.md` | Ctrl+1 to Ctrl+9, the space bar's clicks and the layout menu | Redesign T2 |

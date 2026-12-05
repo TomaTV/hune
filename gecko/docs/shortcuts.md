@@ -10,7 +10,8 @@ prototype (removed, in the git history). On macOS read Cmd for Ctrl.
 | Ctrl+K | Command palette: open tabs, history, bookmarks, commands, search. A page that uses Ctrl+K itself (insert link) keeps it | `hune-theme` (takes over Firefox's `key_search`, `keys.ts`) |
 | F2 | Command palette (Floorp's default, kept) | Floorp `keyboard-shortcut` |
 | Ctrl+B | Compact mode: hide the tab sidebar and/or the top bar (setting "Compact mode hides"), reveal them at the window edge. A page that uses Ctrl+B itself (bold in an editor) keeps it | `hune-theme` (takes over Firefox's `viewBookmarksSidebarKb`; prefs `hune.compact.enabled`, `hune.compact.mode`) |
-| Ctrl+Alt+Right / Ctrl+Alt+Left | Next / previous space (Ctrl+1 to 9 stay Firefox's tab keys). A page that uses the combination keeps it. Also listed in Settings > Shortcuts | `hune-theme` (`SPACE_KEYS` in `shortcuts.ts`, run by `index.ts`) |
+| Ctrl+Alt+Right / Ctrl+Alt+Left | Next / previous space. A page that uses the combination keeps it. Also listed in Settings > Shortcuts | `hune-theme` (`SPACE_KEYS` in `shortcuts.ts`, run by `index.ts`) |
+| Ctrl+1 to Ctrl+9 | The space of that number (hover a dot of the space bar to see it). With one space, or no space of that number, Firefox's tab of that number. A page that uses the key keeps it | `hune-theme` (`SPACE_NUMBER_KEYS` in `controller.ts`, run by `index.ts`) |
 | Ctrl+Alt+wheel (or pinch) | Zoom on a spot of the page; the wheel then moves around, Escape or Ctrl+0 goes back to 100 % (also "Zoom here" in the page's context menu) | `hune-zoom` (actor `HuneZoom`) |
 
 Ctrl+K, Ctrl+B and Ctrl+H can be changed or turned off in Settings >
@@ -56,7 +57,8 @@ every window and survive a restart.
 | --- | --- |
 | Wheel over the spaces switcher (bottom left) | Previous / next space |
 | Click a dot in the switcher | Go to that space |
-| Click the space name / right click it | Next space / edit the space, save or open a snapshot of its tabs |
+| Click the space name / right click the space bar | Next space, at once / rename and edit the space, save or open a snapshot of its tabs |
+| Right click on the sidebar (not on a tab) | Layout menu: compact mode, sidebar left or right, address on top or in the sidebar, top bar mode |
 | Alt+click a link (setting: Ctrl+Alt+click or off) | Glance: the link in a card over the page |
 | Drag a tab onto the page | Split view, with a preview of where it goes (up to 4 panes) |
 | Fill / × on the selected pane of a split | Fill the split (again to go back) / take the tab out of the split |
