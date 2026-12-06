@@ -34,9 +34,10 @@
   const { ExtensionPermissions } = ChromeUtils.importESModule(
     "resource://gre/modules/ExtensionPermissions.sys.mjs",
   );
-  const { CustomizableUI } = ChromeUtils.importESModule(
-    "resource:///modules/CustomizableUI.sys.mjs",
-  );
+
+  // The toolbar API is a global of the browser window (its module path
+  // changes between Firefox versions).
+  const toolbar = () => chromeWindow()?.CustomizableUI ?? null;
 
   const chromeWindow = () => {
     try {
@@ -136,7 +137,7 @@
 
   const widgetOf = (addon) => {
     try {
-      return CustomizableUI.getWidget(M.widgetId(addon.id))?.id
+      return toolbar()?.getWidget(M.widgetId(addon.id))?.id
         ? M.widgetId(addon.id)
         : null;
     } catch (_) {
@@ -145,7 +146,7 @@
   };
   const isPinned = (wid) => {
     try {
-      return CustomizableUI.getPlacementOfWidget(wid)?.area === "nav-bar";
+      return toolbar()?.getPlacementOfWidget(wid)?.area === "nav-bar";
     } catch (_) {
       return false;
     }
@@ -160,9 +161,10 @@
       box.append(optionRow(
         t("Pin to the address bar"),
         toggle(isPinned(wid), t("Pin to the address bar"), (on) => {
-          CustomizableUI.addWidgetToArea(
+          const ui = toolbar();
+          ui.addWidgetToArea(
             wid,
-            on ? CustomizableUI.AREA_NAVBAR : CustomizableUI.AREA_ADDONS,
+            on ? ui.AREA_NAVBAR : ui.AREA_ADDONS,
           );
           setTimeout(refresh, 100);
         }),
