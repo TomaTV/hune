@@ -7,6 +7,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// The running Lenis instance, for the sections that scroll the page themselves (the feature list in Motion.js)
+export const scroller = { lenis: null };
+
 // Lenis loads in its own chunk, after the first render, so it is not part of the JavaScript the hero waits for
 export function SmoothScroll() {
   useEffect(() => {
@@ -33,6 +36,7 @@ function start(Lenis) {
     return true;
   };
   const lenis = new Lenis({ lerp: 0.12, autoRaf: false, virtualScroll });
+  scroller.lenis = lenis;
   // ScrollTrigger keeps its own memory of scroll positions; start clean so every load begins at the top
   ScrollTrigger.clearScrollMemory('manual');
   if (!location.hash) lenis.scrollTo(0, { immediate: true, force: true });
@@ -79,5 +83,6 @@ function start(Lenis) {
     gsap.ticker.remove(tick);
     gsap.ticker.lagSmoothing(500, 33);
     lenis.destroy();
+    scroller.lenis = null;
   };
 }

@@ -6,9 +6,9 @@ const isVideo = (src) => /\.(mp4|webm|mov)(\?|$)/i.test(src);
 
 // A capture of the browser: an image, or a video that plays only while it is on screen (and not at all under reduced motion).
 // Without a file, nothing: the feature shows its text alone until a real capture exists.
-export function FeatureMedia({ media, name }) {
+export function FeatureMedia({ media, name, className = '', decorative = false }) {
   const ref = useRef(null);
-  const { src, srcNight, poster, alt } = typeof media === 'string' ? { src: media } : media || {};
+  const { src, srcNight, poster, alt, size: [width, height] = [] } = typeof media === 'string' ? { src: media } : media || {};
   const video = src && isVideo(src);
 
   useEffect(() => {
@@ -22,15 +22,15 @@ export function FeatureMedia({ media, name }) {
   if (!src) return null;
   if (video) {
     return (
-      <div className="m-media">
-        <video ref={ref} src={src} poster={poster} muted loop playsInline preload="metadata" aria-label={alt || name} />
+      <div className={`m-media ${className}`}>
+        <video ref={ref} src={src} poster={poster} muted loop playsInline preload="metadata" aria-label={decorative ? undefined : alt || name} />
       </div>
     );
   }
   return (
-    <div className="m-media">
-      <img className={srcNight ? 'm-img-day' : undefined} src={src} alt={alt || name} loading="lazy" decoding="async" />
-      {srcNight && <img className="m-img-night" src={srcNight} alt="" loading="lazy" decoding="async" />}
+    <div className={`m-media ${className}`}>
+      <img className={srcNight ? 'm-img-day' : undefined} src={src} alt={decorative ? '' : alt || name} width={width} height={height} loading="lazy" decoding="async" />
+      {srcNight && <img className="m-img-night" src={srcNight} alt="" width={width} height={height} loading="lazy" decoding="async" />}
     </div>
   );
 }

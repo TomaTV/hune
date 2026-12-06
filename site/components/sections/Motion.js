@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
+import { scroller } from '../SmoothScroll';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
@@ -58,10 +59,23 @@ export function Motion({ children }) {
         // The last word stays up to the end of the pin
         scenes.set({}, {}, 6.2);
 
-        // Where it stands: the phases settle in once along the rail
-        gsap.timeline({ scrollTrigger: { trigger: '.m-tl', start: 'top 80%', once: true } })
-          .fromTo('.m-tl li', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.1, ease: 'expo.out' }, 0)
-          .fromTo('.m-tl-node', { scale: 0 }, { scale: 1, duration: 0.8, stagger: 0.1, ease: 'back.out(2)' }, 0.2);
+        // Where it stands: the section is as tall as the track is wide, so scrolling down through it runs the cards to the left.
+        // The height is set before every ScrollTrigger refresh (resize, fonts), the tween reads the travel again after it.
+        const road = document.querySelector('.m-road');
+        const pin = road.querySelector('.m-road-pin');
+        const track = road.querySelector('.m-road-track');
+        const travel = () => Math.max(0, track.scrollWidth - pin.clientWidth);
+        const size = () => { road.style.height = `${pin.offsetHeight + travel()}px`; };
+        size();
+        ScrollTrigger.addEventListener('refreshInit', size);
+        gsap.to(track, {
+          x: () => -travel(), ease: 'none',
+          scrollTrigger: { trigger: road, start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
+        });
+        // The heading, then the cards one after the other, as the section comes up
+        gsap.timeline({ scrollTrigger: { trigger: road, start: 'top 72%', once: true } })
+          .fromTo('.m-road-head > *', { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.08, ease: 'expo.out' }, 0)
+          .fromTo('.m-road-step', { y: 28, x: 40, autoAlpha: 0 }, { y: 0, x: 0, autoAlpha: 1, duration: 1.3, stagger: 0.08, ease: 'expo.out' }, 0.2);
 
         // Dawn: the word rises behind the crest like a sun; the photo itself stays still
         gsap.fromTo('.m-dawn-word span', { yPercent: 110 }, {
@@ -73,17 +87,54 @@ export function Motion({ children }) {
           scrollTrigger: { trigger: '.m-dawn', start: 'top 35%', once: true },
         });
 
-        // The captures of what it does settle in as each one comes into view
-        gsap.set('.m-feat', { y: 28, autoAlpha: 0 });
-        ScrollTrigger.batch('.m-feat', {
+        // What it looks like: the heading, the list and the stage settle in as they come into view
+        gsap.set('.m-show-title, .m-show-item, .m-show-stage, .m-show-note', { y: 28, autoAlpha: 0 });
+        ScrollTrigger.batch('.m-show-title, .m-show-item, .m-show-stage, .m-show-note', {
           start: 'top 90%', once: true,
-          onEnter: (els) => gsap.to(els, { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.1, ease: 'expo.out' }),
+          onEnter: (els) => gsap.to(els, { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.08, ease: 'expo.out' }),
         });
 
         // Every start state is now set by GSAP itself: the CSS ones can go
         document.documentElement.classList.remove('anim-pending');
 
-        return () => { delete nav.dataset.hidden; };
+        return () => {
+          delete nav.dataset.hidden;
+          ScrollTrigger.removeEventListener('refreshInit', size);
+          road.style.height = '';
+        };
+      });
+
+      // What it looks like, on a wide screen: the stage is pinned (sections.css) and the scroll through it picks the
+      // active feature. Each one has an equal share; its bar in the list fills with the scroll, and its capture takes the stage.
+      mm.add('(prefers-reduced-motion: no-preference) and (min-width: 900px)', () => {
+        const show = document.querySelector('.m-show');
+        const items = gsap.utils.toArray('.m-show-item');
+        const shots = gsap.utils.toArray('.m-show-shot');
+        const n = items.length;
+        let active = -1;
+        const update = (self) => {
+          const at = self.progress * n;
+          const i = Math.min(n - 1, Math.floor(at));
+          items.forEach((el, j) => el.style.setProperty('--p', j < i ? 1 : j > i ? 0 : Math.min(1, at - i)));
+          if (i === active) return;
+          active = i;
+          for (const list of [items, shots]) list.forEach((el, j) => { el.dataset.state = j < i ? 'before' : j === i ? 'on' : 'after'; });
+        };
+        const st = ScrollTrigger.create({ trigger: show, start: 'top top', end: 'bottom bottom', onUpdate: update, onRefresh: update });
+        // A click on a feature scrolls to its share
+        const onClick = (e) => {
+          const item = e.target.closest('.m-show-item');
+          if (!item) return;
+          const y = st.start + ((+item.dataset.i + 0.2) / n) * (st.end - st.start);
+          if (scroller.lenis) scroller.lenis.scrollTo(y, { duration: 1.2 });
+          else scrollTo({ top: y, behavior: 'smooth' });
+        };
+        show.addEventListener('click', onClick);
+        return () => {
+          show.removeEventListener('click', onClick);
+          items.forEach((el, j) => { el.style.removeProperty('--p'); el.dataset.state = j ? 'after' : 'on'; });
+          shots.forEach((el, j) => { el.dataset.state = j ? 'after' : 'on'; });
+        };
       });
 
       document.fonts?.ready.then(() => ScrollTrigger.refresh());
