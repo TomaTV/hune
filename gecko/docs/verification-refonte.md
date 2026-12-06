@@ -165,11 +165,11 @@ share the same files). **Fixed on `features/refonte-final`.**
 
 ## Final run (`features/refonte-final`)
 
-Windows CI run 47614251774 (`-f test=true -f lang=fr-FR`): green, all jobs
-(build, test, 4 visual shards, merge). Day 1x captures read: history submenu
-(one header "Historique" with a back arrow, no second header), compact peek
-(floating card with shadow, aligned on the page card, rounded), history
-(coloured icons, the bench's local page keeps a globe). The bookmarks
-capture of that run showed no sub-folders (the tree opened only along the
-selected path); the tree now opens two levels, to be read on the next run.
-Night captures: no error, not read one by one.
+Windows CI run 47615794952 (`-f test=true -f lang=fr-FR`): green, all jobs
+(build, test, 4 visual shards, merge). Its installer is the candidate for
+Thomas. Day 1x captures read against the mock-ups: history submenu (one
+header "Historique" with a back arrow), compact peek (floating rounded card
+with shadow, at the page card's height), history (coloured icons), bookmarks
+(tree Autres marque-pages > Imported > Trips, Reading; breadcrumb not drawn).
+Night captures: no error, not read one by one. Run 47614251774 (before the
+bookmarks tree change) is also green.
