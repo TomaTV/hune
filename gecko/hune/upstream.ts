@@ -11,6 +11,8 @@
 //       Pinned Floorp, runtime and Firefox versions against the latest
 //       ones. Exit 10 when Firefox has shipped a release newer than the
 //       runtime (security fixes ship as Firefox releases), 0 otherwise.
+//       --json prints the same as JSON (UpstreamStatus), for the scheduled
+//       watch (.github/workflows/upstream-watch.yml).
 //
 //   deno run -A hune/upstream.ts update <floorp tag or branch> [--write]
 //       Three-way update from the pinned Floorp to <ref>: files Hune never
@@ -106,7 +108,14 @@ function lockSummary(file: string): LockSummary {
   return { ref: lock.source.ref, version: win?.version ?? "?" };
 }
 
-function status(): number {
+/** What `status --json` prints (the upstream watch workflow reads it). */
+export interface UpstreamStatus {
+  floorp: { pinned: string; latest: string; behind: boolean };
+  runtime: { locked: string; firefox: string; newest: string };
+  firefox: { latest: string; behind: boolean };
+}
+
+function status(json: boolean): number {
   const pin = readPin();
   const lock = lockSummary(path.join(ROOT, "floorp-runtime.lock.json"));
 
@@ -137,6 +146,23 @@ function status(): number {
   ) > 0;
   const firefoxBehind = compareVersions(firefoxLatest, lock.version) > 0;
 
+  if (json) {
+    const result: UpstreamStatus = {
+      floorp: {
+        pinned: pin.floorp.ref,
+        latest: `v${floorpLatest}`,
+        behind: floorpBehind,
+      },
+      runtime: {
+        locked: lock.ref,
+        firefox: lock.version,
+        newest: runtimeLatest,
+      },
+      firefox: { latest: firefoxLatest, behind: firefoxBehind },
+    };
+    console.log(JSON.stringify(result, null, 2));
+    return firefoxBehind ? 10 : 0;
+  }
   console.log(
     `Floorp   pinned ${pin.floorp.ref}, latest v${floorpLatest}${
       floorpBehind ? "  -> update available" : ""
@@ -364,12 +390,12 @@ async function update(ref: string, write: boolean): Promise<number> {
 
 if (import.meta.main) {
   const [cmd, ref] = Deno.args;
-  if (cmd === "status") Deno.exit(status());
+  if (cmd === "status") Deno.exit(status(Deno.args.includes("--json")));
   if (cmd === "update" && ref) {
     Deno.exit(await update(ref, Deno.args.includes("--write")));
   }
   console.error(
-    "usage: upstream.ts status | update <floorp tag or branch> [--write]",
+    "usage: upstream.ts status [--json] | update <floorp tag or branch> [--write]",
   );
   Deno.exit(2);
 }

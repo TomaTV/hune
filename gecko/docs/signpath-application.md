@@ -73,8 +73,8 @@ the code signing policy and the attribution below].
   `.github/workflows/hune-gecko-windows.yml` (portable build and
   installer, started by a manual dispatch, a change to `gecko/ci/RUN` or a
   push that changes packaging on the `gecko` branch)
-  and `.github/workflows/hune-gecko-release.yml` (started only by pushing a
-  tag `hune-gecko-v*`).
+  and `.github/workflows/release.yml` (started only by pushing a tag
+  `v*`).
 - Steps, in the order the workflows run them: checkout of `gecko/` (no
   persisted credentials), Deno setup, restore of the pinned runtime cache,
   `deno install`, `deno run -A hune/package.ts --target windows`, then the
@@ -115,9 +115,10 @@ the code signing policy and the attribution below].
 
 **Release policy:**
 
-- Releases are made by pushing a tag `hune-gecko-v<version>`; the CI builds
-  and attaches the files to a draft release; the maintainer reviews the
-  draft, then publishes it. Each signing request is approved manually by
+- Releases are made by pushing a tag `v<version>`; the CI builds and
+  attaches the files to a draft release; the maintainer reviews the
+  draft, then approves the publishing job (a protected GitHub
+  environment). Each signing request is approved manually by
   the maintainer.
 - Versions follow `0.1.0-gecko.N` while pre-alpha; the version is recorded
   in `gecko/hune/version.json` and in the file properties of the signed
