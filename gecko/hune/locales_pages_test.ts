@@ -82,3 +82,137 @@ Deno.test("CA-02 : a translation names the same keyboard shortcut as the English
   }
   assertEquals(wrong, []);
 });
+
+const BRAND = new Set([
+  "Hune",
+  "Firefox",
+  "Floorp",
+  "LibreWolf",
+  "Waterfox",
+  "Zen",
+  "Mozilla Public License 2.0",
+  "hune://config",
+]);
+const SHORTCUT = /^(Ctrl|Alt|Shift)(\+[A-Za-z0-9]+)+$/;
+const unesc = (s: string) => s.replace(/\\"/g, '"');
+
+/** Each string a Hune page or feature shows, with the files that use it. */
+function sourceStrings(): Map<string, Set<string>> {
+  const found = new Map<string, Set<string>>();
+  const add = (text: string, from: string) => {
+    if (!found.has(text)) found.set(text, new Set());
+    found.get(text)!.add(from);
+  };
+  const pages = path.fromFileUrl(new URL("./chrome/pages/", import.meta.url));
+  for (const e of Deno.readDirSync(pages)) {
+    if (!e.isFile || e.name === "i18n.js" || e.name.startsWith("hune-test")) {
+      continue;
+    }
+    const text = Deno.readTextFileSync(path.join(pages, e.name));
+    if (e.name.endsWith(".js")) {
+      for (
+        const m of text.matchAll(
+          /\b(?:HuneI18n\.)?t\(\s*"((?:[^"\\\n]|\\.)*)"/g,
+        )
+      ) {
+        add(unesc(m[1]), e.name);
+      }
+      const keyed =
+        /\b(?:label|hint|lead|title|desc|caption|sub|name|text|empty|placeholder|tip)\s*:\s*"((?:[^"\\\n]|\\.)*)"/g;
+      for (const m of text.matchAll(keyed)) {
+        const s = unesc(m[1]);
+        if (/[A-Za-z]/.test(s) && !/^[a-z0-9_.:-]+$/.test(s)) add(s, e.name);
+      }
+    } else if (e.name.endsWith(".html")) {
+      const markup = text.replace(/<script[\s\S]*?<\/script>/g, "")
+        .replace(/<!--[\s\S]*?-->/g, "");
+      for (const m of markup.matchAll(/>([^<>]+)</g)) {
+        const s = m[1].replace(/\s+/g, " ").trim();
+        if (/[A-Za-z]/.test(s) && !/[{}$]/.test(s)) add(s, e.name);
+      }
+      for (
+        const m of markup.matchAll(
+          /\s(?:placeholder|aria-label|title)="([^"]+)"/g,
+        )
+      ) {
+        if (!/[{}$]/.test(m[1])) add(m[1], e.name);
+      }
+    }
+  }
+  const features = path.fromFileUrl(
+    new URL("../browser-features/chrome/common/", import.meta.url),
+  );
+  const walk = (dir: string) => {
+    for (const e of Deno.readDirSync(dir)) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory) {
+        if (e.name !== "test") walk(p);
+      } else if (
+        e.name.endsWith(".ts") && !e.name.endsWith(".test.ts") &&
+        e.name !== "locale.ts"
+      ) {
+        const text = Deno.readTextFileSync(p);
+        for (
+          const m of text.matchAll(
+            /\b(?:tr|trCount)\(\s*"((?:[^"\\\n]|\\.)*)"/g,
+          )
+        ) add(unesc(m[1]), e.name);
+        for (
+          const m of text.matchAll(
+            /\b(?:tr|trCount)\(\s*'((?:[^'\\\n]|\\.)*)'/g,
+          )
+        ) {
+          add(m[1], e.name);
+        }
+      }
+    }
+  };
+  for (const d of Deno.readDirSync(features)) {
+    if (d.isDirectory && d.name.startsWith("hune-")) {
+      walk(path.join(features, d.name));
+    }
+  }
+  return found;
+}
+
+/** The feature table of hune-theme/locale.ts, read from its source. */
+function featureDictionaries(): Record<string, Set<string>> {
+  const source = Deno.readTextFileSync(
+    path.fromFileUrl(
+      new URL(
+        "../browser-features/chrome/common/hune-theme/locale.ts",
+        import.meta.url,
+      ),
+    ),
+  );
+  const dicts: Record<string, Set<string>> = {};
+  for (const block of source.matchAll(/^ {2}(\w+): \{([\s\S]*?)^ {2}\},?$/gm)) {
+    dicts[block[1]] = new Set(
+      [...block[2].matchAll(/^ {4}"((?:[^"\\\n]|\\.)*)":/gm)].map((m) =>
+        unesc(m[1])
+      ),
+    );
+  }
+  return dicts;
+}
+
+Deno.test("CA-01 : every string a Hune page or feature shows has a translation in the 11 locales", () => {
+  const locales = loadLocales();
+  const dicts = featureDictionaries();
+  const missing: string[] = [];
+  for (const [text, files] of sourceStrings()) {
+    if (BRAND.has(text) || SHORTCUT.test(text)) continue;
+    const kinds = [...files];
+    if (kinds.some((f) => !f.endsWith(".ts"))) {
+      for (const [lang, strings] of Object.entries(locales)) {
+        if (!(text in strings)) missing.push(`pages ${lang}: ${text}`);
+      }
+    }
+    if (kinds.some((f) => f.endsWith(".ts"))) {
+      for (const [lang, strings] of Object.entries(dicts)) {
+        if (!strings.has(text)) missing.push(`features ${lang}: ${text}`);
+      }
+    }
+  }
+  assertEquals(missing, []);
+});
