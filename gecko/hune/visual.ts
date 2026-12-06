@@ -1150,6 +1150,7 @@ async function closeOverlays(c: Ctx): Promise<void> {
      try { gBrowser.getFindBar?.().then((b) => b.close()); } catch {}
      for (const t of [...gBrowser.tabs]) if (t.pinned) gBrowser.unpinTab(t);
      document.documentElement.removeAttribute("hune-sidebar-peek");
+     try { CustomizableUI.setToolbarVisibility("PersonalToolbar", false); } catch {}
      for (const d of document.querySelectorAll("[data-tip-shown]")) d.removeAttribute("data-tip-shown");`,
   ).catch(() => {});
   await setPref(c, "hune.compact.enabled", false).catch(() => {});

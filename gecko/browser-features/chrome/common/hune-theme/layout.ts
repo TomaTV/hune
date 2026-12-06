@@ -469,10 +469,11 @@ export function layoutMenu(
     urlbarRow,
     topbarRow,
     doc.createXULElement("menuseparator"),
-    item(tr("More layout options"), {
-      id: "hune-layout-more",
-      class: "menuitem-iconic",
-    }, () => openUrl(LAYOUT_SETTINGS_URL)),
+    item(
+      tr("More layout options"),
+      { id: "hune-layout-more" },
+      () => openUrl(LAYOUT_SETTINGS_URL),
+    ),
   );
 
   const check = (id: string, on: boolean) => {
