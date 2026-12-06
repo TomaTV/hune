@@ -25,6 +25,7 @@ const MEMORY_ITEM = "hune-appmenu-memory";
 const SETTINGS_ITEM = "hune-appmenu-settings";
 const HELP_ITEM = "hune-appmenu-help";
 const UPDATE_ITEM = "hune-appmenu-update";
+const QUIT_ITEM = "appMenu-quit-button2";
 const HELP_PAGE_PREF = "hune.update.page";
 
 /** Own entries that open one of Hune's pages in a tab. */
@@ -429,6 +430,10 @@ export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
         }
       } else {
         node = doc.getElementById(id) ?? make(id);
+        if (id === QUIT_ITEM && node) {
+          node.removeAttribute("data-l10n-id");
+          node.setAttribute("label", tr("Quit Hune"));
+        }
       }
       if (node) body.append(node);
     }

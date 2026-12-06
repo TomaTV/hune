@@ -338,6 +338,15 @@ function checkRuntime(binDir: string): number {
   return bad;
 }
 
+/**
+ * Credits line of Settings (Credits section): the attribution names Floorp,
+ * Firefox and Mozilla on purpose, as the About dialog does. Its translations
+ * are the credits too; any other line naming them stays an error.
+ */
+const CREDIT_STRINGS = [
+  "Hune is built on Floorp and on Gecko, Firefox's engine, by Mozilla. Not affiliated with them.",
+];
+
 /** Hune's own pages and window words: no name left outside the licence. */
 function checkHunePages(): number {
   let bad = 0;
@@ -364,6 +373,9 @@ function checkHunePages(): number {
     }
     for (const line of text.split("\n")) {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue;
+      if (CREDIT_STRINGS.some((s) => line.includes(JSON.stringify(s)))) {
+        continue;
+      }
       if (!NAME_RE.test(visibleText(line))) continue;
       bad++;
       console.log(`${path.relative(ROOT, file)}\t${line.trim().slice(0, 140)}`);
