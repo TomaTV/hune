@@ -32,13 +32,17 @@ run the packaged browser at least once and attach screenshots.
 
 ## Commits
 
-- Short imperative subject, one logical change per commit, with a scope
-  prefix when it helps (`gecko:`, `Site:`, `CI:`).
-- English, no trailing period needed, details in the body if the why is not
+- Subject: `area: what changes (#issue)`, imperative, 72 characters at most.
+  Usual areas: `sidebar`, `settings`, `newtab`, `import`, `i18n(ko)`, `qa`,
+  `installer`, `ci`, `docs`, `site`.
+- One logical change per commit. The why goes in the body when it is not
   obvious.
-- Examples from the history: `gecko: wallpaper settings, automatic updates,
-  clean install folder`, `gecko: migrate-profile.ts moves a Zen or Firefox
-  session into Hune`.
+- Cite the issue as `(#n)`, or `Fixes #n` in the last commit of the pull
+  request.
+- Bring a branch up to date with `git rebase origin/gecko` rather than a
+  merge, unless the conflicts are complex. No WIP commits on a shared branch.
+- Examples: `i18n(ko): native review of Hune's Korean pages (#58)`,
+  `import: show progress per data type (#57)`.
 
 ## Rules
 
