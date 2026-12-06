@@ -505,6 +505,24 @@ Deno.test("CA-01 : every pref a row of the layout reads has Hune's default", () 
   );
 });
 
+Deno.test("CA-01 : a number pref is read as a number (the width slider showed its middle)", () => {
+  // A row without `type` reads a bool pref: each int row must say so.
+  const rows = settingsJs.split(/\n {12}\{\n/).filter((r) =>
+    /kind: "(range|select|choice)"/.test(r) && /\bpref: "/.test(r)
+  );
+  assert(rows.length > 10);
+  for (const r of rows) {
+    const pref = /pref: "([^"]+)"/.exec(r)![1];
+    const fallback = /fallback: (\S+),/.exec(r)?.[1] ?? "";
+    const isNumber = /^\d+$/.test(fallback);
+    assertEquals(
+      /type: "int"/.test(r),
+      isNumber,
+      `${pref}: fallback ${fallback} and type disagree`,
+    );
+  }
+});
+
 Deno.test("CA-01 : each section's text is looked up, not hard-coded in the page", () => {
   // Every row title goes through t(): buildRow translates label and hint.
   assert(/make\("div", "t"[^;]*t\(row\.label\)\)/.test(settingsJs));

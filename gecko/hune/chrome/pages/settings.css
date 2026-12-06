@@ -83,6 +83,8 @@ button { color: inherit; }
 }
 
 .set-body { min-width: 0; max-width: 680px; }
+/* A #section link would scroll the section under the page's top padding. */
+.set-body section { scroll-margin-top: 64px; }
 .set-body section > h1 {
   margin: 4px 0 6px;
   font: 600 var(--t-xl)/var(--l-xl) var(--font-sans);

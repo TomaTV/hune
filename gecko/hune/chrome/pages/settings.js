@@ -326,6 +326,7 @@
               label: "Width",
               hint: "Up to {n} px",
               pref: "hune.urlbar.maxWidth",
+              type: "int",
               fallback: 1120,
               min: 480,
               max: 1120,
