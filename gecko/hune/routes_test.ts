@@ -32,8 +32,8 @@ const OPENS: Record<string, string> = {
   settings: "about:settings",
   history: "about:history",
   bookmarks: "about:bookmarks",
-  downloads: "about:downloads", // until T5
-  passwords: "about:logins", // until T5
+  downloads: "about:hune-downloads",
+  passwords: "about:hune-passwords",
   extensions: "about:hune-extensions",
   memory: "about:usage",
   config: "about:config",
@@ -122,8 +122,8 @@ Deno.test("CA-02 : each redirect leads to its Hune page", () => {
       Object.hasOwn(r.pending ?? {}, about);
     assert(listed, `${about} is in the ${name} route`);
   }
-  // Live today: the hub, the memory page, and the Firefox pages that stand
-  // in for Hune's until its task (shown with the Hune address).
+  // Live today: the hub, the memory page, the downloads and passwords pages
+  // (T5), and the Firefox pages that stand in for the others until their task.
   assertEquals(shownAddress("about:hub"), "hune://settings");
   assertEquals(shownAddress("about:usage"), "hune://memory");
   assertEquals(shownAddress("about:logins"), "hune://passwords");
@@ -149,10 +149,14 @@ Deno.test("CA-02 : each redirect leads to its Hune page", () => {
     "hune://settings/passwords",
   );
   assertEquals(huneAboutPages().preferences, "settings.html");
-  assertEquals(HUNE_ROUTES.downloads.pending, { "about:downloads": "T5" });
-  assertEquals(HUNE_ROUTES.passwords.pending, { "about:logins": "T5" });
+  // T5 is done: about:downloads and about:logins are Hune's pages.
+  assertEquals(HUNE_ROUTES.downloads.redirects, ["about:downloads"]);
+  assertEquals(HUNE_ROUTES.passwords.redirects, ["about:logins"]);
+  assertEquals(HUNE_ROUTES.downloads.pending, undefined, "T5 is done");
+  assertEquals(HUNE_ROUTES.passwords.until, undefined, "T5 is done");
   assertEquals(HUNE_ROUTES.extensions.redirects, ["about:addons"]);
-  assert(!("logins" in huneAboutPages()), "not registered yet");
+  assertEquals(huneAboutPages().logins, "passwords.html");
+  assertEquals(huneAboutPages().downloads, "downloads.html");
 
   // What a task gets when it switches its redirects on.
   const passwords = HUNE_ROUTES.passwords;
@@ -182,7 +186,9 @@ Deno.test("CA-02 : every Hune page file exists and is registered at startup", ()
     history: "history.html",
     bookmarks: "bookmarks.html",
     "hune-downloads": "downloads.html",
+    downloads: "downloads.html",
     "hune-passwords": "passwords.html",
+    logins: "passwords.html",
     "hune-extensions": "extensions.html",
     addons: "extensions.html",
     usage: "memory.html",

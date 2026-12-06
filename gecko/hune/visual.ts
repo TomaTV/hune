@@ -398,6 +398,11 @@ interface Screen {
 const DRAWN = "return document.readyState === 'complete' && " +
   "(document.body ?? document.documentElement).childElementCount > 0;";
 
+/** A library page with its lines drawn (or its empty note). */
+const LISTED = "return document.readyState === 'complete' && " +
+  "!!document.querySelector('.hp-head h1') && " +
+  "!!document.querySelector('.drow, .row, .empty-note:not([hidden])');";
+
 // The importer has found its browsers and drawn the detail of the first.
 const IMPORT_DRAWN =
   "return document.querySelector('.imp-none, .imp-kinds') !== null;";
@@ -462,6 +467,65 @@ function pageScreen(
     },
   };
 }
+
+/**
+ * Handmade content for the library pages (history, bookmarks, passwords,
+ * downloads), so the bench shows lines instead of empty states. Nothing is
+ * read from a real profile; it is added once per bench profile.
+ */
+const seedLibrary = (c: Ctx) =>
+  c.chrome(
+    `return (async () => {
+       const { PlacesUtils } = ChromeUtils.importESModule("resource://gre/modules/PlacesUtils.sys.mjs");
+       const now = Date.now();
+       const sites = [
+         ["Why the dunes sing", "https://dunes.example/chant"],
+         ["Test feedback of 5 December", "https://notes.example/feedback"],
+         ["Roadmap for v1", "https://notes.example/roadmap"],
+         ["Slow sourdough, the method", "https://bakery.example/sourdough"],
+         ["Marine weather, northern coast", "https://weather.example/marine"],
+         ["Tide times", "https://tides.example/times"],
+         ["Customs path, map", "https://trails.example/customs"],
+         ["Wind atlas, animated map", "https://winds.example/atlas"],
+       ];
+       await PlacesUtils.history.insertMany(sites.map(([title, url], i) => ({
+         url, title, visits: [{ date: new Date(now - i * 47 * 60000 - (i > 4 ? 86400000 : 0)) }],
+       })));
+       const B = PlacesUtils.bookmarks;
+       if (!(await B.search({ title: "Imported" })).length) {
+         const folder = await B.insert({ parentGuid: B.unfiledGuid, type: B.TYPE_FOLDER, title: "Imported" });
+         for (const [title, url] of sites) {
+           await B.insert({ parentGuid: folder.guid, title, url });
+         }
+       }
+       if (!(await Services.logins.getAllLogins()).length) {
+         const mk = (origin, user, pass) => {
+           const l = Cc["@mozilla.org/login-manager/loginInfo;1"].createInstance(Ci.nsILoginInfo);
+           l.init(origin, origin, null, user, pass, "", "");
+           return l;
+         };
+         for (const [o, u, p] of [
+           ["https://dunes.example", "ines@example.org", "one-long-passphrase-1"],
+           ["https://mail.example", "toma@example.org", "another-passphrase-2"],
+           ["https://bakery.example", "toma", "shared-passphrase-3"],
+           ["https://trails.example", "toma.d", "shared-passphrase-3"],
+         ]) await Services.logins.addLoginAsync(mk(o, u, p));
+       }
+       const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
+       const list = await Downloads.getList(Downloads.ALL);
+       if (!(await list.getAll()).length) {
+         const dir = await Downloads.getPreferredDownloadsDirectory();
+         for (const name of ["trail-map.pdf", "coast-photos.zip"]) {
+           const d = await Downloads.createDownload({
+             source: "http://127.0.0.1:9/" + name,
+             target: PathUtils.join(dir, "hune-bench-" + name),
+           });
+           await list.add(d);
+           try { await d.start(); } catch (_) {}
+         }
+       }
+     })();`,
+  );
 
 /**
  * The sidebar of mock-up 01 with the bench's pages: three pinned sites, a
@@ -618,8 +682,8 @@ const SCREENS: Screen[] = [
       s === "import" ? IMPORT_DRAWN : DRAWN,
     )
   ),
-  pageScreen("history", "History", "about:history"),
-  pageScreen("bookmarks", "Bookmarks", "about:bookmarks"),
+  pageScreen("history", "History", "about:history", LISTED, seedLibrary),
+  pageScreen("bookmarks", "Bookmarks", "about:bookmarks", LISTED, seedLibrary),
   pageScreen("memory", "Memory (hune://memory)", "about:usage"),
   pageScreen("config", "hune://config", "about:config"),
   pageScreen(
@@ -632,8 +696,20 @@ const SCREENS: Screen[] = [
     "Error page, network",
     "about:neterror?e=dnsNotFound&u=https%3A//no-such-host.invalid/&c=UTF-8&d=%20",
   ),
-  pageScreen("passwords", "Passwords (about:logins)", "about:logins"),
-  pageScreen("downloads-page", "Downloads page", "about:downloads"),
+  pageScreen(
+    "passwords",
+    "Passwords (about:logins)",
+    "about:logins",
+    LISTED,
+    seedLibrary,
+  ),
+  pageScreen(
+    "downloads-page",
+    "Downloads page",
+    "about:downloads",
+    LISTED,
+    seedLibrary,
+  ),
   pageScreen("addons", "Extensions (about:addons)", "about:addons"),
   pageScreen(
     "preferences",

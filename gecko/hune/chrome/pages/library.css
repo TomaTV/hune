@@ -285,3 +285,199 @@
 .entry.asleep .icon {
   opacity: .6;
 }
+
+/* ------------------------------------------------------------------------
+   The redesigned pages: history, bookmarks, downloads, passwords
+   (design/refonte/05-*.html). Tokens and components come from tokens.css
+   and ui.css; the old rules above stay for the memory page.
+   ------------------------------------------------------------------------ */
+
+html.ui body.hp-page {
+  display: block;
+  min-height: 100%;
+  background: var(--page);
+  background-image: none;
+  color: var(--text);
+  font: 400 var(--t-body)/var(--l-body) var(--font-sans);
+}
+
+/* base.css centres a narrow `main` as a column: the library pages fill their width. */
+.hp-page .hp-inner { display: block; width: 100%; margin-top: 0; max-width: 760px; }
+.hp-page .drow .time { white-space: nowrap; }
+.hp-page .hp-head p { max-width: 46ch; }
+.hp-page .hp-inner.wide { width: 100%; max-width: 860px; }
+.hp-page .hp-head { margin-bottom: var(--s-4); }
+.hp-page .hp-head .field { width: 240px; }
+.hp-page .hp-head .select { min-width: 0; height: var(--h-md); }
+.hp-page .hp-head p[hidden] { display: none; }
+.hp-page button.ib[hidden],
+.hp-page .btn[hidden],
+.hp-page .more[hidden],
+.hp-page .empty-note[hidden],
+.hp-page .sheet-back[hidden],
+.hp-page .check[hidden],
+.hp-page .menu[hidden],
+.hp-page .detail[hidden],
+.hp-page .list[hidden] { display: none; }
+
+.hp-page .empty-note { margin: var(--s-6) 0; color: var(--muted); text-align: center; }
+.hp-page .more { margin: var(--s-4) auto 0; display: flex; }
+
+/* Site icons: 16 px, drawn from the 32 px source. */
+.hp-page .fav {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 4px;
+  overflow: hidden;
+  color: var(--icon);
+}
+.hp-page .fav img { width: 16px; height: 16px; object-fit: contain; }
+.hp-page .fav svg.i { width: 14px; height: 14px; }
+.hp-page .fav.big { width: 32px; height: 32px; border-radius: 10px; background: var(--hover); }
+.hp-page .fav.big img { width: 20px; height: 20px; }
+
+/* History */
+.hp-page .selbar { display: flex; align-items: center; gap: var(--s-2); }
+.hp-page .selbar b { font-weight: 500; margin-right: var(--s-2); }
+.hp-page .drow .check { margin-right: 2px; }
+.hp-page .drow:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.hp-page .drow { cursor: pointer; }
+
+/* Bookmarks */
+.hp-page .two { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+.hp-page .folders { display: flex; flex-direction: column; }
+.hp-page .folders .drow { color: var(--text-2); }
+.hp-page .folders .drow svg.i { color: var(--icon); }
+.hp-page .folders .drow .t { flex: 1; max-width: none; color: inherit; }
+.hp-page .folders .drow.sel { color: var(--text); }
+.hp-page .folders .n { font: 500 var(--t-xs)/1 var(--font-mono); color: var(--muted); }
+.hp-page .folders .sub { padding-left: 18px; }
+.hp-page .items .drow svg.i { color: var(--icon); }
+.hp-page .drow.drop { box-shadow: inset 0 0 0 1.5px var(--dusk); }
+.hp-page .crumb { display: flex; align-items: center; gap: 6px; height: var(--h-md); padding: 0 8px; color: var(--muted); font-weight: 500; }
+.hp-page .crumb b { color: var(--text); font-weight: 600; }
+.hp-page .crumb .n { margin-left: auto; font: 400 var(--t-xs)/1 var(--font-mono); }
+.hp-page .drow.editing { height: auto; min-height: var(--h-md); padding-block: 4px; cursor: default; }
+.hp-page input.edit {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font: 400 var(--t-ui)/var(--l-ui) var(--font-sans);
+}
+.hp-page input.edit:focus { outline: none; box-shadow: inset 0 0 0 1px var(--focus); }
+
+/* Downloads */
+.hp-page .ficon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+  background: var(--hover);
+  color: var(--icon);
+  flex: none;
+}
+.hp-page .row .main .t { overflow: hidden; }
+.hp-page .row .acts { display: flex; align-items: center; gap: 2px; }
+.hp-page .bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: 6px; overflow: hidden; }
+.hp-page .bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--dusk); transition: width var(--dur) var(--ease-soft); }
+.hp-page .bar.unknown i { width: 30%; animation: hp-run 1.4s var(--ease-wind) infinite; }
+@keyframes hp-run { from { margin-left: -30%; } to { margin-left: 100%; } }
+.hp-page .row .main .d.bad { color: var(--danger); }
+
+/* Passwords */
+.hp-page .two.pw { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.hp-page .pw .row { cursor: pointer; }
+.hp-page .pw .row.sel { background: var(--hover); }
+.hp-page .pw .row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.hp-page .detail { border-radius: var(--r-tile); background: var(--page); box-shadow: inset 0 0 0 1px var(--line); padding: 20px; }
+.hp-page .detail .hint { margin: 0; color: var(--muted); }
+.hp-page .detail .head { display: flex; align-items: center; gap: var(--s-3); margin-bottom: 20px; }
+.hp-page .detail .head > div { flex: 1; min-width: 0; }
+.hp-page .detail .head .ib.danger { color: var(--danger); }
+.hp-page .detail .head b { display: block; font: 600 var(--t-lg)/var(--l-lg) var(--font-sans); overflow: hidden; text-overflow: ellipsis; }
+.hp-page .detail .head span { color: var(--muted); font-size: var(--t-sm); }
+.hp-page .kv { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--s-4); }
+.hp-page .kv label { font-size: var(--t-sm); color: var(--muted); font-weight: 500; }
+.hp-page .kv .field { background: var(--hover); box-shadow: none; color: var(--text); font-size: var(--t-body); }
+.hp-page .kv .field:focus-within { box-shadow: inset 0 0 0 1px var(--focus); }
+.hp-page .kv .field .mono { flex: 1; letter-spacing: .2em; overflow: hidden; text-overflow: ellipsis; }
+.hp-page .kv .field span.v { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp-page .foot { display: flex; gap: var(--s-2); align-items: center; margin-top: 20px; }
+.hp-page .menu-wrap { position: relative; display: inline-flex; }
+.hp-page .menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: var(--r-control);
+  background: var(--raised);
+  box-shadow: var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+}
+.hp-page .menu .item {
+  height: var(--h-item);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: 400 var(--t-ui)/1 var(--font-sans);
+  text-align: start;
+}
+.hp-page .menu .item:is(:hover, :focus-visible) { background: var(--hover); outline: none; }
+
+/* The sheet that clears a period, and the message at the bottom. */
+.hp-page .sheet-back {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 14, 8, .35);
+}
+.hp-page .sheet {
+  width: min(380px, calc(100vw - 32px));
+  padding: var(--s-5);
+  border-radius: var(--r-card);
+  background: var(--raised);
+  box-shadow: var(--shadow-2);
+}
+.hp-page .sheet h2 { margin: 0 0 var(--s-2); font: 600 var(--t-lg)/var(--l-lg) var(--font-sans); }
+.hp-page .sheet p { margin: 0 0 var(--s-4); color: var(--muted); }
+.hp-page .sheet .select { width: 100%; }
+.hp-page .sheet-foot { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-5); }
+.hp-page .toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s-5);
+  transform: translate(-50%, 8px);
+  padding: 8px 14px;
+  border-radius: var(--r-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 500 var(--t-ui)/var(--l-ui) var(--font-sans);
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease-soft);
+}
+.hp-page .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 720px) {
+  .hp-page .two,
+  .hp-page .two.pw { grid-template-columns: minmax(0, 1fr); }
+  .hp-page .hp-head { flex-wrap: wrap; }
+}

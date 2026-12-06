@@ -6,13 +6,17 @@
 <title>Downloads</title>
 <link rel="icon" href="chrome://hune-pages/content/favicon.svg">
 <link rel="stylesheet" href="chrome://hune-pages/content/base.css">
+<link rel="stylesheet" href="chrome://hune-pages/content/library.css">
 </head>
-<body>
-<!-- hune://downloads (about:hune-downloads): registered, empty until the redesign's
-     T5 fills it (design/refonte/PLAN.md). Until then hune://downloads opens the
-     page named by "until" in browser-features/chrome/common/hune-pages/url.ts. -->
-<main class="hp-inner" id="page"></main>
+<body class="hp-page">
+<main class="hp-inner" id="page">
+  <div id="head"></div>
+  <div id="list"></div>
+  <p id="nothing" class="empty-note" hidden>No downloads yet.</p>
+</main>
 <script src="chrome://hune-pages/content/i18n.js"></script>
+<script src="chrome://hune-pages/content/library-core.js"></script>
+<script src="chrome://hune-pages/content/library.js"></script>
 <script src="chrome://hune-pages/content/downloads.js"></script>
 </body>
 </html>

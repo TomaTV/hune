@@ -149,6 +149,13 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/pages/settings.{html,js,css}`, `modules/HuneSettingsCore.mjs`, `hune/settings_test.ts` | Ten sections, each its own page at `hune://settings/<section>`; search jumps to a setting; every row of `about:preferences` folded in; reset, proxy, languages, updates, space entries | Redesign T4 |
 | `browser-features/chrome/common/hune-pages/url.ts` (`SETTINGS_SECTIONS`, `PREFERENCE_PANES`, `PREFERENCE_ANCHORS`), `hune/routes_test.ts` | `about:preferences` redirects to Hune settings (the `pending` entry became a redirect) | Redesign T4 |
 | `hune/qa.ts` (routes, preferences page), `hune/visual.ts` (settings sections by hash) | The checks follow the redirect and the one-section-per-page layout | Redesign T4 |
+## Redesign T5: history, bookmarks, downloads, passwords
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-pages/url.ts`, `hune-pages/test/hunePages.test.ts`, `hune/routes_test.ts`, `hune/chrome/pages/newtab.js` (route table, two lines) | `about:downloads` and `about:logins` now redirect to Hune's pages (`until` and `pending` removed from the two routes) | Redesign T5 |
+| `hune/chrome/pages/{history,bookmarks,downloads,passwords}.{html,js}`, `library.{js,css}`, `library-core.js` (new), `hune/library_test.ts` (new) and `hune/check.ts` (one step for it) | The four library pages redrawn on `ui.css`; `library.js` keeps `nav` and `entry` for the memory page until T7 | Redesign T5 |
+| `hune/qa.ts` (`LOGINS_CHECK`), `hune/visual.ts` (`seedLibrary`, `LISTED`, four screens) | The QA and the bench look at Hune's passwords page; the bench fills the four pages with handmade content | Redesign T5 |
 
 ## Redesign T7: memory
 
