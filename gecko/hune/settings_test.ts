@@ -351,7 +351,8 @@ function anyPrefs(initial: Record<string, string | number | boolean> = {}) {
 }
 
 const pagesDir = new URL("./chrome/pages/", import.meta.url);
-const settingsJs = Deno.readTextFileSync(new URL("settings.js", pagesDir));
+const settingsJs = Deno.readTextFileSync(new URL("settings.js", pagesDir))
+  .replaceAll("\r\n", "\n");
 
 Deno.test("CA-01 : the settings have the ten sections, in the order of the nav", () => {
   const ids = [...settingsJs.matchAll(/^ {6}id: "([a-z]+)",$/gm)].map((m) =>
