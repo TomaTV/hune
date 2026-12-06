@@ -9,20 +9,25 @@ import {
   customColor,
   defaultTheme,
   DIRECTIONS,
+  fromFlat,
   inkFor,
   inkOf,
   lookColorOf,
   MIN_TEXT_CONTRAST,
   normalizeAngle,
   ON_INK,
-  parseThemes,
   PRESETS,
   readableFrame,
   resolve,
   TEXT,
-  withTheme,
+  toFlat,
 } from "../model.ts";
-import { COLORS } from "../../hune-spaces/looks.ts";
+import {
+  COLORS,
+  lookOf,
+  mergeLook,
+  parseLooks,
+} from "../../hune-spaces/looks.ts";
 import type { Mode, SpaceTheme } from "../types.ts";
 import {
   assert,
@@ -126,39 +131,44 @@ function testInk(): void {
   assertEquals(inkOf(both, "day"), inkFor(custom.day, "day"), "made ink");
 }
 
-function testParse(): void {
-  assertEquals(Object.keys(parseThemes("")).length, 0, "empty");
-  assertEquals(Object.keys(parseThemes("[1]")).length, 0, "array");
-  assertEquals(Object.keys(parseThemes("{broken")).length, 0, "broken");
-  const all = parseThemes(JSON.stringify({
-    a: {
-      fill: "gradient",
-      stops: ["apricot", { day: "#f1b48e", night: "#150F1A" }],
-      angle: 495,
-      blur: 99,
-      transparency: -5,
-      glow: false,
-      follow: true,
-    },
-    b: { stops: ["nope"] },
-    c: { stops: [{ day: "red", night: "#000000" }] },
-    d: { stops: ["sage"] },
-    e: "x",
-  }));
-  assertEquals(Object.keys(all).sort().join(), "a,d", "valid themes only");
-  assertEquals(all.a.angle, 135, "angle wraps");
-  assertEquals(all.a.blur, 40, "blur clamped");
-  assertEquals(all.a.transparency, 0, "transparency clamped");
+function testStorage(): void {
+  const theme: SpaceTheme = {
+    fill: "gradient",
+    stops: ["apricot", customColor("#F1B48E", "day")],
+    angle: 135,
+    blur: 24,
+    transparency: 16,
+    glow: false,
+    follow: true,
+  };
+  // Kept in the space's look, through hune-spaces (T2): flat values only.
+  const look = mergeLook(lookOf({}, "x"), { theme: toFlat(theme) });
+  const kept = parseLooks(JSON.stringify({ x: look })).x;
   assertEquals(
-    (all.a.stops[1] as { day: string }).day,
-    "#F1B48E",
-    "custom colour kept",
+    JSON.stringify(fromFlat(kept.theme)),
+    JSON.stringify(theme),
+    "a theme comes back as it was saved",
   );
-  assertEquals(all.d.fill, "plain", "plain by default");
-  assertEquals(all.d.stops[1], "sage", "one stop is both");
-  const text = withTheme("", "x", all.d);
-  assertEquals(Object.keys(parseThemes(text)).join(), "x", "theme saved");
-  assertEquals(withTheme(text, "x", null), "{}", "theme reset");
+  assertEquals(
+    mergeLook(look, { theme: null }).theme,
+    undefined,
+    "reset removes the theme",
+  );
+  assertEquals(fromFlat(undefined), null, "no theme");
+  assertEquals(fromFlat({ c1: "nope" }), null, "unknown colour");
+  assertEquals(fromFlat({ c1: "red/#000000" }), null, "bad picked colour");
+  const odd = fromFlat({
+    fill: "gradient",
+    c1: "sage",
+    angle: 495,
+    blur: 99,
+    transparency: -5,
+  });
+  assertEquals(odd?.angle, 135, "angle wraps");
+  assertEquals(odd?.blur, 40, "blur clamped");
+  assertEquals(odd?.transparency, 0, "transparency clamped");
+  assertEquals(odd?.stops[1], "sage", "one stop is both");
+  assertEquals(fromFlat({ c1: "sage" })?.fill, "plain", "plain by default");
   assertEquals(normalizeAngle(-45), 315, "negative angle");
 }
 
@@ -206,7 +216,10 @@ export async function runAllTests(): Promise<void> {
       fn: testCustomColors,
     },
     { name: "CA-01 : controls take the space's colour", fn: testInk },
-    { name: "CA-01 : themes are read and saved safely", fn: testParse },
+    {
+      name: "CA-01 : a theme is kept in the space's look and read back safely",
+      fn: testStorage,
+    },
     {
       name:
         "CA-01 : the window's variables (--g1, --g2, --angle, --sp-ink, --glow)",

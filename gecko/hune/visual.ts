@@ -531,11 +531,12 @@ const SETTINGS_ROWS: Array<[string, string]> = [
   ["tabs-backup", "backup of tabs and spaces"],
 ];
 
-/** Screen id, title, the space's icon and its theme (hune-space-theme). */
+/** Screen id, title, the space's icon and its theme, as kept in its look (hune-space-theme). */
 const SPACE_THEMES: Array<[string, string, string, Record<string, unknown>]> = [
   ["space-theme-gradient", "Space theme, apricot gradient", "home", {
     fill: "gradient",
-    stops: ["apricot", { day: "#F1B48E", night: "#150F1A" }],
+    c1: "apricot",
+    c2: "#F1B48E/#150F1A",
     angle: 135,
     blur: 24,
     transparency: 16,
@@ -544,7 +545,8 @@ const SPACE_THEMES: Array<[string, string, string, Record<string, unknown>]> = [
   }],
   ["space-theme-plain", "Space theme, plain sage", "briefcase", {
     fill: "plain",
-    stops: ["sage", "sage"],
+    c1: "sage",
+    c2: "sage",
     angle: 180,
     blur: 16,
     transparency: 10,
@@ -553,7 +555,8 @@ const SPACE_THEMES: Array<[string, string, string, Record<string, unknown>]> = [
   }],
   ["space-theme-rose", "Space theme, rose to lavender", "book", {
     fill: "gradient",
-    stops: ["rose", "lavender"],
+    c1: "rose",
+    c2: "lavender",
     angle: 200,
     blur: 32,
     transparency: 22,
@@ -584,11 +587,8 @@ async function openSpaceTheme(
      document.querySelector("#hune-space-theme .hst-head button")?.click();
      const p = Services.prefs;
      const looks = JSON.parse(p.getStringPref("hune.spaces.looks", "{}"));
-     looks[id] = { icon, color: looks[id]?.color ?? "dusk", purpose: "other" };
+     looks[id] = { icon, color: looks[id]?.color ?? "dusk", purpose: "other", theme };
      p.setStringPref("hune.spaces.looks", JSON.stringify(looks));
-     const themes = JSON.parse(p.getStringPref("hune.spaceTheme.looks", "{}"));
-     themes[id] = theme;
-     p.setStringPref("hune.spaceTheme.looks", JSON.stringify(themes));
      window.dispatchEvent(new CustomEvent("hune-space-theme-open"));`,
     [id, icon, theme],
   );

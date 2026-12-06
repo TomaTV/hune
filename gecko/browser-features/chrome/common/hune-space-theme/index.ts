@@ -9,15 +9,16 @@
 // theme/space-theme.css) and on Hune's pages open in it. Switching space
 // crossfades them within the user's animation duration.
 //
-// Opening the panel (panel.ts):
+// Opening the panel (panel.ts), never from a left click on the space's
+// name (that goes to the next space):
+//   "Theme and background…" in the space's right-click menu
+//   (addSpaceMenuItem of hune-spaces/api.ts);
 //   window event "hune-space-theme-open" (detail: a space id, or nothing
-//   for the current space): from the space bar and from Settings, which
-//   dispatch it on the browser window as the welcome tour does;
-//   "Theme and background…" at the top of the space's right-click menu.
+//   for the current space), for Settings, which dispatches it on the
+//   browser window as the welcome tour does.
 //
-// Themes live in hune.spaceTheme.looks (JSON by workspace id); the icon is
-// the space's look, written through spaces.ts. Private windows keep their
-// own night violet.
+// Each theme and icon is kept in the space's look, through the API of
+// hune-spaces (spaces.ts). Private windows keep their own night violet.
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { createEffect, createRoot, createSignal, onCleanup } from "solid-js";
@@ -28,33 +29,29 @@ import {
   cssVars,
   defaultTheme,
   lookColorOf,
-  parseThemes,
   resolve,
-  THEMES_PREF,
-  withTheme,
 } from "./model.ts";
 import { openPanel, type Panel, PANEL_ID } from "./panel.ts";
 import {
-  currentSpace,
+  addSpaceMenuItem,
+  currentSpaceId,
+  onSpacesChanged,
+  readThemes,
   setSpaceIcon,
+  setSpaceTheme,
   spaceExists,
   spaceLook,
   spaceName,
 } from "./spaces.ts";
-import type { Mode, SpaceTheme } from "./types.ts";
+import type { Mode } from "./types.ts";
 
 export const OPEN_EVENT = "hune-space-theme-open";
 const UI_SHEET = "chrome://hune-pages/content/ui.css";
-const SPACE_MENU_ID = "hune-spaces-menu";
 const MENU_ITEM_ID = "hune-space-theme-menuitem";
 const ATTR = "hune-space-theme";
 const FOLLOW_ATTR = "hune-space-follow";
 /** Set while the panel is open: changes show without the cross-fade. */
 const EDITING_ATTR = "hune-space-theme-editing";
-
-function readThemes(): Record<string, SpaceTheme> {
-  return parseThemes(Services.prefs.getStringPref(THEMES_PREF, "{}"));
-}
 
 function isPrivate(): boolean {
   try {
@@ -118,8 +115,7 @@ export default class HuneSpaceTheme extends NoraComponentBase {
     modeObserver.observe(root, { attributeFilter: ["hune-theme"] });
 
     const [themes, setThemes] = createSignal(readThemes());
-    const themesObserver = { observe: () => setThemes(readThemes()) };
-    Services.prefs.addObserver(THEMES_PREF, themesObserver);
+    const stopWatching = onSpacesChanged(() => setThemes(readThemes()));
 
     /** What the window and the pages show now. */
     let current: { vars: Vars; follow: boolean } = {
@@ -176,7 +172,7 @@ export default class HuneSpaceTheme extends NoraComponentBase {
 
     const dispose = createRoot((dispose) => {
       createEffect(() => {
-        const id = currentSpace();
+        const id = currentSpaceId();
         const theme = id ? themes()[id] : undefined;
         const m = mode();
         current = theme
@@ -206,7 +202,7 @@ export default class HuneSpaceTheme extends NoraComponentBase {
     };
 
     const open = (wanted?: string | null) => {
-      let id = currentSpace();
+      let id = currentSpaceId();
       if (wanted && wanted !== id && spaceExists(wanted)) {
         const service = Workspaces.getCtx(window);
         if (!service?.isWorkspaceID(wanted)) return;
@@ -216,39 +212,22 @@ export default class HuneSpaceTheme extends NoraComponentBase {
       if (!id) return;
       panel?.close();
       const look = spaceLook(id);
-      const saved = readThemes()[id];
-      const start = saved ?? defaultTheme(look?.color);
+      const start = readThemes()[id] ?? defaultTheme(look.color);
       panelSpace = id;
       const space = id;
       panel = openPanel(document, {
         name: spaceName(space),
-        icon: look?.icon ?? "gust",
+        icon: look.icon,
         theme: start,
         mode,
-        onChange: (theme) => {
-          Services.prefs.setStringPref(
-            THEMES_PREF,
-            withTheme(
-              Services.prefs.getStringPref(THEMES_PREF, "{}"),
-              space,
-              theme,
-            ),
-          );
-        },
+        onChange: (theme) => setSpaceTheme(space, theme),
         onIcon: (icon) => {
           const theme = readThemes()[space] ?? start;
           setSpaceIcon(space, icon, lookColorOf(theme));
         },
         onReset: () => {
-          Services.prefs.setStringPref(
-            THEMES_PREF,
-            withTheme(
-              Services.prefs.getStringPref(THEMES_PREF, "{}"),
-              space,
-              null,
-            ),
-          );
-          return defaultTheme(spaceLook(space)?.color);
+          setSpaceTheme(space, null);
+          return defaultTheme(spaceLook(space).color);
         },
         onClose: () => {
           panel = null;
@@ -267,28 +246,20 @@ export default class HuneSpaceTheme extends NoraComponentBase {
     };
     globalThis.addEventListener(OPEN_EVENT, onOpen);
 
-    // "Theme and background…" on top of the space's right-click menu
-    // (built by hune-spaces, refilled each time it opens).
-    const onPopup = (e: Event) => {
-      const popup = e.target as XULElement;
-      if (popup.id !== SPACE_MENU_ID) return;
-      document.getElementById(MENU_ITEM_ID)?.remove();
-      const item = document.createXULElement("menuitem");
-      item.id = MENU_ITEM_ID;
-      item.setAttribute("label", tr("Theme and background…"));
-      item.addEventListener("command", () => open(null));
-      popup.prepend(item);
-    };
-    document.addEventListener("popupshowing", onPopup, true);
+    // "Theme and background…" in the space's right-click menu.
+    const removeMenuItem = addSpaceMenuItem({
+      id: MENU_ITEM_ID,
+      label: () => tr("Theme and background…"),
+      run: (space) => open(space),
+    });
 
     onCleanup(() => {
       dispose();
+      stopWatching();
+      removeMenuItem();
       modeObserver.disconnect();
-      Services.prefs.removeObserver(THEMES_PREF, themesObserver);
       globalThis.removeEventListener("DOMContentLoaded", onPageLoad, true);
       globalThis.removeEventListener(OPEN_EVENT, onOpen);
-      document.removeEventListener("popupshowing", onPopup, true);
-      document.getElementById(MENU_ITEM_ID)?.remove();
       document.getElementById(PANEL_ID)?.remove();
       paintRoot(root, null, false);
       root.removeAttribute(ATTR);

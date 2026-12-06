@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The space theme without a browser: presets, reading the pref, working
-// out the colours for day or night, contrast, and the CSS variables the
-// window and Hune's pages read (design/refonte/PLAN.md, T12).
+// The space theme without a browser: presets, the form kept in the space's
+// look, working out the colours for day or night, contrast, and the CSS
+// variables the window and Hune's pages read (design/refonte/PLAN.md, T12).
 
 import type {
   CustomColor,
@@ -14,9 +14,6 @@ import type {
   SpaceTheme,
   Stop,
 } from "./types.ts";
-
-/** Each space's theme, JSON keyed by workspace id. */
-export const THEMES_PREF = "hune.spaceTheme.looks";
 
 /** Text on the frame (tokens.css --text). */
 export const TEXT: Record<Mode, string> = { day: "#2B2118", night: "#F3EADF" };
@@ -126,18 +123,23 @@ export function normalizeAngle(deg: number): number {
   return ((Math.round(deg) % 360) + 360) % 360;
 }
 
+/**
+ * How a theme is kept in the space's look (hune-spaces/api.ts, flat
+ * values only): a stop is a preset key or "#DAY/#NIGHT" for a picked one.
+ */
+export type FlatTheme = Record<string, string | number | boolean>;
+
+function stopToText(stop: Stop): string {
+  return typeof stop === "string" ? stop : `${stop.day}/${stop.night}`;
+}
+
 function parseStop(v: unknown): Stop | null {
-  if (typeof v === "string") return presetOf(v) ? v : null;
-  if (v && typeof v === "object") {
-    const c = v as Record<string, unknown>;
-    if (
-      typeof c.day === "string" && HEX.test(c.day) &&
-      typeof c.night === "string" && HEX.test(c.night)
-    ) {
-      return { day: c.day.toUpperCase(), night: c.night.toUpperCase() };
-    }
-  }
-  return null;
+  if (typeof v !== "string") return null;
+  if (presetOf(v)) return v;
+  const [day, night] = v.split("/");
+  return day && night && HEX.test(day) && HEX.test(night)
+    ? { day: day.toUpperCase(), night: night.toUpperCase() }
+    : null;
 }
 
 function num(v: unknown, fallback: number, lo: number, hi: number): number {
@@ -146,52 +148,36 @@ function num(v: unknown, fallback: number, lo: number, hi: number): number {
     : fallback;
 }
 
-/** One theme from JSON; null when it cannot be read. */
-export function parseTheme(v: unknown): SpaceTheme | null {
+/** The theme as the space's look keeps it. */
+export function toFlat(theme: SpaceTheme): FlatTheme {
+  return {
+    fill: theme.fill,
+    c1: stopToText(theme.stops[0]),
+    c2: stopToText(theme.stops[1]),
+    angle: normalizeAngle(theme.angle),
+    blur: theme.blur,
+    transparency: theme.transparency,
+    glow: theme.glow,
+    follow: theme.follow,
+  };
+}
+
+/** A theme from the space's look; null when there is none or it is unreadable. */
+export function fromFlat(v: unknown): SpaceTheme | null {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const t = v as Record<string, unknown>;
-  const stops = Array.isArray(t.stops) ? t.stops.map(parseStop) : [];
-  const first = stops[0];
+  const first = parseStop(t.c1);
   if (!first) return null;
   const d = defaultTheme();
   return {
     fill: t.fill === "gradient" ? "gradient" : "plain",
-    stops: [first, stops[1] ?? first],
+    stops: [first, parseStop(t.c2) ?? first],
     angle: typeof t.angle === "number" ? normalizeAngle(t.angle) : d.angle,
     blur: num(t.blur, d.blur, ...LIMITS.blur),
     transparency: num(t.transparency, d.transparency, ...LIMITS.transparency),
     glow: typeof t.glow === "boolean" ? t.glow : d.glow,
     follow: typeof t.follow === "boolean" ? t.follow : d.follow,
   };
-}
-
-/** Reads the pref; anything malformed is dropped. */
-export function parseThemes(text: string): Record<string, SpaceTheme> {
-  const out: Record<string, SpaceTheme> = {};
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text || "{}");
-  } catch {
-    return out;
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
-  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
-    const theme = parseTheme(value);
-    if (theme) out[id] = theme;
-  }
-  return out;
-}
-
-/** The pref with one space's theme set, or removed (null). */
-export function withTheme(
-  text: string,
-  id: string,
-  theme: SpaceTheme | null,
-): string {
-  const all = parseThemes(text);
-  if (theme) all[id] = theme;
-  else delete all[id];
-  return JSON.stringify(all);
 }
 
 // ---------------------------------------------------------------- colour
