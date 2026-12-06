@@ -19,10 +19,7 @@ globalThis.HuneLocales.es = {
   // welcome
   "Welcome to Hune": "Te damos la bienvenida a Hune",
   "Steps": "Pasos",
-  "A browser as light as the wind: fast, calm, and private by default.":
-    "Un navegador ligero como el viento: rápido, tranquilo y privado por defecto.",
   "Appearance": "Apariencia",
-  "Follow the system": "Como el sistema",
   "Day": "Día",
   "Night": "Noche",
   "Bring your things": "Trae tus cosas",
@@ -33,52 +30,25 @@ globalThis.HuneLocales.es = {
   "Import…": "Importar…",
   "No other browser found on this computer.":
     "No se ha encontrado ningún otro navegador en este equipo.",
-  "Private by default": "Privado por defecto",
-  "No telemetry": "Sin telemetría",
-  ", no studies, no sponsored content.":
-    ", sin estudios, sin contenido patrocinado.",
   "HTTPS only": "Solo HTTPS",
-  ": Hune asks before opening a page without encryption.":
-    ": Hune pregunta antes de abrir una página sin cifrado.",
-  "DRM off": "DRM desactivado",
-  ": turn it on in settings if a streaming site needs it.":
-    ": actívalo en los ajustes si un sitio de streaming lo necesita.",
   "Search engine": "Buscador",
   "Search suggestions are off: nothing you type is sent before you press Enter.":
     "Las sugerencias de búsqueda están desactivadas: nada de lo que escribes se envía antes de pulsar Intro.",
-  "Your layout": "Tu diseño",
   "Layout": "Diseño",
   "Sidebar": "Barra lateral",
-  "Tabs on the left, address bar on top.":
-    "Las pestañas a la izquierda, la barra de direcciones arriba.",
   "Compact": "Compacto",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "Solo la página. Las pestañas y la barra de direcciones vuelven al borde de la ventana. Ctrl+B.",
   "Spaces": "Espacios",
-  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
-    "Separa el trabajo del resto. Cada espacio tiene sus propias pestañas; cambia de espacio abajo a la izquierda.",
   "First space": "Primer espacio",
-  "Second space": "Segundo espacio",
-  "Work (optional)": "Trabajo (opcional)",
   "Personal": "Personal",
   "Make Hune your browser?": "¿Hacer de Hune tu navegador?",
-  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
-    "Los enlaces de otras aplicaciones se abrirán aquí. Windows muestra su propia página de configuración; Hune solo lo pregunta esta vez.",
   "Make Hune the default": "Usar Hune por defecto",
-  "Hune is already your default browser.":
-    "Hune ya es tu navegador predeterminado.",
   "Windows' default apps page is open: pick Hune there.":
     "La página de aplicaciones predeterminadas de Windows está abierta: elige Hune allí.",
-  "This build cannot register itself; use the installed version.":
-    "Esta versión no puede registrarse; usa la versión instalada.",
   "All set": "Todo listo",
-  "Run this again any time: type": "Vuelve a abrir esto cuando quieras: escribe",
   "in the address bar.": "en la barra de direcciones.",
   "Skip": "Omitir",
   "Back": "Atrás",
   "Continue": "Continuar",
-  "Get started": "Empezar",
-  "Start browsing": "Empezar a navegar",
 
   // settings
   "Settings": "Ajustes",
@@ -102,8 +72,6 @@ globalThis.HuneLocales.es = {
   "Use the installed version for this.":
     "Usa la versión instalada para esto.",
   "Welcome tour": "Recorrido de bienvenida",
-  "Theme, import, search engine, layout and spaces, again.":
-    "Tema, importación, buscador, diseño y espacios, otra vez.",
   "Run it again": "Volver a abrirlo",
   "Language": "Idioma",
   "Automatic": "Automático",
@@ -112,14 +80,10 @@ globalThis.HuneLocales.es = {
   "Next space": "Espacio siguiente",
   "Previous space": "Espacio anterior",
   "Compact mode": "Modo compacto",
-  "Tabs in a sidebar": "Pestañas en una barra lateral",
-  "Off puts the tabs back in a row at the top.":
-    "Desactivado, las pestañas vuelven a una fila arriba.",
   "Search": "Búsqueda",
   "Search suggestions": "Sugerencias de búsqueda",
   "Off: nothing you type is sent before you press Enter.":
     "Desactivadas: nada de lo que escribes se envía antes de pulsar Intro.",
-  "Keyword shortcuts": "Atajos con palabra clave",
   "Type a keyword before your search to use another engine.":
     "Escribe una palabra clave antes de tu búsqueda para usar otro buscador.",
   "Edit": "Editar",
@@ -143,8 +107,6 @@ globalThis.HuneLocales.es = {
   "Off by default. Some streaming sites need it.":
     "Desactivado por defecto. Algunos sitios de streaming lo necesitan.",
   "Site permissions": "Permisos de los sitios",
-  "Camera, microphone, location, notifications.":
-    "Cámara, micrófono, ubicación, notificaciones.",
   "Manage": "Gestionar",
   "Tabs & spaces": "Pestañas y espacios",
   "Put inactive tabs to sleep": "Suspender las pestañas inactivas",
@@ -154,8 +116,6 @@ globalThis.HuneLocales.es = {
   "30 min": "30 min",
   "1 hour": "1 hora",
   "Never": "Nunca",
-  "Ctrl+Tab in recently used order": "Ctrl+Tab por orden de uso reciente",
-  "With previews of the tabs.": "Con vista previa de las pestañas.",
   "Passwords": "Contraseñas",
   "Offer to save passwords": "Ofrecer guardar contraseñas",
   "Stored on this device only.": "Guardadas solo en este dispositivo.",
@@ -164,10 +124,8 @@ globalThis.HuneLocales.es = {
     "Contraseña principal, importación y exportación en CSV.",
   "Open": "Abrir",
   "Downloads": "Descargas",
-  "Ask where to save each file": "Preguntar dónde guardar cada archivo",
   "Downloads folder": "Carpeta de descargas",
   "Change": "Cambiar",
-  "Extensions & mods": "Extensiones y mods",
   "Extensions": "Extensiones",
   "Shortcuts": "Atajos",
   "Keyboard shortcuts": "Atajos de teclado",
@@ -188,15 +146,6 @@ globalThis.HuneLocales.es = {
     "Aún no hay ningún mod. Añade uno abajo o pon un archivo .css en la carpeta de mods.",
   "Interface": "Interfaz",
   "Sites": "Sitios",
-  "Quiet tabs": "Pestañas discretas",
-  "Close buttons only on the selected tab and the one under the pointer.":
-    "Botón de cerrar solo en la pestaña seleccionada y en la que está bajo el puntero.",
-  "No day headings": "Sin títulos de día",
-  "Hide “Today” and “Earlier” in the tab list.":
-    "Oculta «Hoy» y «Antes» en la lista de pestañas.",
-  "Thin scrollbars": "Barras de desplazamiento finas",
-  "Thin scrollbars on every site.":
-    "Barras de desplazamiento finas en todos los sitios.",
   "Add": "Añadir",
   "Added": "Añadido",
   "About": "Acerca de",
@@ -230,7 +179,6 @@ globalThis.HuneLocales.es = {
   "Add Note": "Añadir nota",
   "Add to Split View": "Añadir a la vista dividida",
   "Asleep": "En reposo",
-  "Asleep tabs keep their place and give their memory back; they wake when you open them.": "Las pestañas en reposo mantienen su lugar y liberan su memoria; se reactivan al abrirlas.",
   "Block ads (uBlock Origin)": "Bloquear anuncios (uBlock Origin)",
   "Bookmark Link…": "Añadir enlace a marcadores…",
   "Bookmark Tab": "Añadir pestaña a marcadores",
@@ -272,27 +220,22 @@ globalThis.HuneLocales.es = {
   "Move Tab to Another Space": "Mover pestaña a otro espacio",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "Solo se envía la ciudad que escribes, a Open-Meteo, como mucho cada 30 minutos.",
   "Open Link in Another Space": "Abrir enlace en otro espacio",
-  "Open Link in External Browser": "Abrir enlace en un navegador externo",
   "Open Link in New Container Tab": "Abrir enlace en nueva pestaña contenedora",
   "Open Link in New Private Window": "Abrir enlace en una nueva ventana privada",
   "Open Link in New Tab": "Abrir enlace en una nueva pestaña",
   "Open Link in New Window": "Abrir enlace en una nueva ventana",
   "Open Link in Split View": "Abrir enlace en vista dividida",
-  "Open Tab in External Browser": "Abrir pestaña en un navegador externo",
   "Open in New Container Tab": "Abrir en nueva pestaña contenedora",
-  "Open in Private Container": "Abrir en contenedor privado",
   "Page menu": "Menú de la página",
   "Partly cloudy": "Parcialmente nublado",
   "Preview Link": "Vista previa del enlace",
   "Print Selection…": "Imprimir selección…",
   "Put Tab to Sleep": "Poner pestaña en reposo",
-  "Put the other tabs to sleep": "Poner en reposo las demás pestañas",
   "Put to sleep": "Poner en reposo",
   "Quick search in a new tab": "Búsqueda rápida en una nueva pestaña",
   "Rain": "Lluvia",
   "Recent pages": "Páginas recientes",
   "Recently closed": "Cerradas recientemente",
-  "Reopen in Private Container": "Reabrir en contenedor privado",
   "Save Link As…": "Guardar enlace como…",
   "Save Page As…": "Guardar página como…",
   "Select All Tabs": "Seleccionar todas las pestañas",
@@ -304,7 +247,6 @@ globalThis.HuneLocales.es = {
   "Snow": "Nieve",
   "Tab menu": "Menú de la pestaña",
   "Tabs asleep": "Pestañas en reposo",
-  "Tabs awake": "Pestañas activas",
   "Take Screenshot": "Hacer captura de pantalla",
   "The menu of a right click on a page, a link or an image.": "El menú del clic derecho en una página, un enlace o una imagen.",
   "The menu of a right click on a tab.": "El menú del clic derecho en una pestaña.",
@@ -385,8 +327,6 @@ globalThis.HuneLocales.es = {
     "Elegir un archivo de marcadores",
   "Choose the exported passwords":
     "Elegir las contraseñas exportadas",
-  "No file chosen":
-    "Ningún archivo elegido",
   "Could not be read. Close the browser and try again.":
     "No se pudo leer. Cierra el navegador y vuelve a intentarlo.",
   "Something went wrong.":
@@ -403,14 +343,10 @@ globalThis.HuneLocales.es = {
     "No se pudo eliminar; bórralo tú.",
   "Compact mode hides":
     "El modo compacto oculta",
-  "Both bars":
-    "Ambas barras",
   "Top bar":
     "La barra superior",
   "Tabs":
     "Las pestañas",
-  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
-    "Más espacio para la página: lo oculto vuelve en el borde de la ventana. Ctrl+B.",
   "Fold old sleeping tabs":
     "Plegar pestañas antiguas en reposo",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
@@ -427,8 +363,6 @@ globalThis.HuneLocales.es = {
   // wallpaper (settings, new tab)
   "Wallpaper":
     "Fondo de pantalla",
-  "New tab background":
-    "Fondo de la pestaña nueva",
   "Shown on the new tab page only.":
     "Se muestra solo en la página de pestaña nueva.",
   "Hune deserts":
@@ -479,10 +413,6 @@ globalThis.HuneLocales.es = {
     "Mantener este sitio despierto",
   "Let this site sleep":
     "Dejar dormir este sitio",
-  "and 1 tab put to sleep automatically":
-    "y 1 pestaña dormida automáticamente",
-  "and {n} tabs put to sleep automatically":
-    "y {n} pestañas dormidas automáticamente",
   "Given back by sleeping tabs since Hune started, measured":
     "Liberada por las pestañas dormidas desde que Hune se inició, medida",
   "Turn off":
@@ -501,12 +431,6 @@ globalThis.HuneLocales.es = {
     "Las páginas que usan una tecla la conservan (un enlace en un editor, negrita).",
 
   // uBlock Origin on demand, recommended search engine (2026-12-04)
-  "Trackers blocked":
-    "Rastreadores bloqueados",
-  "by strict tracking protection.":
-    "por la protección estricta contra rastreo.",
-  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
-    "Se descarga de addons.mozilla.org al terminar. Puedes cambiarlo cuando quieras en Ajustes.",
   "Recommended":
     "Recomendado",
   "Installing…":
@@ -598,10 +522,6 @@ globalThis.HuneLocales.es = {
     "Estas extensiones de Chromium no pueden pasar a Hune. Busca las mismas en addons.mozilla.org.",
   "Pause videos when you change space":
     "Pausar los vídeos al cambiar de espacio",
-  "The videos of the space you leave pause. Music keeps playing.":
-    "Los vídeos del espacio que dejas se pausan. La música sigue sonando.",
-  "Floating video when you change tab":
-    "Vídeo flotante al cambiar de pestaña",
   "A playing video moves to a small floating player when you go to another tab.":
     "Un vídeo en reproducción pasa a un pequeño reproductor flotante cuando vas a otra pestaña.",
   "Confirm it is you to see or copy your passwords":

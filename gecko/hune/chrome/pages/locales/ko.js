@@ -19,10 +19,7 @@ globalThis.HuneLocales.ko = {
   // welcome
   "Welcome to Hune": "Hune에 오신 것을 환영합니다",
   "Steps": "단계",
-  "A browser as light as the wind: fast, calm, and private by default.":
-    "바람처럼 가벼운 브라우저: 빠르고, 차분하며, 기본적으로 개인 정보를 보호합니다.",
   "Appearance": "모양",
-  "Follow the system": "시스템 설정 따르기",
   "Day": "낮",
   "Night": "밤",
   "Bring your things": "내 데이터 가져오기",
@@ -33,50 +30,25 @@ globalThis.HuneLocales.ko = {
   "Import…": "가져오기…",
   "No other browser found on this computer.":
     "이 컴퓨터에서 다른 브라우저를 찾지 못했습니다.",
-  "Private by default": "기본으로 지키는 개인 정보",
-  "No telemetry": "원격 측정 없음",
-  ", no studies, no sponsored content.": ", 연구 없음, 스폰서 콘텐츠 없음.",
   "HTTPS only": "HTTPS 전용",
-  ": Hune asks before opening a page without encryption.":
-    ": 암호화되지 않은 페이지를 열기 전에 Hune이 먼저 묻습니다.",
-  "DRM off": "DRM 꺼짐",
-  ": turn it on in settings if a streaming site needs it.":
-    ": 스트리밍 사이트에 필요하면 설정에서 켜세요.",
   "Search engine": "검색 엔진",
   "Search suggestions are off: nothing you type is sent before you press Enter.":
     "검색 제안이 꺼져 있습니다. Enter 키를 누르기 전에는 입력한 내용이 전송되지 않습니다.",
-  "Your layout": "내 레이아웃",
   "Layout": "레이아웃",
   "Sidebar": "사이드바",
-  "Tabs on the left, address bar on top.": "탭은 왼쪽에, 주소 표시줄은 위쪽에.",
   "Compact": "컴팩트",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "페이지만 보여 줍니다. 탭과 주소 표시줄은 창 가장자리에서 다시 나타납니다. Ctrl+B.",
   "Spaces": "공간",
-  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
-    "업무와 나머지를 분리하세요. 공간마다 탭이 따로 있으며, 왼쪽 아래에서 전환합니다.",
   "First space": "첫 번째 공간",
-  "Second space": "두 번째 공간",
-  "Work (optional)": "업무 (선택 사항)",
   "Personal": "개인",
   "Make Hune your browser?": "Hune을 기본 브라우저로 설정할까요?",
-  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
-    "다른 앱의 링크가 여기서 열립니다. Windows 자체 설정 페이지가 표시되며, Hune은 이번 한 번만 묻습니다.",
   "Make Hune the default": "Hune을 기본으로 설정",
-  "Hune is already your default browser.": "Hune이 이미 기본 브라우저입니다.",
   "Windows' default apps page is open: pick Hune there.":
     "Windows 기본 앱 페이지가 열렸습니다. 거기서 Hune을 선택하세요.",
-  "This build cannot register itself; use the installed version.":
-    "이 빌드는 스스로 등록할 수 없습니다. 설치된 버전을 사용하세요.",
   "All set": "준비 완료",
-  "Run this again any time: type":
-    "언제든 다시 실행할 수 있습니다. 주소 표시줄에",
   "in the address bar.": "을(를) 입력하세요.",
   "Skip": "건너뛰기",
   "Back": "뒤로",
   "Continue": "계속",
-  "Get started": "시작하기",
-  "Start browsing": "탐색 시작",
 
   // settings
   "Settings": "설정",
@@ -100,8 +72,6 @@ globalThis.HuneLocales.ko = {
   "Use the installed version for this.":
     "이 기능은 설치된 버전에서 사용하세요.",
   "Welcome tour": "시작 안내",
-  "Theme, import, search engine, layout and spaces, again.":
-    "테마, 가져오기, 검색 엔진, 레이아웃, 공간을 다시 설정합니다.",
   "Run it again": "다시 실행",
   "Language": "언어",
   "Automatic": "자동",
@@ -110,14 +80,10 @@ globalThis.HuneLocales.ko = {
   "Next space": "다음 공간",
   "Previous space": "이전 공간",
   "Compact mode": "컴팩트 모드",
-  "Tabs in a sidebar": "사이드바에 탭 표시",
-  "Off puts the tabs back in a row at the top.":
-    "끄면 탭이 위쪽에 한 줄로 다시 표시됩니다.",
   "Search": "검색",
   "Search suggestions": "검색 제안",
   "Off: nothing you type is sent before you press Enter.":
     "꺼짐: Enter 키를 누르기 전에는 입력한 내용이 전송되지 않습니다.",
-  "Keyword shortcuts": "키워드 바로 가기",
   "Type a keyword before your search to use another engine.":
     "검색어 앞에 키워드를 입력하면 다른 검색 엔진을 사용할 수 있습니다.",
   "Edit": "편집",
@@ -141,7 +107,6 @@ globalThis.HuneLocales.ko = {
   "Off by default. Some streaming sites need it.":
     "기본적으로 꺼져 있습니다. 일부 스트리밍 사이트에 필요합니다.",
   "Site permissions": "사이트 권한",
-  "Camera, microphone, location, notifications.": "카메라, 마이크, 위치, 알림.",
   "Manage": "관리",
   "Tabs & spaces": "탭 및 공간",
   "Put inactive tabs to sleep": "비활성 탭 절전",
@@ -151,8 +116,6 @@ globalThis.HuneLocales.ko = {
   "30 min": "30분",
   "1 hour": "1시간",
   "Never": "안 함",
-  "Ctrl+Tab in recently used order": "Ctrl+Tab을 최근 사용 순서로 전환",
-  "With previews of the tabs.": "탭 미리 보기를 함께 표시합니다.",
   "Passwords": "비밀번호",
   "Offer to save passwords": "비밀번호 저장 제안",
   "Stored on this device only.": "이 기기에만 저장됩니다.",
@@ -161,10 +124,8 @@ globalThis.HuneLocales.ko = {
     "기본 비밀번호, CSV로 가져오기 및 내보내기.",
   "Open": "열기",
   "Downloads": "다운로드",
-  "Ask where to save each file": "파일마다 저장 위치 묻기",
   "Downloads folder": "다운로드 폴더",
   "Change": "변경",
-  "Extensions & mods": "확장 기능 및 모드",
   "Extensions": "확장 기능",
   "Shortcuts": "단축키",
   "Keyboard shortcuts": "키보드 단축키",
@@ -185,14 +146,6 @@ globalThis.HuneLocales.ko = {
     "아직 모드가 없습니다. 아래에서 추가하거나 모드 폴더에 .css 파일을 넣으세요.",
   "Interface": "인터페이스",
   "Sites": "사이트",
-  "Quiet tabs": "차분한 탭",
-  "Close buttons only on the selected tab and the one under the pointer.":
-    "선택한 탭과 포인터 아래의 탭에만 닫기 버튼을 표시합니다.",
-  "No day headings": "날짜 제목 숨기기",
-  "Hide “Today” and “Earlier” in the tab list.":
-    "탭 목록에서 “오늘”과 “이전”을 숨깁니다.",
-  "Thin scrollbars": "얇은 스크롤바",
-  "Thin scrollbars on every site.": "모든 사이트에 얇은 스크롤바를 적용합니다.",
   "Add": "추가",
   "Added": "추가됨",
   "About": "정보",
@@ -226,7 +179,6 @@ globalThis.HuneLocales.ko = {
   "Add Note": "메모 추가",
   "Add to Split View": "분할 보기에 추가",
   "Asleep": "절전 중",
-  "Asleep tabs keep their place and give their memory back; they wake when you open them.": "절전 중인 탭은 위치를 유지한 채 메모리를 반환하며, 열면 다시 깨어납니다.",
   "Block ads (uBlock Origin)": "광고 차단 (uBlock Origin)",
   "Bookmark Link…": "링크 북마크…",
   "Bookmark Tab": "탭 북마크",
@@ -268,27 +220,22 @@ globalThis.HuneLocales.ko = {
   "Move Tab to Another Space": "탭을 다른 공간으로 이동",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "입력한 도시만 Open-Meteo로 전송되며, 최대 30분에 한 번입니다.",
   "Open Link in Another Space": "다른 공간에서 링크 열기",
-  "Open Link in External Browser": "외부 브라우저에서 링크 열기",
   "Open Link in New Container Tab": "새 컨테이너 탭에서 링크 열기",
   "Open Link in New Private Window": "새 사생활 보호 창에서 링크 열기",
   "Open Link in New Tab": "새 탭에서 링크 열기",
   "Open Link in New Window": "새 창에서 링크 열기",
   "Open Link in Split View": "분할 보기에서 링크 열기",
-  "Open Tab in External Browser": "외부 브라우저에서 탭 열기",
   "Open in New Container Tab": "새 컨테이너 탭에서 열기",
-  "Open in Private Container": "사생활 보호 컨테이너에서 열기",
   "Page menu": "페이지 메뉴",
   "Partly cloudy": "구름 조금",
   "Preview Link": "링크 미리 보기",
   "Print Selection…": "선택 영역 인쇄…",
   "Put Tab to Sleep": "탭 절전",
-  "Put the other tabs to sleep": "다른 탭 절전",
   "Put to sleep": "절전",
   "Quick search in a new tab": "새 탭에서 빠른 검색",
   "Rain": "비",
   "Recent pages": "최근 페이지",
   "Recently closed": "최근에 닫은 항목",
-  "Reopen in Private Container": "사생활 보호 컨테이너에서 다시 열기",
   "Save Link As…": "다른 이름으로 링크 저장…",
   "Save Page As…": "다른 이름으로 페이지 저장…",
   "Select All Tabs": "모든 탭 선택",
@@ -300,7 +247,6 @@ globalThis.HuneLocales.ko = {
   "Snow": "눈",
   "Tab menu": "탭 메뉴",
   "Tabs asleep": "절전 중인 탭",
-  "Tabs awake": "활성 탭",
   "Take Screenshot": "스크린샷 찍기",
   "The menu of a right click on a page, a link or an image.": "페이지, 링크 또는 이미지를 오른쪽 클릭할 때 나오는 메뉴입니다.",
   "The menu of a right click on a tab.": "탭을 오른쪽 클릭할 때 나오는 메뉴입니다.",
@@ -381,8 +327,6 @@ globalThis.HuneLocales.ko = {
     "북마크 파일 선택",
   "Choose the exported passwords":
     "내보낸 비밀번호 선택",
-  "No file chosen":
-    "선택한 파일 없음",
   "Could not be read. Close the browser and try again.":
     "읽을 수 없습니다. 브라우저를 닫고 다시 시도하세요.",
   "Something went wrong.":
@@ -399,14 +343,10 @@ globalThis.HuneLocales.ko = {
     "삭제할 수 없습니다. 직접 삭제하세요.",
   "Compact mode hides":
     "컴팩트 모드에서 숨길 것",
-  "Both bars":
-    "두 막대 모두",
   "Top bar":
     "상단 막대",
   "Tabs":
     "탭",
-  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
-    "페이지를 더 넓게: 숨긴 것은 창 가장자리에서 다시 나타납니다. Ctrl+B.",
   "Fold old sleeping tabs":
     "오래된 잠자는 탭 접기",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
@@ -423,8 +363,6 @@ globalThis.HuneLocales.ko = {
   // wallpaper (settings, new tab)
   "Wallpaper":
     "배경화면",
-  "New tab background":
-    "새 탭 배경",
   "Shown on the new tab page only.":
     "새 탭 페이지에만 표시됩니다.",
   "Hune deserts":
@@ -475,10 +413,6 @@ globalThis.HuneLocales.ko = {
     "이 사이트를 깨어 있게 하기",
   "Let this site sleep":
     "이 사이트를 잠들게 하기",
-  "and 1 tab put to sleep automatically":
-    "그리고 자동으로 잠든 탭 1개",
-  "and {n} tabs put to sleep automatically":
-    "그리고 자동으로 잠든 탭 {n}개",
   "Given back by sleeping tabs since Hune started, measured":
     "Hune 시작 이후 잠든 탭이 돌려준 메모리, 실측",
   "Turn off":
@@ -497,12 +431,6 @@ globalThis.HuneLocales.ko = {
     "키를 직접 쓰는 페이지는 그 키를 유지합니다(편집기의 링크, 굵게).",
 
   // uBlock Origin on demand, recommended search engine (2026-12-04)
-  "Trackers blocked":
-    "추적기 차단",
-  "by strict tracking protection.":
-    "(엄격한 추적 방지 사용).",
-  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
-    "완료할 때 addons.mozilla.org에서 다운로드합니다. 설정에서 언제든지 바꿀 수 있습니다.",
   "Recommended":
     "추천",
   "Installing…":
@@ -588,10 +516,6 @@ globalThis.HuneLocales.ko = {
     "이 Chromium 확장 프로그램은 Hune으로 옮길 수 없습니다. addons.mozilla.org에서 같은 것을 찾아보세요.",
   "Pause videos when you change space":
     "공간을 바꾸면 동영상 일시 정지",
-  "The videos of the space you leave pause. Music keeps playing.":
-    "떠나는 공간의 동영상은 일시 정지됩니다. 음악은 계속 재생됩니다.",
-  "Floating video when you change tab":
-    "탭을 바꾸면 떠 있는 동영상",
   "A playing video moves to a small floating player when you go to another tab.":
     "다른 탭으로 이동하면 재생 중인 동영상이 작은 떠 있는 플레이어로 옮겨집니다.",
   "Confirm it is you to see or copy your passwords":

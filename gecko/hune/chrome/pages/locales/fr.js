@@ -18,10 +18,7 @@ globalThis.HuneLocales.fr = {
   // welcome
   "Welcome to Hune": "Bienvenue dans Hune",
   "Steps": "Étapes",
-  "A browser as light as the wind: fast, calm, and private by default.":
-    "Un navigateur léger comme le vent : rapide, calme et privé par défaut.",
   "Appearance": "Apparence",
-  "Follow the system": "Comme le système",
   "Day": "Jour",
   "Night": "Nuit",
   "Bring your things": "Apportez vos affaires",
@@ -32,52 +29,25 @@ globalThis.HuneLocales.fr = {
   "Import…": "Importer…",
   "No other browser found on this computer.":
     "Aucun autre navigateur trouvé sur cet ordinateur.",
-  "Private by default": "Privé par défaut",
-  "No telemetry": "Aucune télémétrie",
-  ", no studies, no sponsored content.":
-    ", aucune étude, aucun contenu sponsorisé.",
   "HTTPS only": "HTTPS uniquement",
-  ": Hune asks before opening a page without encryption.":
-    " : Hune demande avant d'ouvrir une page non chiffrée.",
-  "DRM off": "DRM désactivés",
-  ": turn it on in settings if a streaming site needs it.":
-    " : activez-les dans les paramètres si un site de streaming en a besoin.",
   "Search engine": "Moteur de recherche",
   "Search suggestions are off: nothing you type is sent before you press Enter.":
     "Suggestions de recherche désactivées : rien de ce que vous tapez n'est envoyé avant Entrée.",
-  "Your layout": "Votre disposition",
   "Layout": "Disposition",
   "Sidebar": "Barre latérale",
-  "Tabs on the left, address bar on top.":
-    "Les onglets à gauche, la barre d'adresse en haut.",
   "Compact": "Compact",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "Seulement la page. Onglets et barre d'adresse reviennent au bord de la fenêtre. Ctrl+B.",
   "Spaces": "Espaces",
-  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
-    "Séparez le travail du reste. Chaque espace a ses onglets ; changez d'espace en bas à gauche.",
   "First space": "Premier espace",
-  "Second space": "Deuxième espace",
-  "Work (optional)": "Travail (facultatif)",
   "Personal": "Personnel",
   "Make Hune your browser?": "Faire de Hune votre navigateur ?",
-  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
-    "Les liens des autres applications s'ouvriront ici. Windows affiche sa propre page de réglages ; Hune ne le demande qu'une fois.",
   "Make Hune the default": "Choisir Hune par défaut",
-  "Hune is already your default browser.":
-    "Hune est déjà votre navigateur par défaut.",
   "Windows' default apps page is open: pick Hune there.":
     "La page Applications par défaut de Windows est ouverte : choisissez-y Hune.",
-  "This build cannot register itself; use the installed version.":
-    "Cette version ne peut pas s'enregistrer ; utilisez la version installée.",
   "All set": "Tout est prêt",
-  "Run this again any time: type": "Relancez cet accueil quand vous voulez : tapez",
   "in the address bar.": "dans la barre d'adresse.",
   "Skip": "Passer",
   "Back": "Retour",
   "Continue": "Continuer",
-  "Get started": "Commencer",
-  "Start browsing": "Commencer à naviguer",
 
   // settings
   "Settings": "Paramètres",
@@ -101,8 +71,6 @@ globalThis.HuneLocales.fr = {
   "Use the installed version for this.":
     "Utilisez la version installée pour cela.",
   "Welcome tour": "Visite d'accueil",
-  "Theme, import, search engine, layout and spaces, again.":
-    "Thème, import, moteur de recherche, disposition et espaces, à nouveau.",
   "Run it again": "La relancer",
   "Language": "Langue",
   "Automatic": "Automatique",
@@ -111,14 +79,10 @@ globalThis.HuneLocales.fr = {
   "Next space": "Espace suivant",
   "Previous space": "Espace précédent",
   "Compact mode": "Mode compact",
-  "Tabs in a sidebar": "Onglets dans une barre latérale",
-  "Off puts the tabs back in a row at the top.":
-    "Désactivé, les onglets reviennent en ligne en haut.",
   "Search": "Recherche",
   "Search suggestions": "Suggestions de recherche",
   "Off: nothing you type is sent before you press Enter.":
     "Désactivées : rien de ce que vous tapez n'est envoyé avant Entrée.",
-  "Keyword shortcuts": "Raccourcis par mot-clé",
   "Type a keyword before your search to use another engine.":
     "Tapez un mot-clé avant votre recherche pour utiliser un autre moteur.",
   "Edit": "Modifier",
@@ -142,8 +106,6 @@ globalThis.HuneLocales.fr = {
   "Off by default. Some streaming sites need it.":
     "Désactivé par défaut. Certains sites de streaming en ont besoin.",
   "Site permissions": "Autorisations des sites",
-  "Camera, microphone, location, notifications.":
-    "Caméra, micro, localisation, notifications.",
   "Manage": "Gérer",
   "Tabs & spaces": "Onglets et espaces",
   "Put inactive tabs to sleep": "Mettre en veille les onglets inactifs",
@@ -153,8 +115,6 @@ globalThis.HuneLocales.fr = {
   "30 min": "30 min",
   "1 hour": "1 heure",
   "Never": "Jamais",
-  "Ctrl+Tab in recently used order": "Ctrl+Tab par ordre d'utilisation",
-  "With previews of the tabs.": "Avec un aperçu des onglets.",
   "Passwords": "Mots de passe",
   "Offer to save passwords": "Proposer d'enregistrer les mots de passe",
   "Stored on this device only.": "Gardés sur cet appareil uniquement.",
@@ -163,10 +123,8 @@ globalThis.HuneLocales.fr = {
     "Mot de passe principal, import et export en CSV.",
   "Open": "Ouvrir",
   "Downloads": "Téléchargements",
-  "Ask where to save each file": "Demander où enregistrer chaque fichier",
   "Downloads folder": "Dossier de téléchargement",
   "Change": "Changer",
-  "Extensions & mods": "Extensions et mods",
   "Extensions": "Extensions",
   "Shortcuts": "Raccourcis",
   "Keyboard shortcuts": "Raccourcis clavier",
@@ -187,14 +145,6 @@ globalThis.HuneLocales.fr = {
     "Aucun mod pour l'instant. Ajoutez-en un ci-dessous ou déposez un fichier .css dans le dossier des mods.",
   "Interface": "Interface",
   "Sites": "Sites",
-  "Quiet tabs": "Onglets discrets",
-  "Close buttons only on the selected tab and the one under the pointer.":
-    "Bouton de fermeture seulement sur l'onglet actif et celui sous le pointeur.",
-  "No day headings": "Sans titres de jour",
-  "Hide “Today” and “Earlier” in the tab list.":
-    "Masque « Aujourd'hui » et « Plus tôt » dans la liste d'onglets.",
-  "Thin scrollbars": "Barres de défilement fines",
-  "Thin scrollbars on every site.": "Barres de défilement fines sur tous les sites.",
   "Add": "Ajouter",
   "Added": "Ajouté",
   "About": "À propos",
@@ -228,7 +178,6 @@ globalThis.HuneLocales.fr = {
   "Add Note": "Ajouter une note",
   "Add to Split View": "Ajouter à la vue partagée",
   "Asleep": "En veille",
-  "Asleep tabs keep their place and give their memory back; they wake when you open them.": "Les onglets en veille gardent leur place et libèrent leur mémoire ; ils se réveillent quand vous les ouvrez.",
   "Block ads (uBlock Origin)": "Bloquer les publicités (uBlock Origin)",
   "Bookmark Link…": "Marquer ce lien…",
   "Bookmark Tab": "Marquer cet onglet",
@@ -270,27 +219,22 @@ globalThis.HuneLocales.fr = {
   "Move Tab to Another Space": "Déplacer l'onglet vers un autre espace",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "Seule la ville saisie est envoyée, à Open-Meteo, au plus toutes les 30 minutes.",
   "Open Link in Another Space": "Ouvrir le lien dans un autre espace",
-  "Open Link in External Browser": "Ouvrir le lien dans un navigateur externe",
   "Open Link in New Container Tab": "Ouvrir le lien dans un nouvel onglet conteneur",
   "Open Link in New Private Window": "Ouvrir le lien dans une nouvelle fenêtre privée",
   "Open Link in New Tab": "Ouvrir le lien dans un nouvel onglet",
   "Open Link in New Window": "Ouvrir le lien dans une nouvelle fenêtre",
   "Open Link in Split View": "Ouvrir le lien en vue partagée",
-  "Open Tab in External Browser": "Ouvrir l'onglet dans un navigateur externe",
   "Open in New Container Tab": "Ouvrir dans un nouvel onglet conteneur",
-  "Open in Private Container": "Ouvrir dans un conteneur privé",
   "Page menu": "Menu de la page",
   "Partly cloudy": "Partiellement nuageux",
   "Preview Link": "Prévisualiser le lien",
   "Print Selection…": "Imprimer la sélection…",
   "Put Tab to Sleep": "Mettre l'onglet en veille",
-  "Put the other tabs to sleep": "Mettre les autres onglets en veille",
   "Put to sleep": "Mettre en veille",
   "Quick search in a new tab": "Recherche rapide dans un nouvel onglet",
   "Rain": "Pluie",
   "Recent pages": "Pages récentes",
   "Recently closed": "Récemment fermés",
-  "Reopen in Private Container": "Rouvrir dans un conteneur privé",
   "Save Link As…": "Enregistrer la cible du lien sous…",
   "Save Page As…": "Enregistrer sous…",
   "Select All Tabs": "Sélectionner tous les onglets",
@@ -302,7 +246,6 @@ globalThis.HuneLocales.fr = {
   "Snow": "Neige",
   "Tab menu": "Menu de l'onglet",
   "Tabs asleep": "Onglets en veille",
-  "Tabs awake": "Onglets actifs",
   "Take Screenshot": "Effectuer une capture d'écran",
   "The menu of a right click on a page, a link or an image.": "Le menu du clic droit sur une page, un lien ou une image.",
   "The menu of a right click on a tab.": "Le menu du clic droit sur un onglet.",
@@ -383,8 +326,6 @@ globalThis.HuneLocales.fr = {
     "Choisir un fichier de marque-pages",
   "Choose the exported passwords":
     "Choisir les mots de passe exportés",
-  "No file chosen":
-    "Aucun fichier choisi",
   "Could not be read. Close the browser and try again.":
     "Lecture impossible. Fermez le navigateur et réessayez.",
   "Something went wrong.":
@@ -401,14 +342,10 @@ globalThis.HuneLocales.fr = {
     "Il n'a pas pu être supprimé ; supprimez-le vous-même.",
   "Compact mode hides":
     "Le mode compact masque",
-  "Both bars":
-    "Les deux barres",
   "Top bar":
     "La barre du haut",
   "Tabs":
     "Les onglets",
-  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
-    "Plus de place pour la page : ce qui est masqué revient au bord de la fenêtre. Ctrl+B.",
   "Fold old sleeping tabs":
     "Replier les vieux onglets en veille",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
@@ -425,8 +362,6 @@ globalThis.HuneLocales.fr = {
   // wallpaper (settings, new tab)
   "Wallpaper":
     "Fond d'écran",
-  "New tab background":
-    "Arrière-plan du nouvel onglet",
   "Shown on the new tab page only.":
     "Affiché uniquement sur la page du nouvel onglet.",
   "Hune deserts":
@@ -477,10 +412,6 @@ globalThis.HuneLocales.fr = {
     "Garder ce site éveillé",
   "Let this site sleep":
     "Laisser ce site dormir",
-  "and 1 tab put to sleep automatically":
-    "et 1 onglet mis en veille automatiquement",
-  "and {n} tabs put to sleep automatically":
-    "et {n} onglets mis en veille automatiquement",
   "Given back by sleeping tabs since Hune started, measured":
     "Libérée par les onglets en veille depuis le démarrage de Hune, mesurée",
   "Turn off":
@@ -499,12 +430,6 @@ globalThis.HuneLocales.fr = {
     "Les pages qui utilisent une touche elles-mêmes la gardent (un lien dans un éditeur, le gras).",
 
   // uBlock Origin on demand, recommended search engine (2026-12-04)
-  "Trackers blocked":
-    "Traqueurs bloqués",
-  "by strict tracking protection.":
-    "par la protection stricte contre le pistage.",
-  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
-    "Téléchargé depuis addons.mozilla.org à la fin. Modifiable à tout moment dans les Paramètres.",
   "Recommended":
     "Recommandé",
   "Installing…":
@@ -595,10 +520,6 @@ globalThis.HuneLocales.fr = {
     "Ces extensions Chromium ne peuvent pas passer dans Hune. Cherchez les mêmes sur addons.mozilla.org.",
   "Pause videos when you change space":
     "Mettre en pause les vidéos en changeant d'espace",
-  "The videos of the space you leave pause. Music keeps playing.":
-    "Les vidéos de l'espace que vous quittez se mettent en pause. La musique continue.",
-  "Floating video when you change tab":
-    "Vidéo flottante en changeant d'onglet",
   "A playing video moves to a small floating player when you go to another tab.":
     "Une vidéo en cours passe dans un petit lecteur flottant quand vous allez sur un autre onglet.",
   "Confirm it is you to see or copy your passwords":

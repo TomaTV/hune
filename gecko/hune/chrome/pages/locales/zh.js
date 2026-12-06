@@ -19,10 +19,7 @@ globalThis.HuneLocales.zh = {
   // welcome
   "Welcome to Hune": "欢迎使用 Hune",
   "Steps": "步骤",
-  "A browser as light as the wind: fast, calm, and private by default.":
-    "像风一样轻盈的浏览器：快速、安静，默认保护隐私。",
   "Appearance": "外观",
-  "Follow the system": "跟随系统",
   "Day": "白天",
   "Night": "夜晚",
   "Bring your things": "带上您的数据",
@@ -33,52 +30,25 @@ globalThis.HuneLocales.zh = {
   "Import…": "导入…",
   "No other browser found on this computer.":
     "这台电脑上没有找到其他浏览器。",
-  "Private by default": "默认保护隐私",
-  "No telemetry": "没有遥测",
-  ", no studies, no sponsored content.":
-    "，没有研究项目，没有赞助内容。",
   "HTTPS only": "仅限 HTTPS",
-  ": Hune asks before opening a page without encryption.":
-    "：打开未加密的页面前，Hune 会先询问您。",
-  "DRM off": "DRM 已关闭",
-  ": turn it on in settings if a streaming site needs it.":
-    "：如果某个流媒体网站需要，可在设置中开启。",
   "Search engine": "搜索引擎",
   "Search suggestions are off: nothing you type is sent before you press Enter.":
     "搜索建议已关闭：按下回车键之前，您输入的内容不会被发送。",
-  "Your layout": "您的布局",
   "Layout": "布局",
   "Sidebar": "侧栏",
-  "Tabs on the left, address bar on top.":
-    "标签页在左侧，地址栏在顶部。",
   "Compact": "紧凑",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "只显示页面。将指针移到窗口边缘时，标签页和地址栏会重新出现。Ctrl+B。",
   "Spaces": "空间",
-  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
-    "将工作与其他事务分开。每个空间都有自己的标签页；可在左下角切换。",
   "First space": "第一个空间",
-  "Second space": "第二个空间",
-  "Work (optional)": "工作（可选）",
   "Personal": "个人",
   "Make Hune your browser?": "将 Hune 设为您的浏览器？",
-  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
-    "其他应用中的链接将在这里打开。Windows 会显示其自身的设置页面；Hune 只会询问这一次。",
   "Make Hune the default": "将 Hune 设为默认浏览器",
-  "Hune is already your default browser.":
-    "Hune 已经是您的默认浏览器。",
   "Windows' default apps page is open: pick Hune there.":
     "已打开 Windows 的默认应用页面：请在其中选择 Hune。",
-  "This build cannot register itself; use the installed version.":
-    "此版本无法自行注册；请使用已安装的版本。",
   "All set": "一切就绪",
-  "Run this again any time: type": "随时可以再次运行：在地址栏中输入",
   "in the address bar.": "即可。",
   "Skip": "跳过",
   "Back": "返回",
   "Continue": "继续",
-  "Get started": "开始",
-  "Start browsing": "开始浏览",
 
   // settings
   "Settings": "设置",
@@ -102,8 +72,6 @@ globalThis.HuneLocales.zh = {
   "Use the installed version for this.":
     "请使用已安装的版本进行此操作。",
   "Welcome tour": "欢迎导览",
-  "Theme, import, search engine, layout and spaces, again.":
-    "重新设置主题、导入、搜索引擎、布局和空间。",
   "Run it again": "再次运行",
   "Language": "语言",
   "Automatic": "自动",
@@ -112,14 +80,10 @@ globalThis.HuneLocales.zh = {
   "Next space": "下一个空间",
   "Previous space": "上一个空间",
   "Compact mode": "紧凑模式",
-  "Tabs in a sidebar": "在侧栏中显示标签页",
-  "Off puts the tabs back in a row at the top.":
-    "关闭后，标签页会回到顶部横向排列。",
   "Search": "搜索",
   "Search suggestions": "搜索建议",
   "Off: nothing you type is sent before you press Enter.":
     "已关闭：按下回车键之前，您输入的内容不会被发送。",
-  "Keyword shortcuts": "关键词快捷方式",
   "Type a keyword before your search to use another engine.":
     "在搜索内容前输入关键词，即可使用其他搜索引擎。",
   "Edit": "编辑",
@@ -143,8 +107,6 @@ globalThis.HuneLocales.zh = {
   "Off by default. Some streaming sites need it.":
     "默认关闭。部分流媒体网站需要此功能。",
   "Site permissions": "网站权限",
-  "Camera, microphone, location, notifications.":
-    "摄像头、麦克风、位置、通知。",
   "Manage": "管理",
   "Tabs & spaces": "标签页与空间",
   "Put inactive tabs to sleep": "让不活动的标签页休眠",
@@ -154,8 +116,6 @@ globalThis.HuneLocales.zh = {
   "30 min": "30 分钟",
   "1 hour": "1 小时",
   "Never": "从不",
-  "Ctrl+Tab in recently used order": "按最近使用顺序用 Ctrl+Tab 切换",
-  "With previews of the tabs.": "显示标签页预览。",
   "Passwords": "密码",
   "Offer to save passwords": "询问是否保存密码",
   "Stored on this device only.": "仅保存在这台设备上。",
@@ -164,10 +124,8 @@ globalThis.HuneLocales.zh = {
     "主密码，以 CSV 格式导入和导出。",
   "Open": "打开",
   "Downloads": "下载",
-  "Ask where to save each file": "每次都询问文件保存位置",
   "Downloads folder": "下载文件夹",
   "Change": "更改",
-  "Extensions & mods": "扩展与模组",
   "Extensions": "扩展",
   "Shortcuts": "快捷键",
   "Keyboard shortcuts": "键盘快捷键",
@@ -188,14 +146,6 @@ globalThis.HuneLocales.zh = {
     "还没有模组。可在下方添加，或将 .css 文件放入模组文件夹。",
   "Interface": "界面",
   "Sites": "网站",
-  "Quiet tabs": "安静的标签页",
-  "Close buttons only on the selected tab and the one under the pointer.":
-    "仅在当前标签页和指针所在的标签页上显示关闭按钮。",
-  "No day headings": "不显示日期标题",
-  "Hide “Today” and “Earlier” in the tab list.":
-    "在标签页列表中隐藏“今天”和“更早”。",
-  "Thin scrollbars": "细滚动条",
-  "Thin scrollbars on every site.": "在所有网站上使用细滚动条。",
   "Add": "添加",
   "Added": "已添加",
   "About": "关于",
@@ -229,7 +179,6 @@ globalThis.HuneLocales.zh = {
   "Add Note": "添加笔记",
   "Add to Split View": "添加到分屏视图",
   "Asleep": "休眠中",
-  "Asleep tabs keep their place and give their memory back; they wake when you open them.": "休眠的标签页会保留位置并释放内存；打开时自动唤醒。",
   "Block ads (uBlock Origin)": "拦截广告（uBlock Origin）",
   "Bookmark Link…": "为链接添加书签…",
   "Bookmark Tab": "为标签页添加书签",
@@ -271,27 +220,22 @@ globalThis.HuneLocales.zh = {
   "Move Tab to Another Space": "将标签页移到其他空间",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "只会将你输入的城市发送给 Open-Meteo，最多每 30 分钟一次。",
   "Open Link in Another Space": "在其他空间中打开链接",
-  "Open Link in External Browser": "在外部浏览器中打开链接",
   "Open Link in New Container Tab": "在新容器标签页中打开链接",
   "Open Link in New Private Window": "在新隐私窗口中打开链接",
   "Open Link in New Tab": "在新标签页中打开链接",
   "Open Link in New Window": "在新窗口中打开链接",
   "Open Link in Split View": "在分屏视图中打开链接",
-  "Open Tab in External Browser": "在外部浏览器中打开标签页",
   "Open in New Container Tab": "在新容器标签页中打开",
-  "Open in Private Container": "在隐私容器中打开",
   "Page menu": "页面菜单",
   "Partly cloudy": "多云",
   "Preview Link": "预览链接",
   "Print Selection…": "打印所选内容…",
   "Put Tab to Sleep": "让标签页休眠",
-  "Put the other tabs to sleep": "让其他标签页休眠",
   "Put to sleep": "休眠",
   "Quick search in a new tab": "在新标签页中快速搜索",
   "Rain": "雨",
   "Recent pages": "最近的页面",
   "Recently closed": "最近关闭",
-  "Reopen in Private Container": "在隐私容器中重新打开",
   "Save Link As…": "链接另存为…",
   "Save Page As…": "页面另存为…",
   "Select All Tabs": "选择所有标签页",
@@ -303,7 +247,6 @@ globalThis.HuneLocales.zh = {
   "Snow": "雪",
   "Tab menu": "标签页菜单",
   "Tabs asleep": "休眠的标签页",
-  "Tabs awake": "活动的标签页",
   "Take Screenshot": "截图",
   "The menu of a right click on a page, a link or an image.": "右键点击页面、链接或图片时显示的菜单。",
   "The menu of a right click on a tab.": "右键点击标签页时显示的菜单。",
@@ -384,8 +327,6 @@ globalThis.HuneLocales.zh = {
     "选择书签文件",
   "Choose the exported passwords":
     "选择导出的密码",
-  "No file chosen":
-    "未选择文件",
   "Could not be read. Close the browser and try again.":
     "无法读取。请关闭该浏览器后重试。",
   "Something went wrong.":
@@ -402,14 +343,10 @@ globalThis.HuneLocales.zh = {
     "无法删除；请自行删除。",
   "Compact mode hides":
     "紧凑模式隐藏",
-  "Both bars":
-    "两个栏",
   "Top bar":
     "顶部栏",
   "Tabs":
     "标签页",
-  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
-    "给页面更多空间：隐藏的部分在窗口边缘出现。Ctrl+B。",
   "Fold old sleeping tabs":
     "折叠旧的休眠标签页",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
@@ -426,8 +363,6 @@ globalThis.HuneLocales.zh = {
   // wallpaper (settings, new tab)
   "Wallpaper":
     "壁纸",
-  "New tab background":
-    "新标签页背景",
   "Shown on the new tab page only.":
     "仅在新标签页上显示。",
   "Hune deserts":
@@ -478,10 +413,6 @@ globalThis.HuneLocales.zh = {
     "让此网站保持唤醒",
   "Let this site sleep":
     "允许此网站休眠",
-  "and 1 tab put to sleep automatically":
-    "以及 1 个自动休眠的标签页",
-  "and {n} tabs put to sleep automatically":
-    "以及 {n} 个自动休眠的标签页",
   "Given back by sleeping tabs since Hune started, measured":
     "自 Hune 启动以来休眠标签页释放的内存，实测",
   "Turn off":
@@ -500,12 +431,6 @@ globalThis.HuneLocales.zh = {
     "自己使用某个按键的网页会保留它（编辑器中的链接、粗体）。",
 
   // uBlock Origin on demand, recommended search engine (2026-12-04)
-  "Trackers blocked":
-    "拦截跟踪器",
-  "by strict tracking protection.":
-    "，由严格跟踪保护完成。",
-  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
-    "完成时从 addons.mozilla.org 下载。可随时在设置中更改。",
   "Recommended":
     "推荐",
   "Installing…":
@@ -589,10 +514,6 @@ globalThis.HuneLocales.zh = {
     "这些 Chromium 扩展无法移到 Hune。请在 addons.mozilla.org 上查找相同的扩展。",
   "Pause videos when you change space":
     "切换空间时暂停视频",
-  "The videos of the space you leave pause. Music keeps playing.":
-    "你离开的空间中的视频会暂停，音乐继续播放。",
-  "Floating video when you change tab":
-    "切换标签页时使用浮动视频",
   "A playing video moves to a small floating player when you go to another tab.":
     "切换到其他标签页时，正在播放的视频会移到一个小的浮动播放器中。",
   "Confirm it is you to see or copy your passwords":
