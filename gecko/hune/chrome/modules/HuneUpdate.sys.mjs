@@ -9,6 +9,9 @@
 // written by hune/release.ts (hune.update.manifest: the latest GitHub
 // release), checks its Ed25519 signature with the key this build carries
 // (HuneBuild.mjs, from hune/release-public-key.txt), and compares versions.
+// A release with a signed `rollout` under 100 goes only to the installs
+// whose number, drawn once per version and kept in hune.update.rolloutDraw,
+// is at most that share (staged rollout; nothing is sent anywhere).
 // When the release is newer, its Windows portable zip is downloaded into
 // the profile (hune-update/) in the background and its size and SHA-256
 // checked against the signed manifest.
@@ -43,6 +46,7 @@ import {
   checkDownload,
   compareVersions,
   hex,
+  inRollout,
   INDEX_MAX_BYTES,
   INSTALL_SCRIPT,
   MANIFEST_MAX_BYTES,
@@ -51,6 +55,7 @@ import {
   pickFile,
   pickIndex,
   planUpdate,
+  rolloutDraw,
   safeScriptArgument,
   updateUrls,
   verifyManifest,
@@ -139,6 +144,8 @@ let restarting = false;
 const PREF_ATTEMPT = "hune.update.attempted";
 /** A version whose install failed: the installer is offered for it. */
 const PREF_FAILED = "hune.update.failedVersion";
+/** Staged rollout: `<version>:<1-100>`, drawn once per version. */
+const PREF_DRAW = "hune.update.rolloutDraw";
 
 function updateDir() {
   return PathUtils.join(PathUtils.profileDir, "hune-update");
@@ -590,6 +597,20 @@ export const HuneUpdate = {
       });
       state.status = "idle";
       return;
+    }
+    if (body.rollout !== undefined && body.rollout < 100) {
+      const { draw, saved } = rolloutDraw(
+        Services.prefs.getStringPref(PREF_DRAW, ""),
+        body.version,
+      );
+      Services.prefs.setStringPref(PREF_DRAW, saved);
+      if (!inRollout(body, draw)) {
+        console.info(
+          `${TAG} Hune ${body.version} is offered to ${body.rollout}% of installs for now; not this one yet`,
+        );
+        state.status = "idle";
+        return;
+      }
     }
     if (
       body.version === Services.prefs.getStringPref(PREF_FAILED, "") &&

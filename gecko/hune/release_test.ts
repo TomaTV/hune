@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 // deno test hune/release_test.ts
-import { assert, assertEquals } from "@std/assert";
-import { canonical, type ReleaseBody, sign, verify } from "./release.ts";
+import { assert, assertEquals, assertThrows } from "@std/assert";
+import {
+  canonical,
+  initialRollout,
+  type ReleaseBody,
+  sign,
+  verify,
+  withRollout,
+} from "./release.ts";
 
 const body: ReleaseBody = {
   product: "hune",
@@ -47,4 +54,39 @@ Deno.test("another key fails", async () => {
   const a = await pair();
   const b = await pair();
   assert(!(await verify(await sign(body, a.priv), b.pub)));
+});
+
+Deno.test("initial rollout: patches at once, minors and majors at 10 %", () => {
+  assertEquals(initialRollout("1.0.1"), 100);
+  assertEquals(initialRollout("1.2.13"), 100);
+  assertEquals(initialRollout("1.1.0"), 10);
+  assertEquals(initialRollout("2.0.0"), 10);
+  assertEquals(initialRollout("1.1.0-beta.2"), 100);
+  assertEquals(initialRollout("0.1.0-gecko.3"), 100);
+});
+
+Deno.test("initial rollout: a rollout line in the tag message wins", () => {
+  assertEquals(initialRollout("1.1.0", "Hune 1.1.0\n\nrollout: 100\n"), 100);
+  assertEquals(initialRollout("1.0.2", "Rollout: 25"), 25);
+  assertEquals(initialRollout("1.0.2", "rollout: 0"), 0);
+  assertEquals(initialRollout("1.1.0", "a rollout: 50 in a sentence"), 10);
+  assertThrows(() => initialRollout("1.0.2", "rollout: 101"));
+  assertThrows(() => initialRollout("v1.0.2"));
+});
+
+Deno.test("a new rollout share is signed again and the old one no longer verifies", async () => {
+  const k = await pair();
+  const signed = await sign({ ...body, rollout: 10 }, k.priv);
+  const raised = withRollout(signed, 50);
+  assertEquals(raised.rollout, 50);
+  assertEquals("signature" in raised, false);
+  assertEquals(raised.files, body.files);
+  assertEquals(
+    await verify({ ...raised, signature: signed.signature }, k.pub),
+    false,
+  );
+  assert(await verify(await sign(raised, k.priv), k.pub));
+  for (const bad of [-1, 101, 12.5, NaN]) {
+    assertThrows(() => withRollout(signed, bad));
+  }
 });

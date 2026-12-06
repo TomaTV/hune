@@ -62,6 +62,10 @@ pref("hune.update.page", "https://github.com/hune-browser/hune/releases/latest")
 // instead of trying again at every start).
 pref("hune.update.attempted", "");
 pref("hune.update.failedVersion", "");
+// Set by Hune: the number (1 to 100) this install drew for a release with
+// a staged rollout, as `<version>:<n>`; the release is taken only when n is
+// at most its signed rollout share. Local only, never sent.
+pref("hune.update.rolloutDraw", "");
 // Optional packs (docs/light.md "Optional packs"): files a light package
 // (package.ts --packs) leaves out, fetched once at the first start from
 // <baseUrl><sha256>.dll and checked against the SHA-256 written into the

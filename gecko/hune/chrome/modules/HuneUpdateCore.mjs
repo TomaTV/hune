@@ -15,7 +15,9 @@ const SHA256 = /^[0-9a-f]{64}$/;
 /** @typedef {{ name: string, size: number, sha256: string }} ReleaseFile */
 /**
  * @typedef {{ product: string, version: string, date: string,
- *   files: ReleaseFile[] }} ReleaseBody
+ *   files: ReleaseFile[], rollout?: number }} ReleaseBody
+ *   rollout: the share of installs, 0 to 100, offered this release
+ *   (staged rollout, docs/releases.md); absent means 100
  */
 
 /**
@@ -81,7 +83,46 @@ export function parseManifest(text) {
       throw new Error("manifest file entry not understood");
     }
   }
+  if (
+    body.rollout !== undefined &&
+    !(Number.isInteger(body.rollout) && body.rollout >= 0 &&
+      body.rollout <= 100)
+  ) {
+    throw new Error("manifest rollout not understood");
+  }
   return { body, signature };
+}
+
+/**
+ * Staged rollout without telemetry: each install draws a number from 1 to
+ * 100 once per version, kept in a pref as `<version>:<n>`, and takes the
+ * release only when that number is at most the signed `rollout`. Raising
+ * the rollout later reaches the installs that drew a higher number; the
+ * same install keeps its number for that version. Returns the number and
+ * the text to keep.
+ * @param {string} saved the pref's value (hune.update.rolloutDraw)
+ * @param {string} version the release's version
+ * @param {() => number} [random] in [0, 1)
+ * @returns {{ draw: number, saved: string }}
+ */
+export function rolloutDraw(saved, version, random = Math.random) {
+  const m = /^(.+):(\d{1,3})$/.exec(saved);
+  if (m && m[1] === version) {
+    const draw = Number(m[2]);
+    if (draw >= 1 && draw <= 100) return { draw, saved };
+  }
+  const draw = Math.min(100, 1 + Math.floor(random() * 100));
+  return { draw, saved: `${version}:${draw}` };
+}
+
+/**
+ * Whether an install with this draw (1 to 100) takes the release: always
+ * when the manifest has no rollout, never at 0.
+ * @param {ReleaseBody} body
+ * @param {number} draw
+ */
+export function inRollout(body, draw) {
+  return draw <= (body.rollout ?? 100);
 }
 
 /**
