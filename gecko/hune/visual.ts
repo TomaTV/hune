@@ -1607,7 +1607,8 @@ async function capture(
       c.chrome(
         "return gBrowser.tabs.some((t) => t.hasAttribute('busy'));",
       ) as Promise<boolean>;
-    if (await poll(busy, (b) => !b, 20)) {
+    // The loading screen is a page that is meant to stay loading.
+    if (screen.id !== "loading" && await poll(busy, (b) => !b, 20)) {
       // Still waiting for its content process: one reload, logged.
       console.log(`[visual] ${name}: reload (page still waiting)`);
       await c.chrome("gBrowser.reload();");
