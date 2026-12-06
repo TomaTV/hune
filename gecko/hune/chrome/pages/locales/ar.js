@@ -602,4 +602,12 @@ globalThis.HuneLocales.ar = {
     "فيديو عائم عند تغيير علامة التبويب",
   "A playing video moves to a small floating player when you go to another tab.":
     "ينتقل الفيديو قيد التشغيل إلى مشغّل عائم صغير عند الانتقال إلى علامة تبويب أخرى.",
+  "Confirm it is you to see or copy your passwords":
+    "أكّد أنك أنت لعرض كلمات المرور أو نسخها",
+  "Passwords stay hidden until you confirm it is you":
+    "تبقى كلمات المرور مخفية حتى تؤكد أنك أنت",
+  "Confirm it is you to see or copy your passwords":
+    "أكّد أنك أنت لعرض كلمات المرور أو نسخها",
+  "Passwords stay hidden until you confirm it is you":
+    "تبقى كلمات المرور مخفية حتى تؤكد أنك أنت",
 };

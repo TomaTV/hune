@@ -216,7 +216,60 @@
     return host(origin).replace(/^www\./, "");
   }
 
+  /**
+   * Re-authentication before a password is shown, copied, edited or exported.
+   * `authenticate()` asks the operating system and resolves true only when the
+   * user proved who they are; anything else (false, a throw) refuses. A
+   * success is kept for `ttlMs` (Firefox keeps about five minutes), and calls
+   * made while a prompt is open share it.
+   */
+  function createReauth({ authenticate, now = Date.now, ttlMs = 5 * 60 * 1000 }) {
+    let until = 0;
+    let pending = null;
+    async function ensure() {
+      if (now() < until) return true;
+      if (!pending) {
+        pending = (async () => {
+          try {
+            return (await authenticate()) === true;
+          } catch (_) {
+            return false;
+          }
+        })().finally(() => {
+          pending = null;
+        });
+      }
+      const ok = await pending;
+      if (ok) until = now() + ttlMs;
+      return ok;
+    }
+    function forget() {
+      until = 0;
+    }
+    return { ensure, forget };
+  }
+
+  /**
+   * Clears the clipboard `delay` ms after a copy, only if it still holds the
+   * copied text. The text is held in the timer's closure and dropped after.
+   * A clipboard that cannot be read is left alone.
+   */
+  function scheduleClipboardClear(text, { read, clear, setTimer = setTimeout, delay = 30000 }) {
+    let held = text;
+    setTimer(() => {
+      try {
+        if (held !== "" && read() === held) clear();
+      } catch (_) {
+        // unreadable: do not wipe something that may not be ours
+      } finally {
+        held = null;
+      }
+    }, delay);
+  }
+
   globalThis.HuneLibraryCore = {
+    createReauth,
+    scheduleClipboardClear,
     dayKey,
     dayHeading,
     periodRange,

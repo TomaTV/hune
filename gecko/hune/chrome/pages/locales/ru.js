@@ -603,4 +603,12 @@ globalThis.HuneLocales.ru = {
     "Плавающее видео при смене вкладки",
   "A playing video moves to a small floating player when you go to another tab.":
     "Воспроизводимое видео переходит в маленький плавающий плеер, когда вы переходите на другую вкладку.",
+  "Confirm it is you to see or copy your passwords":
+    "Подтвердите, что это вы, чтобы увидеть или скопировать пароли",
+  "Passwords stay hidden until you confirm it is you":
+    "Пароли остаются скрытыми, пока вы не подтвердите, что это вы",
+  "Confirm it is you to see or copy your passwords":
+    "Подтвердите, что это вы, чтобы увидеть или скопировать пароли",
+  "Passwords stay hidden until you confirm it is you":
+    "Пароли остаются скрытыми, пока вы не подтвердите, что это вы",
 };

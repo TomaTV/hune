@@ -601,4 +601,12 @@ globalThis.HuneLocales.it = {
     "Video fluttuante quando cambi scheda",
   "A playing video moves to a small floating player when you go to another tab.":
     "Un video in riproduzione passa in un piccolo lettore fluttuante quando vai su un'altra scheda.",
+  "Confirm it is you to see or copy your passwords":
+    "Conferma che sei tu per vedere o copiare le tue password",
+  "Passwords stay hidden until you confirm it is you":
+    "Le password restano nascoste finché non confermi che sei tu",
+  "Confirm it is you to see or copy your passwords":
+    "Conferma che sei tu per vedere o copiare le tue password",
+  "Passwords stay hidden until you confirm it is you":
+    "Le password restano nascoste finché non confermi che sei tu",
 };

@@ -595,4 +595,12 @@ globalThis.HuneLocales.zh = {
     "切换标签页时使用浮动视频",
   "A playing video moves to a small floating player when you go to another tab.":
     "切换到其他标签页时，正在播放的视频会移到一个小的浮动播放器中。",
+  "Confirm it is you to see or copy your passwords":
+    "请确认是您本人，以查看或复制密码",
+  "Passwords stay hidden until you confirm it is you":
+    "在您确认是本人之前，密码将保持隐藏",
+  "Confirm it is you to see or copy your passwords":
+    "请确认是您本人，以查看或复制密码",
+  "Passwords stay hidden until you confirm it is you":
+    "在您确认是本人之前，密码将保持隐藏",
 };

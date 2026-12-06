@@ -597,4 +597,12 @@ globalThis.HuneLocales.ja = {
     "タブを切り替えたらフローティング動画",
   "A playing video moves to a small floating player when you go to another tab.":
     "別のタブに移ると、再生中の動画が小さなフローティングプレーヤーに移ります。",
+  "Confirm it is you to see or copy your passwords":
+    "パスワードの表示やコピーには本人確認が必要です",
+  "Passwords stay hidden until you confirm it is you":
+    "本人確認が済むまでパスワードは表示されません",
+  "Confirm it is you to see or copy your passwords":
+    "パスワードの表示やコピーには本人確認が必要です",
+  "Passwords stay hidden until you confirm it is you":
+    "本人確認が済むまでパスワードは表示されません",
 };

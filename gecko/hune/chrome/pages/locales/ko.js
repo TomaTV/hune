@@ -594,4 +594,12 @@ globalThis.HuneLocales.ko = {
     "탭을 바꾸면 떠 있는 동영상",
   "A playing video moves to a small floating player when you go to another tab.":
     "다른 탭으로 이동하면 재생 중인 동영상이 작은 떠 있는 플레이어로 옮겨집니다.",
+  "Confirm it is you to see or copy your passwords":
+    "비밀번호를 보거나 복사하려면 본인 확인이 필요합니다",
+  "Passwords stay hidden until you confirm it is you":
+    "본인 확인 전까지 비밀번호는 숨겨져 있습니다",
+  "Confirm it is you to see or copy your passwords":
+    "비밀번호를 보거나 복사하려면 본인 확인이 필요합니다",
+  "Passwords stay hidden until you confirm it is you":
+    "본인 확인 전까지 비밀번호는 숨겨져 있습니다",
 };

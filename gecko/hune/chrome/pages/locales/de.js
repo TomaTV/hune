@@ -603,4 +603,12 @@ globalThis.HuneLocales.de = {
     "Schwebendes Video beim Tab-Wechsel",
   "A playing video moves to a small floating player when you go to another tab.":
     "Ein laufendes Video wechselt in einen kleinen schwebenden Player, wenn Sie zu einem anderen Tab gehen.",
+  "Confirm it is you to see or copy your passwords":
+    "Bestätigen Sie, dass Sie es sind, um Ihre Passwörter zu sehen oder zu kopieren",
+  "Passwords stay hidden until you confirm it is you":
+    "Die Passwörter bleiben verborgen, bis Sie bestätigen, dass Sie es sind",
+  "Confirm it is you to see or copy your passwords":
+    "Bestätigen Sie, dass Sie es sind, um Ihre Passwörter zu sehen oder zu kopieren",
+  "Passwords stay hidden until you confirm it is you":
+    "Die Passwörter bleiben verborgen, bis Sie bestätigen, dass Sie es sind",
 };

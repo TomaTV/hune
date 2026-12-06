@@ -601,4 +601,12 @@ globalThis.HuneLocales.fr = {
     "Vidéo flottante en changeant d'onglet",
   "A playing video moves to a small floating player when you go to another tab.":
     "Une vidéo en cours passe dans un petit lecteur flottant quand vous allez sur un autre onglet.",
+  "Confirm it is you to see or copy your passwords":
+    "Confirmez que c'est bien vous pour voir ou copier vos mots de passe",
+  "Passwords stay hidden until you confirm it is you":
+    "Les mots de passe restent masqués tant que vous ne confirmez pas que c'est vous",
+  "Confirm it is you to see or copy your passwords":
+    "Confirmez que c'est bien vous pour voir ou copier vos mots de passe",
+  "Passwords stay hidden until you confirm it is you":
+    "Les mots de passe restent masqués tant que vous ne confirmez pas que c'est vous",
 };

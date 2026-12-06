@@ -525,7 +525,24 @@ const LOGINS_CHECK = `
   if (!document.querySelector(".hp-head h1")) return "Hune's passwords page is not drawn";
   const text = document.body.textContent.replace(/\\s+/g, " ");
   const bad = text.match(/breach|firefox|mozilla|floorp|sign in|turn on sync|lockwise/i);
-  return bad ? "the page still says '" + bad[0] + "'" : "";
+  if (bad) return "the page still says '" + bad[0] + "'";
+  // The run seeds one login (SEED_LOGIN): listed, shown, password still hidden.
+  if (!document.querySelector("#logins .row")) return "the seeded login is not listed";
+  if (!text.includes("qa.example.org") || !text.includes("qa-user")) return "the login is not shown";
+  if (text.includes("qa-pass")) return "the password is shown before sign-in";
+  return "";
+`;
+
+/**
+ * One login for the passwords page, and the test pref that stands in for the
+ * Windows prompt (the runner has nobody to type a Windows password).
+ */
+const SEED_LOGIN = `
+  Services.prefs.setStringPref("hune.test.reauth", "allow");
+  const o = "https://qa.example.org";
+  const i = Cc["@mozilla.org/login-manager/loginInfo;1"].createInstance(Ci.nsILoginInfo);
+  i.init(o, o, null, "qa-user", "qa-pass", "", "");
+  return Services.logins.addLoginAsync(i).then(() => "");
 `;
 
 function pageList(pdfUrl: string): PageSpec[] {
@@ -638,6 +655,10 @@ async function checkPages(
         let shot = "";
         let error = "";
         try {
+          if (p.name === "passwords") {
+            await m.setContext("chrome");
+            await m.executeScript(SEED_LOGIN);
+          }
           await openTab(m, p.url);
           // pdf.js on a busy runner once took longer than 20 s (QA-LAPTOP.md 5).
           const wait = p.name === "pdf" ? 15 : 20;

@@ -48,6 +48,43 @@
     );
   }
 
+  // ----- Windows sign-in before a password is shown, copied, edited or exported.
+
+  const TEST_PREF = "hune.test.reauth";
+  const OS_AUTH_PREF = "signon.management.page.os-auth.enabled";
+
+  async function osAuthenticate() {
+    // Test-only stub: "allow" or "deny" stands in for the Windows prompt.
+    const stub = Services.prefs.getStringPref(TEST_PREF, "");
+    if (stub) return stub === "allow";
+    if (!Services.prefs.getBoolPref(OS_AUTH_PREF, true)) return true;
+    const store = Cc["@mozilla.org/security/oskeystore;1"].getService(Ci.nsIOSKeyStore);
+    await store.asyncReauthenticateUser(
+      t("Confirm it is you to see or copy your passwords"),
+      t("Passwords"),
+      window,
+    );
+    return true;
+  }
+
+  const reauth = core.createReauth({ authenticate: osAuthenticate });
+
+  async function allowed() {
+    const ok = await reauth.ensure();
+    if (!ok) toast(t("Passwords stay hidden until you confirm it is you"));
+    return ok;
+  }
+
+  function readClipboard() {
+    const tr = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);
+    tr.init(null);
+    tr.addDataFlavor("text/plain");
+    Services.clipboard.getData(tr, Ci.nsIClipboard.kGlobalClipboard, null);
+    const data = {};
+    tr.getTransferData("text/plain", data);
+    return data.value?.QueryInterface(Ci.nsISupportsString).data ?? "";
+  }
+
   /** The login itself, read when its password is needed. */
   async function login(guid) {
     const logins = await Services.logins.getAllLogins();
@@ -126,6 +163,7 @@
   }
 
   async function exportCsv() {
+    if (!(await allowed())) return;
     if (
       !confirm(
         t("The file will hold your passwords in plain text. Anyone who can read it can use them."),
@@ -213,11 +251,17 @@
     return { kv, v };
   }
 
-  async function copy(text) {
+  async function copy(text, secret = false) {
     try {
       Cc["@mozilla.org/widget/clipboardhelper;1"]
         .getService(Ci.nsIClipboardHelper)
         .copyString(text, null, Ci.nsIClipboardHelper.Sensitive);
+      if (secret) {
+        core.scheduleClipboardClear(text, {
+          read: readClipboard,
+          clear: () => Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard),
+        });
+      }
       toast(t("Copied"));
     } catch (_) {
       toast(t("Nothing was copied"));
@@ -252,7 +296,8 @@
     top.append(
       fav,
       names,
-      ibtn("pencil", "Edit", () => {
+      ibtn("pencil", "Edit", async () => {
+        if (!(await allowed())) return;
         mode = "edit";
         drawList();
         drawDetail();
@@ -278,6 +323,7 @@
         hide();
         return;
       }
+      if (!(await allowed())) return;
       const l = await login(r.guid);
       if (!l) return;
       pw.v.textContent = l.password;
@@ -285,8 +331,9 @@
       revealTimer = setTimeout(hide, 30000);
     }, "xs");
     const cp = ibtn("copy", "Copy the password", async () => {
+      if (!(await allowed())) return;
       const l = await login(r.guid);
-      if (l) await copy(l.password);
+      if (l) await copy(l.password, true);
     }, "xs");
     pw.kv.querySelector(".field").append(eye, cp);
     detail.append(pw.kv);
@@ -386,6 +433,7 @@
   Services.obs.addObserver(observer, "passwordmgr-storage-changed");
   addEventListener("unload", () => {
     hide();
+    reauth.forget();
     Services.obs.removeObserver(observer, "passwordmgr-storage-changed");
   });
 

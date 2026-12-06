@@ -601,4 +601,12 @@ globalThis.HuneLocales.hi = {
     "टैब बदलने पर तैरता वीडियो",
   "A playing video moves to a small floating player when you go to another tab.":
     "दूसरे टैब पर जाने पर चलता वीडियो एक छोटे तैरते प्लेयर में चला जाता है।",
+  "Confirm it is you to see or copy your passwords":
+    "पासवर्ड देखने या कॉपी करने के लिए पुष्टि करें कि यह आप हैं",
+  "Passwords stay hidden until you confirm it is you":
+    "जब तक आप पुष्टि नहीं करते कि यह आप हैं, पासवर्ड छिपे रहते हैं",
+  "Confirm it is you to see or copy your passwords":
+    "पासवर्ड देखने या कॉपी करने के लिए पुष्टि करें कि यह आप हैं",
+  "Passwords stay hidden until you confirm it is you":
+    "जब तक आप पुष्टि नहीं करते कि यह आप हैं, पासवर्ड छिपे रहते हैं",
 };

@@ -604,4 +604,12 @@ globalThis.HuneLocales.es = {
     "Vídeo flotante al cambiar de pestaña",
   "A playing video moves to a small floating player when you go to another tab.":
     "Un vídeo en reproducción pasa a un pequeño reproductor flotante cuando vas a otra pestaña.",
+  "Confirm it is you to see or copy your passwords":
+    "Confirma que eres tú para ver o copiar tus contraseñas",
+  "Passwords stay hidden until you confirm it is you":
+    "Las contraseñas siguen ocultas hasta que confirmes que eres tú",
+  "Confirm it is you to see or copy your passwords":
+    "Confirma que eres tú para ver o copiar tus contraseñas",
+  "Passwords stay hidden until you confirm it is you":
+    "Las contraseñas siguen ocultas hasta que confirmes que eres tú",
 };

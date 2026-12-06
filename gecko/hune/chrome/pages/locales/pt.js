@@ -601,4 +601,12 @@ globalThis.HuneLocales.pt = {
     "Vídeo flutuante ao mudar de aba",
   "A playing video moves to a small floating player when you go to another tab.":
     "Um vídeo em reprodução vai para um pequeno player flutuante quando você muda para outra aba.",
+  "Confirm it is you to see or copy your passwords":
+    "Confirme que é você para ver ou copiar as suas senhas",
+  "Passwords stay hidden until you confirm it is you":
+    "As senhas continuam ocultas até você confirmar que é você",
+  "Confirm it is you to see or copy your passwords":
+    "Confirme que é você para ver ou copiar as suas senhas",
+  "Passwords stay hidden until you confirm it is you":
+    "As senhas continuam ocultas até você confirmar que é você",
 };
