@@ -59,23 +59,14 @@ export function Motion({ children }) {
         // The last word stays up to the end of the pin
         scenes.set({}, {}, 6.2);
 
-        // Where it stands: the section is as tall as the track is wide, so scrolling down through it runs the cards to the left.
-        // The height is set before every ScrollTrigger refresh (resize, fonts), the tween reads the travel again after it.
-        const road = document.querySelector('.m-road');
-        const pin = road.querySelector('.m-road-pin');
-        const track = road.querySelector('.m-road-track');
-        const travel = () => Math.max(0, track.scrollWidth - pin.clientWidth);
-        const size = () => { road.style.height = `${pin.offsetHeight + travel()}px`; };
-        size();
-        ScrollTrigger.addEventListener('refreshInit', size);
-        gsap.to(track, {
-          x: () => -travel(), ease: 'none',
-          scrollTrigger: { trigger: road, start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
+        // Where it stands: the heading and the steps settle in, then the rail fills from step to step up to the one in progress
+        gsap.timeline({ scrollTrigger: { trigger: '.m-road', start: 'top 72%', once: true } })
+          .fromTo('.m-road > :not(ol)', { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.08, ease: 'expo.out' }, 0)
+          .fromTo('.m-road-step', { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, stagger: 0.08, ease: 'expo.out' }, 0.25);
+        gsap.fromTo('.m-road-step[data-status="done"] .m-road-fill', { scaleX: 0 }, {
+          scaleX: 1, ease: 'none', stagger: 1,
+          scrollTrigger: { trigger: '.m-road-steps', start: 'top 92%', end: 'top 58%', scrub: true },
         });
-        // The heading, then the cards one after the other, as the section comes up
-        gsap.timeline({ scrollTrigger: { trigger: road, start: 'top 72%', once: true } })
-          .fromTo('.m-road-head > *', { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.08, ease: 'expo.out' }, 0)
-          .fromTo('.m-road-step', { y: 28, x: 40, autoAlpha: 0 }, { y: 0, x: 0, autoAlpha: 1, duration: 1.3, stagger: 0.08, ease: 'expo.out' }, 0.2);
 
         // Dawn: the word rises behind the crest like a sun; the photo itself stays still
         gsap.fromTo('.m-dawn-word span', { yPercent: 110 }, {
@@ -97,11 +88,7 @@ export function Motion({ children }) {
         // Every start state is now set by GSAP itself: the CSS ones can go
         document.documentElement.classList.remove('anim-pending');
 
-        return () => {
-          delete nav.dataset.hidden;
-          ScrollTrigger.removeEventListener('refreshInit', size);
-          road.style.height = '';
-        };
+        return () => { delete nav.dataset.hidden; };
       });
 
       // What it looks like, on a wide screen: the stage is pinned (sections.css) and the scroll through it picks the
