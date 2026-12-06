@@ -65,6 +65,9 @@
   border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
 }
 .m-media img, .m-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.m-media .m-img-night { display: none; }
+[data-theme="night"] .m-media .m-img-night { display: block; }
+[data-theme="night"] .m-media .m-img-day { display: none; }
 .m-feat h3 { margin: 0 0 10px; font-weight: 500; font-size: clamp(21px, 1.8vw, 26px); letter-spacing: -.025em; }
 .m-feat p { margin: 0; max-width: 56ch; font-size: 15.5px; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
 

@@ -22,6 +22,5 @@ export const download = {
   disabled: { label: 'Not available yet' },
 };
 
-// Who makes it, and the line every page carries about Mozilla's trademark
+// Who makes it
 export const maker = { name: 'Flukx Studio', href: 'https://flukxstudio.fr' };
-export const notAffiliated = 'Firefox is a trademark of the Mozilla Foundation. Hune is not affiliated with or endorsed by Mozilla.';

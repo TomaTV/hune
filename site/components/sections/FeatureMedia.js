@@ -8,7 +8,7 @@ const isVideo = (src) => /\.(mp4|webm|mov)(\?|$)/i.test(src);
 // Without a file, nothing: the feature shows its text alone until a real capture exists.
 export function FeatureMedia({ media, name }) {
   const ref = useRef(null);
-  const { src, poster, alt } = typeof media === 'string' ? { src: media } : media || {};
+  const { src, srcNight, poster, alt } = typeof media === 'string' ? { src: media } : media || {};
   const video = src && isVideo(src);
 
   useEffect(() => {
@@ -29,7 +29,8 @@ export function FeatureMedia({ media, name }) {
   }
   return (
     <div className="m-media">
-      <img src={src} alt={alt || name} loading="lazy" decoding="async" />
+      <img className={srcNight ? 'm-img-day' : undefined} src={src} alt={alt || name} loading="lazy" decoding="async" />
+      {srcNight && <img className="m-img-night" src={srcNight} alt="" loading="lazy" decoding="async" />}
     </div>
   );
 }

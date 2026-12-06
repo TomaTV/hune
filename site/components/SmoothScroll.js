@@ -23,7 +23,16 @@ export function SmoothScroll() {
 function start(Lenis) {
   // Lenis is the only smoothing layer: scroll-linked tweens use scrub: true, so they never lag behind it twice.
   // Driven by GSAP's ticker without lag smoothing, so Lenis and ScrollTrigger always read the same frame.
-  const lenis = new Lenis({ lerp: 0.12, autoRaf: false });
+  // A mouse wheel sends notches of 100 or 120 px, a trackpad small continuous deltas. Only the wheel is sped up,
+  // a little everywhere and more while the pinned scenes are on screen, so trackpad and touch feel stays as it was.
+  const virtualScroll = (data) => {
+    const dy = data.event.deltaY;
+    if (data.event.type !== 'wheel' || data.event.deltaMode !== 0 || !dy || (Math.abs(dy) % 100 && Math.abs(dy) % 120)) return true;
+    const r = document.querySelector('.m-scenes')?.getBoundingClientRect();
+    data.deltaY *= r && r.top < innerHeight && r.bottom > 0 ? 1.6 : 1.2;
+    return true;
+  };
+  const lenis = new Lenis({ lerp: 0.12, autoRaf: false, virtualScroll });
   // ScrollTrigger keeps its own memory of scroll positions; start clean so every load begins at the top
   ScrollTrigger.clearScrollMemory('manual');
   if (!location.hash) lenis.scrollTo(0, { immediate: true, force: true });
