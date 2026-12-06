@@ -13,10 +13,12 @@ import {
   canonical,
   changesText,
   checkDownload,
+  checkSeq,
   compareVersions,
   hex,
   type IndexFile,
   type IndexPack,
+  inRollout,
   INSTALL_SCRIPT,
   type InstalledFile,
   MAX_CHANGED_FILES,
@@ -26,6 +28,7 @@ import {
   pickIndex,
   planUpdate,
   type ReleaseIndex,
+  rolloutDraw,
   safeRelativePath,
   safeScriptArgument,
   updateUrls,
@@ -43,10 +46,11 @@ import {
   writeFileSet,
 } from "./release.ts";
 
-const BODY: ReleaseBody = {
+const BODY: ReleaseBody & { seq: number } = {
   product: "hune",
   version: "0.1.0-gecko.2",
   date: "2026-12-03T12:00:00.000Z",
+  seq: 1_796_385_600_000,
   files: [{
     name: "Hune-0.1.0-gecko.2-windows-x86_64-portable.zip",
     size: 1234,
@@ -130,6 +134,119 @@ Deno.test("manifests not shaped as release.ts writes them are refused", () => {
   ];
   for (const text of bad) assertThrows(() => parseManifest(text));
   assertEquals(parseManifest(JSON.stringify(ok)).body, BODY);
+});
+
+Deno.test("replay: a manifest needs a signed seq, never lower than one seen", async () => {
+  const ok = { ...BODY, signature: "x" };
+  const { seq: _, ...noSeq } = ok;
+  for (
+    const bad of [
+      noSeq,
+      ...[0, -1, 1.5, "1", null, 2 ** 53].map((seq) => ({
+        ...ok,
+        seq,
+      })),
+    ]
+  ) {
+    assertThrows(() => parseManifest(JSON.stringify(bad)), Error, "seq");
+  }
+  // The highest seen is kept; equal is the same manifest read again.
+  assertEquals(checkSeq(5, ""), { ok: true, saved: "5" });
+  assertEquals(checkSeq(5, "5"), { ok: true, saved: "5" });
+  assertEquals(checkSeq(6, "5"), { ok: true, saved: "6" });
+  assertEquals(checkSeq(4, "5"), { ok: false, saved: "5" });
+  assertEquals(checkSeq(BODY.seq, "garbage"), {
+    ok: true,
+    saved: String(BODY.seq),
+  });
+  // The seq is signed: lowering it by hand breaks the signature.
+  const k = await keys();
+  const signed = await sign(BODY, k.pkcs8);
+  const { body, signature } = parseManifest(
+    JSON.stringify({ ...signed, seq: BODY.seq + 1 }),
+  );
+  assertEquals(await verifyManifest(body, signature, k.pub), false);
+});
+
+Deno.test("the committed release key is an Ed25519 public key", async () => {
+  const text = Deno.readTextFileSync(
+    new URL("./release-public-key.txt", import.meta.url),
+  );
+  const module = buildModule("1.0.0", text);
+  const key = /PUBLIC_KEY = "([^"]+)"/.exec(module)?.[1];
+  assert(key, "release-public-key.txt holds no key: builds would not update");
+  await crypto.subtle.importKey(
+    "raw",
+    Uint8Array.from(atob(key), (c) => c.charCodeAt(0)),
+    { name: "Ed25519" },
+    false,
+    ["verify"],
+  );
+});
+
+Deno.test("a signed rollout share is read, anything else refused", async () => {
+  const ok = { ...BODY, signature: "x" };
+  for (const rollout of [0, 10, 100]) {
+    assertEquals(
+      parseManifest(JSON.stringify({ ...ok, rollout })).body.rollout,
+      rollout,
+    );
+  }
+  for (const rollout of [-1, 101, 12.5, "50", null, true]) {
+    assertThrows(
+      () => parseManifest(JSON.stringify({ ...ok, rollout })),
+      Error,
+      "rollout",
+    );
+  }
+  // The share is signed: raising it by hand breaks the signature.
+  const k = await keys();
+  const signed = await sign({ ...BODY, rollout: 10 }, k.pkcs8);
+  const { body, signature } = parseManifest(
+    JSON.stringify({ ...signed, rollout: 100 }),
+  );
+  assertEquals(await verifyManifest(body, signature, k.pub), false);
+  const good = parseManifest(JSON.stringify(signed));
+  assert(await verifyManifest(good.body, good.signature, k.pub));
+});
+
+Deno.test("rollout draw: once per version, from 1 to 100", () => {
+  const first = rolloutDraw("", "1.1.0", () => 0.42);
+  assertEquals(first, { draw: 43, saved: "1.1.0:43" });
+  // Kept for the same version, whatever the random source says now.
+  assertEquals(rolloutDraw(first.saved, "1.1.0", () => 0.99), first);
+  // A new version draws again.
+  assertEquals(rolloutDraw(first.saved, "1.2.0", () => 0), {
+    draw: 1,
+    saved: "1.2.0:1",
+  });
+  assertEquals(rolloutDraw("", "1.1.0", () => 0.999999).draw, 100);
+  // Anything not written by Hune is drawn again.
+  for (const saved of ["1.1.0:0", "1.1.0:101", "1.1.0:x", "garbage", "1.1.0"]) {
+    assertEquals(rolloutDraw(saved, "1.1.0", () => 0.5).saved, "1.1.0:51");
+  }
+  // A pre-release version keeps its draw too.
+  assertEquals(
+    rolloutDraw("0.1.0-gecko.2:7", "0.1.0-gecko.2", () => 0.5).draw,
+    7,
+  );
+});
+
+Deno.test("rollout: the share of installs that take the release", () => {
+  assert(inRollout(BODY, 100)); // no rollout field: everyone
+  assert(inRollout({ ...BODY, rollout: 100 }, 100));
+  assert(inRollout({ ...BODY, rollout: 10 }, 10));
+  assert(!inRollout({ ...BODY, rollout: 10 }, 11));
+  assert(!inRollout({ ...BODY, rollout: 0 }, 1));
+  // Over many installs, the share is about what was signed.
+  let seed = 1;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let taken = 0;
+  for (let i = 0; i < 10_000; i++) {
+    const { draw } = rolloutDraw("", "1.1.0", random);
+    if (inRollout({ ...BODY, rollout: 25 }, draw)) taken++;
+  }
+  assert(taken > 2300 && taken < 2700, `${taken} of 10000 at 25 %`);
 });
 
 Deno.test("version order", () => {

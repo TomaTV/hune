@@ -2,8 +2,12 @@
 
 Status: decided (G11), CI part written, browser side built (2026-12-03),
 installer built and tested silently in CI (2026-12-03), updates that
-download only changed files built (2026-12-03, no update server yet), no
-release made yet (no release key).
+download only changed files built (2026-12-03, no update server yet),
+release workflow on `v*` tags with publishing to R2, update test,
+staged rollout and upstream watch written (2026-12-06, not run yet),
+release key made (2026-12-06: private key only in the environment
+`release`, public key in `hune/release-public-key.txt`), no release made
+yet.
 
 ## What Hune ships
 
@@ -109,8 +113,16 @@ without the browser in `HuneUpdateCore.mjs`, tested by
    `hune/version.json` into `hune/modules/HuneBuild.mjs` at packaging
    (`hune/apply.ts`, `buildModule`). WebCrypto checks it; no pref can
    change the key.
-3. **Version.** Semantic version order: `0.1.0-gecko.2` > `0.1.0-gecko.1`.
-   Not newer: nothing happens, an old download is removed.
+3. **Order and version.** The manifest carries a signed `seq`, the time
+   it was signed (UTC milliseconds, set by `release.ts sign`, higher at
+   every signing). Hune keeps the highest it has seen in `hune.update.seq`
+   and refuses a manifest with a lower one (one console line): an older
+   signed manifest served again, such as the one at 100 % after a rollout
+   was stopped at 0, is not taken. A manifest without `seq` is refused.
+   Then semantic version order: `0.1.0-gecko.2` > `0.1.0-gecko.1`. Not
+   newer: nothing happens, an old download is removed. A signed `rollout`
+   under 100 may hold the release back for this install, and a copy it
+   had already downloaded is then removed (see "Staged rollout").
 4. **Download.** The release's `…-windows-x86_64-portable.zip` (next to
    the manifest) is streamed into `<profile>/hune-update/`, never past the
    size the manifest gives, then read back to check its size and SHA-256.
@@ -319,9 +331,12 @@ command; checked end to end in both modes.
 
 - **Manifests:** Ed25519 key pair made with
   `deno run -A hune/release.ts keygen`. The private key goes only into the
-  repository secret `HUNE_RELEASE_KEY`; the public key into
-  `hune/release-public-key.txt` (`NONE-YET` today, so a release fails
-  closed). Losing the private key means shipping a new public key in a
+  secret `HUNE_RELEASE_KEY` of the GitHub environment `release` (never a
+  repository secret: a job outside that environment, run without
+  approval, must not be able to read it); the public key into
+  `hune/release-public-key.txt` (set 2026-12-06). Only the `release` job
+  of `release.yml` and `release-rollout.yml`, both in that environment,
+  sign. Losing the private key means shipping a new public key in a
   release signed with the old one, or asking users to reinstall.
 - **Windows binaries (Authenticode):** not signed yet. Without a signature
   SmartScreen warns on first launch. Options, in order of preference:
@@ -329,7 +344,13 @@ command; checked end to end in both modes.
   certificate, signing happens in their service from the CI artifact),
   then a paid OV certificate on a hardware token. No Microsoft signing
   service (project rule). To decide with Thomas before the first public
-  build.
+  build. `release.yml` holds the SignPath step, off: once SignPath
+  approves the project, set the repository variables `HUNE_SIGNPATH` =
+  `on`, `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`,
+  `SIGNPATH_POLICY_SLUG` and the secret `SIGNPATH_API_TOKEN`. It signs the
+  installer before the smoke test and the manifest, and checks the
+  signature; `hune.exe` inside the zip stays unsigned until the SignPath
+  project also signs files inside an archive.
 - **The installer** is the first file to sign: it is built by CI from
   Hune's own script (`hune/installer/hune.iss`), and it is what people
   download and run. Signing it after the build (SignPath signs the CI
@@ -362,8 +383,9 @@ Details: `docs/light.md`, "Optional packs"; `docs/connections.md`.
   set it to `true` (one line; `--full` still builds a full one). Before
   that, the bucket must hold the packs of the builds people will run.
 - **Publishing.** The Windows and release workflows upload the folder as
-  the artifact `hune-packs` when the package is light. Copy its files as
-  they are under `packs/` in the R2 bucket (`https://dl.hunebrowser.app/packs/`,
+  the artifact `hune-packs` when the package is light; the release
+  workflow's release job copies its files as they are under `packs/` in
+  the R2 bucket (`https://dl.hunebrowser.app/packs/`,
   `hune.packs.baseUrl`) **before** publishing the release. A build whose
   runtime did not change has the same packs (same SHA-256, same names),
   so most releases upload nothing new; never delete a pack an installed
@@ -388,23 +410,176 @@ Details: `docs/light.md`, "Optional packs"; `docs/connections.md`.
 
 ## How a release is made
 
-1. Update the version in `hune/version.json` (`0.1.0-gecko.N`) and the
-   journal.
-2. `git tag hune-gecko-v0.1.0-gecko.N && git push origin hune-gecko-v0.1.0-gecko.N`
-3. `.github/workflows/hune-gecko-release.yml` builds the zip, the
-   per-file set and the installer, smoke tests both (the installer
-   silently: install, upgrade, uninstall), writes and signs the manifest,
-   verifies it with the public key, and creates a **draft** release with
-   the installer, the zip, the per-file list and the manifest; the update
-   server's tree is the artifact `hune-updates`.
-4. A person downloads the draft, runs `TESTER.md`'s short list, and
-   publishes it, and copies the `hune-updates` artifact under `updates/`
-   in the R2 bucket at the same time, `hune-release.json` last (a manifest
-   must never name files not uploaded yet). Builds read
-   `https://dl.hunebrowser.app/updates/` by default: a release missing
-   from the bucket is a release nobody gets.
+**Versions.** Semantic versions, as `HuneUpdateCore.mjs` orders them:
+`1.0.1` a fix or a Firefox security update without other change, `1.1.0`
+new features or a new Floorp or Firefox major, `2.0.0` a redesign or a
+profile break. Tags are `v<version>` on the default branch (`main` from
+v1); a `release/1.x` branch only for a maintenance fix or a rollback (see
+"Rollback"). One stable channel; no beta channel yet.
 
-The workflow runs only on such a tag: it uses no CI time otherwise.
+**One command** (after updating `hune/version.json` and `JOURNAL.md` in a
+commit on the default branch, with its checks green):
+
+```
+git tag -a v1.0.1 -m "Hune 1.0.1" && git push origin v1.0.1
+```
+
+Add a line `rollout: <0-100>` to the tag's message to choose the first
+share of installs (see "Staged rollout"); without it a patch release goes
+to everyone at once and a minor or major one to 10 %. A **security
+release** always starts at 100 % (a `rollout:` line under 100 in its tag
+message stops the workflow with a plain message). A release is a security
+release when, since the previous release (`notes.ts securityReasons`):
+
+- a commit is in the area `security` (`security: what changes`);
+- or the tag's message has a line `security: true`;
+- or the Firefox runtime changed (`floorp-runtime.lock.json`, as the
+  upstream watch's `upstream: Floorp vX` pull requests do): it carries
+  Firefox's security fixes. A new Firefox major goes to 100 % too; lower
+  it afterwards with `release-rollout.yml` if needed.
+
+`.github/workflows/release.yml` then runs, on that tag only:
+
+1. **Guards** (Linux, about a minute), each failing with a plain message:
+   `release-public-key.txt` still `NONE-YET`; the tag is not `v` +
+   `hune/version.json`; the commit is on neither the default branch nor a
+   `release/*` branch; a check run on the commit failed or is still
+   running (wait, then re-run the workflow). It finds the previous
+   release (the latest published one), the first rollout share
+   (`release.ts initial-rollout`, which prints why a release is a security
+   release) and writes the notes (`hune/notes.ts markdown`: commit
+   subjects since the previous tag, grouped by `area:`, people-facing
+   areas first, `ci`/`docs`/`qa`/`site` last, and "Built on Firefox X"
+   when the runtime changed).
+2. **Build** (Windows, no secret of the release): `check.ts` and
+   `test:host`, the package, the per-file set, the installer (signed by
+   SignPath when that is on, see "Signing"), the smoke tests,
+   `strings.ts --check`, the installer's silent test and the manifest's
+   body with its `rollout`, **not signed**. Then a **draft** GitHub
+   release with the notes, the installer, the zip and the per-file list.
+3. **Release**, in the GitHub environment `release`, which waits for a
+   reviewer: download the draft, run `TESTER.md`'s short list, then
+   approve the job in the run. Only then is the release key read: the job
+   (Windows) signs the manifest (`release.ts sign`, which stamps `seq`)
+   and checks the signature, then runs the **update test**: the previous
+   release's portable zip, unpacked, updates itself to this one from a
+   local copy of the update server (`hune/update-smoke.ts`: manifest,
+   signature, download or changed files, restart, folder swapped, no
+   leftover, "update installed"); not for the first release. It adds the
+   manifest to the draft, copies to the R2 bucket `packs/` (light
+   builds), `updates/files/`, the list and the zip, publishes the GitHub
+   release, and writes `updates/hune-release.json` **last** (a manifest
+   never names a file not there yet), then reads it back from
+   `dl.hunebrowser.app`. A failed update test stops it before anything is
+   published.
+4. **Site**: a pull request on the `site` branch adds the release on top
+   of the site's release notes (`site/content/roadmap.js`, `notes.ts
+   site`), to reword for people before merging.
+
+Nothing runs without such a tag. A re-run replaces its own draft and
+never touches a published release.
+
+### Setup (once)
+
+- **Release key** (done 2026-12-06). `deno run -A hune/release.ts
+  keygen`; the private key into the secret `HUNE_RELEASE_KEY` of the
+  environment `release` (`gh secret set HUNE_RELEASE_KEY --env release
+  --repo hune-browser/hune`, pasted at the prompt, never in a file or a
+  chat; never a repository secret, and `gh secret delete
+  HUNE_RELEASE_KEY --repo hune-browser/hune` if one was ever set), the
+  public key into `hune/release-public-key.txt`, committed. Keep a copy
+  of the private key in the password manager.
+- **Environment `release`**: required reviewer TomaTV, deployments only
+  from tags `v*` and the branches `main` and `release/*` (custom policy,
+  nothing else). Set with:
+  ```
+  gh api -X PUT repos/hune-browser/hune/environments/release --input - <<'EOF'
+  {"reviewers":[{"type":"User","id":<TomaTV's user id: gh api users/TomaTV --jq .id>}],
+   "deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+  EOF
+  gh api -X POST repos/hune-browser/hune/environments/release/deployment-branch-policies -f name='v*' -f type=tag
+  gh api -X POST repos/hune-browser/hune/environments/release/deployment-branch-policies -f name=main -f type=branch
+  gh api -X POST repos/hune-browser/hune/environments/release/deployment-branch-policies -f name='release/*' -f type=branch
+  gh api repos/hune-browser/hune/environments/release/deployment-branch-policies --jq '.branch_policies[] | [.type, .name] | @tsv'
+  ```
+  Its secrets: `HUNE_RELEASE_KEY` (above), `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (`gh secret set <name> --env
+  release --repo hune-browser/hune`). The R2 key is an R2 API token with
+  "Object Read & Write" on the bucket `hune-dl` only. Variable
+  `R2_BUCKET` if the bucket is not `hune-dl`.
+- **Rulesets** (set 2026-12-06, no bypass): "Protect gecko and main",
+  "Protect release tags" (tags `v*`: no deletion, no update) and "Protect
+  release branches" (`release/*`: no deletion, no force push). A tag that
+  could be moved would let a release run on another commit under a name
+  already approved; a wrong tag means a new version number. Check: `gh api repos/hune-browser/hune/rulesets --jq '.[] |
+  [.id, .name, .target, .enforcement] | @tsv'`.
+- **Site pull requests** and the upstream watch's pull requests: either
+  the repository setting "Allow GitHub Actions to create and approve pull
+  requests", or a fine-grained token (contents and pull requests: write,
+  this repository) in the secret `HUNE_BOT_TOKEN`, which also lets those
+  pull requests start the checks.
+
+### Staged rollout
+
+The manifest may carry `rollout`, 0 to 100, signed with the rest (absent:
+100). Each install draws a number from 1 to 100 once per version, keeps it
+in `hune.update.rolloutDraw` (`<version>:<n>`), and takes the release only
+when that number is at most `rollout`; otherwise nothing is downloaded, a
+copy already downloaded (before the share was lowered) is removed, and
+the console says so. Nothing is sent anywhere. Installs older than the
+first build with this code ignore the field and take every release.
+
+To widen it (or stop it with 0), after the release is published:
+
+```
+gh workflow run release-rollout.yml --ref main -f version=1.1.0 -f rollout=50
+```
+
+`release-rollout.yml` runs only from `main` or a `release/*` branch, in
+the environment `release` (so it waits for approval), in its own
+concurrency group: a rollout to 0 never waits behind a release workflow
+waiting for its own approval. It reads the manifest from the bucket,
+checks it is that version and signed by the release key, signs it again
+with the new share (a new, higher `seq`: installs that saw it refuse the
+earlier manifest if it is served again), checks the bucket's manifest has
+not changed meanwhile, and writes it back to the bucket and to the GitHub
+release. Usual course for a minor: 10 % for a day, then 50 %, then 100 %.
+Security releases (see "How a release is made"): 100 % from the start.
+
+### Rollback
+
+Hune never installs an older version (`compareVersions`), so going back
+is a new, higher version.
+
+1. **Stop the spread**: `gh workflow run release-rollout.yml --ref main
+   -f version=<N> -f rollout=0`. Installs that have not taken N yet stop
+   there; a copy already downloaded is removed at their next launch.
+2. **Republish N-1's content as N+1**:
+   ```
+   git switch -c release/<N+1> v<N-1>
+   # hune/version.json: N+1; JOURNAL.md: why
+   git commit -am "release: <N+1> brings back <N-1> (rollback of <N>)"
+   git tag -a v<N+1> -m "Hune <N+1>, rollback of <N>" -m "rollout: 100"
+   git push origin release/<N+1> v<N+1>
+   ```
+   The guard accepts a commit on a `release/*` branch. Installs on N and
+   those still on N-1 both move to N+1.
+3. **Not when N changed the Firefox runtime.** A profile used by a newer
+   Firefox refuses an older one (Firefox's downgrade protection makes a
+   new, empty profile). If N moved `floorp-runtime.lock.json`, keep N's
+   lock in N+1 and revert only Hune's own files, or fix forward.
+4. Then fix on the default branch, and release N+2 from there as usual.
+   Never delete anything under `files/` or `packs/` in the bucket: an
+   installed build may still ask for it.
+
+### Upstream watch
+
+`.github/workflows/upstream-watch.yml` runs `hune/upstream.ts status` every
+6 hours: one open issue labelled `upstream` says when Firefox shipped a
+release newer than the runtime (`security: Firefox X is out`) or Floorp a
+newer release, and a pull request `upstream: Floorp vX` is opened when
+Floorp published one (`docs/upstream.md`), once per Floorp release: a pull
+request from that branch, open or closed, is never opened again.
 
 ### Domain setup (once)
 
@@ -412,10 +587,15 @@ The workflow runs only on such a tag: it uses no CI time otherwise.
 
 1. `hunebrowser.app`: the site (`site/`, every route static; `SITE_URL`
    defaults to it).
-2. R2 bucket with the custom domain `dl.hunebrowser.app`, public read.
-   Paths: `updates/` (this file), `packs/` (optional packs of light
-   builds, "Optional packs" above) and `wallpapers/` (`hune.wallpaper.packUrl`, empty
-   until photos are chosen).
+2. R2 bucket `hune-dl` (created 2026-12-06, Western Europe) with the
+   custom domain `dl.hunebrowser.app`, public read through that domain
+   only (no `r2.dev` address): `npx wrangler r2 bucket domain add hune-dl
+   --domain dl.hunebrowser.app --zone-id <hunebrowser.app's zone ID>
+   --min-tls 1.2`. Paths: `updates/` (this file), `packs/` (optional
+   packs of light builds, "Optional packs" above) and `wallpapers/`
+   (`hune.wallpaper.packUrl`, empty until photos are chosen). The free
+   tier holds 10 GB: every runtime update adds about 170 MB under
+   `files/`, which is never pruned.
 3. No database, no account service: everything served is a static file
    checked by its signature or hash.
 
@@ -428,8 +608,18 @@ The workflow runs only on such a tag: it uses no CI time otherwise.
 - In the running Hune build (Firefox 161), WebCrypto verified a manifest
   signed by `release.ts` (`true`) and rejected a tampered body (`false`):
   the browser side can check signatures without new code in the engine.
-- The release workflow itself has not run (no tag pushed; it would also
-  fail closed without the secret and public key).
+- The release workflow itself has not run (no tag pushed).
+- 2026-12-06, after an independent review: the release key moved to the
+  environment `release` (`hune/release_workflow_test.ts` checks that no
+  job outside it reads it or the R2 keys, that signing, the update test
+  and publishing run in that order in one approved job, the rollout
+  workflow's own group and refs, the upstream watch's `gh pr list --state
+  all`, and checkouts without credentials unless the job pushes; it fails
+  on the workflows before the fix). `hune/update_check_test.ts` runs the
+  real `HuneUpdate.sys.mjs` check with faked browser services: a replayed
+  manifest (lower `seq`) is refused, an install held back by a rollout
+  removes its downloaded copy (both fail on the module before the fix).
+  `actionlint` 1.7.12 clean on the three workflows (without shellcheck).
 - 2026-12-03, updater in the browser (Windows test build, headless, local
   server, throwaway key made in the session's scratchpad and not kept):
   a manifest signed by another key is refused with one console line, no

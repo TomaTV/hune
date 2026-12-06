@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune perfmon</title>
+<style>
+/*TOKENS*/
+:root {
+  --c-hune: var(--dusk); --c-zen: #4F8F7A; --c-firefox: #D2693C; --c-floorp: #3F7FBF;
+  --c-chrome: #C99A2E; --c-edge: #2E9CA6; --c-brave: #B5546A; --c-arc: #8A6FC0;
+}
+:root[hune-theme="night"] {
+  --c-zen: #7FCDB4; --c-firefox: #F09A6C; --c-floorp: #8DB8EE;
+  --c-chrome: #E8C46A; --c-edge: #6FD0D8; --c-brave: #E98EA2; --c-arc: #B9A5EC;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--t-body)/var(--l-body) var(--font-sans); }
+main { max-width: 1100px; margin: 0 auto; padding: var(--s-5) var(--s-4) var(--s-7); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-bottom: var(--s-5); }
+h1 { font-size: var(--t-xl); line-height: var(--l-xl); margin: 0 auto 0 0; font-weight: 600; }
+h1 small { font: var(--t-sm)/var(--l-sm) var(--font-mono); color: var(--muted); margin-left: var(--s-2); }
+button, select { font: var(--t-ui)/var(--l-ui) var(--font-sans); height: var(--h-md); padding: 0 var(--s-4); border-radius: var(--r-control); border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); cursor: pointer; }
+button:hover { background: var(--hover); }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+button.rec { border-color: var(--danger); color: var(--danger); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--s-3); margin-bottom: var(--s-5); }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-tile); padding: var(--s-4); }
+.tile h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-3); font-size: var(--t-lg); line-height: var(--l-lg); font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--col); }
+.tile h2 span { margin-left: auto; font: var(--t-xs)/var(--l-xs) var(--font-mono); color: var(--muted); font-weight: 400; }
+.big { font-size: var(--t-xl); line-height: var(--l-xl); font-weight: 600; }
+.big small { font-size: var(--t-sm); color: var(--muted); font-weight: 400; margin-left: 4px; }
+.row { display: grid; grid-template-columns: 1fr auto auto auto; gap: var(--s-2) var(--s-3); font: var(--t-xs)/var(--l-xs) var(--font-mono); color: var(--text-2); margin-top: var(--s-2); }
+.row b { color: var(--muted); font-weight: 400; }
+.row i { font-style: normal; text-align: right; }
+.card { background: var(--page); border: 1px solid var(--border); border-radius: var(--r-tile); padding: var(--s-4); margin-bottom: var(--s-4); }
+.card h3 { margin: 0 0 var(--s-3); font-size: var(--t-body); font-weight: 600; }
+.card h3 span { color: var(--muted); font-weight: 400; font-size: var(--t-sm); margin-left: var(--s-2); }
+canvas { width: 100%; height: 240px; display: block; }
+.empty { color: var(--muted); padding: var(--s-6) 0; text-align: center; }
+.note { color: var(--muted); font-size: var(--t-sm); line-height: var(--l-sm); margin-top: var(--s-5); }
+#tip { position: fixed; pointer-events: none; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-2); padding: var(--s-2) var(--s-3); font: var(--t-xs)/var(--l-xs) var(--font-mono); display: none; z-index: 5; white-space: pre; }
+.sr { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Hune perfmon <small id="meta"></small></h1>
+    <label class="sr" for="win">Window</label>
+    <select id="win">
+      <option value="120">Last 2 min</option>
+      <option value="300">Last 5 min</option>
+      <option value="900" selected>Last 15 min</option>
+      <option value="3600">Last hour</option>
+    </select>
+    <button id="rec" type="button">Start a session</button>
+    <button id="csv" type="button" hidden>CSV</button>
+    <button id="json" type="button" hidden>JSON</button>
+    <button id="theme" type="button" aria-label="Day or night">Day / night</button>
+  </header>
+  <section class="tiles" id="tiles" aria-live="off"></section>
+  <section class="card"><h3>Memory <span>private working set of the process tree, MB</span></h3><canvas id="ram" role="img" aria-label="Memory over time"></canvas></section>
+  <section class="card"><h3>CPU <span>percent of the whole machine</span></h3><canvas id="cpu" role="img" aria-label="CPU over time"></canvas></section>
+  <p class="note" id="note"></p>
+</main>
+<div id="tip"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement;
+const MB = 1048576;
+let theme = null;
+try { theme = localStorage.getItem("perfmon-theme"); } catch {}
+if (!theme) theme = matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
+const applyTheme = () => { if (theme === "night") root.setAttribute("hune-theme", "night"); else root.removeAttribute("hune-theme"); };
+applyTheme();
+$("theme").onclick = () => { theme = theme === "night" ? "day" : "night"; try { localStorage.setItem("perfmon-theme", theme); } catch {} applyTheme(); draw(); };
+
+let samples = [], labels = {}, order = [], cores = 1, session = { active: false, n: 0, has: false }, stats = {};
+let since = 0;
+
+const fmtMB = (b) => b >= 1024 * MB ? (b / 1024 / MB).toFixed(2) + " GB" : Math.round(b / MB) + " MB";
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+
+async function poll() {
+  try {
+    const r = await fetch(`/api/live?since=${since}&window=${$("win").value}`);
+    const d = await r.json();
+    labels = d.labels; order = d.order; cores = d.cores; session = d.session; stats = d.stats;
+    for (const s of d.samples) { samples.push(s); since = Math.max(since, s.t); }
+    const cut = Date.now() - 3600e3;
+    while (samples.length && samples[0].t < cut) samples.shift();
+    $("meta").textContent = `${cores} cores, every ${d.interval} s`;
+    render();
+  } catch { $("meta").textContent = "server not reachable"; }
+}
+function render() {
+  const ids = order.filter((id) => stats[id]);
+  $("tiles").innerHTML = ids.length ? ids.map((id) => {
+    const s = stats[id], r = s.ram, c = s.cpu;
+    return `<article class="tile" style="--col:var(--c-${id})"><h2><i class="dot"></i>${labels[id]}<span>${s.procs.cur} processes</span></h2>
+      <div class="big">${fmtMB(r.cur)}<small>memory</small></div>
+      <div class="row"><b></b><b>min</b><b>avg</b><b>max</b><b>Memory</b><i>${fmtMB(r.min)}</i><i>${fmtMB(r.avg)}</i><i>${fmtMB(r.max)}</i>
+      <b>Commit</b><i>${fmtMB(s.commit.min)}</i><i>${fmtMB(s.commit.avg)}</i><i>${fmtMB(s.commit.max)}</i>
+      <b>CPU ${c.cur.toFixed(1)}%</b><i>${c.min.toFixed(1)}%</i><i>${c.avg.toFixed(1)}%</i><i>${c.max.toFixed(1)}%</i></div></article>`;
+  }).join("") : `<div class="empty">No browser running. Open one: it shows up here within a few seconds.</div>`;
+  const rec = $("rec");
+  rec.textContent = session.active ? `Stop session (${session.n} samples)` : "Start a session";
+  rec.className = session.active ? "rec" : "primary";
+  $("csv").hidden = $("json").hidden = !session.has;
+  $("note").textContent = "Memory is the private working set summed over each browser's process tree, as Task Manager shows it. Several windows or profiles of one browser add up. Numbers come from Windows counters, read once per tick.";
+  draw();
+}
+function draw() { chart($("ram"), (b) => b.ram / MB, (v) => Math.round(v) + " MB"); chart($("cpu"), (b) => b.cpu, (v) => v.toFixed(v < 10 ? 1 : 0) + "%"); }
+const hover = {};
+function chart(cv, pick, fmt) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const span = Number($("win").value) * 1000, t1 = Date.now(), t0 = t1 - span;
+  const vis = samples.filter((s) => s.t >= t0);
+  const ids = order.filter((id) => vis.some((s) => s.browsers[id]));
+  let max = 0; for (const s of vis) for (const id of ids) if (s.browsers[id]) max = Math.max(max, pick(s.browsers[id]));
+  max = niceMax(max || 1);
+  const L = 52, B = 20, T = 6, R = 8, pw = w - L - R, ph = h - B - T;
+  g.font = "11px " + css("--font-mono"); g.textBaseline = "middle";
+  g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ph - (ph * i) / 4; g.beginPath(); g.moveTo(L, y + .5); g.lineTo(w - R, y + .5); g.stroke();
+    g.textAlign = "right"; g.fillText(fmt(max * i / 4), L - 6, y);
+  }
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  for (let i = 0; i <= 4; i++) { const t = t0 + span * i / 4; g.fillText(new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: span <= 300e3 ? "2-digit" : undefined }), L + pw * i / 4, h - 4); }
+  const X = (t) => L + pw * (t - t0) / span, Y = (v) => T + ph - ph * v / max;
+  g.lineWidth = 2; g.lineJoin = "round";
+  for (const id of ids) {
+    g.strokeStyle = css("--c-" + id); g.beginPath(); let pen = false, last = 0;
+    for (const s of vis) { const b = s.browsers[id]; if (!b || (pen && s.t - last > 6000)) { pen = false; } if (!b) continue; const x = X(s.t), y = Y(pick(b)); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; last = s.t; }
+    g.stroke();
+  }
+  cv.onmousemove = (e) => {
+    const x = e.offsetX, t = t0 + (x - L) / pw * span; let best = null;
+    for (const s of vis) if (!best || Math.abs(s.t - t) < Math.abs(best.t - t)) best = s;
+    const tip = $("tip");
+    if (!best || x < L) { tip.style.display = "none"; return; }
+    tip.textContent = new Date(best.t).toLocaleTimeString() + "\n" + ids.filter((id) => best.browsers[id]).map((id) => labels[id].padEnd(8) + fmt(pick(best.browsers[id]))).join("\n");
+    tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 8 + "px";
+  };
+  cv.onmouseleave = () => { $("tip").style.display = "none"; };
+}
+function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.5, 2, 3, 5, 10]) if (v <= m * p) return m * p; return 10 * p; }
+
+$("rec").onclick = async () => { await fetch(session.active ? "/api/session/stop" : "/api/session/start", { method: "POST" }); poll(); };
+$("csv").onclick = () => { location.href = "/api/session.csv"; };
+$("json").onclick = () => { location.href = "/api/session.json"; };
+$("win").onchange = () => { draw(); poll(); };
+addEventListener("resize", draw);
+poll(); setInterval(poll, 1500);
+</script>
+</body>
+</html>

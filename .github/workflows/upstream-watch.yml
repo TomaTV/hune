@@ -1,0 +1,201 @@
+# Upstream watch (gecko/docs/upstream.md), every 6 hours on the default
+# branch, a minute of Linux each time.
+#
+#   watch  runs `hune/upstream.ts status --json` and keeps one open issue
+#          labelled "upstream": "security: Firefox X is out" when Firefox
+#          has shipped a release newer than the runtime (the security
+#          signal), "upstream: Floorp X is out" when only Floorp moved.
+#          The issue is retitled and commented when the news changes, and
+#          closed when Hune is up to date.
+#   bump   when Floorp has published a release newer than the pinned one,
+#          runs `upstream.ts update <tag> --write` (which also moves the
+#          Firefox runtime Floorp locks) and opens a pull request, a draft
+#          when files conflict, once per Floorp release.
+#
+# Pull requests opened with the workflow's own token start no checks
+# (GitHub's rule); a token in the secret HUNE_BOT_TOKEN (contents and pull
+# requests, write) makes them run. Without it, the repository setting
+# "Allow GitHub Actions to create and approve pull requests" must be on.
+
+name: Upstream watch
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      floorp-behind: ${{ steps.status.outputs.floorp_behind }}
+      floorp-latest: ${{ steps.status.outputs.floorp_latest }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.x
+
+      - name: Status
+        id: status
+        run: |
+          code=0
+          deno run -A hune/upstream.ts status --json > "$RUNNER_TEMP/status.json" || code=$?
+          if [ "$code" != 0 ] && [ "$code" != 10 ]; then
+            echo "::error::upstream.ts status failed ($code)"; exit 1
+          fi
+          cat "$RUNNER_TEMP/status.json"
+          latest="$(jq -r .floorp.latest "$RUNNER_TEMP/status.json")"
+          if ! [[ "$latest" =~ ^v[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "::error::Floorp tag '$latest' not understood"; exit 1
+          fi
+          {
+            echo "floorp_behind=$(jq -r .floorp.behind "$RUNNER_TEMP/status.json")"
+            echo "floorp_latest=$latest"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: One issue for the news
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          s="$RUNNER_TEMP/status.json"
+          ff_latest="$(jq -r .firefox.latest "$s")"
+          ff_runtime="$(jq -r .runtime.firefox "$s")"
+          fl_latest="$(jq -r .floorp.latest "$s")"
+          fl_pinned="$(jq -r .floorp.pinned "$s")"
+          title=""
+          if [ "$(jq -r .firefox.behind "$s")" = true ]; then
+            title="security: Firefox $ff_latest is out, Hune's runtime is Firefox $ff_runtime"
+          elif [ "$(jq -r .floorp.behind "$s")" = true ]; then
+            title="upstream: Floorp $fl_latest is out, Hune pins $fl_pinned"
+          fi
+          gh label create upstream --repo "$GITHUB_REPOSITORY" --color C2410C \
+            --description "Firefox or Floorp moved (upstream watch)" --force
+          gh issue list --repo "$GITHUB_REPOSITORY" --label upstream --state open --json number,title > "$RUNNER_TEMP/open.json"
+          number="$(jq -r '.[0].number // empty' "$RUNNER_TEMP/open.json")"
+          current="$(jq -r '.[0].title // empty' "$RUNNER_TEMP/open.json")"
+          if [ -z "$title" ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
+                --comment "Up to date: runtime Firefox $ff_runtime (latest $ff_latest), Floorp $fl_pinned (latest $fl_latest)."
+            fi
+            exit 0
+          fi
+          body="$(cat <<EOF
+          The upstream watch (\`.github/workflows/upstream-watch.yml\`) found:
+
+          | | Hune | Latest |
+          | --- | --- | --- |
+          | Firefox (runtime) | $ff_runtime | $ff_latest |
+          | Floorp | $fl_pinned | $fl_latest |
+          | Floorp-Runtime build | $(jq -r .runtime.locked "$s") | $(jq -r .runtime.newest "$s") |
+
+          What to do: \`gecko/docs/upstream.md\`.
+
+          1. Read Mozilla's advisory for Firefox $ff_latest: https://www.mozilla.org/security/known-vulnerabilities/firefox/
+             Nothing rated high or critical: note it in \`gecko/JOURNAL.md\` and wait for Floorp.
+          2. Floorp has published a release with that runtime: the watch opens a pull request
+             \`upstream: Floorp ...\`; finish it (conflicts, \`strings.ts\`, \`rename.ts\`, checks),
+             then a patch release (\`gecko/docs/releases.md\`, "How a release is made").
+          3. Floorp has not built it yet: Hune cannot ship the fix without compiling Gecko.
+             Say so in the release notes and in \`gecko/HANDOFF.md\`.
+
+          This issue is updated by the watch and closed when Hune is up to date.
+          EOF
+          )"
+          if [ -z "$number" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --label upstream --title "$title" --body "$body"
+          elif [ "$current" != "$title" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "Now: $title"
+          fi
+
+  bump:
+    needs: watch
+    if: ${{ needs.watch.outputs.floorp-behind == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      FLOORP: ${{ needs.watch.outputs.floorp-latest }}
+      BRANCH: upstream/floorp-${{ needs.watch.outputs.floorp-latest }}
+      BASE: ${{ github.event.repository.default_branch }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    steps:
+      # Credentials kept: this job pushes the branch of its pull request.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: gecko
+          token: ${{ secrets.HUNE_BOT_TOKEN || github.token }}
+
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.x
+
+      - name: Update to the new Floorp and open a pull request
+        env:
+          GH_TOKEN: ${{ secrets.HUNE_BOT_TOKEN || github.token }}
+        run: |
+          # Once per Floorp release: a pull request already opened for it,
+          # even closed (its branch may be deleted), is not opened again.
+          prs="$(gh pr list --repo "$GITHUB_REPOSITORY" --state all --head "$BRANCH" --json number --jq length)"
+          if [ "$prs" != 0 ]; then
+            echo "::notice::A pull request from $BRANCH exists (open or closed): nothing to do."
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            echo "::notice::$BRANCH already exists: nothing to do."
+            exit 0
+          fi
+          code=0
+          deno run -A hune/upstream.ts update "$FLOORP" --write > "$RUNNER_TEMP/update.txt" || code=$?
+          cat "$RUNNER_TEMP/update.txt"
+          if [ "$code" != 0 ] && [ "$code" != 1 ]; then
+            echo "::error::upstream.ts update failed ($code)"; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add -A .
+          git commit -m "upstream: Floorp $FLOORP"
+          git push origin "$BRANCH"
+          draft=()
+          state="merged cleanly"
+          if [ "$code" = 1 ]; then
+            draft=(--draft)
+            state="has conflicts (markers written, listed below)"
+          fi
+          {
+            echo "Floorp published $FLOORP. \`hune/upstream.ts update $FLOORP --write\` $state."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/update.txt"
+            echo '```'
+            echo
+            echo "Left to a person (gecko/docs/upstream.md, after --write): resolve conflicts, \`hune/strings.ts\` then \`--check\`, \`hune/rename.ts --check\`, \`deno install\`, \`hune/check.ts\`, \`deno task test:host\`, a Windows CI run, \`JOURNAL.md\`. Then a patch release."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base "$BASE" --head "$BRANCH" "${draft[@]}" \
+            --title "upstream: Floorp $FLOORP" --body-file "$RUNNER_TEMP/body.md"

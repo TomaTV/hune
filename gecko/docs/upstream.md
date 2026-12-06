@@ -91,8 +91,26 @@ After a runtime change the package log says `runtime fix skipped, text not
 found` when upstream changed that code: check whether upstream fixed the
 bug, and remove the entry if so.
 
-## Not automated
+## Scheduled watch
 
-No scheduled job runs `status`: the CI budget is for Windows builds only.
-Adding one is a few lines (a daily `ubuntu-latest` job running
-`hune/upstream.ts status`, failing on exit 10) when the budget allows.
+`.github/workflows/upstream-watch.yml` runs `hune/upstream.ts status --json`
+every 6 hours on the default branch (Linux, about a minute; also by hand:
+`gh workflow run upstream-watch.yml`):
+
+- **One issue**, labelled `upstream`: `security: Firefox X is out, Hune's
+  runtime is Firefox Y` when Firefox is ahead of the runtime (exit 10, the
+  security signal), otherwise `upstream: Floorp X is out` when only Floorp
+  moved. When the news changes the issue is retitled and commented (a
+  notification); when Hune is up to date it is closed. Its body holds the
+  three steps of "Check" above.
+- **One pull request per Floorp release**: when Floorp published a release
+  newer than the pin, `upstream.ts update <tag> --write` runs on a branch
+  `upstream/floorp-<tag>` and a pull request `upstream: Floorp <tag>` is
+  opened, a draft when files conflict (markers written, listed); never
+  twice, even when the first was closed (`gh pr list --state all`). The
+  steps after `--write` above stay with a person, then a patch release
+  (`docs/releases.md`), a security release when the Firefox runtime moved
+  (100 % at once).
+
+Pull requests opened with the workflow's own token start no checks; see
+`docs/releases.md`, "Setup", for `HUNE_BOT_TOKEN`.
