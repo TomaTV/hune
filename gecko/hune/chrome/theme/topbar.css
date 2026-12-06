@@ -381,3 +381,70 @@
   background-color: var(--hune-dusk);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 15c4-5 8-5 12-2s5 2 6 1M3 19c4-3 8-3 12-1M7 9c3-3 6-3 9-1'/%3E%3C/svg%3E") center / 40px no-repeat;
 }
+
+/* ------------------------------------------------------------ top bar modes */
+
+/* With the address in the sidebar the top bar is normal (44 px), reduced
+   (32 px: navigation, menu, Windows buttons) or hidden (hune-topbar-mode,
+   set by hune-theme/layout.ts). Alone on top it is always normal. */
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-topbar-mode="reduced"] {
+  --hune-bar: 32px;
+}
+
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-topbar-mode="hidden"] #nav-bar {
+  position: relative;
+  min-height: 4px !important;
+  height: 4px !important;
+  max-height: 4px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+/* Its buttons are in the sidebar now; the Windows buttons come back when the
+   pointer reaches the top edge. */
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-topbar-mode="hidden"] #nav-bar > :not(.titlebar-buttonbox-container) {
+  display: none !important;
+}
+
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-topbar-mode="hidden"] .titlebar-buttonbox-container {
+  position: fixed;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity var(--hune-anim) var(--hune-ease-soft);
+}
+
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-topbar-mode="hidden"] :is(#nav-bar:hover, #titlebar:hover) .titlebar-buttonbox-container,
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-topbar-mode="hidden"] .titlebar-buttonbox-container:hover {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------ domain in the sidebar */
+
+/* In the sidebar the field shows the domain only (hune-theme/topbar.ts
+   keeps the label); editing shows the whole address. */
+#hune-urlbar-domain {
+  display: none;
+}
+
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-urlbar-domain] #urlbar:not([focused], [open]) #urlbar-input-container {
+  position: relative;
+}
+
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-urlbar-domain] #urlbar:not([focused], [open]) #urlbar-input {
+  color: transparent !important;
+}
+
+:root[hune-theme][hune-urlbar-position="sidebar"][hune-urlbar-domain] #urlbar:not([focused], [open]) #hune-urlbar-domain {
+  display: block;
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 36px 8px;
+  line-height: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--hune-text);
+}

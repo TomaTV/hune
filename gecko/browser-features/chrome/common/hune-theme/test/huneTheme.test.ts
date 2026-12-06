@@ -22,7 +22,13 @@ import {
   spaceShortcut,
 } from "../controller.ts";
 import { pickLang, tr, trCount } from "../locale.ts";
-import { opensLayoutMenu, placeUrlbar } from "../topbar.ts";
+import {
+  domainOf,
+  opensLayoutMenu,
+  parseUrlbarAlign,
+  parseUrlbarWidth,
+  placeUrlbar,
+} from "../topbar.ts";
 import { sleepingTitle } from "../sleeping-titles.ts";
 import {
   assertEquals,
@@ -100,6 +106,45 @@ function testLocale(): void {
   assertEquals(tr("Today", "fr"), "Aujourd'hui", "translated");
   assertEquals(tr("Today", "en"), "Today", "English kept");
   assertEquals(tr("Unknown words", "fr"), "Unknown words", "falls back");
+}
+
+function testUrlbarAlignAndWidth(): void {
+  const card = { left: 260, right: 1600 };
+  const left = placeUrlbar(card, 100, 1500, 720, 8, "left");
+  assertEquals(left.left, 260, "CA-01 : left starts with the page");
+  const centre = placeUrlbar(card, 100, 1500, 720, 8, "center");
+  assertEquals(centre.left, 260 + (1492 - 260 - 720) / 2, "CA-01 : centre");
+  const right = placeUrlbar(card, 100, 1500, 720, 8, "right");
+  assertEquals(
+    right.left + right.width,
+    1492,
+    "CA-01 : right ends at the buttons",
+  );
+  assertEquals(
+    placeUrlbar(card, 100, 1500, 900).width,
+    900,
+    "CA-01 : width pref",
+  );
+  const tight = placeUrlbar(
+    { left: 260, right: 700 },
+    100,
+    900,
+    720,
+    8,
+    "right",
+  );
+  assertEquals(tight.left, 260, "CA-01 : no room to move");
+  assertEquals(parseUrlbarAlign("center"), "center", "CA-01 : align center");
+  assertEquals(parseUrlbarAlign("x"), "left", "CA-01 : align default");
+  assertEquals(parseUrlbarWidth(100), 360, "CA-01 : width floor");
+  assertEquals(parseUrlbarWidth(5000), 1200, "CA-01 : width ceiling");
+  assertEquals(parseUrlbarWidth("a"), 720, "CA-01 : width default");
+  assertEquals(
+    domainOf("https://www.example.org/a/b?c=1"),
+    "example.org",
+    "CA-01 : domain only",
+  );
+  assertEquals(domainOf("about:newtab"), "", "CA-01 : no domain on about:");
 }
 
 function testPlaceUrlbar(): void {
@@ -346,6 +391,11 @@ export async function runAllTests(): Promise<void> {
     { name: "day groups", fn: testDayGroups },
     { name: "locale", fn: testLocale },
     { name: "placeUrlbar", fn: testPlaceUrlbar },
+    {
+      name:
+        "CA-01 : the address aligns left, centre or right, and shows its domain",
+      fn: testUrlbarAlignAndWidth,
+    },
     { name: "CA-01 : layout menu target", fn: testLayoutMenuTarget },
     { name: "sleepingTitle", fn: testSleepingTitle },
     { name: "parseShortcuts", fn: testParseShortcuts },

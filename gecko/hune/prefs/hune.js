@@ -331,10 +331,6 @@ pref("hune.theme.mode", "system");
 pref("hune.compact.enabled", false);
 // What compact mode hides: "full" (tabs and top bar), "top" or "left".
 pref("hune.compact.mode", "full");
-// Length in ms of the sidebar/compact motion and the slides of the hidden
-// bars: one calm motion (.da/tokens.css, --ease-wind). 0 turns it off,
-// 1000 is the longest.
-pref("hune.ui.animation.duration", 220);
 // Hune's own shortcuts changed or turned off in Settings > Shortcuts
 // (palette, compact, history): JSON, empty means Firefox's keys
 // (browser-features/chrome/common/hune-theme/shortcuts.ts).

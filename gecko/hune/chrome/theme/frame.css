@@ -21,7 +21,7 @@
   --hune-ease-soft: cubic-bezier(.2, .8, .2, 1);
   --hune-bar: 44px;
   --hune-gap: 8px;
-  /* Set from hune.ui.animation.duration by hune-theme (220ms by default). */
+  /* Set from hune.ui.animationMs by hune-theme (240ms by default). */
   --hune-anim: 220ms;
 }
 

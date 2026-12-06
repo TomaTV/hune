@@ -13,8 +13,40 @@ import type { Span, UrlbarPlace } from "./types.ts";
 
 export const PLACED_ATTR = "hune-urlbar-placed";
 
-/** Widest the address field gets, in CSS pixels. */
+/** Widest the address field gets, in CSS pixels (hune.urlbar.width). */
 export const URLBAR_MAX = 720;
+
+export const URLBAR_ALIGN_PREF = "hune.urlbar.align";
+export const URLBAR_WIDTH_PREF = "hune.urlbar.width";
+
+export type UrlbarAlign = "left" | "center" | "right";
+
+/** Where the field sits over the page: left (default), centre or right. */
+export function parseUrlbarAlign(value: unknown): UrlbarAlign {
+  return value === "center" || value === "right" ? value : "left";
+}
+
+/** The field's widest width in px: a number from 360 to 1200, else 720. */
+export function parseUrlbarWidth(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return URLBAR_MAX;
+  return Math.min(1200, Math.max(360, Math.round(value)));
+}
+
+/**
+ * The host of an address with no "www.", for the sidebar's address field
+ * when it is not being edited; "" for pages that have none (about:, file:).
+ */
+export function domainOf(spec: string): string {
+  try {
+    const u = new URL(spec);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    return u.hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+export const DOMAIN_ID = "hune-urlbar-domain";
 
 /**
  * Where the address field goes. `card` is the page's horizontal span,
@@ -27,12 +59,15 @@ export function placeUrlbar(
   rightStart: number,
   max = URLBAR_MAX,
   gap = 8,
+  align: UrlbarAlign = "left",
 ): UrlbarPlace {
   const min = Math.max(card.left, leftEnd + gap);
   const end = Math.min(card.right, rightStart - gap);
   const room = Math.max(0, end - min);
   const width = Math.min(max, room);
-  return { left: Math.round(min), width: Math.round(width) };
+  const free = room - width;
+  const shift = align === "center" ? free / 2 : align === "right" ? free : 0;
+  return { left: Math.round(min + shift), width: Math.round(width) };
 }
 
 type Rect = { left: number; right: number; width: number };
@@ -101,6 +136,46 @@ function layoutMenuOnRightClick(doc: Document): () => void {
   };
 }
 
+type Browser = {
+  selectedBrowser?: { currentURI?: { spec: string } };
+  addTabsProgressListener(l: object): void;
+  removeTabsProgressListener(l: object): void;
+};
+
+/**
+ * With the address in the sidebar the field shows the domain only: a label
+ * over the text (hidden by topbar.css) while the field is not being edited.
+ * Returns the function that stops it.
+ */
+function domainLabel(doc: Document): () => void {
+  const win = doc.defaultView as Window & { gBrowser?: Browser };
+  const update = () => {
+    const box = doc.getElementById("urlbar-input-container");
+    if (!box) return;
+    let label = doc.getElementById(DOMAIN_ID);
+    if (!label) {
+      label = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
+      label.id = DOMAIN_ID;
+      box.append(label);
+    }
+    const domain = domainOf(
+      win.gBrowser?.selectedBrowser?.currentURI?.spec ?? "",
+    );
+    label.textContent = domain;
+    doc.documentElement!.toggleAttribute("hune-urlbar-domain", domain !== "");
+  };
+  const listener = { onLocationChange: update };
+  win.gBrowser?.addTabsProgressListener(listener);
+  win.addEventListener("TabSelect", update);
+  update();
+  return () => {
+    win.gBrowser?.removeTabsProgressListener(listener);
+    win.removeEventListener("TabSelect", update);
+    doc.getElementById(DOMAIN_ID)?.remove();
+    doc.documentElement!.removeAttribute("hune-urlbar-domain");
+  };
+}
+
 /** Starts placing the field; returns the function that stops it. */
 export function alignTopBar(doc: Document): () => void {
   const win = doc.defaultView as Window;
@@ -109,6 +184,7 @@ export function alignTopBar(doc: Document): () => void {
   };
   let frame = 0;
   const stopMenu = layoutMenuOnRightClick(doc);
+  const stopDomain = domainLabel(doc);
 
   const place = () => {
     frame = 0;
@@ -157,6 +233,11 @@ export function alignTopBar(doc: Document): () => void {
       { left: cardRect.left, right: cardRect.right },
       leftEnd,
       rightStart,
+      parseUrlbarWidth(
+        Services.prefs.getIntPref(URLBAR_WIDTH_PREF, URLBAR_MAX),
+      ),
+      8,
+      parseUrlbarAlign(Services.prefs.getStringPref(URLBAR_ALIGN_PREF, "left")),
     );
     container.style.setProperty("margin-inline-start", `${left - start}px`);
     container.style.setProperty("width", `${width}px`);
@@ -209,12 +290,20 @@ export function alignTopBar(doc: Document): () => void {
   const added = new win.MutationObserver(watchItems);
   for (const row of rows) added.observe(row, { childList: true });
   watchItems();
+  const prefObserver = { observe: schedule };
+  for (const p of [URLBAR_ALIGN_PREF, URLBAR_WIDTH_PREF]) {
+    Services.prefs.addObserver(p, prefObserver);
+  }
   const events = ["resize", "aftercustomization", "sizemodechange"];
   for (const e of events) win.addEventListener(e, schedule);
   schedule();
 
   return () => {
     stopMenu();
+    stopDomain();
+    for (const p of [URLBAR_ALIGN_PREF, URLBAR_WIDTH_PREF]) {
+      Services.prefs.removeObserver(p, prefObserver);
+    }
     observer.disconnect();
     added.disconnect();
     for (const e of events) win.removeEventListener(e, schedule);
