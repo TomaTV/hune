@@ -1,3 +1,5 @@
+export const dynamic = 'force-static';
+
 import { siteUrl } from '../content/site';
 import { releases } from '../content/roadmap';
 

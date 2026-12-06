@@ -1,7 +1,6 @@
 :root {
   --font-sans: var(--nf-sans), system-ui, sans-serif;
   --font-mono: var(--nf-mono), ui-monospace, monospace;
-  --font-serif: var(--nf-serif), Georgia, serif;
   /* Scenes below the hero are inset frames: this gap from the window edges, and the panel radius */
   --frame-gap: clamp(8px, 1.2vw, 16px);
 }

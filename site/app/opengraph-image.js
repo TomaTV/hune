@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { ImageResponse } from 'next/og';
 
 // The share card: the day dune, the wordmark in the sky, the line under it. Rendered once at build time.
+export const dynamic = 'force-static';
 export const alt = 'Hune, a browser as light as the wind';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
