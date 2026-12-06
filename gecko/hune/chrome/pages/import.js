@@ -34,7 +34,8 @@
 
   const OS = Services.appinfo.OS; // WINNT, Darwin, Linux
   const core = load("resource://hune-modules/HuneImportCore.mjs");
-  const MAX_TABS = 300;
+  const firstRun = load("resource://hune-modules/HuneFirstRun.sys.mjs");
+  const MAX_TABS = firstRun.MAX_TABS;
 
   // What can be imported, in the order shown.
   const KINDS = [
@@ -589,35 +590,20 @@
     return count;
   }
 
-  // The tabs that were open, as sleeping tabs in this window (they load
-  // when selected). Pinned tabs stay pinned.
-  async function geckoTabs(sessionPath, win) {
-    if (!sessionPath || !win?.gBrowser) return 0;
+  // The tabs a session file held (HuneFirstRun.tabsFromSession).
+  async function sessionTabs(sessionPath) {
+    if (!sessionPath) return [];
     const state = await IOUtils.readJSON(sessionPath, { decompress: true });
-    const tabs = [];
-    for (const w of state?.windows ?? []) {
-      for (const tab of w.tabs ?? []) {
-        const entry = tab.entries?.[(tab.index ?? tab.entries.length) - 1];
-        if (!entry?.url || !/^(https?|ftp|file):/i.test(entry.url)) continue;
-        tabs.push({ url: entry.url, title: entry.title || entry.url, pinned: !!tab.pinned });
-      }
-    }
-    const principal = Services.scriptSecurityManager.getSystemPrincipal();
-    let count = 0;
-    for (const tab of tabs.slice(0, MAX_TABS)) {
-      try {
-        const added = win.gBrowser.addTab(tab.url, {
-          createLazyBrowser: true,
-          lazyTabTitle: tab.title,
-          triggeringPrincipal: principal,
-          skipAnimation: true,
-          inBackground: true,
-        });
-        if (tab.pinned) win.gBrowser.pinTab(added);
-        count++;
-      } catch (_) { /* one bad entry does not stop the others */ }
-    }
-    return count;
+    return firstRun.tabsFromSession(state, MAX_TABS);
+  }
+
+  // The tabs that were open, as sleeping tabs (they load when selected),
+  // pinned ones pinned: in this window, or, from the first launch window,
+  // in the browser window once it has opened.
+  async function geckoTabs(sessionPath, win) {
+    const tabs = await sessionTabs(sessionPath);
+    if (!tabs.length) return 0;
+    return win?.gBrowser ? firstRun.openTabs(win, tabs) : firstRun.addTabs(tabs);
   }
 
   async function runGecko(source, profile, kinds, win, report, options = {}) {
@@ -1182,6 +1168,230 @@
     return { sources: sources.length, get chosen() { return chosen; } };
   }
 
+  // The first launch window's step (design/refonte/02-first-launch.html):
+  // the browsers as tiles with their own icon, then what to bring as ticked
+  // rows. Nothing runs before run(): the welcome's "Import and continue".
+  // History: 90 days unless the select says everything. Passwords: unticked;
+  // ticked, a button asks for the exported file once the rest is in.
+  // Extensions are offered in Settings, Import, where their install can
+  // ask its permissions in a browser window.
+  const WHAT = ["bookmarks", "history", "cookies", "tabs", "passwords"];
+  const WHAT_LABELS = {
+    bookmarks: "Bookmarks",
+    history: "History",
+    cookies: "Cookies, to stay signed in",
+    tabs: "Open tabs",
+    passwords: "Passwords",
+  };
+
+  async function mountWelcome(box) {
+    sweepCopies();
+    box.classList.add("hune-import", "ob-import");
+    box.replaceChildren(el("p", "imp-wait", t("Looking for browsers…")));
+    let sources = [];
+    try {
+      const [gecko, chromium] = await Promise.all([geckoSources(), chromiumSources()]);
+      sources = [...gecko, ...chromium];
+    } catch (e) {
+      console.error("[HuneImport] list", e);
+    }
+    box.replaceChildren();
+    const list = el("div", "browsers");
+    list.setAttribute("role", "radiogroup");
+    list.setAttribute("aria-label", t("Import from"));
+    const profileRow = el("label", "imp-profile");
+    profileRow.hidden = true;
+    const what = el("div", "what imp-kinds");
+    const passwordBox = el("div", "imp-password");
+    box.append(list, profileRow, what, passwordBox);
+
+    const state = { source: null, profile: null, running: false };
+    const controller = {
+      get sources() {
+        return sources.length;
+      },
+      /** Kinds ticked for the chosen browser. */
+      selected() {
+        return [...what.querySelectorAll("input.check:checked")].map((i) => i.value);
+      },
+      run,
+    };
+    if (!sources.length) {
+      list.append(el("p", "imp-none", t("No other browser found on this computer.")));
+      return controller;
+    }
+
+    const rows = new Map();
+    function report(kind, ok, detailText) {
+      const row = rows.get(kind);
+      if (!row) return;
+      row.dataset.state = ok === null ? "running" : ok === "skipped" ? "skipped" : ok ? "done" : "failed";
+      const count = row.querySelector(".imp-count");
+      if (typeof detailText === "number") count.textContent = detailText.toLocaleString();
+      else if (ok !== null || detailText !== undefined) count.textContent = detailText ?? "";
+    }
+
+    function drawWhat() {
+      what.replaceChildren();
+      rows.clear();
+      passwordBox.replaceChildren();
+      const { source, profile } = state;
+      for (const kind of WHAT) {
+        if (!profile.kinds.includes(kind)) continue;
+        const row = el("label", "srow imp-kind");
+        const input = el("input", "check");
+        input.type = "checkbox";
+        input.value = kind;
+        input.checked = kind !== "passwords";
+        const main = el("span", "main");
+        main.append(el("span", "t", t(WHAT_LABELS[kind])));
+        if (kind === "passwords") {
+          main.append(el("span", "d", t("From a CSV file exported from the browser, asked only if ticked")));
+        }
+        row.append(input, main);
+        if (kind === "history" && source.family === "gecko") {
+          const select = el("select", "select history-days");
+          for (const [value, label] of [["90", "Last 90 days"], ["all", "Everything"]]) {
+            const o = el("option", "", t(label));
+            o.value = value;
+            select.append(o);
+          }
+          row.append(select);
+        }
+        const count = el("span", "meta imp-count");
+        row.append(count);
+        if (kind === "tabs") {
+          const mine = profile;
+          sessionTabs(profile.session).then((tabs) => {
+            if (state.profile === mine && !row.dataset.state) count.textContent = tabs.length.toLocaleString();
+          }).catch(() => {});
+        }
+        rows.set(kind, row);
+        what.append(row);
+      }
+    }
+
+    function pick(source, button) {
+      if (state.running) return;
+      state.source = source;
+      state.profile = source.profiles[0];
+      for (const b of list.querySelectorAll(".browser")) {
+        b.setAttribute("aria-checked", String(b === button));
+      }
+      profileRow.replaceChildren();
+      profileRow.hidden = source.profiles.length < 2;
+      if (source.profiles.length > 1) {
+        profileRow.append(el("span", "", t("Profile")));
+        const select = el("select", "select");
+        source.profiles.forEach((p, i) => {
+          const o = el("option", "", [p.name, ago(p.used)].filter(Boolean).join(" · "));
+          o.value = String(i);
+          select.append(o);
+        });
+        select.addEventListener("change", () => {
+          state.profile = source.profiles[Number(select.value)];
+          drawWhat();
+        });
+        profileRow.append(select);
+      }
+      drawWhat();
+    }
+
+    for (const source of sources) {
+      const b = el("button", "browser");
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.dataset.family = source.family;
+      const logo = el("span", "logo lg");
+      logo.append(neutralMark());
+      browserIcon(source.key).then((url) => {
+        if (!url) return;
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = url;
+        logo.replaceChildren(img);
+      });
+      b.append(
+        logo,
+        el("span", "name", source.name),
+        el("span", "s", source.profiles.length > 1
+          ? fmt("{n} profiles", { n: source.profiles.length })
+          : t("Main profile")),
+      );
+      b.addEventListener("click", () => pick(source, b));
+      list.append(b);
+    }
+    // The browser used last is the likely one.
+    pick(sources[0], list.querySelector(".browser"));
+
+    /**
+     * Imports what is ticked. Resolves to { passwords: true } when the
+     * passwords file is still to be chosen (the step stays open for it).
+     */
+    async function run() {
+      const kinds = controller.selected();
+      const { source, profile } = state;
+      if (!kinds.length || !source || state.running) return { passwords: false };
+      state.running = true;
+      list.inert = true;
+      what.inert = true;
+      for (const row of rows.values()) delete row.dataset.state;
+      const win = window.browsingContext?.isContent ? chromeWindow() : null;
+      try {
+        if (source.family === "gecko") {
+          const days = what.querySelector(".history-days")?.value;
+          await runGecko(source, profile, kinds.filter((k) => k !== "passwords"), win, report, {
+            historyDays: days === "all" ? null : core.HISTORY_DAYS_DEFAULT,
+          });
+        } else {
+          await runChromium(source, profile, kinds, report);
+        }
+      } catch (e) {
+        console.error("[HuneImport] run", e?.name ?? "error");
+      }
+      for (const [kind, row] of rows) {
+        if (row.dataset.state === "running") report(kind, false, t("Something went wrong."));
+      }
+      if ([...rows.values()].some((r) => r.dataset.state === "done")) {
+        Services.prefs.setBoolPref("hune.import.done", true);
+      }
+      state.running = false;
+      list.inert = false;
+      what.inert = false;
+      if (!kinds.includes("passwords") || !profile.csvPasswords) return { passwords: false };
+      passwordBox.replaceChildren();
+      passwordBox.append(el("p", "imp-note", fmt(
+        "Passwords come from a file you export first. {steps}",
+        { steps: fmt(EXPORT_STEPS[source.family], { name: source.name }) },
+      )));
+      const step = core.createPasswordStep({
+        pick: () => pickPasswordFile(win ?? window),
+        importCsv: importPasswordPath,
+        report,
+        text: { skipped: t("Skipped"), unreadable: t("This file could not be read.") },
+      });
+      const choose = el("button", "btn sm", t("Choose the passwords file"));
+      choose.type = "button";
+      choose.addEventListener("click", async () => {
+        choose.disabled = true;
+        let r = null;
+        try {
+          r = await step.choose();
+        } finally {
+          choose.disabled = false;
+        }
+        if (r) {
+          choose.remove();
+          showCsvResult(passwordBox, r);
+          Services.prefs.setBoolPref("hune.import.done", true);
+        }
+      });
+      passwordBox.append(choose);
+      return { passwords: true };
+    }
+    return controller;
+  }
+
   // The exported file holds every password in clear text: offer to delete it.
   function showCsvResult(box, r) {
     box.querySelector(".imp-csv")?.remove();
@@ -1207,5 +1417,5 @@
     box.append(p);
   }
 
-  globalThis.HuneImport = { mount, geckoSources, chromiumSources, parseIni };
+  globalThis.HuneImport = { mount, mountWelcome, geckoSources, chromiumSources, parseIni };
 })();

@@ -347,3 +347,87 @@
 @media (prefers-reduced-motion: reduce) {
   .imp-step[data-state="running"] .imp-dot { animation: none; }
 }
+
+/* ------------------------------------------------------------------------
+   The first launch window's step (welcome.html, design/refonte/
+   02-first-launch.html): browser tiles and a list of what to bring, on the
+   redesign's tokens (theme/tokens.css). */
+
+.ob-import { display: block; }
+
+.ob-import .browsers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.ob-import .browser {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 8px 12px;
+  border: 0;
+  border-radius: var(--r-tile);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font: 500 var(--t-body)/var(--l-body) var(--font-sans);
+  cursor: pointer;
+}
+
+.ob-import .browser[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.ob-import .browser:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ob-import .browser .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-import .browser .s { margin-top: -4px; color: var(--muted); font-size: var(--t-sm); font-weight: 400; }
+
+.ob-import .logo.lg { width: 40px; height: 40px; border-radius: var(--r-control); }
+.ob-import .logo.lg img { width: 32px; height: 32px; object-fit: contain; }
+.ob-import .logo.lg svg { width: 28px; height: 28px; color: var(--muted); }
+
+.ob-import .imp-profile { margin: -8px 0 12px; color: var(--muted); }
+.ob-import .imp-profile[hidden] { display: none; }
+
+.ob-import .what {
+  display: block;
+  border-radius: var(--r-tile);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ob-import .what .srow {
+  display: flex;
+  height: auto;
+  min-height: 46px;
+  padding: 6px 16px;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--t-body);
+}
+
+.ob-import .what .srow + .srow { box-shadow: inset 0 1px 0 var(--line); }
+.ob-import .what .srow .main .t { font-weight: 400; }
+.ob-import .what .select { min-width: 0; height: 28px; }
+.ob-import .what .meta:empty { display: none; }
+
+.ob-import .what .srow[data-state="running"] .imp-count::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 6px;
+  vertical-align: -2px;
+  border-radius: 50%;
+  border: 1.6px solid var(--dusk);
+  border-right-color: transparent;
+  animation: imp-spin .8s linear infinite;
+}
+
+.ob-import .what .srow[data-state="done"] .imp-count { color: var(--ok); }
+.ob-import .what .srow[data-state="failed"] .imp-count { color: var(--danger); }
+
+.ob-import .imp-password { margin-top: 12px; justify-items: start; }
+.ob-import .imp-note { max-width: 640px; }

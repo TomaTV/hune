@@ -19,7 +19,11 @@ import {
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 /** Icons of the switcher itself, not offered for a space. */
-const UI_ICONS: Record<string, string> = { plus: "M12 6v12M6 12h12" };
+const UI_ICONS: Record<string, string> = {
+  plus: "M12 6v12M6 12h12",
+  // Two stacked sheets: "spaces", before the space bar's name.
+  layers: "M12 3.75l9 4.5-9 4.5-9-4.5zM3 12.75l9 4.5 9-4.5",
+};
 export const DIALOG_ID = "hune-space-card";
 
 let closeOpenCard: (() => void) | null = null;

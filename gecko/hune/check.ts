@@ -22,6 +22,7 @@ const STEPS: [string, string[]][] = [
     ["check", SLOPPY, ...FEATURES.map((f) => `${f}/index.ts`), ...TOOLS],
   ],
   ["feature tests", ["test", "-A", SLOPPY, "hune/features_test.ts"]],
+  ["main menu tests", ["test", "-A", SLOPPY, "hune/appmenu_test.ts"]],
   ["apply tests", ["test", "-A", "hune/apply_test.ts"]],
   ["route tests", ["test", "-A", "hune/routes_test.ts"]],
   ["release tests", ["test", "-A", "hune/release_test.ts"]],
@@ -31,6 +32,7 @@ const STEPS: [string, string[]][] = [
   ["page locale tests", ["test", "-A", "hune/locales_pages_test.ts"]],
   ["page tests", ["test", "-A", "hune/pages_test.ts"]],
   ["library page tests", ["test", "-A", "hune/library_test.ts"]],
+  ["memory tests", ["test", "-A", "hune/memory_test.ts"]],
   ["migration tests", ["test", "-A", "hune/migrate-profile_test.ts"]],
   ["wallpaper tests", ["test", "-A", "hune/wallpaper_test.ts"]],
   ["settings tests", ["test", "-A", "hune/settings_test.ts"]],
@@ -46,7 +48,9 @@ const STEPS: [string, string[]][] = [
   ["pack tests", ["test", "-A", "hune/packs_test.ts"]],
   ["rename tests", ["test", "-A", "hune/rename_test.ts"]],
   ["pref migration tests", ["test", "-A", "hune/pref_migration_test.ts"]],
+  ["extensions tests", ["test", "-A", "hune/extensions_test.ts"]],
   ["import tests", ["test", "-A", "hune/import_test.ts"]],
+  ["first launch tests", ["test", "-A", "hune/firstrun_test.ts"]],
   ["rename check", ["run", "-A", "hune/rename.ts", "--check"]],
 ];
 

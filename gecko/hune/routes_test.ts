@@ -34,7 +34,7 @@ const OPENS: Record<string, string> = {
   bookmarks: "about:bookmarks",
   downloads: "about:hune-downloads",
   passwords: "about:hune-passwords",
-  extensions: "about:addons", // until T6
+  extensions: "about:hune-extensions",
   memory: "about:usage",
   config: "about:config",
   test: "about:hune-test",
@@ -135,7 +135,7 @@ Deno.test("CA-02 : each redirect leads to its Hune page", () => {
   assertEquals(HUNE_ROUTES.passwords.redirects, ["about:logins"]);
   assertEquals(HUNE_ROUTES.downloads.pending, undefined, "T5 is done");
   assertEquals(HUNE_ROUTES.passwords.until, undefined, "T5 is done");
-  assertEquals(HUNE_ROUTES.extensions.pending, { "about:addons": "T6" });
+  assertEquals(HUNE_ROUTES.extensions.redirects, ["about:addons"]);
   assertEquals(shownAddress("about:preferences"), null);
   assert(!("preferences" in huneAboutPages()), "not registered yet");
   assertEquals(huneAboutPages().logins, "passwords.html");
@@ -194,7 +194,8 @@ Deno.test("CA-02 : every Hune page file exists and is registered at startup", ()
     "hune-passwords": "passwords.html",
     logins: "passwords.html",
     "hune-extensions": "extensions.html",
-    usage: "usage.html",
+    addons: "extensions.html",
+    usage: "memory.html",
     "hune-test": "hune-test.html",
   });
   for (const file of new Set(Object.values(pages))) {

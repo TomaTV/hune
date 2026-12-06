@@ -33,12 +33,12 @@ Deno.test("CA-02 : a space dot switches to its space, with a hit area to match",
     "the dot's click calls changeWorkspace(s.id)",
   );
   assert(
-    /\.hune-spaces-dot::after\s*\{[^}]*inset:\s*-8px/.test(css),
-    "the dot's click area is larger than 6px",
+    /\.hune-spaces-dot\s*\{[^}]*width:\s*22px;\s*height:\s*24px/.test(css),
+    "the dot's click area is 22 x 24 px (redesign T2)",
   );
 });
 
-Deno.test("CA-02 : Ctrl+Alt+Right/Left switch space, not Ctrl+digit", () => {
+Deno.test("CA-02 : Ctrl+Alt+Right/Left switch space, and Ctrl+1 to 9 (T2)", () => {
   const sc = read(theme + "shortcuts.ts");
   assert(sc.includes('"hune-key-space-next"'), "next key");
   assert(sc.includes('"hune-key-space-prev"'), "previous key");
@@ -51,6 +51,7 @@ Deno.test("CA-02 : Ctrl+Alt+Right/Left switch space, not Ctrl+digit", () => {
     /"hune-key-space-prev":[\s\S]*?changeWorkspaceToPrevious/.test(index),
     "previous runs changeWorkspaceToPrevious",
   );
+  assert(index.includes("SPACE_NUMBER_KEYS"), "Ctrl+1 to 9 taken for spaces");
   const settings = read("hune/chrome/pages/settings.js");
   assert(settings.includes('"Ctrl+Alt+Right", "Next space"'), "listed: next");
   assert(
@@ -59,23 +60,23 @@ Deno.test("CA-02 : Ctrl+Alt+Right/Left switch space, not Ctrl+digit", () => {
   );
 });
 
-Deno.test("CA-03 : the layout motion is one cross-fade, its length a pref", () => {
-  const prefs = read("hune/prefs/hune.js");
+Deno.test("CA-03 : the layout motion is one slide, its length a pref (T2)", () => {
+  const prefs = read("hune/prefs/sidebar.js");
   assert(
-    /^pref\("hune\.ui\.animation\.duration", 220\);$/m.test(prefs),
+    /^pref\("hune\.ui\.animationMs", 240\);$/m.test(prefs),
     "pref with a default",
   );
-  assert(index.includes("startViewTransition(change)"), "one transition");
-  assert(index.includes("ANIMATION_PREF"), "the pref is read");
+  assert(!index.includes("startViewTransition(change)"), "no cross-fade");
+  assert(index.includes("ANIMATION_MS_PREF"), "the pref is read");
   assert(
-    /:root\[hune-layout-switching\]::view-transition-old\(root\)[\s\S]*?animation-duration:\s*var\(--hune-anim\)/
+    /:root\[hune-layout-motion\] #sidebar-container,\s*:root\[hune-layout-motion\] #tabbrowser-tabbox\s*\{\s*transition:\s*margin var\(--hune-anim\)/
       .test(css),
-    "the cross-fade takes the pref's length",
+    "the sidebar's slide takes the pref's length",
   );
   assert(
-    /:root\[hune-layout-switching\] :is\(#sidebar-container, #navigator-toolbox\)\s*\{\s*transition:\s*none/
+    /:root\[hune-layout-motion\] #navigator-toolbox\s*\{\s*transition:\s*none/
       .test(css),
-    "no slide on top of the cross-fade",
+    "nothing else moves at the same time",
   );
   assert(!/transition:[^;]*\.28s/.test(css), "no fixed 0.28s slide left");
 });

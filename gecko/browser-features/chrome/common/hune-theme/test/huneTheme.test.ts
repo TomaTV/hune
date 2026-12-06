@@ -3,6 +3,8 @@
 
 import { parseShortcuts, SPACE_KEYS } from "../shortcuts.ts";
 import {
+  compactChoice,
+  compactPrefs,
   dayGroups,
   earlierSleepers,
   isCompactShortcut,
@@ -11,10 +13,16 @@ import {
   parseAnimationMs,
   parseCompactMode,
   parseMode,
+  parseTopbarMode,
+  parseUrlbarPosition,
   resolveTheme,
+  sidebarHead,
+  SPACE_NUMBER_KEYS,
+  spaceIndexForKey,
+  spaceShortcut,
 } from "../controller.ts";
 import { pickLang, tr, trCount } from "../locale.ts";
-import { placeUrlbar } from "../topbar.ts";
+import { opensLayoutMenu, placeUrlbar } from "../topbar.ts";
 import { sleepingTitle } from "../sleeping-titles.ts";
 import {
   assertEquals,
@@ -221,19 +229,110 @@ function testParseShortcuts(): void {
 }
 
 function testAnimationAndSpaceKeys(): void {
-  assertEquals(parseAnimationMs(undefined), 220, "default");
+  assertEquals(parseAnimationMs(undefined), 240, "default");
   assertEquals(parseAnimationMs(0), 0, "off");
-  assertEquals(parseAnimationMs(400), 400, "kept");
-  assertEquals(parseAnimationMs(99999), 1000, "capped");
+  assertEquals(parseAnimationMs(160), 160, "fast");
+  assertEquals(parseAnimationMs(240), 240, "default step");
+  assertEquals(parseAnimationMs(320), 320, "soft");
+  assertEquals(parseAnimationMs(220), 240, "old default: nearest step");
+  assertEquals(parseAnimationMs(200), 160, "a tie takes the shorter");
+  assertEquals(parseAnimationMs(99999), 320, "capped at the softest");
   assertEquals(parseAnimationMs(-5), 0, "never negative");
-  assertEquals(parseAnimationMs("fast"), 220, "not a number");
+  assertEquals(parseAnimationMs("fast"), 240, "not a number");
   const ids = SPACE_KEYS.map((k) => k.id).join();
   assertEquals(ids, "hune-key-space-next,hune-key-space-prev", "space keys");
+  assertEquals(SPACE_KEYS[0].modifiers, "accel,alt", "Ctrl+Alt+arrows");
+}
+
+function testLayoutMenuChoices(): void {
+  assertEquals(compactChoice(false, "full"), "off", "off whatever the mode");
+  assertEquals(compactChoice(true, "left"), "sidebar", "sidebar only");
+  assertEquals(compactChoice(true, "full"), "all", "top bar too");
+  assertEquals(compactChoice(true, "top"), "all", "old top-only mode");
   assertEquals(
-    SPACE_KEYS[0].modifiers,
-    "accel,alt",
-    "Ctrl+Alt, not Ctrl+digit",
+    JSON.stringify(compactPrefs("sidebar", "full")),
+    '{"enabled":true,"mode":"left"}',
+    "hide the sidebar",
   );
+  assertEquals(
+    JSON.stringify(compactPrefs("all", "left")),
+    '{"enabled":true,"mode":"full"}',
+    "hide the top bar too",
+  );
+  assertEquals(
+    JSON.stringify(compactPrefs("off", "full")),
+    '{"enabled":false,"mode":"full"}',
+    "off keeps the mode for Ctrl+B",
+  );
+  assertEquals(parseUrlbarPosition("sidebar"), "sidebar", "address side");
+  assertEquals(parseUrlbarPosition("bottom"), "top", "unknown: on top");
+  assertEquals(parseTopbarMode("hidden"), "hidden", "hidden");
+  assertEquals(parseTopbarMode("slim"), "normal", "unknown: normal");
+}
+
+function testSidebarHead(): void {
+  assertEquals(
+    JSON.stringify(sidebarHead("top", "hidden")),
+    '{"buttons":[],"urlbar":false}',
+    "address on top: the head is empty, whatever the top bar mode",
+  );
+  assertEquals(
+    JSON.stringify(sidebarHead("sidebar", "normal")),
+    '{"buttons":[],"urlbar":true}',
+    "address in the sidebar, top bar normal",
+  );
+  assertEquals(
+    JSON.stringify(sidebarHead("sidebar", "reduced")),
+    '{"buttons":[],"urlbar":true}',
+    "reduced: the buttons stay on top",
+  );
+  const hidden = sidebarHead("sidebar", "hidden");
+  assertEquals(
+    hidden.buttons.join(),
+    "sidebar-button,back-button,forward-button,stop-reload-button,PanelUI-menu-button",
+    "top bar hidden: toggle, back, forward, reload, menu move to the head",
+  );
+}
+
+function testSpaceKeys(): void {
+  assertEquals(spaceIndexForKey("key_selectTab1", 3), 0, "Ctrl+1: first");
+  assertEquals(spaceIndexForKey("key_selectTab3", 3), 2, "Ctrl+3: third");
+  assertEquals(spaceIndexForKey("key_selectTab4", 3), -1, "no 4th space");
+  assertEquals(spaceIndexForKey("key_selectLastTab", 9), 8, "Ctrl+9: ninth");
+  assertEquals(spaceIndexForKey("key_selectTab1", 1), -1, "one space: a tab");
+  assertEquals(spaceIndexForKey("key_search", 4), -1, "not a digit key");
+  assertEquals(Object.keys(SPACE_NUMBER_KEYS).length, 9, "nine keys");
+  assertEquals(spaceShortcut(0), "Ctrl+1", "shown on the first dot");
+  assertEquals(spaceShortcut(8), "Ctrl+9", "ninth");
+  assertEquals(spaceShortcut(9), "", "no key past nine");
+  assertEquals(spaceShortcut(1, true), "⌘2", "macOS");
+}
+
+function testLayoutMenuTarget(): void {
+  const el = (hits: string[]) => ({
+    closest: (sel: string) =>
+      hits.some((h) => sel.split(",").map((x) => x.trim()).includes(h))
+        ? {}
+        : null,
+  });
+  assertEquals(opensLayoutMenu(null), false, "CA-01 : no target");
+  assertEquals(opensLayoutMenu(el(["#nav-bar"])), true, "CA-01 : empty bar");
+  assertEquals(
+    opensLayoutMenu(el(["#nav-bar", "#urlbar"])),
+    false,
+    "CA-01 : address field keeps its menu",
+  );
+  assertEquals(
+    opensLayoutMenu(el(["#nav-bar", "toolbarbutton"])),
+    false,
+    "CA-01 : buttons keep their menu",
+  );
+  assertEquals(
+    opensLayoutMenu(el(["#titlebar", ".titlebar-buttonbox"])),
+    false,
+    "CA-01 : caption buttons are native",
+  );
+  assertEquals(opensLayoutMenu(el([])), false, "CA-01 : outside the bar");
 }
 
 export async function runAllTests(): Promise<void> {
@@ -247,9 +346,26 @@ export async function runAllTests(): Promise<void> {
     { name: "day groups", fn: testDayGroups },
     { name: "locale", fn: testLocale },
     { name: "placeUrlbar", fn: testPlaceUrlbar },
+    { name: "CA-01 : layout menu target", fn: testLayoutMenuTarget },
     { name: "sleepingTitle", fn: testSleepingTitle },
     { name: "parseShortcuts", fn: testParseShortcuts },
-    { name: "animation and space keys", fn: testAnimationAndSpaceKeys },
+    {
+      name: "CA-01 : the layout motion's length is 0, 160, 240 or 320 ms",
+      fn: testAnimationAndSpaceKeys,
+    },
+    {
+      name: "CA-01 : the layout menu's compact choices set the compact prefs",
+      fn: testLayoutMenuChoices,
+    },
+    {
+      name:
+        "CA-01 : the sidebar's head takes the address and the top bar's buttons",
+      fn: testSidebarHead,
+    },
+    {
+      name: "CA-01 : Ctrl+1 to Ctrl+9 go to a space, shown on its dot",
+      fn: testSpaceKeys,
+    },
   ];
   await runTests("huneTheme.test.ts", tests);
 }

@@ -48,6 +48,59 @@ function visible(el: Element): boolean {
   return r.width > 0 && r.height > 0;
 }
 
+export const LAYOUT_MENU_ID = "hune-layout-menu";
+
+/**
+ * Whether a right-click on `target` opens the layout menu: the bar itself
+ * and its empty space do; the address field, buttons and window controls
+ * keep their own menus.
+ */
+export function opensLayoutMenu(
+  target: { closest(selector: string): unknown } | null,
+): boolean {
+  if (!target) return false;
+  if (
+    target.closest(
+      "#urlbar, toolbarbutton, toolbaritem, .titlebar-buttonbox, input",
+    )
+  ) return false;
+  return !!target.closest("#nav-bar, #TabsToolbar, #titlebar");
+}
+
+type PopupMenu = Element & {
+  openPopupAtScreen(x: number, y: number, isContext: boolean): void;
+};
+
+/**
+ * A right-click on the top bar opens the layout menu (built elsewhere, found
+ * by its id when the click comes) instead of the Windows system menu, which
+ * Alt+Space still opens. Returns the function that stops it.
+ */
+function layoutMenuOnRightClick(doc: Document): () => void {
+  const onContext = (e: Event) => {
+    const ev = e as MouseEvent;
+    if (!opensLayoutMenu(ev.target as Element | null)) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const menu = doc.getElementById(LAYOUT_MENU_ID) as PopupMenu | null;
+    menu?.openPopupAtScreen(ev.screenX, ev.screenY, true);
+  };
+  // A right mouse-up on the draggable titlebar is what Windows turns into
+  // its system menu: take it first.
+  const onUp = (e: Event) => {
+    const ev = e as MouseEvent;
+    if (ev.button === 2 && opensLayoutMenu(ev.target as Element | null)) {
+      ev.preventDefault();
+    }
+  };
+  doc.addEventListener("contextmenu", onContext, true);
+  doc.addEventListener("mouseup", onUp, true);
+  return () => {
+    doc.removeEventListener("contextmenu", onContext, true);
+    doc.removeEventListener("mouseup", onUp, true);
+  };
+}
+
 /** Starts placing the field; returns the function that stops it. */
 export function alignTopBar(doc: Document): () => void {
   const win = doc.defaultView as Window;
@@ -55,6 +108,7 @@ export function alignTopBar(doc: Document): () => void {
     style: CSSStyleDeclaration;
   };
   let frame = 0;
+  const stopMenu = layoutMenuOnRightClick(doc);
 
   const place = () => {
     frame = 0;
@@ -160,6 +214,7 @@ export function alignTopBar(doc: Document): () => void {
   schedule();
 
   return () => {
+    stopMenu();
     observer.disconnect();
     added.disconnect();
     for (const e of events) win.removeEventListener(e, schedule);

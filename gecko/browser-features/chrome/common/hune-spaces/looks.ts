@@ -11,10 +11,35 @@
 
 export const LOOKS_PREF = "hune.spaces.looks";
 
+/**
+ * The rest of a space's look (gradient, orientation, frost, glow...), set
+ * by the space theme panel (T12) through api.ts. Kept as it is written:
+ * short names, plain values.
+ */
+export type SpaceTheme = Record<string, string | number | boolean>;
+
 export interface SpaceLook {
   icon: string;
   color: string;
   purpose: string;
+  theme?: SpaceTheme;
+}
+
+/** A theme as kept: at most 32 entries, names and texts of a fair size. */
+export function parseTheme(value: unknown): SpaceTheme | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+  const out: SpaceTheme = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (Object.keys(out).length >= 32 || !/^[\w-]{1,32}$/.test(k)) continue;
+    if (typeof v === "boolean" || (typeof v === "number" && isFinite(v))) {
+      out[k] = v;
+    } else if (typeof v === "string" && v.length <= 200) {
+      out[k] = v;
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Icon key to SVG path data (stroke only, round caps). */
@@ -105,9 +130,36 @@ export function parseLooks(text: string): Record<string, SpaceLook> {
         PURPOSES.some(([key]) => key === v.purpose)
       ? v.purpose
       : "other";
-    out[id] = { icon, color, purpose };
+    const theme = parseTheme(v.theme);
+    out[id] = theme
+      ? { icon, color, purpose, theme }
+      : { icon, color, purpose };
   }
   return out;
+}
+
+/** What a caller may change in a look; `theme: null` removes the theme. */
+export interface LookPatch {
+  icon?: string;
+  color?: string;
+  theme?: SpaceTheme | null;
+}
+
+/**
+ * A look with a patch applied: an unknown icon or colour is ignored, a
+ * theme is replaced whole (checked by parseTheme).
+ */
+export function mergeLook(look: SpaceLook, patch: LookPatch): SpaceLook {
+  const next: SpaceLook = {
+    icon: patch.icon && patch.icon in ICONS ? patch.icon : look.icon,
+    color: patch.color && patch.color in COLORS ? patch.color : look.color,
+    purpose: look.purpose,
+  };
+  const theme = patch.theme === null
+    ? undefined
+    : parseTheme(patch.theme ?? look.theme);
+  if (theme) next.theme = theme;
+  return next;
 }
 
 /** The look of a space, or the default one. */
