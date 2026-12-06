@@ -1,0 +1,28 @@
+# Unit tests of the PR review scripts (.github/review/): risk tiers, verdict, reviewer runner and the shape of
+# the review workflows. Plain `pull_request`: no secret, read-only token.
+
+name: "PR review: tests"
+
+on:
+  push:
+    branches: [gecko, main]
+    paths: [".github/review/**", ".github/workflows/pr-review*.yml"]
+  pull_request:
+    branches: [gecko, main]
+    paths: [".github/review/**", ".github/workflows/pr-review*.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: node --test
+        run: node --test .github/review/*.test.mjs

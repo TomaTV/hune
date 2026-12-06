@@ -1,0 +1,30 @@
+# First half of the automatic PR review (see pr-review.yml for everything else).
+#
+# Runs on every pull request event, forks included, with no secret, a token
+# without any permission and nothing checked out: it only gives GitHub a
+# completed run, and pr-review.yml (workflow_run, from the default branch)
+# starts from it. A fork can change or delete this file in its own PR; that
+# only decides whether its review starts, never what the review does.
+# First-time contributors: GitHub asks a maintainer to approve this run
+# before it starts (repository setting "first_time_contributors").
+
+name: PR review trigger
+
+on:
+  pull_request:
+    branches: [gecko, main]
+    types: [opened, synchronize, ready_for_review, reopened, labeled]
+
+permissions: {}
+
+jobs:
+  trigger:
+    # Only the review labels start a review; other labels (including those the review sets) do nothing.
+    if: >-
+      github.event.action != 'labeled' ||
+      github.event.label.name == 'review:ok' || github.event.label.name == 'review:opus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Hand over to pr-review.yml
+        run: echo "pr-review.yml reads this pull request through the API."
