@@ -65,10 +65,6 @@
   border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
 }
 .m-media img, .m-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.m-media-empty { display: grid; place-items: center; }
-.m-media-empty svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.m-media-empty path { fill: none; stroke: var(--line-2); stroke-width: 1.2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.m-media-empty span { position: relative; padding: 8px 14px; border-radius: 999px; font: 12px/1 var(--font-mono); letter-spacing: .04em; color: var(--muted); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-2); }
 .m-feat h3 { margin: 0 0 10px; font-weight: 500; font-size: clamp(21px, 1.8vw, 26px); letter-spacing: -.025em; }
 .m-feat p { margin: 0; max-width: 56ch; font-size: 15.5px; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
 

@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 const isVideo = (src) => /\.(mp4|webm|mov)(\?|$)/i.test(src);
 
 // A capture of the browser: an image, or a video that plays only while it is on screen (and not at all under reduced motion).
-// Without a file, a quiet frame that says the capture is still to come.
+// Without a file, nothing: the feature shows its text alone until a real capture exists.
 export function FeatureMedia({ media, name }) {
   const ref = useRef(null);
   const { src, poster, alt } = typeof media === 'string' ? { src: media } : media || {};
@@ -19,17 +19,7 @@ export function FeatureMedia({ media, name }) {
     return () => io.disconnect();
   }, [video]);
 
-  if (!src) {
-    return (
-      <div className="m-media m-media-empty" role="img" aria-label={`${name}: capture to come`}>
-        <svg viewBox="0 0 400 250" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M-20 150C60 120 130 170 210 140S340 110 420 140" />
-          <path d="M-20 185C70 160 140 205 230 178S350 150 420 178" />
-        </svg>
-        <span>Capture to come</span>
-      </div>
-    );
-  }
+  if (!src) return null;
   if (video) {
     return (
       <div className="m-media">
