@@ -7,8 +7,10 @@
 <link rel="icon" href="chrome://hune-pages/content/favicon.svg">
 <link rel="stylesheet" href="chrome://hune-pages/content/base.css">
 <style>
-  body { background: var(--page); color: var(--text); font-family: var(--font-sans); }
-  .hp-inner { max-width: 920px; }
+  html, body { height: auto; min-height: 100%; }
+  body { display: block; background: var(--page); background-image: none; color: var(--text); font-family: var(--font-sans); font-size: var(--t-body); line-height: var(--l-body); }
+  main.hp-inner { display: block; width: auto; max-width: 920px; margin: 0 auto; }
+  .hp-head h1 { text-align: start; }
   .total { border-radius: var(--r-card); background: var(--surface); padding: 24px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; }
   :root[hune-theme="night"] .total { background: var(--raised); }
   .big { font: 600 44px/1 var(--font-sans); letter-spacing: -.02em; white-space: nowrap; }
