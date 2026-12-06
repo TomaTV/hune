@@ -15,6 +15,11 @@ export const DEV_URL = /(?:localhost|127\.0\.0\.1):51\d\d\b/;
 const ARCHIVES = /\.(?:ja|jar|xpi|zip)$/i;
 const TEXT =
   /\.(?:m?js|json|html?|xhtml|css|manifest|ftl|properties|xml|svg|txt|ini|cfg|inc)$/i;
+/**
+ * Floorp's own unit tests ship in noraneko/ (`*.test.mjs`) and name its dev
+ * ports; nothing loads them in a running browser.
+ */
+const NEVER_LOADED = /\.test\.m?js$/i;
 const MAX_NESTING = 3;
 
 const latin1 = new TextDecoder("latin1");
@@ -39,7 +44,7 @@ function scanBytes(
     }
     return;
   }
-  if (!TEXT.test(where)) return;
+  if (!TEXT.test(where) || NEVER_LOADED.test(where)) return;
   const hit = DEV_URL.exec(latin1.decode(bytes));
   if (hit) found.push(`${where}: ${hit[0]}`);
 }

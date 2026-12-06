@@ -49,6 +49,7 @@ Deno.test("found loose, inside a .ja and inside a .ja in a .xpi", () => {
     "browser/omni.ja": inner,
     "extensions/e.xpi": zipSync({ "inner.ja": inner }),
     "ok.js": "localhost:8080 and localhost:5",
+    "noraneko/resource/actors/test/A.test.mjs": "localhost:5181",
   });
   try {
     const found = findDevUrls(dir);
