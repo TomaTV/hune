@@ -26,13 +26,13 @@ export const viewport = {
 // until Motion.js has set them itself, so the final content never flashes. A 6 s timer removes it if that never happens.
 // Every load starts at the top so the hero intro is always seen: no scroll restoration on reload.
 // The hero stays hidden while data-intro="wait" (globals.css) and Hero.js takes over; if its script has not run
-// within 5 s (failed or very slow), the hero simply shows, still, and Hero.js then skips the intro.
+// within 12 s (failed or very slow), the hero simply shows, still, and Hero.js then skips the intro.
 const theme = `var r = document.documentElement, t; try { t = localStorage.getItem('hune-theme'); } catch (e) {}
 r.dataset.theme = t === 'night' ? 'night' : 'day';
 r.classList.add('js');
 if (location.pathname === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches) { r.classList.add('anim-pending'); setTimeout(function () { r.classList.remove('anim-pending'); }, 6000); }
 r.dataset.intro = 'wait';
-setTimeout(function () { if (r.dataset.intro === 'wait') r.dataset.intro = 'off'; }, 5000);
+setTimeout(function () { if (r.dataset.intro === 'wait') r.dataset.intro = 'off'; }, 12000);
 if (!location.hash) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }`;
 
 export default function RootLayout({ children }) {

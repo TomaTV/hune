@@ -72,9 +72,11 @@
 .m-feat h3 { margin: 0 0 10px; font-weight: 500; font-size: clamp(21px, 1.8vw, 26px); letter-spacing: -.025em; }
 .m-feat p { margin: 0; max-width: 56ch; font-size: 15.5px; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
 
-/* Wide: the capture at 80% of the content width, centred, the text below and aligned to it */
+/* Wide: the capture at 88% of the content width, on the same left edge as the heading, the text below and aligned to it.
+   Pair and split break out of the text column: up to 1400px, or 92vw */
+.m-feat-block:is([data-layout="pair"], [data-layout="split"]) > .m-wrap { max-width: min(1400px, 92vw); }
 .m-feat-block[data-layout="wide"] .m-feat-list { display: flex; flex-direction: column; }
-.m-feat-block[data-layout="wide"] .m-feat { width: 80%; margin: 0 auto; }
+.m-feat-block[data-layout="wide"] .m-feat { width: 88%; margin: 0; }
 .m-feat-block[data-layout="wide"] .m-media { width: 100%; margin: 0 0 clamp(14px, 1.6vw, 22px); }
 
 /* Pair: two features in one row, each capture filling its column */
@@ -87,6 +89,7 @@
 .m-feat-block[data-layout="split"] h3 { font-size: clamp(26px, 2.8vw, 38px); letter-spacing: -.04em; line-height: 1.05; margin-bottom: 14px; }
 
 @media (max-width: 900px) {
+  .m-feat-block:is([data-layout="pair"], [data-layout="split"]) > .m-wrap { max-width: 1200px; }
   .m-feat-block[data-layout="wide"] .m-feat { width: 100%; }
   .m-feat-block[data-layout="pair"] .m-feat-list { grid-template-columns: minmax(0, 1fr); }
   .m-feat-block[data-layout="split"] .m-feat { grid-template-columns: minmax(0, 1fr); }
