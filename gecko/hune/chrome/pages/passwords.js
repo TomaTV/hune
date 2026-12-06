@@ -50,14 +50,31 @@
 
   // ----- Windows sign-in before a password is shown, copied, edited or exported.
 
+  // apply.ts turns this to false in every build packaged without --test-page:
+  // the stub below has no effect in a release.
+  const TEST_BUILD = true;
   const TEST_PREF = "hune.test.reauth";
   const OS_AUTH_PREF = "signon.management.page.os-auth.enabled";
 
   async function osAuthenticate() {
     // Test-only stub: "allow" or "deny" stands in for the Windows prompt.
-    const stub = Services.prefs.getStringPref(TEST_PREF, "");
-    if (stub) return stub === "allow";
+    if (TEST_BUILD) {
+      const stub = Services.prefs.getStringPref(TEST_PREF, "");
+      if (stub) return stub === "allow";
+    }
     if (!Services.prefs.getBoolPref(OS_AUTH_PREF, true)) return true;
+    // A Windows account with no password has nothing to ask (as in Firefox).
+    // Any doubt, or an error here, still goes to the prompt.
+    try {
+      const { OSKeyStore } = ChromeUtils.importESModule(
+        "resource://gre/modules/OSKeyStore.sys.mjs",
+      );
+      if (typeof OSKeyStore.isBlankPW === "function" && (await OSKeyStore.isBlankPW())) {
+        return true;
+      }
+    } catch (_) {
+      // not available: ask
+    }
     const store = Cc["@mozilla.org/security/oskeystore;1"].getService(Ci.nsIOSKeyStore);
     await store.asyncReauthenticateUser(
       t("Confirm it is you to see or copy your passwords"),
@@ -67,7 +84,21 @@
     return true;
   }
 
-  const reauth = core.createReauth({ authenticate: osAuthenticate });
+  const reauth = core.createReauth({
+    authenticate: osAuthenticate,
+    // The sign-in lapses: what it opened closes, and a typed password goes.
+    onExpire: () => {
+      hide();
+      if (mode === "edit") {
+        mode = "view";
+        drawList();
+        drawDetail();
+        toast(t("Passwords stay hidden until you confirm it is you"));
+      }
+    },
+  });
+  /** The copy whose clipboard clear is pending, if any. */
+  let pendingClear = null;
 
   async function allowed() {
     const ok = await reauth.ensure();
@@ -257,7 +288,8 @@
         .getService(Ci.nsIClipboardHelper)
         .copyString(text, null, Ci.nsIClipboardHelper.Sensitive);
       if (secret) {
-        core.scheduleClipboardClear(text, {
+        pendingClear?.flush();
+        pendingClear = core.scheduleClipboardClear(text, {
           read: readClipboard,
           clear: () => Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard),
         });
@@ -268,8 +300,16 @@
     }
   }
 
+  /** The password field of the open edit form, emptied whenever the form goes. */
+  let editPass = null;
+  function dropEditPass() {
+    if (editPass) editPass.value = "";
+    editPass = null;
+  }
+
   function drawDetail() {
     hide();
+    dropEditPass();
     detail.textContent = "";
     if (mode !== "view") return drawForm();
     const r = records.find((x) => x.guid === selected);
@@ -367,6 +407,7 @@
     const site = input("Site", r?.origin ?? "https://", "text", !isNew);
     const user = input("Username", r?.username ?? "");
     const pass = input("Password", "", "password");
+    editPass = pass;
     if (r) {
       pass.placeholder = t("Leave empty to keep the password");
       login(r.guid).then((l) => {
@@ -431,7 +472,16 @@
     },
   };
   Services.obs.addObserver(observer, "passwordmgr-storage-changed");
+  // Closing or putting the tab to sleep: the copied password leaves the
+  // clipboard now (if it is still there) and nothing stays in the page.
+  addEventListener("pagehide", () => {
+    pendingClear?.flush();
+    pendingClear = null;
+  });
   addEventListener("unload", () => {
+    pendingClear?.flush();
+    pendingClear = null;
+    dropEditPass();
     hide();
     reauth.forget();
     Services.obs.removeObserver(observer, "passwordmgr-storage-changed");
