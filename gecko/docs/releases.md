@@ -99,7 +99,7 @@ without the browser in `HuneUpdateCore.mjs`, tested by
 1. **Check, at every launch.** Once the first window is up and the browser
    is idle (`browser-idle-startup`), Hune fetches the manifest at
    `hune.update.manifest` (default
-   `https://github.com/TomaTV/hune/releases/latest/download/hune-release.json`),
+   `https://github.com/hune-browser/hune/releases/latest/download/hune-release.json`),
    without cookies. Only a build that carries a release key checks: with
    `NONE-YET` the updater stays off and makes no request.
 2. **Signature.** The manifest must have the shape `release.ts` writes
@@ -156,7 +156,7 @@ remove `<folder>.hune-write-test` next to the install folder. When it
 cannot, nothing is downloaded: the dot and a first menu entry "Update
 available, download the installer" ("Mise à jour disponible, télécharger
 l'installeur") open `hune.update.page` (default
-`https://github.com/TomaTV/hune/releases/latest`, https only) in a new
+`https://github.com/hune-browser/hune/releases/latest`, https only) in a new
 tab, where the user downloads the new installer and runs it as an
 administrator. Checked 2026-12-03 headless on a Windows test build with a
 throwaway key and a local server, the folder holding Hune denied

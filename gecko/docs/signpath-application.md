@@ -54,7 +54,7 @@ today; a first public Windows build is the step this application is for.
 flukxstudio.fr. Maintainer: Thomas Devulder, GitHub `TomaTV`.
 Contributors besides the maintainer: [à compléter].
 
-**Repository:** https://github.com/TomaTV/hune ([à compléter]: the
+**Repository:** https://github.com/hune-browser/hune ([à compléter]: the
 repository must be public when the form is sent; it is not confirmed here).
 The Windows browser lives in the `gecko/` directory of the `gecko` branch
 ([à compléter]: merged into `main` before the first release).
