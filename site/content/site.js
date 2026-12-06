@@ -11,13 +11,15 @@ export const description =
 
 // The download call to action, rendered by components/Download.js wherever it appears (nav, hero, end of the page).
 // One flag switches all of them:
-//   'live'      a Download button to the releases page
-//   'waitlist'  a sign-up button; `waitlist.href` is its target (until a real waitlist exists, it falls back to "Follow on GitHub")
+//   'early'     a Download button, like 'live', that points at the repository until v1 ships; the end of the page says the build is coming
+//   'live'      a Download button to the latest release
+//   'waitlist'  a sign-up button to `waitlist.href`
 //   'disabled'  the button stays visible but greyed out, with `disabled.label`
 export const download = {
-  // Switch to 'live' on the day v1 is published.
-  state: 'waitlist',
-  live: { label: 'Download for Windows', href: `${repo}/releases` },
+  // On the day v1 is published, switch to 'live'.
+  state: 'early',
+  early: { label: 'Download', href: repo },
+  live: { label: 'Download', href: `${repo}/releases/latest` },
   waitlist: { label: 'Join the waitlist', href: null },
   disabled: { label: 'Not available yet' },
 };

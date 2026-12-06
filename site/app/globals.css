@@ -25,6 +25,7 @@ button { font: inherit; color: inherit; }
 }
 .btn:hover { transform: translateY(-1px); }
 .btn-small { padding: 9px 16px; font-size: 14.5px; }
+.btn-os { width: .82em; height: .82em; margin-right: .5em; fill: currentColor; flex: none; }
 .btn-disabled { cursor: not-allowed; }
 .btn-disabled:hover { transform: none; }
 
