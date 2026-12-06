@@ -6,86 +6,217 @@
 <title>Hune components</title>
 <link rel="icon" href="chrome://hune-pages/content/favicon.svg">
 <link rel="stylesheet" href="chrome://hune-pages/content/base.css">
-<link rel="stylesheet" href="chrome://hune-pages/content/settings.css">
 <link rel="stylesheet" href="chrome://hune-pages/content/hune-test.css">
 </head>
 <body>
-<main class="kit">
+<main class="kit ui">
   <h1>Hune components</h1>
-  <p class="note">Test build only. One screen to spot a style regression, day and night.</p>
+  <p class="note">Test build only. Every token and shared component of the redesign on one page, day and night. The bench takes one capture per section.</p>
 
-  <section>
-    <h2>Colours</h2>
+  <section id="colours">
+    <h2>Colours: base and tints</h2>
     <div class="swatches">
       <div style="--c: var(--bg)"><span>bg</span></div>
+      <div style="--c: var(--surface)"><span>surface</span></div>
+      <div style="--c: var(--border)"><span>border</span></div>
       <div style="--c: var(--text)"><span>text</span></div>
       <div style="--c: var(--text-2)"><span>text-2</span></div>
       <div style="--c: var(--muted)"><span>muted</span></div>
-      <div style="--c: var(--border)"><span>border</span></div>
-      <div style="--c: var(--field)"><span>field</span></div>
+      <div style="--c: var(--accent)"><span>accent</span></div>
+      <div style="--c: var(--on-accent)"><span>on-accent</span></div>
       <div style="--c: var(--dusk)"><span>dusk</span></div>
       <div style="--c: var(--focus)"><span>focus</span></div>
+      <div style="--c: var(--danger)"><span>danger</span></div>
+      <div style="--c: var(--ok)"><span>ok</span></div>
+      <div style="--c: var(--tint-sand)"><span>tint-sand</span></div>
+      <div style="--c: var(--tint-rose)"><span>tint-rose</span></div>
+      <div style="--c: var(--tint-sage)"><span>tint-sage</span></div>
+      <div style="--c: var(--tint-sand-ink)"><span>sand-ink</span></div>
+      <div style="--c: var(--tint-rose-ink)"><span>rose-ink</span></div>
+      <div style="--c: var(--tint-sage-ink)"><span>sage-ink</span></div>
+    </div>
+  </section>
+
+  <section id="surfaces">
+    <h2>Colours: interface and spaces</h2>
+    <div class="swatches">
+      <div style="--c: var(--frame)"><span>frame</span></div>
+      <div style="--c: var(--page)"><span>page</span></div>
+      <div style="--c: var(--raised)"><span>raised</span></div>
+      <div style="--c: var(--field)"><span>field</span></div>
+      <div style="--c: var(--hover)"><span>hover</span></div>
+      <div style="--c: var(--press)"><span>press</span></div>
+      <div style="--c: var(--selected)"><span>selected</span></div>
+      <div style="--c: var(--line)"><span>line</span></div>
+      <div style="--c: var(--line-strong)"><span>line-strong</span></div>
+      <div style="--c: var(--icon)"><span>icon</span></div>
       <div style="--c: var(--glow)"><span>glow</span></div>
       <div style="--c: var(--tile)"><span>tile</span></div>
-      <div style="--c: var(--tile-2)"><span>tile-2</span></div>
-      <div style="--c: var(--tile-3)"><span>tile-3</span></div>
+      <div style="--c: var(--sp-sand)"><span>sp-sand</span></div>
+      <div style="--c: var(--sp-sage)"><span>sp-sage</span></div>
+      <div style="--c: var(--sp-rose)"><span>sp-rose</span></div>
+      <div style="--c: var(--sp-dusk)"><span>sp-dusk</span></div>
+      <div style="--c: var(--sp-sand-ink)"><span>sand-ink</span></div>
+      <div style="--c: var(--sp-sage-ink)"><span>sage-ink</span></div>
+      <div style="--c: var(--sp-rose-ink)"><span>rose-ink</span></div>
+      <div style="--c: var(--sp-dusk-ink)"><span>dusk-ink</span></div>
     </div>
   </section>
 
-  <section>
+  <section id="shapes">
+    <h2>Radii, shadows, heights</h2>
+    <div class="shapes">
+      <div style="border-radius: var(--r-xs)">r-xs 6</div>
+      <div style="border-radius: var(--r-sm)">r-sm 8</div>
+      <div style="border-radius: var(--r-control)">r-control 12</div>
+      <div style="border-radius: var(--r-tile)">r-tile 16</div>
+      <div style="border-radius: var(--r-card)">r-card 24</div>
+      <div style="border-radius: var(--r-panel)">r-panel 28</div>
+      <div style="box-shadow: var(--shadow-1)">shadow-1</div>
+      <div style="box-shadow: var(--shadow-2)">shadow-2</div>
+    </div>
+    <div class="heights">
+      <i style="height: var(--h-xs)">xs 24</i>
+      <i style="height: var(--h-sm)">sm 28</i>
+      <i style="height: var(--h-md)">md 32</i>
+      <i style="height: var(--h-lg)">lg 40</i>
+      <i style="height: var(--h-xl)">xl 48</i>
+    </div>
+  </section>
+
+  <section id="type">
     <h2>Type</h2>
-    <div class="group type">
-      <p class="display">Red Hat Display, the main voice</p>
-      <p class="mono">JetBrains Mono for technical details 0123456789</p>
-      <p class="serif">Instrument Serif italic, a rare signature</p>
-      <p class="small">Small and muted text for hints and captions.</p>
+    <div class="scale">
+      <p style="font: 400 var(--t-2xl)/var(--l-2xl) var(--font-serif); font-style: italic">First launch title 32</p>
+      <p style="font: 600 var(--t-xl)/var(--l-xl) var(--font-sans)">Page title 22</p>
+      <p style="font: 600 var(--t-lg)/var(--l-lg) var(--font-sans)">Group title 16</p>
+      <p style="font: 400 var(--t-body)/var(--l-body) var(--font-sans)">Body and settings rows 14</p>
+      <p style="font: 400 var(--t-ui)/var(--l-ui) var(--font-sans)">Tabs, menus, buttons 13</p>
+      <p style="font: 400 var(--t-sm)/var(--l-sm) var(--font-sans); color: var(--muted)">Hints and metadata 12</p>
+      <p style="font: 400 var(--t-xs)/var(--l-xs) var(--font-mono); color: var(--muted)">Shortcuts and counters 11, JetBrains Mono 0123456789</p>
+      <p style="font: italic 22px var(--font-serif)">Instrument Serif italic, a rare signature</p>
     </div>
   </section>
 
-  <section>
-    <h2>Buttons and controls</h2>
-    <div class="group">
-      <div class="row">
-        <div class="text"><div class="label">Action</div><div class="hint">A button with a border.</div></div>
-        <button class="action" type="button">Do it</button>
+  <section id="buttons">
+    <h2>Buttons and icon buttons</h2>
+    <div class="line">
+      <button class="btn" type="button">Default</button>
+      <button class="btn primary" type="button">Primary</button>
+      <button class="btn ghost" type="button">Ghost</button>
+      <button class="btn quiet" type="button">Quiet</button>
+      <button class="btn danger" type="button">Danger</button>
+      <button class="btn" type="button" disabled>Disabled</button>
+    </div>
+    <div class="line">
+      <button class="btn sm" type="button">Small</button>
+      <button class="btn" type="button">Medium</button>
+      <button class="btn lg" type="button">Large</button>
+      <button class="btn primary xl" type="button">First launch</button>
+      <button class="btn hovered" type="button">Hovered</button>
+      <button class="btn primary hovered" type="button">Hovered</button>
+    </div>
+    <div class="line">
+      <button class="ib" type="button" aria-label="Icon"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib hovered" type="button" aria-label="Hovered"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib on" type="button" aria-label="On"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib boxed" type="button" aria-label="Boxed"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib xs" type="button" aria-label="Small"><svg class="i s14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="ib danger hovered" type="button" aria-label="Danger"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <span class="ttw"><button class="ib" type="button" aria-label="With a tip" data-tip="A tooltip" data-tip-shown><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></span>
+    </div>
+  </section>
+
+  <section id="controls">
+    <h2>Fields and controls</h2>
+    <div class="line">
+      <label class="field"><input type="search" placeholder="Search"></label>
+      <label class="field"><input type="text" value="A typed value"></label>
+      <select class="select"><option>A select</option><option>Another</option></select>
+    </div>
+    <div class="line">
+      <div class="seg" role="radiogroup">
+        <button role="radio" aria-checked="true" type="button">Day</button>
+        <button role="radio" aria-checked="false" type="button">Night</button>
+        <button role="radio" aria-checked="false" type="button">System</button>
       </div>
-      <div class="row">
-        <div class="text"><div class="label">Disabled action</div></div>
-        <button class="action" type="button" disabled>Not now</button>
+      <button class="toggle on" role="switch" aria-checked="true" aria-label="On" type="button"></button>
+      <button class="toggle" role="switch" aria-checked="false" aria-label="Off" type="button"></button>
+      <button class="check on" role="checkbox" aria-checked="true" aria-label="Checked" type="button"></button>
+      <button class="check" role="checkbox" aria-checked="false" aria-label="Unchecked" type="button"></button>
+      <button class="radio on" role="radio" aria-checked="true" aria-label="Selected" type="button"></button>
+      <button class="radio" role="radio" aria-checked="false" aria-label="Not selected" type="button"></button>
+    </div>
+    <div class="line">
+      <span class="chips"><button class="chip on" aria-pressed="true" type="button">On</button><button class="chip" type="button">Off</button><button class="chip hovered" type="button">Hovered</button></span>
+      <span class="tag">Tag</span>
+      <span class="tag ok">Ok</span>
+      <span class="tag warn">Reused</span>
+      <span class="tag sand">Sand</span>
+      <kbd>Ctrl</kbd><kbd>K</kbd>
+    </div>
+  </section>
+
+  <section id="lists">
+    <h2>Page header and lists</h2>
+    <div class="hp-head">
+      <div class="titles"><h1>A page title</h1><p>The line under it.</p></div>
+      <label class="field"><input type="search" placeholder="Search"></label>
+      <span class="acts"><button class="ib boxed md" type="button" aria-label="Action"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></span>
+    </div>
+    <div class="group-title">A group</div>
+    <div class="list">
+      <div class="row"><div class="main"><span class="t">Why the dunes sing</span><span class="d">dunes.example</span></div><span class="time">09:41</span></div>
+      <div class="row hovered"><div class="main"><span class="t">Hovered row</span><span class="d">notes.example</span></div><span class="tag warn">Reused</span></div>
+      <div class="row"><div class="main"><span class="t">A row with a button</span><span class="d">bakery.example</span></div><button class="btn sm" type="button">Open</button></div>
+    </div>
+  </section>
+
+  <section id="dense">
+    <h2>Dense lists</h2>
+    <div class="dense">
+      <div class="dhead">Today <span>3 pages</span></div>
+      <div class="drow"><span class="time">09:41</span><span class="t">Why the dunes sing</span><span class="d">dunes.example</span></div>
+      <div class="drow hovered"><span class="time">09:12</span><span class="t">Hovered line</span><span class="d">notes.example</span><span class="acts"><button class="ib xs" type="button" aria-label="Remove"><svg class="i s14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>
+      <div class="drow sel" aria-selected="true"><span class="time">08:30</span><span class="t">Selected line</span><span class="d">weather.example</span></div>
+      <div class="dhead">Yesterday <span>2 pages</span></div>
+      <div class="drow"><span class="time">21:05</span><span class="t">Tide times</span><span class="d">tides.example</span></div>
+    </div>
+  </section>
+
+  <section id="menus">
+    <h2>Menus and panels</h2>
+    <div class="menus">
+      <div class="menu">
+        <div class="mi"><span>New tab</span><kbd>Ctrl T</kbd></div>
+        <div class="mi hovered"><span>History</span><span class="arrow">&rsaquo;</span></div>
+        <div class="mi"><span>Downloads</span><kbd>Ctrl J</kbd></div>
+        <div class="mi off"><span>Disabled item</span></div>
+        <div class="sep"></div>
+        <div class="mi"><span>Settings</span></div>
       </div>
-      <div class="row">
-        <div class="text"><div class="label">Switch on</div></div>
-        <button class="switch" role="switch" aria-checked="true" aria-label="On"></button>
+      <div class="menu wide">
+        <div class="mi head"><span>Layout</span></div>
+        <div class="mi"><span>Sidebar on the left</span><span class="mark">&#10003;</span></div>
+        <div class="mi"><span>Sidebar on the right</span></div>
+        <div class="mi"><span>Compact mode</span></div>
+        <div class="sep"></div>
+        <div class="mi"><span>Address in the sidebar</span></div>
       </div>
-      <div class="row">
-        <div class="text"><div class="label">Switch off</div></div>
-        <button class="switch" role="switch" aria-checked="false" aria-label="Off"></button>
-      </div>
-      <div class="row">
-        <div class="text"><div class="label">Segmented choice</div></div>
-        <div class="segments" role="radiogroup">
-          <button role="radio" aria-checked="true">Day</button>
-          <button role="radio" aria-checked="false">Night</button>
-          <button role="radio" aria-checked="false">System</button>
-        </div>
+      <div class="dialog">
+        <h3>A dialog</h3>
+        <p>Cards and dialogs use the large radius and the raised surface.</p>
+        <div class="line"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Confirm</button></div>
       </div>
     </div>
   </section>
 
-  <section>
-    <h2>Fields</h2>
-    <div class="fields">
-      <label class="search"><span class="visually-hidden">Search</span><input type="search" placeholder="Search"></label>
-      <label class="search"><span class="visually-hidden">Text</span><input type="text" value="A typed value"></label>
-    </div>
-  </section>
-
-  <section>
+  <section id="cards">
     <h2>Cards</h2>
     <div class="cards">
-      <div class="card" style="--c: var(--tile)"><h3>Sand</h3><p>A tinted card.</p></div>
-      <div class="card" style="--c: var(--tile-2)"><h3>Dune rose</h3><p>A tinted card.</p></div>
-      <div class="card" style="--c: var(--tile-3)"><h3>Sage</h3><p>A tinted card.</p></div>
+      <div class="card" style="--c: var(--tint-sand)"><h3>Sand</h3><p>A tinted card.</p></div>
+      <div class="card" style="--c: var(--tint-rose)"><h3>Dune rose</h3><p>A tinted card.</p></div>
+      <div class="card" style="--c: var(--tint-sage)"><h3>Sage</h3><p>A tinted card.</p></div>
     </div>
   </section>
 </main>
