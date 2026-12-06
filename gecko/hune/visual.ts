@@ -1670,7 +1670,23 @@ async function runSession(
     s = undefined as unknown as typeof s;
     for (let attempt = 1; attempt <= 3 && !s; attempt++) {
       try {
-        s = await startOnce();
+        const started = await startOnce();
+        // The web content process sometimes never comes up on a runner: every
+        // local page then waits for ever ("Waiting for 127.0.0.1", issue
+        // #49), for the whole session. Load one local page first; if it is
+        // not drawn in 40 s, throw this session away and start another.
+        await openTab(started.m, base);
+        const drawn = await poll(
+          () => within(5000, started.m.executeScript(DRAWN)),
+          Boolean,
+          40,
+        );
+        await started.m.setContext("chrome");
+        if (!drawn) {
+          await quit(started);
+          throw new Error("the content process never drew a local page");
+        }
+        s = started;
       } catch (e) {
         last = e;
         console.log(`[visual] start ${attempt} failed: ${e}`);
@@ -1712,18 +1728,6 @@ async function runSession(
     await plantImportFixture(c).catch((e) =>
       console.log(`[visual] import fixture not planted: ${e}`)
     );
-    // Warm-up: the first page of a session often waits for its content
-    // process ("Waiting for 127.0.0.1", issue #49); load the local server's
-    // page once, outside any capture, until it is drawn.
-    for (let i = 0; i < 3; i++) {
-      try {
-        await c.open(base);
-        break;
-      } catch (e) {
-        console.log(`[visual] warm-up ${i + 1}: ${e}`);
-        await c.chrome("gBrowser.reload();").catch(() => {});
-      }
-    }
     await closeOverlays(c);
     for (const sc of wanted) {
       const name = shotName({ screen: sc.id, theme, scale });
