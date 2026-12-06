@@ -759,7 +759,7 @@ Deno.test("plan: the full zip when too much changed", () => {
 
 Deno.test("update addresses: base URL, else the GitHub manifest", () => {
   const gh =
-    "https://github.com/TomaTV/hune/releases/latest/download/hune-release.json";
+    "https://github.com/hune-browser/hune/releases/latest/download/hune-release.json";
   assertEquals(updateUrls("", gh), { manifest: gh, files: "" });
   assertEquals(updateUrls("https://hunebrowser.app/updates", gh), {
     manifest: "https://hunebrowser.app/updates/hune-release.json",

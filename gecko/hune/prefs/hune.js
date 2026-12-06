@@ -48,7 +48,7 @@ pref("app.update.service.enabled", false);
 pref("app.update.background.scheduling.enabled", false);
 pref("app.update.staging.enabled", false);
 pref("hune.update.enabled", true);
-pref("hune.update.manifest", "https://github.com/TomaTV/hune/releases/latest/download/hune-release.json");
+pref("hune.update.manifest", "https://github.com/hune-browser/hune/releases/latest/download/hune-release.json");
 // Update server (https, ends with /): when set, the manifest, the zip and
 // the per-file set (files/<sha256>.gz) are read from it instead, and only
 // changed files are downloaded. Empty: the GitHub release, full zip.
@@ -56,7 +56,7 @@ pref("hune.update.manifest", "https://github.com/TomaTV/hune/releases/latest/dow
 pref("hune.update.baseUrl", "https://dl.hunebrowser.app/updates/");
 // Opened instead of an automatic update when the install folder cannot be
 // replaced (an install for all users): the user downloads the installer.
-pref("hune.update.page", "https://github.com/TomaTV/hune/releases/latest");
+pref("hune.update.page", "https://github.com/hune-browser/hune/releases/latest");
 // Set by Hune: the version the install script was started for, and a
 // version whose automatic install failed (the installer is offered for it
 // instead of trying again at every start).

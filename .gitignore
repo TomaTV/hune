@@ -20,3 +20,10 @@ CLAUDE.local.md
 # Keys
 *.key
 .claude/worktrees/
+
+# Local-only material
+.private-out/
+bottles/
+console.log
+.da/4k/
+.mission/
