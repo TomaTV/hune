@@ -145,6 +145,7 @@ jobs:
         shell: bash
         working-directory: gecko
     steps:
+      # Credentials kept: this job pushes the branch of its pull request.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           sparse-checkout: gecko
@@ -158,6 +159,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.HUNE_BOT_TOKEN || github.token }}
         run: |
+          # Once per Floorp release: a pull request already opened for it,
+          # even closed (its branch may be deleted), is not opened again.
+          prs="$(gh pr list --repo "$GITHUB_REPOSITORY" --state all --head "$BRANCH" --json number --jq length)"
+          if [ "$prs" != 0 ]; then
+            echo "::notice::A pull request from $BRANCH exists (open or closed): nothing to do."
+            exit 0
+          fi
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
             echo "::notice::$BRANCH already exists: nothing to do."
             exit 0

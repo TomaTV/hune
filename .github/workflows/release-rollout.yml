@@ -6,8 +6,11 @@
 # Reads the manifest the bucket serves, checks it is that version and
 # signed by the release key, sets its signed `rollout` (0 to 100), signs it
 # again and writes it back to the bucket and to the GitHub release. 0 stops
-# the release for every install that has not taken it yet. Runs in the
-# environment "release" (a reviewer approves it).
+# the release for every install that has not taken it yet (and removes a
+# copy they had already downloaded). Runs only from main or a release/*
+# branch, in the environment "release" (a reviewer approves it; its secrets
+# hold the release key). Its own concurrency group: an urgent 0 never waits
+# behind a release workflow waiting for approval.
 
 name: "Release: rollout"
 
@@ -26,11 +29,28 @@ on:
 permissions: {}
 
 concurrency:
-  group: release
+  group: release-rollout
   cancel-in-progress: false
 
 jobs:
+  # Before any approval is asked: from a tag or another branch, say so.
+  ref:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Started from main or a release branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != refs/heads/main ] && [[ "$REF" != refs/heads/release/* ]]; then
+            echo "::error::Run it from main or a release/* branch (gh workflow run release-rollout.yml --ref main ...), not $REF."
+            exit 1
+          fi
+
   rollout:
+    needs: ref
+    if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
@@ -93,8 +113,16 @@ jobs:
           fi
           echo "rollout $(jq -r '.rollout // 100' _dist/current.json) -> $ROLLOUT"
           deno run -A hune/release.ts rollout _dist/current.json "$ROLLOUT" > _dist/body.json
+          # sign stamps a new seq, above the served one: installs that saw
+          # this manifest refuse the earlier one if it is served again.
           deno run -A hune/release.ts sign _dist/body.json > _dist/hune-release.json
           deno run -A hune/release.ts verify _dist/hune-release.json "$key"
+          # Not the release workflow's group: check that nothing published
+          # a new manifest meanwhile before replacing it.
+          aws s3 cp "s3://$R2_BUCKET/updates/hune-release.json" _dist/again.json --only-show-errors --endpoint-url "$ep"
+          if ! cmp -s _dist/current.json _dist/again.json; then
+            echo "::error::The bucket's manifest changed while this ran (a release was published?): nothing written. Run it again."; exit 1
+          fi
           aws s3 cp _dist/hune-release.json "s3://$R2_BUCKET/updates/hune-release.json" --only-show-errors \
             --endpoint-url "$ep" --content-type application/json --cache-control "no-cache, max-age=0"
 

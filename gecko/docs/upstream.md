@@ -106,9 +106,11 @@ every 6 hours on the default branch (Linux, about a minute; also by hand:
 - **One pull request per Floorp release**: when Floorp published a release
   newer than the pin, `upstream.ts update <tag> --write` runs on a branch
   `upstream/floorp-<tag>` and a pull request `upstream: Floorp <tag>` is
-  opened, a draft when files conflict (markers written, listed). The steps
-  after `--write` above stay with a person, then a patch release
-  (`docs/releases.md`).
+  opened, a draft when files conflict (markers written, listed); never
+  twice, even when the first was closed (`gh pr list --state all`). The
+  steps after `--write` above stay with a person, then a patch release
+  (`docs/releases.md`), a security release when the Firefox runtime moved
+  (100 % at once).
 
 Pull requests opened with the workflow's own token start no checks; see
 `docs/releases.md`, "Setup", for `HUNE_BOT_TOKEN`.

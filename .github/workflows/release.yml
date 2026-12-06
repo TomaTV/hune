@@ -3,27 +3,29 @@
 # Runs only when a tag v* is pushed (`git tag -a v1.0.1 -m "Hune 1.0.1"`).
 # Never on a schedule or on ordinary pushes.
 #
-#   guard    (Linux, a minute) fails early and clearly: the release key is
-#            missing or the public key is still NONE-YET, the tag is not
-#            hune/version.json's version, the commit is not on the default
-#            branch or a release/* branch, or a check on the commit failed
-#            or is still running. Works out the previous release, the first
-#            rollout share and the release notes.
-#   build    (Windows) checks, package, per-file set, installer (signed by
-#            SignPath when vars.HUNE_SIGNPATH is "on"), smoke tests,
-#            signed manifest, the update test from the previous release,
-#            then a draft GitHub release with the notes.
-#   publish  (Linux, environment "release": waits for a reviewer) copies
-#            the update server's tree to the R2 bucket behind
-#            dl.hunebrowser.app, files first, publishes the GitHub release,
-#            then writes hune-release.json last.
+#   guard    (Linux, a minute) fails early and clearly: the public key is
+#            still NONE-YET, the tag is not hune/version.json's version, the
+#            commit is not on the default branch or a release/* branch, or a
+#            check on the commit failed or is still running. Works out the
+#            previous release, the first rollout share (100 for a security
+#            release) and the release notes.
+#   build    (Windows, no secret of the release) checks, package, per-file
+#            set, installer (signed by SignPath when vars.HUNE_SIGNPATH is
+#            "on"), smoke tests, the manifest's body (not signed), then a
+#            draft GitHub release with the notes.
+#   release  (Windows, environment "release": waits for a reviewer, who
+#            tests the draft first) signs the manifest, runs the update test
+#            from the previous release with it, copies the update server's
+#            tree to the R2 bucket behind dl.hunebrowser.app, files first,
+#            publishes the GitHub release, then writes hune-release.json
+#            last. The release key is used nowhere else.
 #   site     (Linux) opens a pull request on the site branch with the
 #            release added to the site's release notes.
 #
-# Secrets: HUNE_RELEASE_KEY (repository); R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-# R2_SECRET_ACCESS_KEY (environment "release"); SIGNPATH_API_TOKEN when
-# SignPath is on. Variables: HUNE_SIGNPATH ("on" to sign), SIGNPATH_*,
-# R2_BUCKET (default hune-dl).
+# Secrets of the environment "release" (gh secret set <name> --env release):
+# HUNE_RELEASE_KEY, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
+# Repository secret SIGNPATH_API_TOKEN when SignPath is on. Variables:
+# HUNE_SIGNPATH ("on" to sign), SIGNPATH_*, R2_BUCKET (default hune-dl).
 
 name: Release
 
@@ -64,14 +66,10 @@ jobs:
         with:
           deno-version: v2.9.x
 
-      - name: Release key present
-        env:
-          HUNE_RELEASE_KEY: ${{ secrets.HUNE_RELEASE_KEY }}
+      # The private key is a secret of the environment "release": only the
+      # release job, after approval, can read it (and checks it is there).
+      - name: Release public key committed
         run: |
-          if [ -z "$HUNE_RELEASE_KEY" ]; then
-            echo "::error::The repository secret HUNE_RELEASE_KEY is not set: nothing can be signed (gecko/docs/releases.md, Signing)."
-            exit 1
-          fi
           if grep -q NONE-YET hune/release-public-key.txt; then
             echo "::error::gecko/hune/release-public-key.txt is still NONE-YET: builds would carry no key and never update."
             exit 1
@@ -123,10 +121,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${TAG#v}"
-          # The tag's message (an annotated tag) may hold "rollout: <0-100>".
+          # The tag's message (an annotated tag) may hold "rollout: <0-100>"
+          # and "security: true".
           git fetch --force --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
           git tag -l --format='%(contents)' "$TAG" > "$RUNNER_TEMP/tag-message.txt"
-          rollout="$(deno run -A hune/release.ts initial-rollout "$version" "$RUNNER_TEMP/tag-message.txt")"
           # What people run now: the latest published release (not a tag
           # whose release never went out). "-": the first release.
           previous="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1 \
@@ -137,6 +135,10 @@ jobs:
           if [ "$previous" != "-" ] && ! git rev-parse -q --verify "refs/tags/$previous" >/dev/null; then
             echo "::error::The latest release $previous has no tag here."; exit 1
           fi
+          # A security release (a security: commit since $previous, a line
+          # "security: true" in the tag message, or a new Firefox runtime)
+          # starts at 100; its reasons are printed on stderr.
+          rollout="$(deno run -A hune/release.ts initial-rollout "$version" "$RUNNER_TEMP/tag-message.txt" "$previous" "$GITHUB_SHA")"
           deno run -A hune/notes.ts markdown "$previous" "$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
           {
             echo "version=$version"
@@ -299,9 +301,10 @@ jobs:
           EXE: ${{ steps.setup.outputs.exe }}
         run: ./hune/installer/smoke.ps1 -Setup "_dist/hune-package/$env:EXE" -Packs "_dist/hune-package/packs"
 
-      - name: Manifest and signature
+      # Not signed here: this job never sees the release key. The release
+      # job signs this body after approval (release.ts sign stamps seq).
+      - name: Manifest body
         env:
-          HUNE_RELEASE_KEY: ${{ secrets.HUNE_RELEASE_KEY }}
           EXE: ${{ steps.setup.outputs.exe }}
         run: |
           zip="_dist/hune-package/$(cat _dist/hune-package/package-name.txt)"
@@ -310,38 +313,11 @@ jobs:
           # The installer is listed (signed SHA-256 for people who check);
           # the browser downloads the zip, or from the update server only
           # the changed files. The rollout share is signed with the rest.
-          deno run -A hune/release.ts manifest "$VERSION" --rollout "$ROLLOUT" "$zip" "$setup" "$index" > _dist/body.json
-          deno run -A hune/release.ts sign _dist/body.json > _dist/hune-release.json
-          deno run -A hune/release.ts verify _dist/hune-release.json "$(cat hune/release-public-key.txt)"
-          # The update server's tree: manifest, zip, list, files/<sha256>.gz.
-          cp "$zip" _dist/hune-release.json _dist/hune-updates/
-
-      # The previous release updates itself to this one from a local copy
-      # of the update server (hune/update-smoke.ts). Not for the first
-      # release, which has nothing before it.
-      - name: Previous release (N-1)
-        if: ${{ needs.guard.outputs.previous != '-' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/previous"
-          gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" \
-            --pattern '*-windows-x86_64-portable.zip' --dir "$RUNNER_TEMP/previous"
-
-      - name: Unpack N-1
-        if: ${{ needs.guard.outputs.previous != '-' }}
-        shell: pwsh
-        run: |
-          $zip = Get-ChildItem "$env:RUNNER_TEMP/previous/*.zip" | Select-Object -First 1
-          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/n1" | Out-Null
-          & "$env:SystemRoot\System32\tar.exe" -xf $zip.FullName -C "$env:RUNNER_TEMP/n1"
-          if (-not (Test-Path "$env:RUNNER_TEMP/n1/Hune/hune.exe")) { exit 1 }
-
-      - name: Update test N-1 to N
-        if: ${{ needs.guard.outputs.previous != '-' }}
-        run: |
-          deno run -A hune/update-smoke.ts --old "$(cygpath -w "$RUNNER_TEMP/n1/Hune")" \
-            --tree _dist/hune-updates --version "$VERSION" --work "$(cygpath -w "$RUNNER_TEMP/u")"
+          mkdir -p _dist/manifest
+          deno run -A hune/release.ts manifest "$VERSION" --rollout "$ROLLOUT" "$zip" "$setup" "$index" > _dist/manifest/body.json
+          # The update server's tree: zip, list, files/<sha256>.gz; the
+          # signed manifest joins it in the release job.
+          cp "$zip" _dist/hune-updates/
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ always() }}
@@ -350,11 +326,18 @@ jobs:
           path: |
             gecko/_dist/hune-smoke
             gecko/_dist/hune-session-smoke
-            gecko/_dist/hune-update-smoke
           retention-days: 14
           if-no-files-found: ignore
 
-      # What the publish job copies to the bucket, as is.
+      - name: Manifest body for the release job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: manifest-body
+          path: gecko/_dist/manifest/body.json
+          retention-days: 30
+          if-no-files-found: error
+
+      # What the release job copies to the bucket, as is.
       - name: Update server files
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -388,7 +371,7 @@ jobs:
           zip="_dist/hune-package/$(cat _dist/hune-package/package-name.txt)"
           index="$(cat _dist/files-index.txt)"
           # A re-run replaces its own draft; a published release is never
-          # touched.
+          # touched. The signed manifest is added by the release job.
           if draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)"; then
             if [ "$draft" != "true" ]; then
               echo "::error::Release $TAG is already published."
@@ -398,30 +381,48 @@ jobs:
           fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "Hune $VERSION" --notes-file _dist/notes/notes.md \
-            "_dist/hune-package/$EXE" "$zip" "$index" _dist/hune-release.json
+            "_dist/hune-package/$EXE" "$zip" "$index"
 
-  publish:
+  # After approval only (environment "release", which also allows only tags
+  # v* and the branches main and release/*): the release key and the R2
+  # keys are secrets of that environment, read by no other job.
+  release:
     needs: [guard, build]
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    runs-on: windows-latest
+    timeout-minutes: 90
     environment: release
     permissions:
-      contents: write # publishes the draft
+      contents: write # the manifest on the draft, then publishes it
     env:
       VERSION: ${{ needs.guard.outputs.version }}
+      PREVIOUS: ${{ needs.guard.outputs.previous }}
       TAG: ${{ github.ref_name }}
       R2_BUCKET: ${{ vars.R2_BUCKET || 'hune-dl' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
     steps:
-      - name: R2 secrets present
+      - name: Secrets of the environment present
+        working-directory: .
         env:
+          HUNE_RELEASE_KEY: ${{ secrets.HUNE_RELEASE_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          if [ -z "$R2_ACCOUNT_ID" ] || [ -z "$R2_ACCESS_KEY_ID" ] || [ -z "$R2_SECRET_ACCESS_KEY" ]; then
-            echo "::error::The environment \"release\" needs the secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (gecko/docs/releases.md, Domain setup)."
+          if [ -z "$HUNE_RELEASE_KEY" ]; then
+            echo "::error::The environment \"release\" has no secret HUNE_RELEASE_KEY: nothing can be signed (gecko/docs/releases.md, Setup)."
             exit 1
           fi
+          if [ -z "$R2_ACCOUNT_ID" ] || [ -z "$R2_ACCESS_KEY_ID" ] || [ -z "$R2_SECRET_ACCESS_KEY" ]; then
+            echo "::error::The environment \"release\" needs the secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (gecko/docs/releases.md, Setup)."
+            exit 1
+          fi
+
+      - name: Keep line endings as committed
+        working-directory: .
+        run: git config --global core.autocrlf false
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -435,18 +436,68 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: hune-updates
-          path: dist/updates
+          path: gecko/_dist/hune-updates
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: manifest-body
+          path: gecko/_dist/manifest
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: hune-packs
-          path: dist/packs
+          path: gecko/_dist/packs
 
-      - name: Manifest is this release, signed by the release key
+      # The key is in this step's environment only. sign stamps seq (the
+      # signing time): browsers refuse a manifest signed before one seen.
+      - name: Sign the manifest
+        env:
+          HUNE_RELEASE_KEY: ${{ secrets.HUNE_RELEASE_KEY }}
         run: |
-          test "$(jq -r .version dist/updates/hune-release.json)" = "$VERSION"
-          cd gecko
-          deno run -A hune/release.ts verify ../dist/updates/hune-release.json "$(cat hune/release-public-key.txt)"
+          deno run -A hune/release.ts sign _dist/manifest/body.json > _dist/hune-updates/hune-release.json
+          deno run -A hune/release.ts verify _dist/hune-updates/hune-release.json "$(cat hune/release-public-key.txt)"
+          test "$(jq -r .version _dist/hune-updates/hune-release.json | tr -d '\r')" = "$VERSION"
+
+      # The previous release updates itself to this one from a local copy
+      # of the update server (hune/update-smoke.ts), with the manifest just
+      # signed: N-1 carries the release key and refuses anything else. Not
+      # for the first release, which has nothing before it.
+      - name: Previous release (N-1)
+        if: ${{ needs.guard.outputs.previous != '-' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" \
+            --pattern '*-windows-x86_64-portable.zip' --dir "$RUNNER_TEMP/previous"
+
+      - name: Unpack N-1
+        if: ${{ needs.guard.outputs.previous != '-' }}
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem "$env:RUNNER_TEMP/previous/*.zip" | Select-Object -First 1
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/n1" | Out-Null
+          & "$env:SystemRoot\System32\tar.exe" -xf $zip.FullName -C "$env:RUNNER_TEMP/n1"
+          if (-not (Test-Path "$env:RUNNER_TEMP/n1/Hune/hune.exe")) { exit 1 }
+
+      - name: Update test N-1 to N
+        if: ${{ needs.guard.outputs.previous != '-' }}
+        run: |
+          deno run -A hune/update-smoke.ts --old "$(cygpath -w "$RUNNER_TEMP/n1/Hune")" \
+            --tree _dist/hune-updates --version "$VERSION" --work "$(cygpath -w "$RUNNER_TEMP/u")"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ always() }}
+        with:
+          name: update-smoke
+          path: gecko/_dist/hune-update-smoke
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Signed manifest on the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" _dist/hune-updates/hune-release.json --repo "$GITHUB_REPOSITORY" --clobber
 
       # Order (gecko/docs/releases.md): packs, files/, the list and the zip
       # first; the manifest last, so it never names a file not there yet.
@@ -463,15 +514,15 @@ jobs:
         run: |
           ep="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
           s3="s3://$R2_BUCKET"
-          if [ -d dist/packs/hune-packs ]; then
-            aws s3 sync dist/packs/hune-packs "$s3/packs/" --size-only --only-show-errors --endpoint-url "$ep" \
+          if [ -d _dist/packs/hune-packs ]; then
+            aws s3 sync _dist/packs/hune-packs "$s3/packs/" --size-only --only-show-errors --endpoint-url "$ep" \
               --cache-control "public, max-age=31536000, immutable"
           fi
-          aws s3 sync dist/updates/files "$s3/updates/files/" --size-only --only-show-errors --endpoint-url "$ep" \
+          aws s3 sync _dist/hune-updates/files "$s3/updates/files/" --size-only --only-show-errors --endpoint-url "$ep" \
             --cache-control "public, max-age=31536000, immutable"
-          for name in $(jq -r '.files[].name' dist/updates/hune-release.json); do
-            if [ -f "dist/updates/$name" ]; then
-              aws s3 cp "dist/updates/$name" "$s3/updates/$name" --only-show-errors --endpoint-url "$ep" \
+          for name in $(jq -r '.files[].name' _dist/hune-updates/hune-release.json | tr -d '\r'); do
+            if [ -f "_dist/hune-updates/$name" ]; then
+              aws s3 cp "_dist/hune-updates/$name" "$s3/updates/$name" --only-show-errors --endpoint-url "$ep" \
                 --cache-control "public, max-age=31536000, immutable"
             fi
           done
@@ -490,14 +541,14 @@ jobs:
           AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
           AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
         run: |
-          aws s3 cp dist/updates/hune-release.json "s3://$R2_BUCKET/updates/hune-release.json" --only-show-errors \
+          aws s3 cp _dist/hune-updates/hune-release.json "s3://$R2_BUCKET/updates/hune-release.json" --only-show-errors \
             --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" \
             --content-type application/json --cache-control "no-cache, max-age=0"
 
       - name: Served at dl.hunebrowser.app
         run: |
           for _ in $(seq 1 10); do
-            served="$(curl -fsSL -H 'Cache-Control: no-cache' https://dl.hunebrowser.app/updates/hune-release.json | jq -r .version || true)"
+            served="$(curl -fsSL -H 'Cache-Control: no-cache' https://dl.hunebrowser.app/updates/hune-release.json | jq -r .version | tr -d '\r' || true)"
             if [ "$served" = "$VERSION" ]; then
               echo "dl.hunebrowser.app serves Hune $VERSION"
               exit 0
@@ -507,7 +558,7 @@ jobs:
           echo "::warning::dl.hunebrowser.app still serves '$served', not $VERSION (cache or custom domain): check by hand."
 
   site:
-    needs: [guard, publish]
+    needs: [guard, release]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -525,6 +576,7 @@ jobs:
           path: src
           persist-credentials: false
 
+      # Credentials kept: this checkout pushes the pull request's branch.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: site

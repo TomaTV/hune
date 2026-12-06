@@ -160,8 +160,44 @@ export function renderMarkdown(
 
 function jsString(text: string): string {
   return `'${
-    text.replaceAll("\\", "\\\\").replaceAll("'", "\\'").replaceAll("\n", " ")
+    text.replaceAll("\\", "\\\\").replaceAll("'", "\\'").replace(
+      /[\r\n]+/g,
+      " ",
+    )
   }'`;
+}
+
+/** What a release holds, between the previous tag and its ref. */
+export interface Collected {
+  /** Commit subjects; null for the first release. */
+  subjects: string[] | null;
+  /** runtimeLine(): "" when Firefox did not change. */
+  runtime: string;
+  /** The runtime's Firefox moved since the previous release. */
+  firefoxChanged: boolean;
+}
+
+/**
+ * Why a release is a security release, which starts at 100 % of installs
+ * (docs/releases.md, "Staged rollout"); empty when it is not one: a
+ * commit in the area `security`, a line `security: true` in the tag's
+ * message, or a new Firefox runtime (the upstream watch's bump, which
+ * carries Firefox's security fixes).
+ */
+export function securityReasons(
+  release: Collected,
+  tagMessage = "",
+): string[] {
+  const why: string[] = [];
+  const commits = (release.subjects ?? []).filter((s) =>
+    parseSubject(s)?.area === "security"
+  );
+  if (commits.length) why.push(`security commit: ${commits[0]}`);
+  if (/^security:\s*true\s*$/im.test(tagMessage)) {
+    why.push("tag message says security: true");
+  }
+  if (release.firefoxChanged) why.push(release.runtime);
+  return why;
 }
 
 /**
@@ -238,7 +274,7 @@ function git(args: string[]): string {
 }
 
 /** Subjects and runtime line between two refs (prev "-": first release). */
-function collect(prev: string, ref: string) {
+export function collect(prev: string, ref: string): Collected {
   const lock = (r: string) => {
     try {
       return runtimeOf(git(["show", `${r}:./floorp-runtime.lock.json`]));
@@ -249,11 +285,16 @@ function collect(prev: string, ref: string) {
   const after = lock(ref);
   if (!after) throw new Error(`no floorp-runtime.lock.json at ${ref}`);
   if (prev === "-") {
-    return { subjects: null, runtime: runtimeLine(null, after) };
+    return {
+      subjects: null,
+      runtime: runtimeLine(null, after),
+      firefoxChanged: false,
+    };
   }
   const subjects = git(["log", "--no-merges", "--format=%s", `${prev}..${ref}`])
     .split("\n").filter(Boolean);
-  return { subjects, runtime: runtimeLine(lock(prev), after) };
+  const runtime = runtimeLine(lock(prev), after);
+  return { subjects, runtime, firefoxChanged: runtime !== "" };
 }
 
 if (import.meta.main) {

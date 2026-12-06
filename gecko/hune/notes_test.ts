@@ -13,6 +13,7 @@ import {
   renderMarkdown,
   runtimeLine,
   runtimeOf,
+  securityReasons,
   siteEntry,
 } from "./notes.ts";
 
@@ -166,5 +167,55 @@ Deno.test("site entry: people-facing lines, first in the list", () => {
       `return [${siteEntry("1.0.0", "2026-12-20", "abcdef1", null)}]`,
     )()[0].summary,
     "The first public release of Hune.",
+  );
+});
+
+Deno.test("site entry: a carriage return or line break becomes one space", () => {
+  const entry = siteEntry(
+    "1.0.1",
+    "2026-12-20",
+    "abcdef1",
+    ["import: first line\r\nsecond line", "sidebar: one\rtwo"],
+    "Built on Firefox 162.0\r\n\r\n with its security fixes",
+  );
+  assert(!entry.includes("\r"), "a CR ends a line inside a JS string");
+  const parsed = new Function(`return [${entry}]`)()[0];
+  assertEquals(
+    parsed.summary,
+    "Built on Firefox 162.0  with its security fixes",
+  );
+  assertEquals(parsed.points, [
+    "Import: first line second line",
+    "Sidebar: one two",
+  ]);
+});
+
+Deno.test("security release: a security commit, the tag message or a new Firefox", () => {
+  const plain = { subjects: SUBJECTS, runtime: "", firefoxChanged: false };
+  assertEquals(securityReasons(plain), []);
+  assertEquals(securityReasons(plain, "Hune 1.1.0\n\nsecurity: false\n"), []);
+  assertEquals(securityReasons(plain, "a security: true in a sentence"), []);
+  assertEquals(securityReasons(plain, "Hune 1.0.1\n\nSecurity: true\n"), [
+    "tag message says security: true",
+  ]);
+  assertEquals(
+    securityReasons({
+      ...plain,
+      subjects: [...SUBJECTS, "security: refuse a replayed manifest (#61)"],
+    }),
+    ["security commit: security: refuse a replayed manifest (#61)"],
+  );
+  const runtime = runtimeLine(
+    runtimeOf(LOCK("161.0.1")),
+    runtimeOf(LOCK("161.0.2")),
+  );
+  assertEquals(
+    securityReasons({ ...plain, runtime, firefoxChanged: true }),
+    [runtime],
+  );
+  // The first release: no commit list, its runtime is not a bump.
+  assertEquals(
+    securityReasons({ subjects: null, runtime, firefoxChanged: false }),
+    [],
   );
 });

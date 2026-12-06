@@ -66,6 +66,9 @@ pref("hune.update.failedVersion", "");
 // a staged rollout, as `<version>:<n>`; the release is taken only when n is
 // at most its signed rollout share. Local only, never sent.
 pref("hune.update.rolloutDraw", "");
+// Set by Hune: the highest signed `seq` of a release manifest seen; one
+// signed earlier is refused (an old manifest served again). Local only.
+pref("hune.update.seq", "");
 // Optional packs (docs/light.md "Optional packs"): files a light package
 // (package.ts --packs) leaves out, fetched once at the first start from
 // <baseUrl><sha256>.dll and checked against the SHA-256 written into the

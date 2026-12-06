@@ -15,7 +15,10 @@ const SHA256 = /^[0-9a-f]{64}$/;
 /** @typedef {{ name: string, size: number, sha256: string }} ReleaseFile */
 /**
  * @typedef {{ product: string, version: string, date: string,
- *   files: ReleaseFile[], rollout?: number }} ReleaseBody
+ *   seq: number, files: ReleaseFile[], rollout?: number }} ReleaseBody
+ *   seq: when the manifest was signed (UTC milliseconds), higher at every
+ *   signing; the browser refuses one lower than the highest it has seen
+ *   (checkSeq), so an older signed manifest cannot be served again
  *   rollout: the share of installs, 0 to 100, offered this release
  *   (staged rollout, docs/releases.md); absent means 100
  */
@@ -90,7 +93,26 @@ export function parseManifest(text) {
   ) {
     throw new Error("manifest rollout not understood");
   }
+  if (!Number.isSafeInteger(body.seq) || body.seq <= 0) {
+    throw new Error("manifest seq not understood");
+  }
   return { body, signature };
+}
+
+/**
+ * Replay guard: a signed manifest whose `seq` is lower than the highest
+ * this install has seen is an older manifest served again (a rollout
+ * stopped at 0, then the earlier manifest at 100). Equal is the same
+ * manifest read at another launch. Returns whether it is taken and the
+ * text to keep.
+ * @param {number} seq the manifest's signed seq
+ * @param {string} saved the pref's value (hune.update.seq)
+ * @returns {{ ok: boolean, saved: string }}
+ */
+export function checkSeq(seq, saved) {
+  const seen = /^\d{1,16}$/.test(saved) ? Number(saved) : 0;
+  if (seq < seen) return { ok: false, saved };
+  return { ok: true, saved: String(seq) };
 }
 
 /**

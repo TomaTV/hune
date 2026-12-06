@@ -11,7 +11,11 @@
 // (HuneBuild.mjs, from hune/release-public-key.txt), and compares versions.
 // A release with a signed `rollout` under 100 goes only to the installs
 // whose number, drawn once per version and kept in hune.update.rolloutDraw,
-// is at most that share (staged rollout; nothing is sent anywhere).
+// is at most that share (staged rollout; nothing is sent anywhere); an
+// install left out (or a share of 0) removes a copy it had already
+// downloaded. A manifest signed before the newest one this install has seen
+// (its signed `seq`, kept in hune.update.seq) is refused: an older signed
+// manifest cannot be served again.
 // When the release is newer, its Windows portable zip is downloaded into
 // the profile (hune-update/) in the background and its size and SHA-256
 // checked against the signed manifest.
@@ -44,6 +48,7 @@ import {
   allowedUrl,
   changesText,
   checkDownload,
+  checkSeq,
   compareVersions,
   hex,
   inRollout,
@@ -146,6 +151,8 @@ const PREF_ATTEMPT = "hune.update.attempted";
 const PREF_FAILED = "hune.update.failedVersion";
 /** Staged rollout: `<version>:<1-100>`, drawn once per version. */
 const PREF_DRAW = "hune.update.rolloutDraw";
+/** The highest signed `seq` seen (replay guard, checkSeq). */
+const PREF_SEQ = "hune.update.seq";
 
 function updateDir() {
   return PathUtils.join(PathUtils.profileDir, "hune-update");
@@ -589,6 +596,14 @@ export const HuneUpdate = {
       return;
     }
     const { body } = manifest;
+    const seq = checkSeq(body.seq, Services.prefs.getStringPref(PREF_SEQ, ""));
+    if (!seq.ok) {
+      fail(
+        "release manifest refused: signed before one already seen (an old manifest served again)",
+      );
+      return;
+    }
+    Services.prefs.setStringPref(PREF_SEQ, seq.saved);
     if (compareVersions(body.version, VERSION) <= 0) {
       console.info(`${TAG} Hune ${VERSION} is up to date (${body.version})`);
       await IOUtils.remove(updateDir(), {
@@ -608,6 +623,12 @@ export const HuneUpdate = {
         console.info(
           `${TAG} Hune ${body.version} is offered to ${body.rollout}% of installs for now; not this one yet`,
         );
+        // A copy downloaded before the share was lowered (a rollout
+        // stopped at 0) is not kept for a later restart.
+        await IOUtils.remove(updateDir(), {
+          recursive: true,
+          ignoreAbsent: true,
+        });
         state.status = "idle";
         return;
       }
