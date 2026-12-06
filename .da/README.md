@@ -16,7 +16,7 @@ between day and night with the system (the landing page also has a toggle).
 | `logo-light.svg` | Logo in sand white `#F3EADF`, for dark backgrounds |
 | `logo-accent.svg` | Logo in terracotta `#B4532E` |
 
-`../hune.svg` is the original export (white).
+`hune-export.svg` is the original export (white).
 
 ## Confirmed (2026-11-30)
 
