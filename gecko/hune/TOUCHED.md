@@ -166,3 +166,6 @@ Each later task of the redesign adds its own section below
 | `hune/visual.ts` (screens `sidebar-mockup`, `sidebar-right`, `compact-peek`, `address-side`, `address-side-hidden`, `spaces-tip`, `spaces-icons`, `menu-layout`, `menu-layout-address-side`; `space-edit` through the space menu; `closeOverlays` resets T2's prefs) | T2's screens on the visual bench, compared with `design/refonte/shots/01-main-window-*` | Redesign T2 |
 | `hune/finitions_test.ts` (two tests) | The space shortcut and layout motion tests follow T2: Ctrl+1 to 9 go to spaces, the motion is one slide of the sidebar (`hune.ui.animationMs`) instead of a cross-fade | Redesign T2 |
 | `docs/shortcuts.md` | Ctrl+1 to Ctrl+9, the space bar's clicks and the layout menu | Redesign T2 |
+## Redesign T1: top bar and caption buttons
+
+No Floorp file touched: T1 edits Hune's own `hune/chrome/theme/topbar.css` (Windows caption buttons no longer restyled) and `hune-theme/topbar.ts` (right-click opens `#hune-layout-menu`), with a test in `hune-theme/test/huneTheme.test.ts`.
