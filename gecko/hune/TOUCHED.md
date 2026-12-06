@@ -148,3 +148,8 @@ Each later task of the redesign adds its own section below
 | --- | --- | --- |
 | `hune/chrome/pages/{usage→memory}.{html,js}`, `hune/chrome/modules/HuneMemoryCore.mjs` (new), `hune/memory_test.ts` (new, in `check.ts`) | Memory page redrawn: total and what it covers, bar by space, tabs per space, sleep actions in place, "what this page counts" panel; spaces read only from prefs | Redesign T7 |
 | `browser-features/chrome/common/hune-pages/url.ts` (`memory.file`), `hune/routes_test.ts` (one name), `hune/check.ts` (one step) | The page file is renamed `memory.html`; `about:usage` stays its address | Redesign T7 |
+## Redesign T3: main menu
+
+| File | What | Task |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-theme/appmenu.ts`, `hune/chrome/theme/menus.css`, `hune/appmenu_test.ts` (in `check.ts`) | One main menu in the mock-up order, History submenu of its own, theme row, live memory, Firefox Help submenu never shown | Redesign T3 |
