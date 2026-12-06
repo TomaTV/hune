@@ -3,8 +3,8 @@
 Hune runs on Gecko: Floorp's tree in `gecko/` plus Hune's layer, packaged
 on Floorp's prebuilt Firefox runtime. Nothing is compiled: a build
 downloads the locked runtime, builds the interface with Deno and Vite, and
-applies Hune's branding, prefs, policies and theme. The plan is
-`docs/plans/gecko.md`; the state is in `gecko/HANDOFF.md`.
+applies Hune's branding, prefs, policies and theme.
+The current state is in `gecko/HANDOFF.md`.
 
 ## Gecko
 
