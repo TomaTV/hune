@@ -484,14 +484,14 @@ async function openLayoutMenu(c: Ctx): Promise<void> {
   await sleep(1200);
 }
 
+// The first launch window's steps (design/refonte/02-first-launch.html).
 const WELCOME_STEPS = [
-  "welcome",
+  "theme",
+  "language",
   "import",
-  "privacy",
-  "layout",
+  "search",
+  "adblock",
   "spaces",
-  "default",
-  "done",
 ];
 
 /** Opens the settings and scrolls to each section (ids read from the page). */

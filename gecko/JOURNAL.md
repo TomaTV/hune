@@ -2588,3 +2588,55 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   https://github.com/TomaTV/hune/actions/runs/47566855478. The run before
   (1364d1f) had the test job green and the visual bench's popup sessions
   failing on the tour loading in their tab; fixed in `hune/visual.ts`.
+
+## 2026-12-06 - Redesign T8: first launch window (`features/refonte-t8`)
+
+- **Spike: a window before the browser window, without C++.** It can come
+  first. Firefox's command line is handled by the `command-line-handler`
+  category in name order; NoranekoStartup already registers one from
+  JavaScript (Floorp's web apps), so Hune registers `a-hune-firstrun`,
+  which runs before Firefox's `m-browser`. On the first launch of a new
+  profile it opens `chrome://hune-pages/content/welcome.html` with
+  `Services.ww.openWindow(null, …, "chrome,dialog,modal,centerscreen,
+  titlebar,minimizable,close,width=1080,height=700")`. Modal with no
+  parent, Gecko spins the event loop until it closes (Firefox's import
+  wizard did the same at first start for years); only then does
+  `m-browser` open the browser window, already in the chosen theme and
+  language (nothing of it was built before). A dialog that is not
+  resizable has Windows' own minimise and close and no maximise. The last
+  window closing does not quit (`enterLastWindowClosingSurvivalArea`
+  around it). The fallback (browser window hidden until the welcome
+  closes) was not needed.
+- Not opened under Marionette or headless (nothing could close it and
+  every QA, bench and smoke run would wait), unless
+  `hune.firstrun.window` = "always"; then `hune.firstrun.testCloseMs`
+  closes it and `hune.firstrun.testShot` saves a picture of it first
+  (`hune/qa.ts` `newtab`, day and night). Under Marionette the welcome
+  still opens in the first tab, as before (hune-theme), so the steps stay
+  testable as a page.
+- Imported tabs and the first spaces need a browser window: held in
+  `HuneFirstRun.sys.mjs` until `browser-delayed-startup-finished`, then
+  added as sleeping tabs and sent to hune-spaces once its bar is drawn.
+- Steps of `design/refonte/02-first-launch.html`: theme, language, import
+  (browser tiles with the icon of their installed `.exe`, history 90 days
+  by default, passwords unticked and, ticked, a button for the exported
+  file), search engine (each engine's icon from the search service),
+  ad blocking (uBlock Origin, strict protection, and Hune's own cookie
+  banner hiding: Firefox 161 has no cookie banner service, so the mock-up's
+  "Hune answers reject" became "banners are not shown, nothing is
+  accepted"), first spaces. Every step can be skipped. Extensions stay in Settings, Import
+  (their install asks permissions in a browser window).
+- After review (coordinator's product calls): the window's own close
+  button keeps the choices made and the defaults for the rest (uBlock
+  Origin installed when its box is ticked, as by default; theme and
+  language as chosen), and makes no space unless their step was
+  confirmed. During an import it asks: stop and close, or close once the
+  import is done (Escape waits). If the window cannot open, the welcome is
+  not marked as shown, so it opens in the first tab instead. The QA checks
+  the close button (uBlock Origin active, no space) and a first start from
+  a link (`hune.exe <url>`: the page opens after the window).
+- B8: `browser.privacySegmentation.createdShortcut` true by default, so
+  Firefox's `StartupOSIntegration` never adds "Hune Private Browsing" to
+  the Start menu; the uninstaller removes any shortcut to
+  `private_browsing.exe` of its folder, or named Hune from an older
+  folder, and leaves other browsers' (`hune/installer/smoke.ps1`).

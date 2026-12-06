@@ -169,3 +169,12 @@ Each later task of the redesign adds its own section below
 ## Redesign T1: top bar and caption buttons
 
 No Floorp file touched: T1 edits Hune's own `hune/chrome/theme/topbar.css` (Windows caption buttons no longer restyled) and `hune-theme/topbar.ts` (right-click opens `#hune-layout-menu`), with a test in `hune-theme/test/huneTheme.test.ts`.
+## Redesign T8: first launch window
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` (first-run lines: one `HuneFirstRun.register()` call) | The first launch window opens before the first browser window: a command-line handler that runs before Firefox's opens it as a modal window | Redesign T8 |
+| `hune/chrome/modules/HuneFirstRun.sys.mjs` (new), `hune/firstrun_test.ts` (new, in `check.ts`), `hune/prefs/firstrun.js` | The window, its opening rules (not under automation or headless unless `hune.firstrun.window` says "always"), imported tabs and first spaces held until the browser window has started; B8: `browser.privacySegmentation.createdShortcut` so no private browsing shortcut is made | Redesign T8 |
+| `hune/chrome/pages/welcome.{html,js,css}`, `hune/chrome/pages/import.{js,css}` (`mountWelcome`), `hune/chrome/pages/backgrounds/welcome-{day,night}.jpg` (from `.da/hero-*.jpg`) | The six steps of `design/refonte/02-first-launch.html`; the settings' importer (`mount`) unchanged | Redesign T8 |
+| `hune/installer/hune.iss` (`RemovePrivateShortcuts`), `hune/installer/smoke.ps1` | B8: the uninstaller removes the private browsing shortcuts Hune's first start made (Firefox's own are kept) | Redesign T8 |
+| `hune/qa.ts` (`checkOnboarding`, `checkNewTab`), `hune/visual.ts` (`WELCOME_STEPS`) | The QA drives the new steps and opens the real window day and night (`shots/firstrun-window-*.png`); the bench shoots the six steps | Redesign T8 |

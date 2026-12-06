@@ -651,6 +651,16 @@ async function initializeExperiments() {
 
 (async () => {
   registerSsbCommandLineHandler();
+  // Hune: the first launch window, before the first browser window (T8).
+  if (isMainBrowser) {
+    try {
+      (ChromeUtils.importESModule(
+        "resource://hune-modules/HuneFirstRun.sys.mjs",
+      ) as { register: () => void }).register();
+    } catch (error) {
+      console.error("[HuneStartup] first launch window:", error);
+    }
+  }
   // macOS Web App ownership has a separate native lifecycle; do not replay
   // those windows until restart has been validated with the native shim.
   if (isMainBrowser && ["WINNT", "Linux"].includes(Services.appinfo.OS)) {

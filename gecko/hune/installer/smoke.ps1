@@ -110,6 +110,21 @@ function Uninstall([string]$when) {
   New-Item -ItemType Directory -Path "$Dir\browser\added-by-update" -Force | Out-Null
   Set-Content -Path "$Dir\added-by-update.txt" -Value 'x'
   Set-Content -Path "$Dir\browser\added-by-update\x.txt" -Value 'x'
+  # B8: the private browsing shortcut the browser makes at its first start
+  # (named in the user's language), one left by an older Hune folder, and
+  # another browser's, which stays.
+  $programs = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
+  $ownLink = "$programs\Navigation privee de Hune.lnk"
+  $staleLink = "$programs\Hune Private Browsing.lnk"
+  $otherLink = "$programs\Smoke Private Browsing.lnk"
+  $shell = New-Object -ComObject WScript.Shell
+  foreach ($pair in @(@($ownLink, "$Dir\private_browsing.exe"),
+      @($staleLink, "$env:TEMP\old-hune\private_browsing.exe"),
+      @($otherLink, "$env:TEMP\other-browser\private_browsing.exe"))) {
+    $link = $shell.CreateShortcut($pair[0])
+    $link.TargetPath = $pair[1]
+    $link.Save()
+  }
   Check ((Run "$Dir\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) -eq 0) "uninstall exits 0 ($when)"
   # The uninstaller finishes from a copy of itself in %TEMP%.
   for ($i = 0; $i -lt 30 -and (Test-Path $Dir); $i++) { Start-Sleep -Seconds 1 }
@@ -128,6 +143,10 @@ function Uninstall([string]$when) {
     Check (-not (Test-Path $k)) "$k removed ($when)"
   }
   Check (-not (Test-Path $Shortcut)) "Start menu shortcut removed ($when)"
+  Check (-not (Test-Path $ownLink)) "private browsing shortcut removed ($when)"
+  Check (-not (Test-Path $staleLink)) "older Hune private browsing shortcut removed ($when)"
+  Check (Test-Path $otherLink) "another browser's private browsing shortcut kept ($when)"
+  Remove-Item $otherLink -ErrorAction SilentlyContinue
   Check ((Value $OtherHtml '(default)') -eq $OtherValue) ".html key of another program kept, same value ($when)"
   Check ((Defaults) -eq $defaultsBefore) "defaults and UserChoice as before ($when)"
 }
