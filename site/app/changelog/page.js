@@ -36,13 +36,13 @@ export default function Changelog() {
             <section key={m} className="r-group" aria-labelledby={`m-${m}`}>
               <h2 className="r-group-title" id={`m-${m}`}>{m}</h2>
               {releases.filter((r) => r.milestone === m).map((r) => (
-                <article key={r.sha} className="r-note">
+                <article key={r.title} className="r-note">
                   <time dateTime={r.date}>{fmt(r.date)}</time>
                   <div>
                     <h3>{r.title}</h3>
                     <p>{r.summary}</p>
                     <ul>{r.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
-                    <a className="r-commit" href={commitUrl(r.sha)}>View on GitHub<Arrow /></a>
+                    {r.sha && <a className="r-commit" href={commitUrl(r.sha)}>View on GitHub<Arrow /></a>}
                   </div>
                 </article>
               ))}

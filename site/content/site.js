@@ -15,10 +15,11 @@ export const description =
 //   'waitlist'  a sign-up button; `waitlist.href` is its target (until a real waitlist exists, it falls back to "Follow on GitHub")
 //   'disabled'  the button stays visible but greyed out, with `disabled.label`
 export const download = {
-  state: 'disabled',
-  live: { label: 'Download', href: `${repo}/releases` },
+  // Switch to 'live' on the day v1 is published.
+  state: 'waitlist',
+  live: { label: 'Download for Windows', href: `${repo}/releases` },
   waitlist: { label: 'Join the waitlist', href: null },
-  disabled: { label: 'Coming soon' },
+  disabled: { label: 'Not available yet' },
 };
 
 // Who makes it, and the line every page carries about Mozilla's trademark

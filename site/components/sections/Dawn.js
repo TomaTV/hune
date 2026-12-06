@@ -5,7 +5,7 @@ import { ridgeMask } from '../ridgeMask';
 // The copy follows the state of the download button (content/site.js)
 const copy = {
   live: ['Now', 'Try Hune.', 'Hune is pre-alpha. Builds are published on GitHub as they land, with rough edges.'],
-  waitlist: ['Soon', 'Be there at the start.', 'Hune is pre-alpha. Leave your place and you’ll hear when the first public build lands.'],
+  waitlist: ['Soon', 'v1 is coming.', 'Hune is pre-alpha and there is no public build yet. Follow the build on GitHub and you’ll see the first signed Windows release when it lands.'],
   disabled: ['Soon', 'Watch Hune take shape.', 'There is no build to download yet. Follow the repository and you’ll hear when the first one lands.'],
 };
 

@@ -9,7 +9,7 @@ export const metadata = {
   title: 'Roadmap',
   alternates: { canonical: '/roadmap' },
   openGraph: { title: 'Roadmap | Hune', url: '/roadmap' },
-  description: 'The five phases of Hune and where each one stands.',
+  description: 'The phases of Hune and where each one stands.',
 };
 
 const Arrow = () => (
@@ -26,14 +26,14 @@ export default function Roadmap() {
           <p className="m-kicker">Roadmap</p>
           <h1 className="m-title">Where Hune is going.</h1>
           <p className="m-lede">
-            Five phases. Each one ends with something that can be shown in public. The work happens in the open,
+            Four phases. Each one ends with something that can be shown in public. The work happens in the open,
             on <a href={repo}>GitHub</a>.
           </p>
           <p className="r-focus"><span>Current focus</span>{focus}</p>
         </header>
 
         {/* The same rail as "Where it stands" on the home page, with each phase's outcome and what it holds. No dates. */}
-        <ol className="m-tl m-tl-full" aria-label="The five phases">
+        <ol className="m-tl m-tl-full" aria-label="The phases">
           {phases.map((p) => (
             <li key={p.n} data-status={p.status}>
               <span className="m-tl-node" aria-hidden="true" />

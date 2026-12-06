@@ -1,13 +1,13 @@
 import { phases, statusLabel } from '../../content/roadmap';
 
-// Where it stands: the five phases along one rail, a node for each (filled when done, lit when started, hollow when planned)
+// Where it stands: the phases along one rail, a node for each (filled when done, lit when started, hollow when planned)
 export function Status() {
   return (
     <section className="m-status m-wrap" aria-labelledby="status-title">
       <p className="m-kicker">Where it stands</p>
       <h2 className="m-title" id="status-title">Early, and in the open.</h2>
       <p className="m-lede m-status-lede">
-        Hune already runs on Gecko with its own interface. A Windows build and installer are made and tested automatically; no signed release is out yet, and what comes before it is testing by hand.
+        Hune already runs on Gecko with its own interface. The interface has been redesigned, v0.9 is fixing what real use turned up, and v1.0, the first signed Windows build, comes next. No public build exists yet.
       </p>
       <p className="m-note m-status-note">Pre-alpha. Built in the open.</p>
 
