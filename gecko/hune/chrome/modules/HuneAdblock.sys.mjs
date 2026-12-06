@@ -70,7 +70,11 @@ async function install(deps) {
     deps.runningExtension?.(UBLOCK_ID),
   );
   if (addon.isActive) await addon.reload();
-  unpinFromToolbar(deps);
+  try {
+    unpinFromToolbar(deps);
+  } catch (e) {
+    console.error(TAG, "unpin", e);
+  }
   return addon;
 }
 
@@ -109,7 +113,7 @@ function geckoDeps() {
     "resource://gre/modules/ExtensionPermissions.sys.mjs",
   );
   const { CustomizableUI } = ChromeUtils.importESModule(
-    "resource:///modules/CustomizableUI.sys.mjs",
+    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   );
   return {
     AddonManager,

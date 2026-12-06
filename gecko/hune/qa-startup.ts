@@ -64,7 +64,7 @@ async function entryPoints(m: MarionetteClient): Promise<Opened[]> {
   ];
   for (const [how, script] of actions) {
     await m.executeScript(
-      "while (gBrowser.tabs.length > 1) gBrowser.removeTab(gBrowser.tabs[gBrowser.tabs.length - 1], { animate: false }); gBrowser.selectedTab = gBrowser.tabs[0];",
+      "try { while (gBrowser.tabs.length > 1) gBrowser.removeTab(gBrowser.tabs[gBrowser.tabs.length - 1], { animate: false }); gBrowser.selectedTab = gBrowser.tabs[0]; } catch (e) { return String(e); } return '';",
     );
     await sleep(500);
     const before = Number(await m.executeScript(COUNT));
@@ -200,7 +200,7 @@ export async function checkAdblockUnpinned(
     const placement = await poll(
       () =>
         s.m.executeScript(`
-          const { CustomizableUI } = ChromeUtils.importESModule("resource:///modules/CustomizableUI.sys.mjs");
+          const { CustomizableUI } = ChromeUtils.importESModule("moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs");
           return { area: CustomizableUI.getPlacementOfWidget(${
           JSON.stringify(UBLOCK_WIDGET)
         })?.area ?? null,
