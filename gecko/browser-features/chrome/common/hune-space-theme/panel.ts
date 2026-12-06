@@ -425,7 +425,8 @@ export function openPanel(doc: Document, o: PanelOptions): Panel {
 
   paint();
   (doc.body ?? doc.documentElement)?.append(panel);
-  (icons.querySelector('[aria-checked="true"]') as HTMLElement | null ?? close)
-    .focus();
+  // The panel takes the focus (Escape, Tab), without a ring on a control.
+  panel.tabIndex = -1;
+  panel.focus();
   return { element: panel, close: finish };
 }

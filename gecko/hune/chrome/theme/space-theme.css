@@ -177,8 +177,9 @@
   padding: 16px;
   border-radius: var(--r-card);
   /* A page under the panel cannot be blurred (another layer, often another
-     process: JOURNAL.md, Ctrl+T launcher), so the panel is nearly opaque. */
-  background: color-mix(in oklab, var(--raised) 96%, transparent);
+     process: JOURNAL.md, Ctrl+T launcher), so the panel is opaque. */
+  background: var(--raised);
+  outline: none;
   box-shadow: var(--shadow-2);
   color: var(--text);
   font: 400 var(--t-ui)/var(--l-ui) var(--font-sans);
