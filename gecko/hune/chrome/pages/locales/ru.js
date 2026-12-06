@@ -524,6 +524,7 @@ globalThis.HuneLocales.ru = {
     "Ставить видео на паузу при смене пространства",
   "A playing video moves to a small floating player when you go to another tab.":
     "Воспроизводимое видео переходит в маленький плавающий плеер, когда вы переходите на другую вкладку.",
+<<<<<<< HEAD
   ", on this computer. Hune sends them nowhere.": ", на этом компьютере. Hune никуда их не отправляет.",
   "1 extension": "1 расширение",
   "1 saved password": "1 сохранённый пароль",
@@ -770,4 +771,14 @@ globalThis.HuneLocales.ru = {
   "{n} tabs, all asleep": "{n} вкладок, все спят",
   "Cancel": "Отмена",
   "Save": "Сохранить",
+=======
+  "Confirm it is you to see or copy your passwords":
+    "Подтвердите, что это вы, чтобы увидеть или скопировать пароли",
+  "Passwords stay hidden until you confirm it is you":
+    "Пароли остаются скрытыми, пока вы не подтвердите, что это вы",
+  "Confirm it is you to see or copy your passwords":
+    "Подтвердите, что это вы, чтобы увидеть или скопировать пароли",
+  "Passwords stay hidden until you confirm it is you":
+    "Пароли остаются скрытыми, пока вы не подтвердите, что это вы",
+>>>>>>> origin/features/refonte-t5b
 };

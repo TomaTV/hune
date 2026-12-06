@@ -216,7 +216,89 @@
     return host(origin).replace(/^www\./, "");
   }
 
+  /**
+   * Re-authentication before a password is shown, copied, edited or exported.
+   * `authenticate()` asks the operating system and resolves true only when the
+   * user proved who they are; anything else (false, a throw) refuses. A
+   * success is kept for `ttlMs` (Firefox keeps about five minutes), and calls
+   * made while a prompt is open share it.
+   */
+  function createReauth(
+    { authenticate, now = Date.now, ttlMs = 5 * 60 * 1000, onExpire, setTimer = setTimeout, clearTimer = clearTimeout },
+  ) {
+    let until = 0;
+    let pending = null;
+    let timer = null;
+    async function ensure() {
+      if (now() < until) return true;
+      if (!pending) {
+        pending = (async () => {
+          try {
+            return (await authenticate()) === true;
+          } catch (_) {
+            return false;
+          }
+        })().finally(() => {
+          pending = null;
+        });
+      }
+      const ok = await pending;
+      if (ok) {
+        until = now() + ttlMs;
+        if (onExpire) {
+          if (timer !== null) clearTimer(timer);
+          timer = setTimer(() => {
+            timer = null;
+            until = 0;
+            onExpire();
+          }, ttlMs);
+        }
+      }
+      return ok;
+    }
+    function forget() {
+      until = 0;
+      if (timer !== null) clearTimer(timer);
+      timer = null;
+    }
+    return { ensure, forget };
+  }
+
+  /**
+   * Clears the clipboard `delay` ms after a copy, only if it still holds the
+   * copied text. The text is held in the timer's closure and dropped after.
+   * A clipboard that cannot be read is left alone.
+   */
+  function scheduleClipboardClear(
+    text,
+    { read, clear, setTimer = setTimeout, clearTimer = clearTimeout, delay = 30000 },
+  ) {
+    let held = text;
+    let timer = null;
+    function run() {
+      if (held === null) return;
+      try {
+        if (held !== "" && read() === held) clear();
+      } catch (_) {
+        // unreadable: do not wipe something that may not be ours
+      } finally {
+        held = null;
+      }
+    }
+    timer = setTimer(run, delay);
+    /** Clears now (the page is closing) and cancels the timer. */
+    return {
+      flush() {
+        if (timer !== null) clearTimer(timer);
+        timer = null;
+        run();
+      },
+    };
+  }
+
   globalThis.HuneLibraryCore = {
+    createReauth,
+    scheduleClipboardClear,
     dayKey,
     dayHeading,
     periodRange,

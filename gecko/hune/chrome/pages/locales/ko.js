@@ -518,6 +518,7 @@ globalThis.HuneLocales.ko = {
     "공간을 바꾸면 동영상 일시 정지",
   "A playing video moves to a small floating player when you go to another tab.":
     "다른 탭으로 이동하면 재생 중인 동영상이 작은 떠 있는 플레이어로 옮겨집니다.",
+<<<<<<< HEAD
   ", on this computer. Hune sends them nowhere.": ", 이 컴퓨터에만 있습니다. Hune은 어디로도 보내지 않습니다.",
   "1 extension": "확장 기능 1개",
   "1 saved password": "저장된 비밀번호 1개",
@@ -764,4 +765,14 @@ globalThis.HuneLocales.ko = {
   "{n} tabs, all asleep": "탭 {n}개, 모두 잠듦",
   "Cancel": "취소",
   "Save": "저장",
+=======
+  "Confirm it is you to see or copy your passwords":
+    "비밀번호를 보거나 복사하려면 본인 확인이 필요합니다",
+  "Passwords stay hidden until you confirm it is you":
+    "본인 확인 전까지 비밀번호는 숨겨져 있습니다",
+  "Confirm it is you to see or copy your passwords":
+    "비밀번호를 보거나 복사하려면 본인 확인이 필요합니다",
+  "Passwords stay hidden until you confirm it is you":
+    "본인 확인 전까지 비밀번호는 숨겨져 있습니다",
+>>>>>>> origin/features/refonte-t5b
 };
