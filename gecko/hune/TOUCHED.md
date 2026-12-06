@@ -150,3 +150,10 @@ Each later task of the redesign adds its own section below
 | `browser-features/chrome/common/hune-pages/url.ts` (`SETTINGS_SECTIONS`, `PREFERENCE_PANES`, `PREFERENCE_ANCHORS`), `hune/routes_test.ts` | `about:preferences` redirects to Hune settings (the `pending` entry became a redirect) | Redesign T4 |
 | `hune/prefs/pages.js` (T4 section) | Defaults of the layout prefs the settings write (`hune.urlbar.*`, `hune.topbar.mode`, `hune.ui.animationMs`, `hune.spaces.showIcons`) | Redesign T4 |
 | `hune/qa.ts` (routes, preferences page), `hune/visual.ts` (settings sections by hash) | The checks follow the redirect and the one-section-per-page layout | Redesign T4 |
+
+## Redesign T7: memory
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `hune/chrome/pages/{usage→memory}.{html,js}`, `hune/chrome/modules/HuneMemoryCore.mjs` (new), `hune/memory_test.ts` (new, in `check.ts`) | Memory page redrawn: total and what it covers, bar by space, tabs per space, sleep actions in place, "what this page counts" panel; spaces read only from prefs | Redesign T7 |
+| `browser-features/chrome/common/hune-pages/url.ts` (`memory.file`), `hune/routes_test.ts` (one name), `hune/check.ts` (one step) | The page file is renamed `memory.html`; `about:usage` stays its address | Redesign T7 |

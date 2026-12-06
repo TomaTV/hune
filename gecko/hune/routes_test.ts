@@ -184,7 +184,7 @@ Deno.test("CA-02 : every Hune page file exists and is registered at startup", ()
     "hune-downloads": "downloads.html",
     "hune-passwords": "passwords.html",
     "hune-extensions": "extensions.html",
-    usage: "usage.html",
+    usage: "memory.html",
     "hune-test": "hune-test.html",
   });
   for (const file of new Set(Object.values(pages))) {

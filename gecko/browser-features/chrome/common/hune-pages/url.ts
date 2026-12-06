@@ -58,8 +58,7 @@ export const HUNE_ROUTES: Record<string, HuneRoute> = {
     pending: { "about:addons": "T6" },
     until: "about:addons",
   },
-  // T7 renames usage.* to memory.*; about:usage stays its address.
-  memory: { about: "about:usage", file: "usage.html" },
+  memory: { about: "about:usage", file: "memory.html" },
   config: { about: "about:config" },
   test: { about: "about:hune-test", file: "hune-test.html" },
   newtab: { about: "about:newtab", hidden: true },
