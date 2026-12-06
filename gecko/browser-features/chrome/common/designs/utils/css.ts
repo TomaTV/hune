@@ -22,9 +22,6 @@ import leptonChromeOverlayRaw from "@nora/skin/lepton/overlay/leptonChromeOverla
 import leptonContentOverlayRaw from "@nora/skin/lepton/overlay/leptonContentOverlay.css?raw";
 import fluerialStylesRaw from "@nora/skin/fluerial/css/fluerial.css?raw";
 import { launchDevPorts } from "#modules/common/dev-port-offset.ts";
-
-/** Launch-local dev port resolver (FDH Gate 2 task 2-B). */
-const launchDevPort = launchDevPorts();
 import {
   FLUERIAL_TAB_CORNER_CSS,
   TAB_COLOR_LIKE_TOOLBAR_CSS,
@@ -178,6 +175,16 @@ const getIconBasePath = (skin: string): string => {
   return `${getStylePath(`${skin}/icons`)}`;
 };
 
+/**
+ * Icon base of the raw (`isDev`) branch: the designs dev server in a dev
+ * build. Hune: release builds fold `import.meta.env.DEV` and drop the dev
+ * address (hune/devurls.ts), so a release never points icons at localhost.
+ */
+const getDevIconBasePath = (skin: string): string =>
+  import.meta.env.DEV
+    ? launchDevPorts().httpOrigin("designs", `/${skin}/icons`)
+    : getIconBasePath(skin);
+
 /** Lepton sheets with their Floorp overlays, in load order. */
 const LEPTON_CHROME_STYLES_RAW = [
   leptonChromeStylesRaw,
@@ -220,7 +227,7 @@ export function getCSSFromConfig(
             // once the built-in-theme signals go unreliable on 152.
             GECKO_152_COLOR_FIX_CSS,
           ],
-          iconBasePath: launchDevPort.httpOrigin("designs", "/fluerial/icons"),
+          iconBasePath: getDevIconBasePath("fluerial"),
           userjs: null,
           useTabColorAsToolbarColor: true,
         };
@@ -251,7 +258,7 @@ export function getCSSFromConfig(
           // photon and protonfix. A chrome-document <link> alone never
           // matches those pages, so the userContent.* prefs had no effect.
           stylesRaw: [...LEPTON_CONTENT_STYLES_RAW],
-          iconBasePath: launchDevPort.httpOrigin("designs", "/lepton/icons"),
+          iconBasePath: getDevIconBasePath("lepton"),
           userjs: leptonUserJs,
         };
       }
@@ -272,7 +279,7 @@ export function getCSSFromConfig(
             navBarBackgroundColorCSS,
           ],
           stylesRaw: [...LEPTON_CONTENT_STYLES_RAW],
-          iconBasePath: launchDevPort.httpOrigin("designs", "/lepton/icons"),
+          iconBasePath: getDevIconBasePath("lepton"),
           userjs: photonUserJs,
         };
       }
@@ -293,7 +300,7 @@ export function getCSSFromConfig(
             navBarBackgroundColorCSS,
           ],
           stylesRaw: [...LEPTON_CONTENT_STYLES_RAW],
-          iconBasePath: launchDevPort.httpOrigin("designs", "/lepton/icons"),
+          iconBasePath: getDevIconBasePath("lepton"),
           userjs: protonfixUserJs,
         };
       }

@@ -9,7 +9,7 @@
 import { assertEquals, assertMatch } from "@std/assert";
 import * as path from "@std/path";
 import { zipSync } from "fflate";
-import { DEV_URL, findDevUrls } from "./devurls.ts";
+import { ALLOWED, DEV_URL, findDevUrls, notAllowed } from "./devurls.ts";
 import {
   clearDevOverride,
   fixRestoredTabs,
@@ -85,6 +85,40 @@ Deno.test("addresses built at run time are caught too", () => {
     assertEquals(DEV_URL.test(code), true, code);
   }
   assertEquals(DEV_URL.test("fetch(`http://${host}:${port}/`)"), false);
+});
+
+Deno.test("the OS server's own address is allowed once, in its file only", () => {
+  const server = "noraneko/resource/modules/os-server/server.sys.mjs";
+  const line = "log(`listening on 127.0.0.1:${server.port}`);";
+  const dir = folder({
+    [server]: line,
+    "browser/omni.ja": zipSync({
+      [server]: enc.encode(line),
+      "noraneko/resource/modules/Other.sys.mjs": enc.encode(line),
+    }),
+    "twice/noraneko/resource/modules/os-server/server.sys.mjs":
+      `${line}\n${line}`,
+    "dev/noraneko/resource/modules/os-server/server.sys.mjs":
+      `${line}\nfetch("http://localhost:5186/")`,
+  });
+  try {
+    assertEquals(findDevUrls(dir), [
+      "browser/omni.ja!/noraneko/resource/modules/Other.sys.mjs: 127.0.0.1:${",
+      "dev/noraneko/resource/modules/os-server/server.sys.mjs: localhost:5186",
+      "twice/noraneko/resource/modules/os-server/server.sys.mjs: 127.0.0.1:${",
+    ]);
+  } finally {
+    Deno.removeSync(dir, { recursive: true });
+  }
+});
+
+Deno.test("every allowed hit has a reason and a count", () => {
+  for (const a of ALLOWED) {
+    assertEquals(a.count >= 1, true, a.match);
+    assertEquals(a.reason.length > 20, true, a.match);
+    assertEquals(DEV_URL.test(a.match), true, a.match);
+  }
+  assertEquals(notAllowed("x.js", ["launchDevPort"]), ["launchDevPort"]);
 });
 
 Deno.test("the pattern covers the dev ports and nothing else", () => {

@@ -58,10 +58,8 @@ export class NRWorkspacesChild extends JSWindowActorChild {
   actorCreated() {
     const window = this.contentWindow;
     const href = window?.location.href ?? "";
-    const isTrustedDevPort = launchDevPort.isTrustedPort(
-      window?.location.port,
-      HUB_DEV_PAGES,
-    );
+    const isTrustedDevPort = import.meta.env.MODE !== "production" &&
+      launchDevPort.isTrustedPort(window?.location.port, HUB_DEV_PAGES);
     if (isTrustedDevPort || href.startsWith("about:")) {
       Cu.exportFunction(this.initializeWorkspaces.bind(this), window, {
         defineAs: "NRInitializeWorkspaces",

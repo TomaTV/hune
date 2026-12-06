@@ -22,7 +22,9 @@ function localPathToResourceURI(path: string) {
 }
 
 const STARTUP_MODE = Services.prefs.getStringPref("nora.startup.mode", "");
-const ALLOW_DEVELOPMENT_WEB_ACTORS =
+// Hune: release builds fold the first test to false, so no pref can open the
+// actors to localhost pages there (hune/devurls.ts).
+const ALLOW_DEVELOPMENT_WEB_ACTORS = import.meta.env.MODE !== "production" &&
   (STARTUP_MODE === "dev" || STARTUP_MODE === "test") &&
   Services.prefs.getBoolPref("hune.dev.allow_http_loader", false);
 const DEVELOPMENT_LOCALHOST_MATCHES = ALLOW_DEVELOPMENT_WEB_ACTORS

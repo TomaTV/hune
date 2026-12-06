@@ -14,18 +14,15 @@ export class NRSearchEngineChild extends JSWindowActorChild {
     console.debug("NRSearchEngineChild created!");
     const window = this.contentWindow;
     if (
-      launchDevPort.isTrustedPort(window?.location.port, [
-        "newtab",
-        "welcome",
-      ]) ||
+      (import.meta.env.MODE !== "production" &&
+        launchDevPort.isTrustedPort(window?.location.port, [
+          "newtab",
+          "welcome",
+        ])) ||
       window?.location.href.startsWith("chrome://") ||
       window?.location.href.startsWith("about:")
     ) {
-      console.debug(
-        `NRSearchEngine ${
-          launchDevPort.portString("welcome")
-        } ! or Chrome Page!`,
-      );
+      console.debug("NRSearchEngine: new tab, welcome or chrome page");
 
       Cu.exportFunction(this.getSearchEngines.bind(this), window, {
         defineAs: "NRGetSearchEngines",

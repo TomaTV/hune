@@ -27,6 +27,7 @@ declare const Services: {
  * - contexts without the pref surface (content-principal dev pages must not
  *   use trust helpers) → the frozen base table, byte-identical to main.
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function launchDevPorts(): LaunchDevPorts {
   const prefs = typeof Services === "undefined"
     ? null

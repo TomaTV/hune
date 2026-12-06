@@ -14,15 +14,12 @@ export class NRWelcomePageChild extends JSWindowActorChild {
     console.debug("NRWelcomePageChild created!");
     const window = this.contentWindow;
     if (
-      window?.location.port === launchDevPort.portString("welcome") ||
+      (import.meta.env.MODE !== "production" &&
+        window?.location.port === launchDevPort.portString("welcome")) ||
       window?.location.href.startsWith("chrome://") ||
       window?.location.href.startsWith("about:")
     ) {
-      console.debug(
-        `NRWelcomePage ${
-          launchDevPort.portString("welcome")
-        } ! or Chrome Page!`,
-      );
+      console.debug("NRWelcomePage: welcome or chrome page");
       Cu.exportFunction(this.getLocaleInfo.bind(this), window, {
         defineAs: "NRGetLocaleInfo",
       });
@@ -57,7 +54,8 @@ export class NRWelcomePageChild extends JSWindowActorChild {
   }
 
   private isWelcomePage(window: Window): boolean {
-    return window.location.port === launchDevPort.portString("welcome") ||
+    return (import.meta.env.MODE !== "production" &&
+      window.location.port === launchDevPort.portString("welcome")) ||
       window.location.href.startsWith("chrome://noraneko-welcome/") ||
       window.location.href.split(/[?#]/)[0] === "about:welcome";
   }

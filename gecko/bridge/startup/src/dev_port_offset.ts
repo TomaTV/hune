@@ -23,6 +23,7 @@ declare const Services: {
  * The launch resolver for bridge/startup. Created on every call; the pref read
  * is one cheap `getIntPref`, so no caching is needed.
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function launchDevPorts(): LaunchDevPorts {
   const prefs = typeof Services === "undefined"
     ? null

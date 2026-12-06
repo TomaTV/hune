@@ -126,11 +126,16 @@ function getUpdateType(oldVersion: string, newVersion: string): UpdateType {
  * Get the update.xml URL using nsIUpdateChecker.
  * This respects MOZ_UPDATE_URL and other Firefox update settings.
  */
-function getUpdateXmlUrl(): string {
-  // DEV ENVIRONMENT OVERRIDE
-  const url = launchDevPort.httpOrigin("updateDevServer", "/update.xml");
-  console.log(`[HuneUpdateChecker] Using DEV URL: ${url}`);
-  return url;
+function getUpdateXmlUrl(): string | null {
+  // DEV ENVIRONMENT OVERRIDE. Hune: a release has no update.xml server
+  // (updates are signed manifests, docs/releases.md); the dev address is
+  // compiled out of release builds (hune/devurls.ts).
+  if (import.meta.env.MODE !== "production") {
+    const url = launchDevPort.httpOrigin("updateDevServer", "/update.xml");
+    console.log(`[HuneUpdateChecker] Using DEV URL: ${url}`);
+    return url;
+  }
+  return null;
 }
 
 /**
@@ -140,7 +145,8 @@ export async function fetchRemoteUpdateInfo(): Promise<
   RemoteUpdateInfo | null
 > {
   try {
-    const url = await getUpdateXmlUrl();
+    const url = getUpdateXmlUrl();
+    if (!url) return null;
     const response = await fetch(url);
 
     if (!response.ok) {

@@ -23,7 +23,8 @@ import {
 } from "../modules/plugin-store/Policy.sys.mts";
 
 const STARTUP_MODE = Services.prefs.getStringPref("nora.startup.mode", "");
-const ALLOW_DEVELOPMENT_PLUGIN_STORE =
+// Hune: folded to false in release builds, like BrowserGlue's dev actors.
+const ALLOW_DEVELOPMENT_PLUGIN_STORE = import.meta.env.MODE !== "production" &&
   (STARTUP_MODE === "dev" || STARTUP_MODE === "test") &&
   Services.prefs.getBoolPref("hune.dev.allow_http_loader", false);
 

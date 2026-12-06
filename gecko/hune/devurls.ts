@@ -7,6 +7,12 @@
 // release must never reach for a dev server: on 2026-12-06 the new tab
 // opened http://localhost:5186/ (issue 57, finding 1).
 //
+// Floorp's dev paths are compiled out of release builds
+// (`import.meta.env.DEV` in Vite, `import.meta.env.MODE` in
+// bridge/loader-modules; files in TOUCHED.md, P0), so none of them is left
+// to find. ALLOWED lists the hits that are no dev fallback, each with its
+// reason and how many times it may appear in its file.
+//
 //   deno run -A hune/devurls.ts <unpacked Hune folder>
 
 import * as path from "@std/path";
@@ -20,6 +26,46 @@ export const DEV_URL = new RegExp(
     String.raw`\blaunchDevPort`,
   ].join("|"),
 );
+const DEV_URL_ALL = new RegExp(DEV_URL.source, "g");
+
+export interface Allowed {
+  /** Path of the file in the package, loose or inside an archive. */
+  file: RegExp;
+  /** The text the scan finds. */
+  match: string;
+  /** How many times it may appear in that file; one more fails the scan. */
+  count: number;
+  reason: string;
+}
+
+export const ALLOWED: readonly Allowed[] = [
+  {
+    file: /(?:^|\/)noraneko\/resource\/modules\/os-server\/server\.sys\.mjs$/,
+    match: "127.0.0.1:${",
+    count: 1,
+    reason: "a log line naming the port of Floorp's own local OS server " +
+      "(hune.os.server.port, off unless hune.os.enabled or " +
+      "hune.mcp.enabled); it reaches for no dev server",
+  },
+];
+
+/** The hits of `file` left once its allowed ones are taken out. */
+export function notAllowed(
+  file: string,
+  hits: readonly string[],
+  allowed: readonly Allowed[] = ALLOWED,
+): string[] {
+  const rest = [...hits];
+  for (const a of allowed) {
+    if (!a.file.test(file)) continue;
+    for (let n = 0; n < a.count; n++) {
+      const i = rest.indexOf(a.match);
+      if (i < 0) break;
+      rest.splice(i, 1);
+    }
+  }
+  return rest;
+}
 
 const ARCHIVES = /\.(?:ja|jar|xpi|zip)$/i;
 const TEXT =
@@ -54,8 +100,9 @@ function scanBytes(
     return;
   }
   if (!TEXT.test(where) || NEVER_LOADED.test(where)) return;
-  const hit = DEV_URL.exec(latin1.decode(bytes));
-  if (hit) found.push(`${where}: ${hit[0]}`);
+  const hits = [...latin1.decode(bytes).matchAll(DEV_URL_ALL)].map((m) => m[0]);
+  const rest = notAllowed(where, hits);
+  if (rest.length) found.push(`${where}: ${rest[0]}`);
 }
 
 /** Files of `dir` (and archives inside them) that name a dev-server port. */

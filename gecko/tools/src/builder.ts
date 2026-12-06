@@ -252,6 +252,7 @@ export async function run(mode = "dev", buildid2: string): Promise<void> {
         "build",
         `--env.__BUILDID2__=${buildid2}`,
         `--env.__VERSION2__=${version}`,
+        `--env.MODE=${buildMode}`,
       ],
       path.join(PROJECT_ROOT, "bridge/loader-modules"),
     ],

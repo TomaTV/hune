@@ -65,7 +65,7 @@ export class NRWelcomePageParent extends JSWindowActorParent {
         const isWelcomePage = !!uri && (
           uri.spec.split(/[?#]/)[0] === "about:welcome" ||
           (uri.schemeIs("chrome") && uri.host === "noraneko-welcome") ||
-          (uri.schemeIs("http") &&
+          (import.meta.env.MODE !== "production" && uri.schemeIs("http") &&
             launchDevPort.isTrustedPort(uri.port, ["welcome"]) &&
             (uri.host === "localhost" || uri.host === "127.0.0.1"))
         );
@@ -82,7 +82,7 @@ export class NRWelcomePageParent extends JSWindowActorParent {
         const uri = this.manager.documentURI;
         const isWelcomePage = uri.spec.split(/[?#]/)[0] === "about:welcome" ||
           (uri.schemeIs("chrome") && uri.host === "noraneko-welcome") ||
-          (uri.schemeIs("http") &&
+          (import.meta.env.MODE !== "production" && uri.schemeIs("http") &&
             launchDevPort.isTrustedPort(uri.port, ["welcome"]) &&
             (uri.host === "localhost" || uri.host === "127.0.0.1"));
         // Only the current top-level welcome document may dismiss its own tab.

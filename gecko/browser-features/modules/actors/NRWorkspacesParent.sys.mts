@@ -221,7 +221,10 @@ export class NRWorkspacesParent extends JSWindowActorParent {
       ) {
         return true;
       }
-      if (uri.scheme === "http" && uri.host === "localhost") {
+      if (
+        import.meta.env.MODE !== "production" && uri.scheme === "http" &&
+        uri.host === "localhost"
+      ) {
         return launchDevPort.isTrustedPort(String(uri.port), HUB_DEV_PAGES);
       }
     } catch (error) {

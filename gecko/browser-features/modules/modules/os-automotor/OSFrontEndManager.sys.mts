@@ -22,9 +22,14 @@ const { setTimeout, setInterval, clearInterval } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs",
 );
 /** Workflow progress window URL of this launch (FDH Gate 2 task 2-B):
- * resolves the table name to the port the launch actually serves. */
-const PROGRESS_WINDOW_URL = () =>
-  launchDevPort.httpOrigin("workflowProgress", "/");
+ * resolves the table name to the port the launch actually serves. Hune: the
+ * progress page is served only by its dev server (it is not packaged), so
+ * release builds compile the address out and open no window
+ * (hune/devurls.ts). */
+const PROGRESS_WINDOW_URL = (): string | null =>
+  import.meta.env.MODE !== "production"
+    ? launchDevPort.httpOrigin("workflowProgress", "/")
+    : null;
 
 interface WorkflowProgressStep {
   id: string;
@@ -100,6 +105,8 @@ class OSFrontEndManager {
       this._progressWindow.focus();
       return;
     }
+    const progressUrl = PROGRESS_WINDOW_URL();
+    if (!progressUrl) return;
 
     try {
       // Get screen dimensions for positioning
@@ -122,7 +129,7 @@ class OSFrontEndManager {
       const url = Cc["@mozilla.org/supports-string;1"].createInstance(
         Ci.nsISupportsString,
       );
-      url.data = PROGRESS_WINDOW_URL();
+      url.data = progressUrl;
 
       // Build args array
       const args = Cc["@mozilla.org/array;1"].createInstance(

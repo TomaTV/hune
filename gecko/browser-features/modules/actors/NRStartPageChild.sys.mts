@@ -14,13 +14,12 @@ export class NRStartPageChild extends JSWindowActorChild {
     console.debug("NRStartPageChild created!");
     const window = this.contentWindow;
     if (
-      launchDevPort.isTrustedPort(window?.location.port, ["newtab"]) ||
+      (import.meta.env.MODE !== "production" &&
+        launchDevPort.isTrustedPort(window?.location.port, ["newtab"])) ||
       window?.location.href.startsWith("chrome://") ||
       window?.location.href.startsWith("about:")
     ) {
-      console.debug(
-        `NRStartPage ${launchDevPort.portString("newtab")} ! or Chrome Page!`,
-      );
+      console.debug("NRStartPage: new tab or chrome page");
       Cu.exportFunction(this.GetCurrentTopSites.bind(this), window, {
         defineAs: "NRGetCurrentTopSites",
       });
