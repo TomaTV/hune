@@ -1752,7 +1752,7 @@ async function runSession(
         const targets: Array<[string, string, string]> = [
           ...ids.map((id): [string, string, string] => [
             id,
-            "location.hash = arguments[0]; window.scrollTo(0, 0);",
+            "location.hash = arguments[0]; setTimeout(() => window.scrollTo(0, 0), 300);",
             id,
           ]),
           ...SETTINGS_ROWS.map((
