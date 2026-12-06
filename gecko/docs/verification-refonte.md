@@ -45,7 +45,7 @@ T11, T12 and T5b merged). Every capture of the visual bench (day and night,
 | window-new, sidebar-tabs, sidebar-pinned, sidebar-sleeping, folder, folder-folded | ok | ok | bench: pinned sites show a globe (local pages have no icon) and the page card is the bench's plain page |
 | sidebar-mockup | ok | ok | question: the address bar sits centred at 720 px (T1b default) where the mock-up draws it across the bar |
 | sidebar-right | ok | ok | ok |
-| compact-peek, compact-hidden (new) | ok | ok | question: the mock-up peeks the sidebar as a floating rounded card with a shadow over the page; the build shows it as a full-height strip |
+| compact-peek, compact-hidden (new) | ok | ok | fixed in `features/refonte-final`: the sidebar has its own raised surface, clipped rounded corners and the shadow, at the page card's height |
 | address-side, address-side-hidden, address-side-reduced (new) | ok | ok | ok (reduced: window controls and buttons on one 32 px row) |
 | bookmarks-bar, find-bar, update-dot, split-view, glance, palette | ok | ok | ok |
 | spaces, spaces-tip, spaces-icons, space-edit, space-new | ok | ok | ok |
@@ -77,7 +77,7 @@ T11, T12 and T5b merged). Every capture of the visual bench (day and night,
 | Screen | Day | Night | Verdict |
 | --- | --- | --- | --- |
 | menu-main, menu-main-update | ok | ok | question: the build's menu is a little wider than the mock-up's; English labels (see below) |
-| menu-main-history (new) | ok | ok | question: the submenu replaces the main view with a second header ("< History" and "<- History" one under the other); the mock-up opens it beside the menu with the closed tabs |
+| menu-main-history (new) | ok | ok | fixed in `features/refonte-final`: Firefox's own sub-view header is hidden (`menus.css`), the view keeps one header with a back arrow; it still replaces the main view instead of opening beside it (a panel view cannot open beside; the recently closed tabs show once there are some) |
 | menu-tab, menu-page, menu-spaces, menu-layout, menu-layout-address-side | ok | ok | ok |
 | panel-downloads, panel-urlbar, panel-ctrl-tab | ok | ok | ok |
 
@@ -88,9 +88,9 @@ visible): the window is smaller than at 1440 x 900.
 
 | Screen | Day | Night | Verdict |
 | --- | --- | --- | --- |
-| history | ok | ok | question: the mock-up has a coloured favicon letter per line, a space dot on the right and a "Tous les espaces" filter; the build shows a globe and no dot. The bench's own local page appears in the list |
+| history | ok | ok | fixed in `features/refonte-final`: coloured icons where Places has one (the bench now seeds icons), a coloured letter tile otherwise. Still different: the space dot and the "Tous les espaces" filter; the bench's own local page appears in the list |
 | history-select (new) | fixed | fixed | fixed (tick boxes); the mock-up's selection bar matches |
-| bookmarks | ok | ok | question: the mock-up shows a folder tree with sub-folders and a breadcrumb; the bench's bookmarks sit in one folder, which the page lists as "Autres marque-pages". Seed nested folders to compare |
+| bookmarks | ok | ok | the bench now seeds nested folders (Imported > Trips > Maps, Reading) and the tree opens its first two levels; coloured icons. The breadcrumb is not drawn |
 | downloads-page, downloads-states (new) | ok | ok | ok: in progress, paused, blocked and done lines match. A paused line shows a bar the mock-up does not draw |
 | passwords, passwords-detail (new) | ok | ok | ok (reused tags, detail, hidden password) |
 | passwords-signed-in, passwords-refused (new) | ok | ok | ok: the test stub (`hune.test.reauth`, test builds only) shows the password after "sign-in" and keeps it hidden with the toast after a refusal |
@@ -162,3 +162,14 @@ share the same files). **Fixed on `features/refonte-final`.**
   with a new profile.
 - Menus and panels come from the runner's screen; they are captured at 100 %
   only.
+
+## Final run (`features/refonte-final`)
+
+Windows CI run 47614251774 (`-f test=true -f lang=fr-FR`): green, all jobs
+(build, test, 4 visual shards, merge). Day 1x captures read: history submenu
+(one header "Historique" with a back arrow, no second header), compact peek
+(floating card with shadow, aligned on the page card, rounded), history
+(coloured icons, the bench's local page keeps a globe). The bookmarks
+capture of that run showed no sub-folders (the tree opened only along the
+selected path); the tree now opens two levels, to be read on the next run.
+Night captures: no error, not read one by one.
