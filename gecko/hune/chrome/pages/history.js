@@ -42,7 +42,11 @@
   let anchor = null;
 
   const time = (d) =>
-    d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+    d.toLocaleTimeString(lang, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
 
   // Each reset starts a new turn; a load from an older turn drops its rows.
   let turn = 0;

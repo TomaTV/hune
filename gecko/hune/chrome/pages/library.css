@@ -301,8 +301,10 @@ html.ui body.hp-page {
   font: 400 var(--t-body)/var(--l-body) var(--font-sans);
 }
 
-.hp-page .hp-inner { max-width: 760px; }
-.hp-page .hp-inner.wide { max-width: 860px; }
+.hp-page .hp-inner { width: 100%; max-width: 760px; }
+.hp-page .drow .time { white-space: nowrap; }
+.hp-page .hp-head p { max-width: 46ch; }
+.hp-page .hp-inner.wide { width: 100%; max-width: 860px; }
 .hp-page .hp-head { margin-bottom: var(--s-4); }
 .hp-page .hp-head .field { width: 240px; }
 .hp-page .hp-head .select { min-width: 0; height: var(--h-md); }
