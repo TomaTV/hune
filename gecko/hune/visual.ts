@@ -452,6 +452,38 @@ function pageScreen(
   };
 }
 
+/**
+ * The sidebar of mock-up 01 with the bench's pages: three pinned sites, a
+ * folder of two tabs, then loose tabs, the last one asleep, a page in the
+ * card. `pinned` false leaves the pinned sites out (screens after these).
+ */
+async function sidebarMockup(c: Ctx, pinned = true): Promise<void> {
+  await c.chrome(
+    `const [base, pinned] = arguments;
+     const add = (p) => gBrowser.addTrustedTab(base + p);
+     if (pinned) for (const p of ["inbox", "notes", "recipes"]) gBrowser.pinTab(add(p));
+     const a = add("docs"), b = add("notes");
+     gBrowser.addTabGroup([a, b], { label: "Reading", color: "orange" });
+     const page = add("docs");
+     add("inbox");
+     const old = add("recipes");
+     gBrowser.selectedTab = page;
+     setTimeout(() => gBrowser.discardBrowser(old, true), 1500);`,
+    [c.base, pinned],
+  );
+  await sleep(2500);
+}
+
+/** Opens the layout menu as a right click on the sidebar would. */
+async function openLayoutMenu(c: Ctx): Promise<void> {
+  await c.chrome(
+    `const s = document.getElementById("sidebar-container").getBoundingClientRect();
+     document.getElementById("hune-layout-menu")
+       .openPopupAtScreen(window.screenX + s.x + 150, window.screenY + s.y + 300, true);`,
+  );
+  await sleep(1200);
+}
+
 const WELCOME_STEPS = [
   "welcome",
   "import",
@@ -717,6 +749,59 @@ const SCREENS: Screen[] = [
     },
   },
 
+  // Redesign T2 (design/refonte/shots/01-main-window-*): the sidebar as the
+  // mock-up draws it, on the right, compact with the sidebar peeking, the
+  // address in the sidebar.
+  {
+    id: "sidebar-mockup",
+    title: "Sidebar: new tab, pinned sites, a folder, tabs, space bar",
+    group: "window",
+    prep: (c) => sidebarMockup(c),
+  },
+  {
+    id: "sidebar-right",
+    title: "Sidebar on the right",
+    group: "window",
+    async prep(c) {
+      await setPref(c, "sidebar.position_start", false);
+      await sidebarMockup(c);
+    },
+  },
+  {
+    id: "compact-peek",
+    title: "Compact mode, the sidebar peeking over the page",
+    group: "window",
+    async prep(c) {
+      await sidebarMockup(c);
+      await setPref(c, "hune.compact.mode", "left");
+      await setPref(c, "hune.compact.enabled", true);
+      await sleep(800);
+      await c.chrome(
+        `document.documentElement.setAttribute("hune-sidebar-peek", "");`,
+      );
+      await sleep(800);
+    },
+  },
+  {
+    id: "address-side",
+    title: "Address in the sidebar",
+    group: "window",
+    async prep(c) {
+      await setPref(c, "hune.urlbar.position", "sidebar");
+      await sidebarMockup(c);
+    },
+  },
+  {
+    id: "address-side-hidden",
+    title: "Address in the sidebar, top bar hidden",
+    group: "window",
+    async prep(c) {
+      await setPref(c, "hune.urlbar.position", "sidebar");
+      await setPref(c, "hune.topbar.mode", "hidden");
+      await sidebarMockup(c);
+    },
+  },
+
   // Last of the window: spaces change the switcher for the screens after.
   {
     id: "spaces",
@@ -731,13 +816,36 @@ const SCREENS: Screen[] = [
     },
   },
   {
-    id: "space-edit",
-    title: "Edit space card",
+    id: "spaces-tip",
+    title: "Space bar: a dot's name and shortcut (hover)",
     group: "window",
     async prep(c) {
+      await sidebarMockup(c, false);
       await c.chrome(
-        `document.querySelector(".hune-spaces-name")
-           ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));`,
+        `document.querySelectorAll(".hune-spaces-dot")[1]?.setAttribute("data-tip-shown", "");`,
+      );
+      await sleep(500);
+    },
+  },
+  {
+    id: "spaces-icons",
+    title: "Space bar with icons instead of dots",
+    group: "window",
+    async prep(c) {
+      await setPref(c, "hune.spaces.icons", true);
+      await sidebarMockup(c, false);
+    },
+  },
+  {
+    id: "space-edit",
+    title: "Edit space card (space menu, Rename and edit)",
+    group: "window",
+    async prep(c) {
+      // Renaming lives in the space's menu since T2 (no double click).
+      await c.chrome(
+        `document.getElementById("hune-spaces-menu")?.dispatchEvent(
+           new Event("popupshowing"));
+         document.getElementById("hune-spaces-edit")?.doCommand();`,
       );
       await poll(
         () => c.chrome(`return !!document.getElementById("hune-space-card");`),
@@ -824,6 +932,26 @@ const SCREENS: Screen[] = [
            screenX: window.screenX + 120, screenY: window.screenY + 860 }));`,
       );
       await sleep(1200);
+    },
+  },
+  {
+    id: "menu-layout",
+    title: "Layout menu (right click on the sidebar)",
+    group: "popups",
+    async prep(c) {
+      await sidebarMockup(c, false);
+      await openLayoutMenu(c);
+    },
+  },
+  {
+    id: "menu-layout-address-side",
+    title: "Layout menu, address in the sidebar (top bar row)",
+    group: "popups",
+    async prep(c) {
+      await setPref(c, "hune.urlbar.position", "sidebar");
+      await setPref(c, "hune.topbar.mode", "reduced");
+      await sidebarMockup(c, false);
+      await openLayoutMenu(c);
     },
   },
   {
@@ -1001,7 +1129,7 @@ async function maskProfiles(c: Ctx): Promise<void> {
 
 async function closeOverlays(c: Ctx): Promise<void> {
   await c.chrome(
-    `for (const id of ["tabContextMenu", "contentAreaContextMenu", "hune-spaces-menu"]) {
+    `for (const id of ["tabContextMenu", "contentAreaContextMenu", "hune-spaces-menu", "hune-layout-menu"]) {
        try { document.getElementById(id)?.hidePopup(); } catch {}
      }
      try { PanelUI.hide(); } catch {}
@@ -1020,10 +1148,23 @@ async function closeOverlays(c: Ctx): Promise<void> {
        triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
      document.getElementById("PanelUI-menu-button")?.removeAttribute("hune-update");
      try { gBrowser.getFindBar?.().then((b) => b.close()); } catch {}
-     for (const t of [...gBrowser.tabs]) if (t.pinned) gBrowser.unpinTab(t);`,
+     for (const t of [...gBrowser.tabs]) if (t.pinned) gBrowser.unpinTab(t);
+     document.documentElement.removeAttribute("hune-sidebar-peek");
+     try { CustomizableUI.setToolbarVisibility("PersonalToolbar", false); } catch {}
+     for (const d of document.querySelectorAll("[data-tip-shown]")) d.removeAttribute("data-tip-shown");`,
   ).catch(() => {});
   await setPref(c, "hune.compact.enabled", false).catch(() => {});
   await clearPref(c, "hune.compact.mode").catch(() => {});
+  for (
+    const p of [
+      "sidebar.position_start",
+      "hune.urlbar.position",
+      "hune.topbar.mode",
+      "hune.spaces.icons",
+    ]
+  ) {
+    await clearPref(c, p).catch(() => {});
+  }
   await clearPref(c, "hune.newtab.background").catch(() => {});
   try {
     await closeOtherTabs(c.m);

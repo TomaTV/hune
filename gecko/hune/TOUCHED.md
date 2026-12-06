@@ -159,3 +159,10 @@ Each later task of the redesign adds its own section below
 | --- | --- | --- |
 | `browser-features/chrome/common/hune-pages/url.ts` (`extensions` route), `hune/routes_test.ts`, `hune/chrome/pages/newtab.js` (route table) | `about:addons` now opens `hune://extensions`: `until` and `pending` removed, the redirect is active | Redesign T6 |
 | `hune/chrome/pages/extensions.{html,js,css}`, `extensions-model.js`, `hune/extensions_test.ts`, `hune/check.ts` (one line) | The page: extensions (on/off, options, private windows, site access, pin, remove, catalogue) and mods tab (from settings) | Redesign T6 |
+## Redesign T2: sidebar, spaces and compact mode
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `hune/visual.ts` (screens `sidebar-mockup`, `sidebar-right`, `compact-peek`, `address-side`, `address-side-hidden`, `spaces-tip`, `spaces-icons`, `menu-layout`, `menu-layout-address-side`; `space-edit` through the space menu; `closeOverlays` resets T2's prefs) | T2's screens on the visual bench, compared with `design/refonte/shots/01-main-window-*` | Redesign T2 |
+| `hune/finitions_test.ts` (two tests) | The space shortcut and layout motion tests follow T2: Ctrl+1 to 9 go to spaces, the motion is one slide of the sidebar (`hune.ui.animationMs`) instead of a cross-fade | Redesign T2 |
+| `docs/shortcuts.md` | Ctrl+1 to Ctrl+9, the space bar's clicks and the layout menu | Redesign T2 |

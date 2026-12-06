@@ -13,12 +13,12 @@
 // JOURNAL.md 2026-12-04.)
 
 /**
- * Runs `actions[id]` instead of the command of Firefox's <key id=...>.
- * Returns the cleanup.
+ * Runs `actions[id]` instead of the command of Firefox's <key id=...>. An
+ * action that returns false leaves the key to Firefox. Returns the cleanup.
  */
 export function takeKeyCommands(
   win: Window,
-  actions: Record<string, () => void>,
+  actions: Record<string, () => void | boolean>,
 ): () => void {
   const onCommand = (e: Event) => {
     // A <key> with a command="" attribute fires on that <command>; its
@@ -28,10 +28,9 @@ export function takeKeyCommands(
       ? source?.target as Element
       : e.target as Element | null;
     const run = actions[key?.id ?? ""];
-    if (!run) return;
+    if (!run || run() === false) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    run();
   };
   win.addEventListener("command", onCommand, true);
   return () => win.removeEventListener("command", onCommand, true);

@@ -2,18 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The spaces switcher at the bottom left of the tab sidebar (G6), as in the
-// Servo prototype: the current space's name and one dot per space. Spaces
-// are Floorp's workspaces; this only draws a Hune control on top of them.
-//   click a dot: switch to that space
-//   click the name: next space
-//   right click the name: edit the space (name, icon, container), save a
-//   snapshot of its tabs, open a saved snapshot again (tabs come back asleep)
+// The space bar at the bottom of the tab sidebar (G6, redesign T2): the
+// current space's name and one dot per space in its colour, the current one
+// long. Spaces are Floorp's workspaces; this only draws a Hune control on
+// top of them.
+//   click a dot: switch to that space (hover: its name and Ctrl+1...9)
+//   click the name: the next space, at once
+//   right click the name: edit the space (rename, icon, container), save a
+//   snapshot of its tabs, open a saved snapshot again (tabs come back
+//   asleep), and the entries other features add (api.ts)
 //   "+": new space, from the space card (dialog.ts): what it is for, a
 //   name, an icon, a colour, its own cookies or not
 //   mouse wheel over the switcher: previous / next space
-// The window takes the colour of the current space (looks.ts): a tint of
-// the frame, the glow of the sidebar, the mark of the selected tab.
+// hune.spaces.icons shows each space's icon in place of its dot. The window
+// takes the colour of the current space (looks.ts): a tint of the frame,
+// the glow of the sidebar, the mark of the selected tab.
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { createEffect, createRoot, createSignal, onCleanup } from "solid-js";
@@ -25,6 +28,14 @@ import {
 } from "../workspaces/data/data.ts";
 import { enabled } from "../workspaces/data/config.ts";
 import { tr, trCount } from "../hune-theme/locale.ts";
+import { spaceShortcut } from "../hune-theme/controller.ts";
+import {
+  readLooks,
+  saveLook,
+  SIDEBAR_SLOT_ID,
+  SPACE_ICONS_PREF,
+  spaceMenuItems,
+} from "./api.ts";
 import {
   addSnapshot,
   isRestorable,
@@ -37,21 +48,9 @@ import {
   lookForPurpose,
   lookOf,
   LOOKS_PREF,
-  parseLooks,
   PURPOSES,
-  type SpaceLook,
 } from "./looks.ts";
 import { iconSvg, openSpaceCard } from "./dialog.ts";
-
-function readLooks(): Record<string, SpaceLook> {
-  return parseLooks(Services.prefs.getStringPref(LOOKS_PREF, "{}"));
-}
-
-function saveLook(id: string, look: SpaceLook): void {
-  const looks = readLooks();
-  looks[id] = look;
-  Services.prefs.setStringPref(LOOKS_PREF, JSON.stringify(looks));
-}
 
 function renameSpace(id: string, name: string): void {
   setWorkspacesDataStore("data", (prev) => {
@@ -121,10 +120,6 @@ const CONTAINER_COLOR_OF: Record<string, string> = {
   violet: "purple",
   ink: "toolbar",
 };
-
-/** Windows' default double-click time (Firefox does not expose the
- * system's to scripts). */
-const DOUBLE_CLICK_MS = 500;
 
 /** The container (own cookies) of a space, 0 for none. */
 function containerOfSpace(id: string): number {
@@ -275,9 +270,15 @@ function spaceMenu(edit: () => void) {
   document.getElementById("mainPopupSet")?.append(popup);
   const gb = () => (globalThis as unknown as { gBrowser: TabBrowser }).gBrowser;
 
-  const item = (label: string, run: () => void, disabled = false) => {
+  const item = (
+    label: string,
+    run: () => void,
+    disabled = false,
+    id = "",
+  ) => {
     const mi = document.createXULElement("menuitem");
     mi.setAttribute("label", label);
+    if (id) mi.id = id;
     if (disabled) mi.setAttribute("disabled", "true");
     mi.addEventListener("command", run);
     return mi;
@@ -336,8 +337,23 @@ function spaceMenu(edit: () => void) {
       gb().visibleTabs.some((t) =>
         !t.pinned && isRestorable(t.linkedBrowser.currentURI.spec)
       );
+    // Renaming lives here (no double click on the name any more): the
+    // space card edits the name with the icon and the colour.
     popup.replaceChildren(
-      item(tr("Edit space…"), edit),
+      item(tr("Rename and edit…"), edit, false, "hune-spaces-edit"),
+    );
+    for (const extra of spaceMenuItems()) {
+      popup.append(item(
+        extra.label(),
+        () => {
+          const space = selectedWorkspaceID();
+          if (space) extra.run(space);
+        },
+        !id,
+        extra.id,
+      ));
+    }
+    popup.append(
       document.createXULElement("menuseparator"),
       item(tr("Save a snapshot of this space"), save, !savable),
     );
@@ -355,7 +371,11 @@ function spaceMenu(edit: () => void) {
     }
   };
 
-  return { popup, fill };
+  // Filled each time it opens, whoever opens it.
+  popup.addEventListener("popupshowing", (e) => {
+    if (e.target === popup) fill();
+  });
+  return { popup };
 }
 
 @noraComponent(import.meta.hot)
@@ -397,22 +417,15 @@ export default class HuneSpaces extends NoraComponentBase {
       reopenInContainer(id);
     });
     root.append(name, dots, add);
-    container.append(root);
+    // Where another feature may add a row above the space bar (api.ts).
+    const slot = document.createElement("div");
+    slot.id = SIDEBAR_SLOT_ID;
+    container.append(slot, root);
 
     const ctx = () => Workspaces.getCtx(window);
-    // One click: the next space. A double click edits the current space,
-    // so the second click of a pair does not move on again.
-    let clickTimer = 0;
-    name.addEventListener("click", (e) => {
-      clearTimeout(clickTimer);
-      if (e.detail > 1) return;
-      // Wait the system's double-click time (500 ms by default on
-      // Windows), not a fixed guess.
-      clickTimer = setTimeout(
-        () => ctx()?.changeWorkspaceToNext(),
-        DOUBLE_CLICK_MS,
-      );
-    });
+    // A click on the name: the next space, at once (no wait for a double
+    // click: renaming is in the menu).
+    name.addEventListener("click", () => ctx()?.changeWorkspaceToNext());
     const editCurrent = async () => {
       const id = selectedWorkspaceID();
       const current = spaces().find((s) => s.id === id);
@@ -427,20 +440,19 @@ export default class HuneSpaces extends NoraComponentBase {
       renameSpace(id, result.name);
       saveLook(id, result.look);
     };
-    name.addEventListener("dblclick", (e) => {
-      e.preventDefault();
-      clearTimeout(clickTimer);
-      void editCurrent();
-    });
     const menu = spaceMenu(() => void editCurrent());
 
-    // Looks live in a pref; a signal redraws the switcher and the tint.
+    // Looks and the icons switch live in prefs; signals redraw the bar.
     const [looks, setLooks] = createSignal(readLooks());
     const looksObserver = { observe: () => setLooks(readLooks()) };
     Services.prefs.addObserver(LOOKS_PREF, looksObserver);
-    name.addEventListener("contextmenu", (e) => {
+    const readIcons = () => Services.prefs.getBoolPref(SPACE_ICONS_PREF, false);
+    const [icons, setIcons] = createSignal(readIcons());
+    const iconsObserver = { observe: () => setIcons(readIcons()) };
+    Services.prefs.addObserver(SPACE_ICONS_PREF, iconsObserver);
+    // Anywhere on the space bar: the current space's menu.
+    root.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      menu.fill();
       menu.popup.openPopupAtScreen(e.screenX, e.screenY, true);
     });
     // One space per notch: a touchpad sends many small events per swipe,
@@ -501,24 +513,46 @@ export default class HuneSpaces extends NoraComponentBase {
           html.style.removeProperty("--hune-space");
           html.removeAttribute("hune-space-tinted");
         }
+        // The name: the spaces mark (or, with icons on, the space's icon).
+        const showIcons = icons();
+        root.toggleAttribute("hune-icons", showIcons);
         const label = document.createElement("span");
+        label.className = "hune-spaces-label";
         label.textContent = current?.name ?? "";
-        name.replaceChildren(
-          ...(chosen ? [iconSvg(document, chosen.icon)] : []),
-          label,
+        const mark = iconSvg(
+          document,
+          showIcons && current ? lookOf(all, current.id).icon : "layers",
         );
+        mark.classList.add("hune-spaces-mark");
+        name.replaceChildren(mark, label);
         name.title = list.length > 1
           ? `${current?.name ?? ""}: ${tr("click for the next space")}`
           : current?.name ?? "";
+        const mac = Services.appinfo.OS === "Darwin";
         dots.replaceChildren(
-          ...list.map((s) => {
+          ...list.map((s, i) => {
             const dot = document.createElement("button");
             dot.className = "hune-spaces-dot";
-            dot.title = s.name;
             const look = all[s.id];
             if (look) dot.style.setProperty("--dot", COLORS[look.color]);
             dot.setAttribute("aria-label", s.name);
             if (s.selected) dot.setAttribute("aria-current", "true");
+            if (showIcons) {
+              dot.classList.add("hune-spaces-icon");
+              dot.append(iconSvg(document, lookOf(all, s.id).icon));
+            }
+            // On hover: the space's name and its shortcut.
+            const tip = document.createElement("span");
+            tip.className = "hune-spaces-tip";
+            tip.append(s.name);
+            const keys = spaceShortcut(i, mac);
+            if (keys) {
+              const kbd = document.createElement("kbd");
+              kbd.textContent = keys;
+              tip.append(kbd);
+              dot.setAttribute("aria-keyshortcuts", `Control+${i + 1}`);
+            }
+            dot.append(tip);
             dot.addEventListener("click", () => {
               const service = ctx();
               if (service?.isWorkspaceID(s.id)) service.changeWorkspace(s.id);
@@ -546,9 +580,11 @@ export default class HuneSpaces extends NoraComponentBase {
     onCleanup(() => {
       globalThis.removeEventListener(SPACES_SETUP_EVENT, onSetup);
       Services.prefs.removeObserver(LOOKS_PREF, looksObserver);
+      Services.prefs.removeObserver(SPACE_ICONS_PREF, iconsObserver);
       document.documentElement.removeAttribute("hune-space-tinted");
       dispose();
       root.remove();
+      slot.remove();
       menu.popup.remove();
     });
   }

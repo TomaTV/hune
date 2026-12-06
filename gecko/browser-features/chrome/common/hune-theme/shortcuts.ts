@@ -24,7 +24,8 @@ export type ShortcutChoice = Combo | "off";
 
 /**
  * Keys Hune adds with no Firefox <key> behind them: the next and previous
- * space (Ctrl+1 to 9 are Firefox's tabs). Always on, listed in Settings.
+ * space. Always on, listed in Settings. Ctrl+1 to Ctrl+9 go to a space too,
+ * through Firefox's own keys (SPACE_NUMBER_KEYS in controller.ts).
  */
 export const SPACE_KEYS: { id: string; keycode: string; modifiers: string }[] =
   [
