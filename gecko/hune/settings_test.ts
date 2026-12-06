@@ -484,19 +484,23 @@ Deno.test("CA-01 : every pref a row of the layout reads has Hune's default", () 
   const declared = ["hune.js", "topbar.js", "sidebar.js", "pages.js"].map((f) =>
     Deno.readTextFileSync(new URL(f, dir))
   ).join("\n");
+  // Declared by T2 (sidebar.js); the settings read them with the same defaults.
   for (
     const name of [
       "hune.urlbar.position",
-      "hune.urlbar.align",
-      "hune.urlbar.maxWidth",
-      "hune.topbar.mode",
       "hune.ui.animationMs",
-      "hune.spaces.showIcons",
+      "hune.spaces.icons",
       "hune.media.pauseVideosOnSpaceSwitch",
       "hune.update.enabled",
     ]
   ) {
     assert(declared.includes(`pref("${name}"`), `${name} has no default`);
+    assert(settingsJs.includes(`"${name}"`), `${name} is not a setting`);
+  }
+  // Declared by T1b (address bar) and T1 (top bar mode): the controls only.
+  for (
+    const name of ["hune.urlbar.align", "hune.urlbar.width", "hune.topbar.mode"]
+  ) {
     assert(settingsJs.includes(`"${name}"`), `${name} is not a setting`);
   }
   // The video settings of PLAN.md T4: off for the floating player.

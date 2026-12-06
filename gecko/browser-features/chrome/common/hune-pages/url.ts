@@ -55,8 +55,7 @@ export const HUNE_ROUTES: Record<string, HuneRoute> = {
   extensions: {
     about: "about:hune-extensions",
     file: "extensions.html",
-    pending: { "about:addons": "T6" },
-    until: "about:addons",
+    redirects: ["about:addons"],
   },
   memory: { about: "about:usage", file: "memory.html" },
   config: { about: "about:config" },

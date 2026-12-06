@@ -5,12 +5,17 @@
 // Hune's look: loads hune/chrome/theme/hune.css into the browser window,
 // sets hune-theme="day|night" from the hune.theme.mode pref and the system
 // colour scheme, and toggles compact mode (hune-compact) with Ctrl+B:
-// the tabs and the top bar, the top bar only or the tabs only hide
-// (hune.compact.mode), and come back at the window edge.
+// the sidebar, or the sidebar and the top bar (hune.compact.mode), hide;
+// the sidebar slides back over the page card from the window edge (peek).
+// Going in and out of compact mode is one motion, the sidebar's width, as
+// long as hune.ui.animationMs says. Also the layout menu, the sidebar's
+// head and Ctrl+1 to Ctrl+9 for spaces (redesign T2).
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { onCleanup } from "solid-js";
 import Workspaces from "../workspaces/index.ts";
+import { workspacesDataStore } from "../workspaces/data/data.ts";
+import { enabled as spacesEnabled } from "../workspaces/data/config.ts";
 import {
   applyDefaultToolbar,
   earlierFoldToggle,
@@ -18,8 +23,10 @@ import {
   extensionsInUrlbar,
   hideSidebarTools,
   labelTabGroups,
+  layoutMenu,
   plainPlaceholder,
   removeSpacesTopBarButton,
+  sidebarHeadLayout,
 } from "./layout.ts";
 import { tr } from "./locale.ts";
 import { isUntouched } from "../hune-launcher/keys.ts";
@@ -29,13 +36,16 @@ import { applyShortcuts } from "./shortcuts.ts";
 import { alignTopBar } from "./topbar.ts";
 import { huneAppMenu } from "./appmenu.ts";
 import {
+  ANIMATION_DEFAULT_MS,
+  ANIMATION_MS_PREF,
   parseAnimationMs,
   parseCompactMode,
   parseMode,
   resolveTheme,
+  SPACE_NUMBER_KEYS,
+  spaceIndexForKey,
 } from "./controller.ts";
 import {
-  ANIMATION_PREF,
   COMPACT_ATTR,
   COMPACT_MODE_ATTR,
   COMPACT_MODE_PREF,
@@ -121,51 +131,96 @@ export default class HuneTheme extends NoraComponentBase {
         Services.prefs.setIntPref(CONTENT_SCHEME_PREF, content);
       }
     };
+    let animMs = ANIMATION_DEFAULT_MS;
     const applyAnimation = () => {
-      const raw = Services.prefs.getIntPref(ANIMATION_PREF, -1);
-      root.style.setProperty(
-        "--hune-anim",
-        `${parseAnimationMs(raw < 0 ? undefined : raw)}ms`,
-      );
+      let raw: number | undefined;
+      try {
+        raw = Services.prefs.getIntPref(
+          ANIMATION_MS_PREF,
+          ANIMATION_DEFAULT_MS,
+        );
+      } catch { /* not a number: the default */ }
+      animMs = parseAnimationMs(raw);
+      root.style.setProperty("--hune-anim", `${animMs}ms`);
     };
+
+    // Compact mode, in and out: one motion only, the sidebar's width (its
+    // margin slides it off the edge while the page card grows, compact.css
+    // "layout motion"). The top bar, when it hides too, does not move with
+    // it. Instant with a 0 ms setting or reduced motion.
+    const MOTION = "hune-layout-motion";
+    const SETTLING = "hune-layout-settling";
     let compactNow: string | null = null;
+    let motionTimer = 0;
+    let motionFrame = 0;
+    const afterPaint = (run: () => void) => {
+      motionFrame = win.requestAnimationFrame(() => {
+        motionFrame = win.requestAnimationFrame(run);
+      });
+    };
+    // Changes the layout with no transition, then lets transitions run again.
+    const settle = (change: () => void) => {
+      root.setAttribute(SETTLING, "");
+      change();
+      afterPaint(() => root.removeAttribute(SETTLING));
+    };
+    const hidesSidebar = (enabled: string | null, mode: string | null) =>
+      enabled === "true" && mode !== "top";
     const applyCompact = () => {
       const enabled = String(Services.prefs.getBoolPref(COMPACT_PREF, false));
       const mode = parseCompactMode(
-        Services.prefs.getStringPref(COMPACT_MODE_PREF, "full"),
+        Services.prefs.getStringPref(COMPACT_MODE_PREF, "left"),
       );
+      const key = `${enabled}/${mode}`;
+      if (key === compactNow) return;
       const change = () => {
         root.setAttribute(COMPACT_ATTR, enabled);
         root.setAttribute(COMPACT_MODE_ATTR, mode);
       };
-      const key = `${enabled}/${mode}`;
-      const doc = document as Document & {
-        startViewTransition?: (update: () => void) => {
-          finished: Promise<void>;
-        };
-      };
-      const ms = parseFloat(root.style.getPropertyValue("--hune-anim")) || 0;
+      win.clearTimeout(motionTimer);
+      win.cancelAnimationFrame(motionFrame);
+      root.removeAttribute(MOTION);
+      const before = hidesSidebar(
+        root.getAttribute(COMPACT_ATTR),
+        root.getAttribute(COMPACT_MODE_ATTR),
+      );
+      const after = hidesSidebar(enabled, mode);
       const reduce = !!win.matchMedia("(prefers-reduced-motion: reduce)")
         ?.matches;
-      // Sidebar to compact and back is one cross-fade of the whole window,
-      // as long as the duration pref says (hune.css "layout motion").
-      if (
-        compactNow !== null && compactNow !== key && ms > 0 && !reduce &&
-        doc.startViewTransition
-      ) {
-        try {
-          root.setAttribute("hune-layout-switching", "");
-          const t = doc.startViewTransition(change);
-          const done = () => root.removeAttribute("hune-layout-switching");
-          t.finished.then(done, done);
-        } catch {
-          root.removeAttribute("hune-layout-switching");
-          change();
-        }
-      } else {
-        change();
-      }
+      const first = compactNow === null;
       compactNow = key;
+      if (!after) root.removeAttribute("hune-sidebar-peek");
+      if (first || before === after || animMs === 0 || reduce) {
+        settle(change);
+        return;
+      }
+      const sidebar = document.getElementById("sidebar-container");
+      const width = sidebar?.getBoundingClientRect().width ?? 0;
+      if (width > 0) {
+        root.style.setProperty("--hune-sb-w", `${Math.round(width)}px`);
+      }
+      if (after) {
+        // Out: the sidebar slides away, then compact mode takes over.
+        root.setAttribute(MOTION, "out");
+        motionTimer = win.setTimeout(() =>
+          settle(() => {
+            change();
+            root.removeAttribute(MOTION);
+          }), animMs);
+      } else {
+        // In: back in the layout, off the edge, then it slides in.
+        settle(() => {
+          change();
+          root.setAttribute(MOTION, "in-start");
+        });
+        afterPaint(() => {
+          root.setAttribute(MOTION, "in");
+          motionTimer = win.setTimeout(
+            () => root.removeAttribute(MOTION),
+            animMs,
+          );
+        });
+      }
     };
     applyAnimation();
     applyTheme();
@@ -177,8 +232,41 @@ export default class HuneTheme extends NoraComponentBase {
     Services.prefs.addObserver(COMPACT_PREF, compactObserver);
     Services.prefs.addObserver(COMPACT_MODE_PREF, compactObserver);
     const animationObserver = { observe: applyAnimation };
-    Services.prefs.addObserver(ANIMATION_PREF, animationObserver);
+    Services.prefs.addObserver(ANIMATION_MS_PREF, animationObserver);
     dark?.addEventListener("change", applyTheme);
+
+    // Peek: in compact mode, the pointer at the window's edge (the hidden
+    // sidebar's last few pixels) slides the sidebar over the page card; it
+    // goes away a moment after the pointer leaves it.
+    const PEEK = "hune-sidebar-peek";
+    const sidebarBox = document.getElementById("sidebar-container");
+    let peekTimer = 0;
+    const onPeekEnter = () => {
+      win.clearTimeout(peekTimer);
+      if (
+        hidesSidebar(
+          root.getAttribute(COMPACT_ATTR),
+          root.getAttribute(COMPACT_MODE_ATTR),
+        )
+      ) {
+        root.setAttribute(PEEK, "");
+      }
+    };
+    // A menu opened from the sidebar keeps it out until it closes.
+    const menuOpen = () =>
+      [...document.querySelectorAll("menupopup, panel")].some((p) =>
+        (p as Element & { state?: string }).state === "open"
+      );
+    const onPeekLeave = () => {
+      win.clearTimeout(peekTimer);
+      const hide = () => {
+        if (menuOpen()) peekTimer = win.setTimeout(hide, 300);
+        else root.removeAttribute(PEEK);
+      };
+      peekTimer = win.setTimeout(hide, 300);
+    };
+    sidebarBox?.addEventListener("mouseenter", onPeekEnter);
+    sidebarBox?.addEventListener("mouseleave", onPeekLeave);
 
     // Ctrl+K: Floorp's command palette (also on F2), in place of
     // Firefox's "web search" (the address bar, which the palette covers).
@@ -192,6 +280,17 @@ export default class HuneTheme extends NoraComponentBase {
         COMPACT_PREF,
         !Services.prefs.getBoolPref(COMPACT_PREF, false),
       );
+    // Ctrl+1 to Ctrl+9: the space of that number (hover a dot of the space
+    // bar to see it). With one space, or no space of that number, the key
+    // keeps Firefox's meaning (that tab).
+    const toSpace = (keyId: string) => () => {
+      const order = spacesEnabled() ? workspacesDataStore.order : [];
+      const i = spaceIndexForKey(keyId, order.length);
+      const ctx = Workspaces.getCtx(win);
+      if (i < 0 || !ctx?.isWorkspaceID(order[i])) return false;
+      ctx.changeWorkspace(order[i]);
+      return true;
+    };
     const keysBack = takeKeyCommands(win, {
       key_search: togglePalette,
       "hune-key-palette": togglePalette,
@@ -201,6 +300,9 @@ export default class HuneTheme extends NoraComponentBase {
         Workspaces.getCtx(win)?.changeWorkspaceToNext(),
       "hune-key-space-prev": () =>
         Workspaces.getCtx(win)?.changeWorkspaceToPrevious(),
+      ...Object.fromEntries(
+        Object.keys(SPACE_NUMBER_KEYS).map((id) => [id, toSpace(id)]),
+      ),
     });
     const shortcutsBack = applyShortcuts(document);
 
@@ -217,11 +319,14 @@ export default class HuneTheme extends NoraComponentBase {
     const extensionsBack = extensionsInUrlbar(document);
     const emptyExtensionsBack = extensionsEmptyState(document);
     const placeholderBack = plainPlaceholder(document);
-    const menuBack = huneAppMenu(document, (url) => {
+    const openPage = (url: string) => {
       (win as unknown as {
         switchToTabHavingURI?(u: string, open: boolean): void;
       }).switchToTabHavingURI?.(url, true);
-    });
+    };
+    const menuBack = huneAppMenu(document, openPage);
+    const layoutMenuBack = layoutMenu(document, openPage);
+    const headBack = sidebarHeadLayout(document);
     const topBarBack = alignTopBar(document);
     const gb = (globalThis as unknown as {
       gBrowser?: { tabs: Element[]; tabContainer: EventTarget };
@@ -345,6 +450,17 @@ export default class HuneTheme extends NoraComponentBase {
       extensionsBack();
       placeholderBack();
       menuBack();
+      layoutMenuBack();
+      headBack();
+      sidebarBox?.removeEventListener("mouseenter", onPeekEnter);
+      sidebarBox?.removeEventListener("mouseleave", onPeekLeave);
+      win.clearTimeout(peekTimer);
+      win.clearTimeout(motionTimer);
+      win.cancelAnimationFrame(motionFrame);
+      root.removeAttribute("hune-sidebar-peek");
+      root.removeAttribute(MOTION);
+      root.removeAttribute(SETTLING);
+      root.style.removeProperty("--hune-sb-w");
       emptyExtensionsBack();
       topBarBack();
       for (const ev of tabEvents) {
@@ -360,7 +476,7 @@ export default class HuneTheme extends NoraComponentBase {
       Services.prefs.removeObserver(THEME_MODE_PREF, themeObserver);
       Services.prefs.removeObserver(COMPACT_PREF, compactObserver);
       Services.prefs.removeObserver(COMPACT_MODE_PREF, compactObserver);
-      Services.prefs.removeObserver(ANIMATION_PREF, animationObserver);
+      Services.prefs.removeObserver(ANIMATION_MS_PREF, animationObserver);
       root.style.removeProperty("--hune-anim");
       dark?.removeEventListener("change", applyTheme);
       keysBack();

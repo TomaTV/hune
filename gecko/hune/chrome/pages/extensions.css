@@ -1,0 +1,70 @@
+/* hune://extensions (design/refonte/05-extensions.html). Components come
+ * from ui.css; this sheet only lays out the page. */
+
+html.ui, html.ui body { height: auto; min-height: 100%; }
+html.ui body { display: block; background-image: none; }
+html.ui main.hp-inner {
+  width: auto;
+  display: block;
+  margin: 0 auto;
+  align-items: stretch;
+}
+html.ui .hp-head .tools { display: flex; align-items: center; gap: var(--s-3); }
+html.ui .seg > button { cursor: default; }
+html.ui [hidden] { display: none !important; }
+
+.ext {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 16px;
+}
+.ext + .ext, .ext + .opts, .opts + .ext { box-shadow: inset 0 1px 0 var(--line); }
+.ext .logo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--r-control);
+  display: grid;
+  place-items: center;
+  background: var(--tint-sand);
+  color: var(--tint-sand-ink);
+  font: 600 var(--t-body)/1 var(--font-sans);
+  object-fit: contain;
+}
+.ext.off .logo, .ext.off .main { opacity: .6; }
+.ext .main { flex: 1; min-width: 0; }
+.ext .main .t {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--t-body);
+  font-weight: 500;
+  color: var(--text);
+}
+.ext .main .d { margin-top: 2px; color: var(--muted); font-size: var(--t-sm); }
+.ext .ctl { display: flex; align-items: center; gap: 6px; padding-top: 4px; }
+
+.opts { padding: 0 16px 6px 70px; background: var(--hover); }
+.opts .srow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  padding: 8px 0;
+}
+.opts .srow + .srow { box-shadow: inset 0 1px 0 var(--line); }
+.opts .srow .main { flex: 1; min-width: 0; }
+.opts .srow .t { color: var(--text); font-size: var(--t-body); }
+.opts .srow .d { color: var(--muted); font-size: var(--t-sm); }
+.opts .select { min-width: 0; height: 28px; font-size: var(--t-sm); }
+.opts .select:disabled { opacity: .6; }
+
+button.toggle { border: 0; padding: 0; cursor: default; }
+.ib { cursor: default; }
+
+.row.mod { padding: 0 var(--s-4); }
+.row.mod .main .t { font-family: var(--font-mono); font-size: var(--t-ui); }
+.row .kind { color: var(--muted); font-size: var(--t-sm); }
+.empty { padding: var(--s-4); color: var(--muted); font-size: var(--t-body); }
+.note { margin: var(--s-4) 0 0; color: var(--muted); font-size: var(--t-sm); }

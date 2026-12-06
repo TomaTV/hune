@@ -161,9 +161,9 @@
 
   const SPACES_STORE_PREF = "hune.workspaces.v4.store";
   const onTop = () =>
-    prefs.getStringPref("hune.urlbar.position", "top") !== "side";
+    prefs.getStringPref("hune.urlbar.position", "top") !== "sidebar";
   const sideTop = () =>
-    prefs.getStringPref("hune.urlbar.position", "top") === "side";
+    prefs.getStringPref("hune.urlbar.position", "top") === "sidebar";
   const URLBAR_POSITION = "hune.urlbar.position";
 
   const SECTIONS = [
@@ -227,11 +227,19 @@
             },
             {
               kind: "action",
-              label: "Welcome tour",
+              label: "Welcome window",
               hint: "Theme, language, import, search engine and spaces, again.",
               button: "Open",
-              run: () => openTab("about:welcome"),
-              keywords: "onboarding first launch",
+              run: () => {
+                try {
+                  ChromeUtils.importESModule(
+                    "resource://hune-modules/HuneFirstRun.sys.mjs",
+                  ).HuneFirstRun.openWindow();
+                } catch (e) {
+                  console.error("[HuneSettings] welcome window", e);
+                }
+              },
+              keywords: "onboarding first launch welcome",
             },
             {
               kind: "action",
@@ -304,7 +312,7 @@
               pref: URLBAR_POSITION,
               type: "string",
               fallback: "top",
-              options: [["top", "On top"], ["side", "On the side"]],
+              options: [["top", "On top"], ["sidebar", "On the side"]],
               keywords: "urlbar position sidebar top",
             },
             {
@@ -325,14 +333,14 @@
               sub: true,
               label: "Width",
               hint: "Up to {n} px",
-              pref: "hune.urlbar.maxWidth",
+              pref: "hune.urlbar.width",
               type: "int",
               fallback: 1120,
               min: 480,
               max: 1120,
               step: 40,
               enabled: onTop,
-              watch: [URLBAR_POSITION, "hune.urlbar.maxWidth"],
+              watch: [URLBAR_POSITION, "hune.urlbar.width"],
               keywords: "urlbar width size",
             },
             {
@@ -623,7 +631,7 @@
               kind: "toggle",
               label: "Show the spaces' icons at the bottom of the sidebar",
               hint: "Instead of the colour dots.",
-              pref: "hune.spaces.showIcons",
+              pref: "hune.spaces.icons",
               fallback: false,
               keywords: "space bar icons dots",
             },
@@ -1202,6 +1210,7 @@
       ["Ctrl+W", "Close tab"],
       ["Ctrl+Shift+T", "Reopen closed tab"],
       ["Ctrl+Tab", "Recent tabs"],
+      ["Ctrl+1 to 9", "Go to space 1 to 9"],
       ["Ctrl+Alt+Right", "Next space"],
       ["Ctrl+Alt+Left", "Previous space"],
       ["Ctrl+L", "Address bar"],
@@ -1557,116 +1566,6 @@
       draw();
     });
     draw();
-  }
-
-  // --- mods (G12): Floorp's user CSS loader, driven through the window --
-  const DISABLED_PREF = "UserCSSLoader.disabled_list";
-  function modsFolder() {
-    const custom = prefs.getStringPref("UserCSSLoader.FOLDER", "");
-    return custom ||
-      PathUtils.join(Services.dirsvc.get("ProfD", Ci.nsIFile).path, "chrome", "CSS");
-  }
-  function askWindow(request) {
-    chromeWindow()?.dispatchEvent(
-      new CustomEvent("hune-mods", { detail: JSON.stringify(request) }),
-    );
-  }
-  function isDisabled(name) {
-    const list = decodeURIComponent(prefs.getStringPref(DISABLED_PREF, ""));
-    return list.split("|").includes(name);
-  }
-
-  async function renderMods(box) {
-    const list = document.createElement("div");
-    list.className = "mods";
-    const gallery = document.createElement("div");
-    gallery.className = "gallery";
-    const tools = document.createElement("div");
-    tools.className = "mods-tools";
-    const open = document.createElement("button");
-    open.className = "btn sm";
-    open.textContent = t("Open the mods folder");
-    open.addEventListener("click", () => askWindow({ action: "open" }));
-    tools.append(open);
-    box.append(list, tools, gallery);
-
-    async function installed() {
-      const folder = modsFolder();
-      if (!(await IOUtils.exists(folder))) return [];
-      return (await IOUtils.getChildren(folder))
-        .map((p) => PathUtils.filename(p))
-        .filter((n) => /\.css$/i.test(n) && !/\.uc\.css$/i.test(n))
-        .sort();
-    }
-
-    async function refresh() {
-      const names = await installed();
-      list.replaceChildren();
-      if (!names.length) {
-        const empty = document.createElement("p");
-        empty.className = "hint";
-        empty.textContent = t("No mod yet. Add one below or put a .css file in the mods folder.");
-        list.append(empty);
-      }
-      for (const name of names) {
-        const row = document.createElement("div");
-        row.className = "mod";
-        const label = document.createElement("span");
-        label.className = "mono";
-        label.textContent = name;
-        const sw = document.createElement("button");
-        sw.className = "toggle";
-        sw.setAttribute("role", "switch");
-        sw.setAttribute("aria-label", name);
-        sw.setAttribute("aria-checked", String(!isDisabled(name)));
-        sw.addEventListener("click", () => {
-          const on = sw.getAttribute("aria-checked") !== "true";
-          sw.setAttribute("aria-checked", String(on));
-          askWindow({ action: "set", name, enabled: on });
-        });
-        row.append(label, sw);
-        list.append(row);
-      }
-      renderGallery(names);
-    }
-
-    async function renderGallery(names) {
-      let items = [];
-      try {
-        items = await (await fetch("chrome://hune-mods/content/gallery.json")).json();
-      } catch (e) {
-        console.error("[HuneSettings] mods gallery", e);
-      }
-      gallery.replaceChildren();
-      for (const item of items) {
-        const card = document.createElement("div");
-        card.className = "mod-card";
-        const kind = document.createElement("span");
-        kind.className = "kind";
-        kind.textContent = t(item.kind);
-        const name = document.createElement("strong");
-        name.textContent = t(item.name);
-        const about = document.createElement("span");
-        about.className = "hint";
-        about.textContent = t(item.about);
-        const add = document.createElement("button");
-        add.className = "btn sm";
-        const has = names.includes(item.file);
-        add.textContent = has ? t("Added") : t("Add");
-        add.disabled = has;
-        add.addEventListener("click", async () => {
-          const css = await (await fetch(`chrome://hune-mods/content/${item.file}`)).text();
-          await IOUtils.makeDirectory(modsFolder(), { ignoreExisting: true });
-          await IOUtils.writeUTF8(PathUtils.join(modsFolder(), item.file), css);
-          askWindow({ action: "rebuild" });
-          setTimeout(refresh, 300);
-        });
-        card.append(kind, name, about, add);
-        gallery.append(card);
-      }
-    }
-
-    await refresh();
   }
 
   function renderMenu(box, items) {
@@ -2156,23 +2055,41 @@
   }
 
   /**
-   * The spaces, read from the workspaces store (read only): name, icon and
-   * shortcut. The icon and the theme are written by the spaces and the
-   * space theme features, asked through the window (hune-space-theme).
+   * The spaces, read from the workspaces store: name, shortcut and icon
+   * (the icon is kept in hune.spaces.looks, as hune-spaces/looks.ts does).
+   * The theme panel (T12) is asked through the window (hune-space-theme).
    */
   function renderSpaces(box) {
     const list = make("div", "spaces");
     box.append(list);
+    const LOOKS_PREF = "hune.spaces.looks";
+    // Hune's own icons (hune-spaces/looks.ts).
     const SPACE_ICONS = [
-      ["layers", "Layers"],
+      ["gust", "Gust"],
       ["home", "Home"],
       ["briefcase", "Briefcase"],
       ["book", "Book"],
+      ["code", "Code"],
+      ["leaf", "Leaf"],
       ["star", "Star"],
       ["heart", "Heart"],
-      ["flask", "Flask"],
-      ["code", "Code"],
+      ["music", "Music"],
+      ["cart", "Cart"],
+      ["plane", "Plane"],
+      ["camera", "Camera"],
+      ["chat", "Chat"],
+      ["game", "Game"],
+      ["coffee", "Coffee"],
+      ["sun", "Sun"],
     ];
+    const looks = () => {
+      try {
+        const v = JSON.parse(prefs.getStringPref(LOOKS_PREF, "{}"));
+        return v && typeof v === "object" ? v : {};
+      } catch (_) {
+        return {};
+      }
+    };
     const draw = () => {
       list.replaceChildren();
       let store = {};
@@ -2180,6 +2097,7 @@
         store = JSON.parse(prefs.getStringPref(SPACES_STORE_PREF, "{}"));
       } catch (_) { /* no spaces yet */ }
       const ids = Array.isArray(store.order) ? store.order : [];
+      const all = looks();
       ids.forEach((id, i) => {
         const space = store.data?.[id];
         if (!space) return;
@@ -2193,12 +2111,16 @@
           o.value = value;
           icon.append(o);
         }
-        icon.value = SPACE_ICONS.some(([v]) => v === space.icon) ? space.icon : "layers";
-        icon.addEventListener("change", () =>
-          askSpaceTheme({ action: "set-icon", id, icon: icon.value }));
+        icon.value = SPACE_ICONS.some(([v]) => v === all[id]?.icon)
+          ? all[id].icon
+          : "gust";
+        icon.addEventListener("change", () => {
+          const now = looks();
+          now[id] = { ...(now[id] ?? { color: "dusk", purpose: "" }), icon: icon.value };
+          prefs.setStringPref(LOOKS_PREF, JSON.stringify(now));
+        });
         const theme = button(t("Theme…"));
-        theme.addEventListener("click", () =>
-          askSpaceTheme({ action: "open", id }));
+        theme.addEventListener("click", () => askSpaceTheme({ action: "open", id }));
         line.append(name, key, icon, theme);
         list.append(line);
       });
@@ -2207,6 +2129,7 @@
       }
     };
     prefs.addObserver(SPACES_STORE_PREF, { observe: draw });
+    prefs.addObserver(LOOKS_PREF, { observe: draw });
     draw();
   }
 

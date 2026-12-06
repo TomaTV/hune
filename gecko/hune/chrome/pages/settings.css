@@ -197,25 +197,6 @@ button.row.srow:hover { background: var(--hover); }
 
 /* ------------------------------------------------------- custom controls */
 
-.mods { display: grid; gap: 4px; }
-.mod { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
-.mods-tools { display: flex; gap: 8px; }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-.mod-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 14px;
-  border-radius: var(--r-tile);
-  background: var(--tint-sand);
-  color: var(--tint-sand-ink);
-}
-.mod-card:nth-child(2) { background: var(--tint-rose); color: var(--tint-rose-ink); }
-.mod-card:nth-child(3) { background: var(--tint-sage); color: var(--tint-sage-ink); }
-.mod-card .kind { font: 600 var(--t-xs)/var(--l-xs) var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
-.mod-card .hint { flex: 1; color: inherit; }
-
 .menu-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 16px; }
 .menu-items .check-line { display: flex; align-items: center; gap: 10px; padding: 6px 4px; font-size: var(--t-ui); }
 

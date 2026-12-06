@@ -6,21 +6,32 @@
 // - Folders (Firefox's tab groups) put their tabs to sleep when folded:
 //   folding a folder unloads its tabs, unfolding shows them asleep, and each
 //   wakes when opened. Pref hune.tabs.folderSleep = false turns it off.
-// - Pinned tabs are the Essentials: shown in every space, under a heading.
-// - Sleeping tabs show a small timer (CSS in hune/chrome/theme/hune.css).
+// - Pinned tabs are the Essentials: shown in every space, as tiles at the
+//   top of the sidebar under "New tab", with no heading (redesign T2).
+// - A new folder moves above the loose tabs: the sidebar lists folders,
+//   then tabs (redesign T2).
+// - Sleeping tabs are greyed (CSS in hune/chrome/theme/sidebar.css).
 
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { onCleanup } from "solid-js";
 import { tabsToSleep } from "./sleep.ts";
+import { folderTarget } from "./folders.ts";
 import { FOLDER_SLEEP_PREF, type TabLike } from "./types.ts";
-import { tr } from "../hune-theme/locale.ts";
 
 type Group = Element & { tabs?: TabLike[] };
 
+type StripTab = TabLike & {
+  pinned: boolean;
+  hidden: boolean;
+  group?: Element | null;
+};
+
 interface BrowserWindow {
   gBrowser?: {
+    tabs: StripTab[];
     tabContainer: EventTarget;
     explicitUnloadTabs?(tabs: TabLike[]): void | Promise<void>;
+    moveTabTo?(element: Element, options: { tabIndex: number }): void;
   };
 }
 
@@ -42,12 +53,33 @@ export default class HuneTabs extends NoraComponentBase {
     };
     gb.tabContainer.addEventListener("TabGroupCollapse", onCollapse);
 
-    const essentials = document.getElementById("pinned-tabs-container");
-    essentials?.setAttribute("hune-label", tr("Essentials"));
+    // A folder the user makes moves above the loose tabs (not one restored
+    // with the session: its place was chosen before).
+    const onFolder = (e: Event) => {
+      const group = e.target as Element;
+      setTimeout(() => {
+        try {
+          const index = folderTarget(
+            gb.tabs.map((t) => ({
+              pinned: t.pinned,
+              hidden: t.hidden,
+              group: t.group?.id ?? null,
+            })),
+            group.id,
+          );
+          if (index >= 0 && group.isConnected) {
+            gb.moveTabTo?.(group, { tabIndex: index });
+          }
+        } catch (err) {
+          console.error("[HuneTabs] folder order", err);
+        }
+      }, 0);
+    };
+    gb.tabContainer.addEventListener("TabGroupCreateByUser", onFolder);
 
     onCleanup(() => {
       gb.tabContainer.removeEventListener("TabGroupCollapse", onCollapse);
-      essentials?.removeAttribute("hune-label");
+      gb.tabContainer.removeEventListener("TabGroupCreateByUser", onFolder);
     });
   }
 }
