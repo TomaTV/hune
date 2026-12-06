@@ -7,7 +7,7 @@ import { MarionetteClient } from "../tools/src/browser_connector.ts";
 import { findDevUrls } from "./devurls.ts";
 import { type Finding, finding, poll, quit, sleep, start } from "./qa-core.ts";
 import { CTRL_T, NEW_TAB_BUTTON } from "./qa-newtab.ts";
-import { changedPaths, fingerprint } from "./qa-sandbox.ts";
+import { type GuardResult } from "./qa-sandbox.ts";
 
 /** Hune's new tab, by the address Firefox opens it with. */
 export const HUNE_NEW_TAB_URLS = [
@@ -229,23 +229,59 @@ export async function checkAdblockUnpinned(
   }
 }
 
-/** A run must leave the real browser folders as it found them. */
-export function checkRealFolders(
-  before: Record<string, string>,
+/**
+ * The browser itself, not only the environment we gave it, sees the
+ * sandbox as its AppData, LocalAppData, home and temp folders.
+ */
+export async function checkSandboxDirs(
+  bin: string,
   d: Record<string, unknown>,
   f: Finding[],
 ): Promise<void> {
-  const changed = changedPaths(before, fingerprint(Object.keys(before)));
-  d.watched = Object.keys(before).length;
-  d.changed = changed;
-  if (changed.length) {
+  const s = await start(bin, { prefs: { "hune.onboarding.done": true } });
+  try {
+    await s.m.setContext("chrome");
+    const dirs = await s.m.executeScript(`
+      const get = (k) => { try { return Services.dirsvc.get(k, Ci.nsIFile).path; } catch (e) { return ""; } };
+      return { AppData: get("AppData"), LocalAppData: get("LocalAppData"), Home: get("Home"), TmpD: get("TmpD") };
+    `) as Record<string, string>;
+    const root = s.sandbox.HOME.toLowerCase().replaceAll("/", "\\");
+    d.root = s.sandbox.HOME;
+    d.dirs = dirs;
+    for (const [key, p] of Object.entries(dirs)) {
+      if (!p.toLowerCase().replaceAll("/", "\\").startsWith(root)) {
+        f.push(finding(
+          "sandbox-dirs",
+          `the browser's ${key} is ${p || "unknown"}, outside the test sandbox`,
+          JSON.stringify(dirs),
+          "blocks daily use",
+          "hune/qa-sandbox.ts",
+        ));
+      }
+    }
+  } finally {
+    await quit(s);
+  }
+}
+
+/** A run must leave the real browser folders as it found them. */
+export async function checkRealFolders(
+  guard: { finish: () => Promise<GuardResult> },
+  d: Record<string, unknown>,
+  f: Finding[],
+): Promise<void> {
+  const r = await guard.finish();
+  d.mode = r.mode;
+  d.note = r.note;
+  d.watched = r.watched;
+  d.changed = r.changed;
+  if (r.changed.length) {
     f.push(finding(
       "real-folders",
-      `the run touched ${changed.length} real browser path(s)`,
-      changed.join("\n"),
+      `the run touched ${r.changed.length} real browser path(s)`,
+      r.changed.join("\n"),
       "blocks daily use",
       "hune/qa-sandbox.ts",
     ));
   }
-  return Promise.resolve();
 }

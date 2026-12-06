@@ -11,6 +11,7 @@
 
 import * as path from "@std/path";
 import { existsSync } from "@std/fs";
+import { endGuard, isolatedEnv, launchHune, startGuard } from "./qa-sandbox.ts";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -33,23 +34,24 @@ const exe = path.join(binDir, target === "windows" ? "hune.exe" : "hune-bin");
 
 Deno.mkdirSync(OUT, { recursive: true });
 const env: Record<string, string> = { MOZ_CRASHREPORTER_DISABLE: "1" };
+// No -profile: Hune picks its own default folder, in a temporary home.
+const sandbox = isolatedEnv();
+const guard = await startGuard();
 let profileRoot: string;
 let floorpRoot: string;
 if (target === "windows") {
-  const appData = Deno.env.get("APPDATA") ?? "";
-  profileRoot = path.join(appData, "Hune");
-  floorpRoot = path.join(appData, "Floorp");
+  profileRoot = path.join(sandbox.APPDATA, "Hune");
+  floorpRoot = path.join(sandbox.APPDATA, "Floorp");
 } else {
-  const home = Deno.makeTempDirSync({ prefix: "hune-smoke-home-" });
-  env.HOME = home;
-  profileRoot = path.join(home, ".hune");
-  floorpRoot = path.join(home, ".floorp");
+  profileRoot = path.join(sandbox.HOME, ".hune");
+  floorpRoot = path.join(sandbox.HOME, ".floorp");
 }
 
 const shot = path.join(OUT, "shot.png");
 if (existsSync(shot)) Deno.removeSync(shot);
 const started = Date.now();
-const cmd = new Deno.Command(exe, {
+const launched = launchHune(exe, {
+  sandbox,
   args: [
     "--headless",
     "--no-remote",
@@ -63,7 +65,7 @@ const cmd = new Deno.Command(exe, {
   stdout: "piped",
   stderr: "piped",
 });
-const child = cmd.spawn();
+const child = launched.child;
 const timer = setTimeout(() => {
   try {
     child.kill();
@@ -90,6 +92,8 @@ Deno.writeTextFileSync(
 );
 console.log(JSON.stringify(checks, null, 2));
 const ok = checks.screenshot && checks.huneProfile && checks.noFloorpProfile;
+const touched = await endGuard(guard);
+if (touched) Deno.exit(1);
 if (!ok) {
   console.error(
     "[smoke] FAILED; last output:\n" + text.split("\n").slice(-40).join("\n"),

@@ -56,6 +56,14 @@ export function unpinFromToolbar(deps) {
 
 async function install(deps) {
   const am = deps.AddonManager;
+  // A button the user placed before survives a reinstall: only a fresh one
+  // moves to the extensions panel.
+  let hadPlacement = true;
+  try {
+    hadPlacement = !!deps.CustomizableUI.getPlacementOfWidget(UBLOCK_WIDGET);
+  } catch (e) {
+    console.error(TAG, "placement", e);
+  }
   const installer = await am.getInstallForURL(UBLOCK_URL, { id: UBLOCK_ID });
   if (!installer) throw new Error("no install for " + UBLOCK_URL);
   const addon = await installer.install();
@@ -71,7 +79,7 @@ async function install(deps) {
   );
   if (addon.isActive) await addon.reload();
   try {
-    unpinFromToolbar(deps);
+    if (!hadPlacement) unpinFromToolbar(deps);
   } catch (e) {
     console.error(TAG, "unpin", e);
   }

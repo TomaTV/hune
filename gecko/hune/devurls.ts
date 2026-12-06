@@ -1,16 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
 //
-// Finds dev-server addresses (localhost:51xx, 127.0.0.1:51xx; Floorp's dev
-// ports are 5173 to 5192) in a Hune folder, inside every .ja, .jar, .xpi
-// and .zip too. A release must never reach for a dev server: on 2026-12-06
-// the new tab opened http://localhost:5186/ (issue 57, finding 1).
+// Finds dev-server addresses in a Hune folder, inside every .ja, .jar, .xpi
+// and .zip too: written out (localhost:51xx, 127.0.0.1:51xx; Floorp's dev
+// ports are 5173 to 5192) or built at run time (`localhost:${port}`, the
+// `httpOrigin(` and `launchDevPort` helpers of Floorp's dev-port table). A
+// release must never reach for a dev server: on 2026-12-06 the new tab
+// opened http://localhost:5186/ (issue 57, finding 1).
 //
 //   deno run -A hune/devurls.ts <unpacked Hune folder>
 
 import * as path from "@std/path";
 import { unzipSync } from "fflate";
 
-export const DEV_URL = /(?:localhost|127\.0\.0\.1):51\d\d\b/;
+export const DEV_URL = new RegExp(
+  [
+    String.raw`(?:localhost|127\.0\.0\.1):51\d\d\b`,
+    String.raw`(?:localhost|127\.0\.0\.1):\$\{`,
+    String.raw`\bhttpOrigin\(`,
+    String.raw`\blaunchDevPort`,
+  ].join("|"),
+);
 
 const ARCHIVES = /\.(?:ja|jar|xpi|zip)$/i;
 const TEXT =

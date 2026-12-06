@@ -3,7 +3,7 @@
 // QA module of hune/qa.ts: shared helpers: report types, browser sessions, polling, runCheck.
 
 import * as path from "@std/path";
-import { isolatedEnv } from "./qa-sandbox.ts";
+import { launchHune } from "./qa-sandbox.ts";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
 
 export const ROOT = path.resolve(
@@ -143,6 +143,8 @@ export interface Session {
   child: Deno.ChildProcess;
   profile: string;
   started: number;
+  /** The temporary USERPROFILE, APPDATA, LOCALAPPDATA... it runs in. */
+  sandbox: Record<string, string>;
 }
 
 export let nextPort = 2900;
@@ -199,7 +201,6 @@ export async function start(
     lines.join("\n") + "\n",
   );
   const env: Record<string, string> = {
-    ...isolatedEnv(),
     MOZ_CRASHREPORTER_DISABLE: "1",
     ...(opts.headed ? {} : {
       MOZ_HEADLESS: "1",
@@ -210,7 +211,7 @@ export async function start(
     ...(opts.env ?? {}),
   };
   const started = Date.now();
-  const child = new Deno.Command(exeOf(bin), {
+  const { child, sandbox } = launchHune(exeOf(bin), {
     args: [
       ...(opts.headed ? [] : ["--headless"]),
       "--marionette",
@@ -220,9 +221,7 @@ export async function start(
       ...(opts.args ?? []),
     ],
     env,
-    stdout: "null",
-    stderr: "null",
-  }).spawn();
+  });
   try {
     await waitPort(port);
     const m = await MarionetteClient.connect(port);
@@ -238,7 +237,7 @@ export async function start(
     try {
       await m.send("WebDriver:SetWindowRect", { width: 1440, height: 900 });
     } catch { /* screenshots keep the default size */ }
-    return { m, child, profile, started };
+    return { m, child, profile, started, sandbox };
   } catch (e) {
     try {
       child.kill();

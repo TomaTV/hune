@@ -38,6 +38,7 @@
 
 import * as path from "@std/path";
 import { sessionKit } from "./qa.ts";
+import { endGuard, startGuard } from "./qa-sandbox.ts";
 import { diffPngs, encodePng, MIN_CHANGED_PIXELS } from "./visual-diff.ts";
 
 const { start, quit, poll, sleep, openTab, closeOtherTabs, consoleErrors } =
@@ -2080,9 +2081,12 @@ async function mergeMain(): Promise<void> {
   });
 }
 
+let guard: Awaited<ReturnType<typeof startGuard>> | undefined;
+
 async function main(): Promise<void> {
   if (Deno.args.includes("--merge")) return await mergeMain();
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
+  guard = await startGuard();
   const bin = path.resolve(arg("--bin", ""));
   const out = path.resolve(
     arg("--out", path.join(ROOT, "_dist", "hune-visual")),
@@ -2279,9 +2283,11 @@ async function finish(
     );
   }
   Deno.exit(
-    failed.length || (changed.length && Deno.args.includes("--fail-on-change"))
-      ? 1
-      : 0,
+    (guard ? await endGuard(guard) : 0) ||
+      (failed.length ||
+          (changed.length && Deno.args.includes("--fail-on-change"))
+        ? 1
+        : 0),
   );
 }
 

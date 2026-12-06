@@ -16,7 +16,7 @@
 //   cmd /c start /belownormal /b /wait deno run -A hune/measure.ts ...
 
 import * as path from "@std/path";
-import { isolatedEnv } from "./qa-sandbox.ts";
+import { endGuard, launchHune, startGuard } from "./qa-sandbox.ts";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
 
 function arg(name: string, fallback: string): string {
@@ -65,18 +65,17 @@ interface Browser {
   m: MarionetteClient;
 }
 
+const guard = await startGuard();
+
 async function start(profile: string): Promise<Browser> {
-  const child = new Deno.Command(exe, {
+  const { child } = launchHune(exe, {
     args: ["--headless", "--marionette", "--no-remote", "-profile", profile],
     env: {
-      ...isolatedEnv(),
       MOZ_CRASHREPORTER_DISABLE: "1",
       MOZ_HEADLESS: "1",
       MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1",
     },
-    stdout: "null",
-    stderr: "null",
-  }).spawn();
+  });
   for (let i = 0; i < 300; i++) {
     try {
       (await Deno.connect({ hostname: "127.0.0.1", port })).close();
@@ -218,3 +217,4 @@ for (const count of [3, 10]) {
 }
 
 if (out) Deno.writeTextFileSync(out, JSON.stringify(result, null, 2));
+if (await endGuard(guard)) Deno.exitCode = 1;

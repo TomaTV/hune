@@ -14,6 +14,7 @@
 
 import * as path from "@std/path";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
+import { endGuard, launchHune, startGuard } from "./qa-sandbox.ts";
 
 function arg(name: string, fallback: string): string {
   const i = Deno.args.indexOf(name);
@@ -72,16 +73,15 @@ Deno.writeTextFileSync(
   path.join(profile, "user.js"),
   `user_pref("marionette.port", ${port});\n`,
 );
-const child = new Deno.Command(exe, {
+const guard = await startGuard();
+const { child } = launchHune(exe, {
   args: ["--headless", "--marionette", "--no-remote", "-profile", profile],
   env: {
     MOZ_CRASHREPORTER_DISABLE: "1",
     MOZ_HEADLESS: "1",
     MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1",
   },
-  stdout: "null",
-  stderr: "null",
-}).spawn();
+});
 
 let m: MarionetteClient | null = null;
 for (let i = 0; i < 300 && !m; i++) {
@@ -193,3 +193,4 @@ try {
     // A file still held by a closing process: left in the temp folder.
   }
 }
+if (await endGuard(guard)) Deno.exitCode = 1;

@@ -3,7 +3,7 @@
 // QA module of hune/qa.ts: checks `packs` and `packs-download`: optional pack files.
 
 import * as path from "@std/path";
-import { isolatedEnv } from "./qa-sandbox.ts";
+import { launchHune } from "./qa-sandbox.ts";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
 import {
   PACK_LIST,
@@ -644,18 +644,15 @@ export async function checkPacks(
         }
         : {}),
     };
-    Object.assign(env, isolatedEnv());
     Deno.writeTextFileSync(
       path.join(devProfile, "user.js"),
       prefLine("browser.aboutwelcome.enabled", false) + "\n",
     );
     const t0 = Date.now();
-    const child = new Deno.Command(exeOf(copyDir), {
+    const { child } = launchHune(exeOf(copyDir), {
       args: ["--headless", "--no-remote", "-profile", devProfile],
       env,
-      stdout: "null",
-      stderr: "null",
-    }).spawn();
+    });
     const timer = setTimeout(() => {
       try {
         child.kill();

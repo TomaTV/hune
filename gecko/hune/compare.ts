@@ -14,6 +14,7 @@
 //   cmd /c start /belownormal /b /wait deno run -A hune/compare.ts ...
 
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
+import { endGuard, launchHune, startGuard } from "./qa-sandbox.ts";
 
 function arg(name: string, fallback: string): string {
   const i = Deno.args.indexOf(name);
@@ -50,6 +51,8 @@ const urls = Array.from(
     `http://${i % 2 ? "localhost" : "127.0.0.1"}:${server.addr.port}/p${i}`,
 );
 
+const guard = await startGuard();
+
 interface Browser {
   child: Deno.ChildProcess;
   m: MarionetteClient;
@@ -64,16 +67,14 @@ async function start(
     `${profile}/user.js`,
     `user_pref("marionette.port", ${port});\n`,
   );
-  const child = new Deno.Command(exe, {
+  const { child } = launchHune(exe, {
     args: ["--headless", "--marionette", "--no-remote", "-profile", profile],
     env: {
       MOZ_CRASHREPORTER_DISABLE: "1",
       MOZ_HEADLESS: "1",
       MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1",
     },
-    stdout: "null",
-    stderr: "null",
-  }).spawn();
+  });
   let m: MarionetteClient | null = null;
   for (let i = 0; i < 300 && !m; i++) {
     try {
@@ -184,3 +185,4 @@ console.log(JSON.stringify(
   null,
   2,
 ));
+if (await endGuard(guard)) Deno.exitCode = 1;

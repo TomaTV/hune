@@ -26,6 +26,7 @@
 import * as path from "@std/path";
 import { copySync, existsSync } from "@std/fs";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
+import { endGuard, launchHune, startGuard } from "./qa-sandbox.ts";
 
 const ROOT = path.resolve(
   path.dirname(path.fromFileUrl(import.meta.url)),
@@ -149,12 +150,11 @@ const UPDATE_LINES = `
 const steps: Record<string, unknown> = {};
 let failure = "";
 const started = Date.now();
-const child = new Deno.Command(path.join(install, "hune.exe"), {
+const guard = await startGuard();
+const { child } = launchHune(path.join(install, "hune.exe"), {
   args: ["--headless", "--marionette", "--no-remote", "-profile", profile],
   env,
-  stdout: "null",
-  stderr: "null",
-}).spawn();
+});
 let oldExited = false;
 const exited = child.status.then((s) => {
   oldExited = true;
@@ -286,4 +286,4 @@ console.log(
     path.relative(ROOT, OUT)
   }/result.json`,
 );
-Deno.exit(failure ? 1 : 0);
+Deno.exit((await endGuard(guard)) || (failure ? 1 : 0));

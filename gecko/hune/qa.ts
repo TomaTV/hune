@@ -102,12 +102,13 @@ import {
   checkReminder,
 } from "./qa-system.ts";
 
-import { fingerprint, realFolders } from "./qa-sandbox.ts";
+import { startGuard } from "./qa-sandbox.ts";
 import {
   checkAdblockUnpinned,
   checkNewTabUrl,
   checkNoDevUrls,
   checkRealFolders,
+  checkSandboxDirs,
 } from "./qa-startup.ts";
 export * from "./qa-core.ts";
 export * from "./qa-startup.ts";
@@ -199,12 +200,12 @@ async function main(): Promise<void> {
   if (!Deno.args.includes("--bin")) throw new Error("--bin <Hune folder>");
   const only = arg(
     "--only",
-    "pages,onboarding,bookmarks,features,sleeping-titles,routes,offline,reminder,network,prefs,migration,newtab,newtab-url,no-dev-urls,adblock-unpinned,media,prelaunch",
+    "pages,onboarding,bookmarks,features,sleeping-titles,routes,offline,reminder,network,prefs,migration,newtab,newtab-url,no-dev-urls,adblock-unpinned,sandbox-dirs,media,prelaunch",
   ).split(",");
   const langs = arg("--langs", "en-US,fr,de").split(",");
   const themes = arg("--themes", "day,night").split(",");
   Deno.mkdirSync(path.join(OUT, "shots"), { recursive: true });
-  const realBefore = fingerprint(realFolders());
+  const realGuard = await startGuard();
   let failed = 0;
   const go = async (
     name: string,
@@ -228,6 +229,7 @@ async function main(): Promise<void> {
   await go("newtab-url", (d, f) => checkNewTabUrl(bin, d, f));
   await go("no-dev-urls", (d, f) => checkNoDevUrls(bin, d, f));
   await go("adblock-unpinned", (d, f) => checkAdblockUnpinned(bin, d, f));
+  await go("sandbox-dirs", (d, f) => checkSandboxDirs(bin, d, f));
   await go("media", (d, f) => checkMedia(bin, d, f));
   await go(
     "prelaunch",
@@ -252,7 +254,7 @@ async function main(): Promise<void> {
   );
   const guard = await runCheck(
     "real-folders",
-    (d, f) => checkRealFolders(realBefore, d, f),
+    (d, f) => checkRealFolders(realGuard, d, f),
   );
   if (!guard.ok) failed++;
   Deno.exit(failed ? 1 : 0);

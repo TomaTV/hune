@@ -60,11 +60,13 @@ function fake(opts: {
   installed?: FakeAddon | null;
   downloads?: FakeAddon;
   fail?: Error;
-  widget?: boolean;
+  /** Where uBlock's button already is: before the install, or only after it. */
+  widget?: "before" | "after";
 } = {}) {
   const listeners: { onWidgetAfterCreation(id: string): void }[] = [];
   let installed = opts.installed ?? null;
   const log: unknown[][] = [];
+  let installedNow = false;
   let release: () => void = () => {};
   const gate = new Promise<void>((r) => (release = r));
   const deps = {
@@ -79,6 +81,7 @@ function fake(opts: {
             if (opts.fail) throw opts.fail;
             const a = opts.downloads ?? addon();
             if (a.id === UBLOCK_ID) installed = a;
+            installedNow = true;
             return a;
           },
         });
@@ -93,7 +96,10 @@ function fake(opts: {
     runningExtension: (id: string) => `extension:${id}`,
     CustomizableUI: {
       AREA_ADDONS: "unified-extensions-area",
-      getPlacementOfWidget: () => opts.widget ? { area: "nav-bar" } : null,
+      getPlacementOfWidget: () =>
+        opts.widget === "before" || (opts.widget === "after" && installedNow)
+          ? { area: "nav-bar" }
+          : null,
       addWidgetToArea: (id: string, area: string) => {
         log.push(["addWidgetToArea", id, area]);
       },
@@ -207,12 +213,20 @@ Deno.test("fresh install: the button moves off the toolbar into the extensions p
   ]);
 });
 
-Deno.test("button already there at install: moved at once", async () => {
-  const { deps, log, release, listeners } = fake({ widget: true });
+Deno.test("button there right after the install: moved at once", async () => {
+  const { deps, log, release, listeners } = fake({ widget: "after" });
   release();
   await turnOn(deps);
   assertEquals(listeners.length, 0);
   assertEquals(log.filter((l) => l[0] === "addWidgetToArea").length, 1);
+});
+
+Deno.test("a button the user placed before survives a reinstall", async () => {
+  const { deps, log, release, listeners } = fake({ widget: "before" });
+  release();
+  await turnOn(deps);
+  assertEquals(listeners.length, 0);
+  assertEquals(log.filter((l) => l[0] === "addWidgetToArea"), []);
 });
 
 Deno.test("already installed: the toolbar is left as the user has it", async () => {

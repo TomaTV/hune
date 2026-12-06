@@ -10,6 +10,14 @@ import { assertEquals, assertMatch } from "@std/assert";
 import * as path from "@std/path";
 import { zipSync } from "fflate";
 import { DEV_URL, findDevUrls } from "./devurls.ts";
+import {
+  clearDevOverride,
+  fixRestoredTabs,
+  isDevUrl,
+  OVERRIDE_PREF,
+  register,
+  RESTORED,
+} from "./chrome/modules/HuneDevUrls.sys.mjs";
 
 const enc = new TextEncoder();
 
@@ -65,6 +73,20 @@ Deno.test("found loose, inside a .ja and inside a .ja in a .xpi", () => {
   }
 });
 
+Deno.test("addresses built at run time are caught too", () => {
+  for (
+    const code of [
+      "`http://localhost:${5183 + offset}/`",
+      "'http://127.0.0.1:${port}'",
+      "launchDevPort.httpOrigin('newtab', '/')",
+      "const p = launchDevPorts();",
+    ]
+  ) {
+    assertEquals(DEV_URL.test(code), true, code);
+  }
+  assertEquals(DEV_URL.test("fetch(`http://${host}:${port}/`)"), false);
+});
+
 Deno.test("the pattern covers the dev ports and nothing else", () => {
   for (const port of [5173, 5186, 5192]) {
     assertEquals(DEV_URL.test(`http://localhost:${port}/`), true);
@@ -73,16 +95,106 @@ Deno.test("the pattern covers the dev ports and nothing else", () => {
   assertEquals(DEV_URL.test("localhost:3000"), false);
 });
 
-Deno.test("startup has no dev-server fallback (CA-03)", () => {
-  const src = Deno.readTextFileSync(
-    new URL(
-      "../browser-features/modules/modules/NoranekoStartup.sys.mts",
-      import.meta.url,
-    ),
+Deno.test("dev-server addresses are told apart from real ones", () => {
+  for (
+    const url of [
+      "http://localhost:5186/",
+      "http://127.0.0.1:5173/x?y=1",
+      "https://localhost:5192",
+    ]
+  ) {
+    assertEquals(isDevUrl(url), true, url);
+  }
+  for (
+    const url of [
+      "about:newtab",
+      "https://example.org/",
+      "http://localhost:3000/",
+      "http://localhost:51234/",
+      "http://localhost:5186.evil.example/",
+      "",
+      undefined,
+    ]
+  ) {
+    assertEquals(isDevUrl(url), false, String(url));
+  }
+});
+
+function prefs(initial: Record<string, string>) {
+  const values = { ...initial };
+  return {
+    values,
+    getStringPref: (name: string, fallback: string) => values[name] ?? fallback,
+    clearUserPref: (name: string) => {
+      delete values[name];
+    },
+  };
+}
+
+Deno.test("C9: the new tab override is cleared only when it names a dev server", () => {
+  const dev = prefs({ [OVERRIDE_PREF]: "http://localhost:5186/" });
+  assertEquals(clearDevOverride(dev), true);
+  assertEquals(dev.values, {});
+  const own = prefs({ [OVERRIDE_PREF]: "https://my.home.page/" });
+  assertEquals(clearDevOverride(own), false);
+  assertEquals(own.values[OVERRIDE_PREF], "https://my.home.page/");
+  assertEquals(clearDevOverride(prefs({})), false);
+});
+
+Deno.test("C9: restored tabs on a dev server go to the new tab page, others stay", () => {
+  const tab = (spec: string) => ({ linkedBrowser: { currentURI: { spec } } });
+  const windows = [
+    {
+      gBrowser: { tabs: [tab("http://localhost:5186/"), tab("about:newtab")] },
+    },
+    {
+      gBrowser: {
+        tabs: [tab("https://example.org/"), tab("http://127.0.0.1:5173/")],
+      },
+    },
+  ];
+  const loaded: string[] = [];
+  const n = fixRestoredTabs(
+    windows,
+    (_win: unknown, t: { linkedBrowser: { currentURI: { spec: string } } }) =>
+      loaded.push(t.linkedBrowser.currentURI.spec),
   );
-  assertEquals(/dev-port|launchDevPort|httpOrigin|localhost/.test(src), false);
-  assertEquals(
-    src.includes('AboutNewTab.newTabURL = "about:newtab"'),
-    true,
+  assertEquals(n, 2);
+  assertEquals(loaded, ["http://localhost:5186/", "http://127.0.0.1:5173/"]);
+});
+
+Deno.test("C9: at startup the pref is cleared now and the tabs once the session is restored", () => {
+  const p = prefs({ [OVERRIDE_PREF]: "http://localhost:5186/" });
+  const observers: { observe(): void }[] = [];
+  const removed: string[] = [];
+  const loaded: string[] = [];
+  const windows = [{
+    gBrowser: {
+      tabs: [{
+        linkedBrowser: { currentURI: { spec: "http://localhost:5186/" } },
+      }],
+    },
+  }];
+  register(
+    {
+      prefs: p,
+      obs: {
+        addObserver: (o: { observe(): void }, topic: string) => {
+          assertEquals(topic, RESTORED);
+          observers.push(o);
+        },
+        removeObserver: (_o: unknown, topic: string) => removed.push(topic),
+      },
+      windows: () => windows,
+      load: (
+        _w: unknown,
+        t: { linkedBrowser: { currentURI: { spec: string } } },
+      ) => loaded.push(t.linkedBrowser.currentURI.spec),
+    } as unknown as Parameters<typeof register>[0],
   );
+  assertEquals(p.values, {});
+  assertEquals(loaded, []);
+  observers[0].observe();
+  assertEquals(loaded, ["http://localhost:5186/"]);
+  assertEquals(removed, [RESTORED]);
 });

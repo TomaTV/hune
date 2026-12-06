@@ -3,7 +3,7 @@
 // QA module of hune/qa.ts: checks `offline`, `reminder`, `network`, `prefs` and `prelaunch`.
 
 import * as path from "@std/path";
-import { isolatedEnv } from "./qa-sandbox.ts";
+import { launchHune } from "./qa-sandbox.ts";
 import {
   exeOf,
   explainHost,
@@ -163,7 +163,6 @@ export async function checkNetwork(
   const logDir = Deno.makeTempDirSync({ prefix: "hune-qa-net-" });
   const profile = Deno.makeTempDirSync({ prefix: "hune-qa-net-profile-" });
   const env: Record<string, string> = {
-    ...isolatedEnv(),
     // nsHostResolver 4: the "Resolving host [..]" lines, every host looked up.
     MOZ_LOG: "timestamp,nsHttp:3,nsHostResolver:4",
     MOZ_LOG_FILE: path.join(logDir, "moz.log"),
@@ -171,12 +170,10 @@ export async function checkNetwork(
     MOZ_HEADLESS: "1",
   };
   // No Marionette here: it changes prefs that turn network features off.
-  const child = new Deno.Command(exeOf(bin), {
+  const { child } = launchHune(exeOf(bin), {
     args: ["--headless", "--no-remote", "-profile", profile],
     env,
-    stdout: "null",
-    stderr: "null",
-  }).spawn();
+  });
   await sleep(seconds * 1000);
   try {
     child.kill();

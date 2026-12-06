@@ -608,6 +608,14 @@ async function initializeExperiments() {
       console.error("[HuneStartup] first launch window:", error);
     }
   }
+  // Hune: profiles made by a build with the dev-server new tab bug.
+  try {
+    (ChromeUtils.importESModule(
+      "resource://hune-modules/HuneDevUrls.sys.mjs",
+    ) as { register: () => void }).register();
+  } catch (error) {
+    console.error("[HuneStartup] dev address cleanup:", error);
+  }
   // macOS Web App ownership has a separate native lifecycle; do not replay
   // those windows until restart has been validated with the native shim.
   if (isMainBrowser && ["WINNT", "Linux"].includes(Services.appinfo.OS)) {

@@ -24,6 +24,7 @@
 
 import * as path from "@std/path";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
+import { endGuard, isolatedEnv, startGuard } from "./qa-sandbox.ts";
 import {
   type BenchReport,
   BROWSERS,
@@ -480,6 +481,7 @@ async function benchOne(
         } -WindowStyle Minimized`,
       ],
       env: {
+        ...isolatedEnv(),
         APPDATA: appdata,
         LOCALAPPDATA: local,
         MOZ_CRASHREPORTER_DISABLE: "1",
@@ -610,6 +612,7 @@ async function benchOne(
 async function bench(): Promise<void> {
   const tmp = Deno.makeTempDirSync({ prefix: "perfmon-bench-" });
   const sampler = new Sampler();
+  const guard = await startGuard();
   try {
     const wanted = arg("--browsers", "hune,zen,firefox").split(",");
     const exes: Record<string, string | null> = {
@@ -690,6 +693,7 @@ async function bench(): Promise<void> {
     console.log(`Report: docs/perf/${stem}.md`);
   } finally {
     sampler.stop();
+    if (await endGuard(guard)) Deno.exitCode = 1;
     try {
       Deno.removeSync(tmp, { recursive: true });
     } catch {

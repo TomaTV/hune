@@ -11,7 +11,7 @@
 // Writes _dist/hune-netlog/{moz.log*,hosts.json}.
 
 import * as path from "@std/path";
-import { isolatedEnv } from "./qa-sandbox.ts";
+import { endGuard, launchHune, startGuard } from "./qa-sandbox.ts";
 import { existsSync } from "@std/fs";
 
 const ROOT = path.resolve(
@@ -36,23 +36,19 @@ const exe = path.join(binDir, target === "windows" ? "hune.exe" : "hune-bin");
 if (existsSync(OUT)) Deno.removeSync(OUT, { recursive: true });
 Deno.mkdirSync(OUT, { recursive: true });
 const profile = Deno.makeTempDirSync({ prefix: "hune-netlog-profile-" });
-const home = Deno.makeTempDirSync({ prefix: "hune-netlog-home-" });
 const logFile = path.join(OUT, "moz.log");
 
 const args = ["--no-remote", "--profile", profile];
 if (Deno.args.includes("--headless")) args.unshift("--headless");
-const child = new Deno.Command(exe, {
+const guard = await startGuard();
+const { child } = launchHune(exe, {
   args,
   env: {
-    ...isolatedEnv(),
-    HOME: home,
     MOZ_LOG: "timestamp,nsHttp:3,nsHostResolver:3",
     MOZ_LOG_FILE: logFile,
     MOZ_CRASHREPORTER_DISABLE: "1",
   },
-  stdout: "null",
-  stderr: "null",
-}).spawn();
+});
 console.log(`[netlog] ${exe} running for ${seconds} s (profile ${profile})`);
 await new Promise((r) => setTimeout(r, seconds * 1000));
 try {
@@ -93,3 +89,4 @@ console.log(`[netlog] ${result.length} host(s) contacted or resolved:`);
 for (const r of result) {
   console.log(`  ${r.count.toString().padStart(5)}  ${r.host}`);
 }
+if (await endGuard(guard)) Deno.exitCode = 1;

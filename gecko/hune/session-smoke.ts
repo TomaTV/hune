@@ -16,7 +16,7 @@
 // Writes _dist/hune-session-smoke/result.json.
 
 import * as path from "@std/path";
-import { isolatedEnv } from "./qa-sandbox.ts";
+import { endGuard, launchHune, startGuard } from "./qa-sandbox.ts";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
 
 const ROOT = path.resolve(
@@ -63,7 +63,6 @@ Deno.writeTextFileSync(
 );
 
 const env: Record<string, string> = {
-  ...isolatedEnv(),
   MOZ_CRASHREPORTER_DISABLE: "1",
   MOZ_HEADLESS: "1",
   MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1", // chrome-context scripts
@@ -72,12 +71,11 @@ if (target !== "windows") env.HOME = tmp;
 
 const steps: Record<string, unknown> = {};
 const started = Date.now();
-const child = new Deno.Command(exe, {
+const guard = await startGuard();
+const { child } = launchHune(exe, {
   args: ["--headless", "--marionette", "--no-remote", "-profile", profile],
   env,
-  stdout: "null",
-  stderr: "null",
-}).spawn();
+});
 const exited = child.status;
 
 async function waitPort(): Promise<void> {
@@ -208,4 +206,4 @@ console.log(
       path.relative(ROOT, OUT)
     }/result.json`,
 );
-Deno.exit(ok ? 0 : 1);
+Deno.exit((await endGuard(guard)) || (ok ? 0 : 1));
