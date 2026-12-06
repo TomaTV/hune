@@ -1,135 +1,22 @@
-/* Hune colours and type for the pages Hune inherits from Floorp (welcome,
- * notes, ...). Registered as a user sheet by the hune-theme
- * feature, so its !important rules win over the pages' own. The full
- * redesign of these pages is milestone G9; this sheet only swaps Floorp's
- * purple identity for Hune's tokens (.da/tokens.css). */
+/* Hune's font in Floorp's modal dialog (space edit and other forms,
+ * pages-modal-child). Registered as a user sheet by the hune-theme feature,
+ * so its !important rules win over the page's own. */
 
-@-moz-document url-prefix("about:welcome"),
-  url-prefix("chrome://noraneko-welcome/"),
-  url-prefix("chrome://noraneko-notes/"), url-prefix("chrome://noraneko-modal-child/") {
-
+@-moz-document url-prefix("chrome://noraneko-modal-child/") {
   @font-face {
     font-family: "Red Hat Display";
     src: url("chrome://hune-fonts/content/RedHatDisplay.ttf") format("truetype");
     font-weight: 300 900;
   }
 
-  :root {
-    --floorp-font: "Red Hat Display", system-ui, sans-serif !important;
-    --floorp-brand-deep: #F1E4D1 !important;
-    --floorp-brand: #E0763A !important;
-    --floorp-brand-hover: #C8632B !important;
-    --floorp-canvas: #FBF6EE !important;
-    --floorp-subtle: #F3E7D6 !important;
-    --floorp-surface: #FFFCF7 !important;
-    --floorp-ink: #2B2118 !important;
-    --floorp-muted: #7A6A58 !important;
-    --floorp-line: #E8D9C4 !important;
-    --floorp-control-border: #B9A58D !important;
-    --floorp-switch-on: #1F1A17 !important;
-    --floorp-switch-off: #B9A58D !important;
-    --floorp-action: #1F1A17 !important;
-    --floorp-focus: #E0763A !important;
-    --floorp-focus-dark: #E0763A !important;
-    --floorp-on-purple: #FBF6EE !important;
-    --floorp-on-purple-muted: #4A3B2D !important;
-    --chakra-colors-bg: #FBF6EE !important;
-    --chakra-colors-bg-muted: #F3E7D6 !important;
-    --chakra-colors-bg-subtle: #F6EDE0 !important;
-    --chakra-colors-bg-panel: #FFFCF7 !important;
-    --chakra-colors-fg: #2B2118 !important;
-    --chakra-colors-fg-muted: #7A6A58 !important;
-    --chakra-colors-border: #E8D9C4 !important;
-    --chakra-colors-border-emphasized: #B9A58D !important;
-    --chakra-colors-purple-fg: #1F1A17 !important;
-    --chakra-colors-purple-solid: #1F1A17 !important;
-    --chakra-colors-purple-contrast: #FBF6EE !important;
-    --chakra-colors-purple-muted: #F6E3C8 !important;
-    --chakra-colors-purple-subtle: #F6E3C8 !important;
-    --chakra-colors-purple-emphasized: #E9CFAE !important;
-    --chakra-colors-purple-focus-ring: #E0763A !important;
-    --chakra-fonts-body: "Red Hat Display", system-ui, sans-serif !important;
-    --chakra-fonts-heading: "Red Hat Display", system-ui, sans-serif !important;
-  }
-
-  :root:is(.dark, [data-theme="dark"]) {
-    --floorp-brand-deep: #121016 !important;
-    --floorp-brand: #A99BE6 !important;
-    --floorp-brand-hover: #BDB2EE !important;
-    --floorp-canvas: #0E0C11 !important;
-    --floorp-subtle: #1A1720 !important;
-    --floorp-surface: #1A1720 !important;
-    --floorp-ink: #F3EADF !important;
-    --floorp-muted: #B3A69A !important;
-    --floorp-line: #2A2530 !important;
-    --floorp-control-border: #5A5162 !important;
-    --floorp-switch-on: #F3EADF !important;
-    --floorp-switch-off: #3A3440 !important;
-    --floorp-action: #F3EADF !important;
-    --floorp-focus: #A99BE6 !important;
-    --floorp-focus-dark: #A99BE6 !important;
-    --floorp-on-purple: #15121A !important;
-    --floorp-on-purple-muted: #DCD1C4 !important;
-    --chakra-colors-bg: #0E0C11 !important;
-    --chakra-colors-bg-muted: #1A1720 !important;
-    --chakra-colors-bg-subtle: #15121A !important;
-    --chakra-colors-bg-panel: #1A1720 !important;
-    --chakra-colors-fg: #F3EADF !important;
-    --chakra-colors-fg-muted: #B3A69A !important;
-    --chakra-colors-border: #2A2530 !important;
-    --chakra-colors-border-emphasized: #5A5162 !important;
-    --chakra-colors-purple-fg: #F3EADF !important;
-    --chakra-colors-purple-solid: #F3EADF !important;
-    --chakra-colors-purple-contrast: #15121A !important;
-    --chakra-colors-purple-muted: #2A2433 !important;
-    --chakra-colors-purple-subtle: #2A2433 !important;
-    --chakra-colors-purple-emphasized: #3A3245 !important;
-    --chakra-colors-purple-focus-ring: #A99BE6 !important;
-  }
-
   body, button, input, select, textarea {
     font-family: "Red Hat Display", system-ui, sans-serif !important;
   }
-
-  /* Settings sidebar: sand by day, night by night, text in ink. */
-  aside[class*="_sidebar_"] {
-    color: var(--floorp-ink) !important;
-  }
-
-  aside[class*="_sidebar_"] [class*="_header_"] {
-    border-inline-end-color: transparent !important;
-    border-block-end-color: var(--floorp-line) !important;
-  }
-
-  aside[class*="_sidebar_"] [class*="_header_"]::after {
-    display: none !important;
-  }
-
-  aside[class*="_sidebar_"] :is(a, button, h2, h3, p, span, svg) {
-    color: inherit !important;
-  }
-
-  aside[class*="_sidebar_"] :is(a, button)[aria-current="page"],
-  aside[class*="_sidebar_"] :is(a, button)[data-active],
-  aside[class*="_sidebar_"] :is(a, button)[class*="active"] {
-    background: color-mix(in srgb, var(--floorp-ink) 8%, transparent) !important;
-    border-radius: 12px !important;
-  }
-
-  /* Logo in the sidebar: the ink version by day, sand by night (the SVG
-     uses the night colours). */
-  :root:not(.dark, [data-theme="dark"]) aside[class*="_sidebar_"] img {
-    filter: invert(1) sepia(.3) !important;
-  }
 }
 
-/* Hune's font on Firefox's own pages, except about:logins: its
- * Content-Security-Policy has no font-src for chrome:, so the font was
- * refused with two console errors on every visit (QA 2026-12-04); it uses
- * the next family of the list below there. */
-@-moz-document url-prefix("about:config"), url-prefix("about:preferences"),
-  url-prefix("about:addons"),
-  url-prefix("about:downloads"), url-prefix("about:license"),
+/* Hune's font on the Firefox pages Hune keeps (about:config, error pages
+ * and the like). */
+@-moz-document url-prefix("about:config"), url-prefix("about:license"),
   url-prefix("about:protections"), url-prefix("about:neterror"),
   url-prefix("about:certerror"), url-prefix("about:httpsonlyerror"),
   url-prefix("about:support"), url-prefix("about:profiles"),
@@ -144,14 +31,11 @@
   }
 }
 
-/* Firefox's own pages (hune://config, All settings, add-ons, passwords,
- * downloads, error pages). They read Firefox's design tokens, which use
+/* The same pages' colours. They read Firefox's design tokens, which use
  * light-dark(); Hune sets the content colour scheme from its theme, so one
  * set of light-dark() values covers day and night. Skipped in forced
  * colours (high contrast) so the system colours stay. */
-@-moz-document url-prefix("about:config"), url-prefix("about:preferences"),
-  url-prefix("about:addons"), url-prefix("about:logins"),
-  url-prefix("about:downloads"), url-prefix("about:license"),
+@-moz-document url-prefix("about:config"), url-prefix("about:license"),
   url-prefix("about:protections"), url-prefix("about:neterror"),
   url-prefix("about:certerror"), url-prefix("about:httpsonlyerror"),
   url-prefix("about:support"), url-prefix("about:profiles"),
@@ -206,20 +90,6 @@
     #about-config-search {
       border-radius: 12px !important;
     }
-  }
-}
-
-/* All settings without Mozilla's and Floorp's own parts: the Mozilla
- * account and Firefox Sync (Hune has neither), referrals, Firefox Suggest
- * and Mozilla's recommendations, and Floorp's notices. */
-@-moz-document url-prefix("about:preferences") {
-  setting-group:is([groupid="account"], [groupid="accountDisabled"], [groupid="sync"],
-    [groupid="referrals"], [groupid="firefoxSuggest"], [groupid="recommendations"]),
-  #floorp-start-warning,
-  /* "Your browser is being managed by your organization": the policies are
-   * Hune's own defaults, not an employer's (about:policies stays open). */
-  #policies-container-content {
-    display: none !important;
   }
 }
 

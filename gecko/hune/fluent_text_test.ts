@@ -148,13 +148,6 @@ Deno.test("CA-01 : the settings first pane is named General and the policy notic
   );
   assert(!out.text.includes("Account and sync"));
   assertEquals(setMessages(out.text, textsFor("en-US")).count, 0);
-
-  const css = Deno.readTextFileSync(
-    path.join(GECKO, "hune", "chrome", "theme", "pages.css"),
-  );
-  assertStringIncludes(css, "#policies-container-content");
-  assertStringIncludes(css, '[groupid="account"]');
-  assertStringIncludes(css, '[groupid="sync"]');
 });
 
 Deno.test("CA-01 : the passwords intro and the remove-all dialog lose Sync and breach alerts", () => {
