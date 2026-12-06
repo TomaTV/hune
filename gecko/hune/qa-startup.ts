@@ -230,8 +230,19 @@ export async function checkAdblockUnpinned(
 }
 
 /**
+ * Folders the sandbox cannot move: on Windows, Gecko's `Home` is the
+ * account's profile folder (CSIDL_PROFILE), which Windows reads from the
+ * account, not from USERPROFILE. Gecko keeps no profile data there; the
+ * real-folders check watches what matters.
+ */
+export const FIXED_DIRS: Record<string, readonly string[]> = {
+  windows: ["Home"],
+};
+
+/**
  * The browser itself, not only the environment we gave it, sees the
- * sandbox as its AppData, LocalAppData, home and temp folders.
+ * sandbox as its AppData, LocalAppData, home and temp folders (home except
+ * where FIXED_DIRS says the system decides it).
  */
 export async function checkSandboxDirs(
   bin: string,
@@ -248,7 +259,10 @@ export async function checkSandboxDirs(
     const root = s.sandbox.HOME.toLowerCase().replaceAll("/", "\\");
     d.root = s.sandbox.HOME;
     d.dirs = dirs;
+    const fixed = FIXED_DIRS[Deno.build.os] ?? [];
+    d.fixed = fixed;
     for (const [key, p] of Object.entries(dirs)) {
+      if (fixed.includes(key)) continue;
       if (!p.toLowerCase().replaceAll("/", "\\").startsWith(root)) {
         f.push(finding(
           "sandbox-dirs",

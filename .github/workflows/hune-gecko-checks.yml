@@ -42,7 +42,10 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: gecko
+          # .github: hune/release_workflow_test.ts reads the workflows.
+          sparse-checkout: |
+            gecko
+            .github
           persist-credentials: false
 
       - uses: denoland/setup-deno@v2
