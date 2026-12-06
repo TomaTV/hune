@@ -12,11 +12,15 @@ import { assert, assertEquals } from "@std/assert";
 import * as path from "@std/path";
 import {
   addTabs,
+  closePlan,
+  DONE_PREF,
   FEATURES,
   HEIGHT,
   MAX_TABS,
+  openModal,
   setupSpaces,
   shouldOpen,
+  SHOWN_PREF,
   spaceNames,
   SPACES_EVENT,
   tabsFromSession,
@@ -80,7 +84,7 @@ Deno.test("CA-01 : a 1080 x 700 window with minimise and close, no maximise", ()
   assertEquals(WINDOW_URL, "chrome://hune-pages/content/welcome.html");
 });
 
-Deno.test("CA-01 : the window comes before the browser window", () => {
+Deno.test("guard, source text: the window comes before the browser window", () => {
   const module = read("chrome/modules/HuneFirstRun.sys.mjs");
   // A command-line handler that sorts before Firefox's "m-browser".
   const entry = /HANDLER_ENTRY = "([^"]+)"/.exec(module)?.[1] ?? "";
@@ -210,7 +214,7 @@ Deno.test("CA-01 : from a page, tabs go to the browser window at once", () => {
   assertEquals(f.observers.size, 0);
 });
 
-Deno.test("CA-01 : six steps in the mock-up's order, each can be skipped", () => {
+Deno.test("guard, source text: six steps in the mock-up's order, each can be skipped", () => {
   const html = read("chrome/pages/welcome.html");
   const steps = [...html.matchAll(/class="step" data-step="(\w+)"/g)].map((m) =>
     m[1]
@@ -238,7 +242,7 @@ Deno.test("CA-01 : six steps in the mock-up's order, each can be skipped", () =>
   assert(/if \(inWindow\) \{\s*window\.close\(\);/.test(js));
 });
 
-Deno.test("CA-01 : import: history 90 days by default, passwords only if ticked", () => {
+Deno.test("guard, source text: import: history 90 days by default, passwords only if ticked", () => {
   const js = read("chrome/pages/import.js");
   const welcome = js.slice(js.indexOf("async function mountWelcome"));
   assert(/input\.checked = kind !== "passwords";/.test(welcome));
@@ -250,7 +254,7 @@ Deno.test("CA-01 : import: history 90 days by default, passwords only if ticked"
   assert(/browserIcon\(source\.key\)/.test(welcome));
 });
 
-Deno.test("CA-01 : ads step: the switches Hune really has, on by default", () => {
+Deno.test("guard, source text: ads step: the switches Hune really has, on by default", () => {
   const js = read("chrome/pages/welcome.js");
   // Hune's own banner hiding (Firefox 161 has no cookie banner service).
   assert(/BANNERS_PREF = "hune\.cookies\.hideBanners"/.test(js));
@@ -265,7 +269,7 @@ Deno.test("CA-01 : ads step: the switches Hune really has, on by default", () =>
   assert(/setBoolPref\("hune\.privacy\.strictApplied", true\)/.test(js));
 });
 
-Deno.test("CA-01 : B8: no private browsing shortcut made by Hune's first start", () => {
+Deno.test("guard, source text: B8: no private browsing shortcut made by Hune's first start", () => {
   const prefs = read("prefs/firstrun.js");
   assert(
     /pref\("browser\.privacySegmentation\.createdShortcut", true\);/.test(
@@ -275,7 +279,7 @@ Deno.test("CA-01 : B8: no private browsing shortcut made by Hune's first start",
   assert(/pref\("hune\.firstrun\.window", "auto"\);/.test(prefs));
 });
 
-Deno.test("CA-01 : B8: the uninstaller removes Hune's private browsing shortcuts", () => {
+Deno.test("guard, source text: B8: the uninstaller removes Hune's private browsing shortcuts", () => {
   const iss = read("installer/hune.iss");
   assert(/procedure RemovePrivateShortcuts\(App: String\);/.test(iss));
   const post = iss.slice(
@@ -287,4 +291,69 @@ Deno.test("CA-01 : B8: the uninstaller removes Hune's private browsing shortcuts
   const smoke = read("installer/smoke.ps1");
   assert(/private browsing shortcut removed/.test(smoke));
   assert(/another browser's private browsing shortcut kept/.test(smoke));
+});
+
+Deno.test("CA-01 : the close button keeps the choices, uBlock Origin by its box", () => {
+  // Nothing touched: the defaults (box ticked), no spaces.
+  assertEquals(
+    closePlan({
+      importing: false,
+      adblockTicked: true,
+      spacesConfirmed: false,
+    }),
+    { ask: false, adblock: true, spaces: false },
+  );
+  assertEquals(
+    closePlan({
+      importing: false,
+      adblockTicked: false,
+      spacesConfirmed: false,
+    }),
+    { ask: false, adblock: false, spaces: false },
+  );
+  assertEquals(
+    closePlan({ importing: false, adblockTicked: true, spacesConfirmed: true }),
+    { ask: false, adblock: true, spaces: true },
+  );
+});
+
+Deno.test("CA-01 : the close button during an import asks instead of closing", () => {
+  assertEquals(
+    closePlan({ importing: true, adblockTicked: true, spacesConfirmed: true }),
+    { ask: true, adblock: false, spaces: false },
+  );
+});
+
+Deno.test("CA-01 : a window that cannot open leaves the welcome to the first tab", () => {
+  const prefs = new Map<string, boolean>();
+  const calls: string[] = [];
+  const g = globalThis as unknown as Record<string, unknown>;
+  g.Services = {
+    prefs: {
+      setBoolPref: (n: string, v: boolean) => prefs.set(n, v),
+    },
+    wm: { getEnumerator: () => [] },
+    ww: {
+      registerNotification: () => calls.push("register"),
+      unregisterNotification: () => calls.push("unregister"),
+      openWindow: () => {
+        throw new Error("no window");
+      },
+    },
+    startup: {
+      enterLastWindowClosingSurvivalArea: () => calls.push("enter"),
+      exitLastWindowClosingSurvivalArea: () => calls.push("exit"),
+    },
+  };
+  const error = console.error;
+  console.error = () => {};
+  try {
+    assertEquals(openModal(), false);
+  } finally {
+    console.error = error;
+  }
+  // Not shown: hune-theme opens the welcome in the first tab.
+  assertEquals(prefs.get(SHOWN_PREF), false);
+  assertEquals(prefs.has(DONE_PREF), false);
+  assertEquals(calls, ["register", "enter", "unregister", "exit"]);
 });

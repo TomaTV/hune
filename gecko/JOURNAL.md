@@ -2626,6 +2626,15 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   "Hune answers reject" became "banners are not shown, nothing is
   accepted"), first spaces. Every step can be skipped. Extensions stay in Settings, Import
   (their install asks permissions in a browser window).
+- After review (coordinator's product calls): the window's own close
+  button keeps the choices made and the defaults for the rest (uBlock
+  Origin installed when its box is ticked, as by default; theme and
+  language as chosen), and makes no space unless their step was
+  confirmed. During an import it asks: stop and close, or close once the
+  import is done (Escape waits). If the window cannot open, the welcome is
+  not marked as shown, so it opens in the first tab instead. The QA checks
+  the close button (uBlock Origin active, no space) and a first start from
+  a link (`hune.exe <url>`: the page opens after the window).
 - B8: `browser.privacySegmentation.createdShortcut` true by default, so
   Firefox's `StartupOSIntegration` never adds "Hune Private Browsing" to
   the Start menu; the uninstaller removes any shortcut to

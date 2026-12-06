@@ -231,6 +231,8 @@ async function start(
     env?: Record<string, string>;
     /** A real window (packs check on CI only: WebGPU needs the GPU process). */
     headed?: boolean;
+    /** After the profile, as from a link: `hune.exe <url>`. */
+    args?: string[];
   } = {},
 ): Promise<Session> {
   const port = nextPort++;
@@ -266,6 +268,7 @@ async function start(
       "--no-remote",
       "-profile",
       profile,
+      ...(opts.args ?? []),
     ],
     env,
     stdout: "null",
@@ -2628,9 +2631,21 @@ async function checkNewTab(
 ): Promise<void> {
   // The first launch window (T8), day and night: it opens alone, before
   // any browser window, and Hune then opens on one tab. Under Marionette it
-  // opens only when asked, and closes itself after a picture of it.
+  // opens only when asked, and is closed as with its own close button after
+  // a picture of it: the choices stay (uBlock Origin ticked by default is
+  // installed), no space is made. By night Hune is started from a link
+  // (`hune.exe <url>`): the page opens once the window has closed.
+  const linkPage = Deno.serve(
+    { hostname: "127.0.0.1", port: 0, onListen() {} },
+    () =>
+      new Response("<!doctype html><title>from a link</title>", {
+        headers: { "content-type": "text/html" },
+      }),
+  );
+  const link = `http://127.0.0.1:${linkPage.addr.port}/from-a-link`;
   const firstRunWindow: Record<string, unknown> = {};
   for (const theme of ["day", "night"]) {
+    const fromLink = theme === "night";
     const shot = path.join(OUT, "shots", `firstrun-window-${theme}.png`);
     try {
       Deno.removeSync(shot);
@@ -2643,6 +2658,7 @@ async function checkNewTab(
         "hune.firstrun.testCloseMs": 2000,
         "hune.firstrun.testShot": shot,
       },
+      args: fromLink ? [link] : [],
     });
     const run = await w.m.executeScript(`
       const { lastRun } = ChromeUtils.importESModule("resource://hune-modules/HuneFirstRun.sys.mjs");
@@ -2654,6 +2670,21 @@ async function checkNewTab(
     run.tabsLater = await w.m.executeScript(
       "return [...gBrowser.tabs].map((t) => t.linkedBrowser.currentURI?.spec ?? '');",
     );
+    run.spaces = await w.m.executeScript(
+      "return [...(document.getElementById('hune-spaces')?.querySelectorAll('[aria-label]') ?? [])].map((e) => e.getAttribute('aria-label'));",
+    );
+    if (!fromLink) {
+      run.adblock = await poll(
+        () =>
+          w.m.executeScript(`return (async () => {
+            const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+            const a = await AddonManager.getAddonByID("uBlock0@raymondhill.net");
+            return a ? { active: a.isActive } : null;
+          })();`),
+        (v: { active?: boolean } | null) => Boolean(v?.active),
+        90,
+      );
+    }
     run.picture = (() => {
       try {
         return Deno.statSync(shot).size > 0;
@@ -2663,15 +2694,23 @@ async function checkNewTab(
     })();
     firstRunWindow[theme] = run;
     await quit(w);
+    const tabs: string[] = run.tabsLater;
     const why = !run.opened
       ? "did not open"
       : run.browserWindowsAtOpen !== 0 || run.browserWindowsAtClose !== 0
       ? "a browser window was open beside it"
-      : run.tabsLater.length !== 1 ||
-          run.tabsLater.some((u: string) => u.startsWith("about:welcome"))
+      : tabs.some((u) => u.startsWith("about:welcome"))
+      ? "the welcome opened again in a tab"
+      : fromLink && !tabs.includes(link)
+      ? "the link Hune was started with did not open"
+      : !fromLink && tabs.length !== 1
       ? "Hune did not open on one tab"
       : !run.done
       ? "not marked done"
+      : !fromLink && !run.adblock?.active
+      ? "closed with its button: uBlock Origin (ticked by default) not installed"
+      : (run.spaces as string[]).some((s) => /travail|work/i.test(s))
+      ? "closed with its button: spaces made though their step was not confirmed"
       : "";
     if (why) {
       f.push(finding(
@@ -2683,6 +2722,7 @@ async function checkNewTab(
       ));
     }
   }
+  await linkPage.shutdown();
   d.firstRunWindow = firstRunWindow;
 
   // A first start in French, as on Thomas's PC, under Marionette: no window,

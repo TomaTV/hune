@@ -342,8 +342,61 @@
     steps[index].querySelector("h1")?.focus?.();
   }
 
+  // The window's own close button (HuneFirstRun.closePlan): the choices made
+  // stay, uBlock Origin follows its box, the spaces wait for their step;
+  // during an import it closes once the import is done, or stops it.
+  let importing = false;
+  let closing = false;
+  let closeAfterImport = false;
+  function planClose(stillImporting) {
+    return firstRun.closePlan({
+      importing: stillImporting,
+      adblockTicked: adblockBox.checked,
+      spacesConfirmed: false,
+    });
+  }
+  async function closeWith(plan) {
+    closing = true;
+    if (plan.spaces) applySpaces();
+    Services.prefs.setBoolPref(DONE_PREF, true);
+    await adblockReady;
+    HuneAdblock.set(plan.adblock).catch(() => {
+      /* logged by the module; settings show the switch off */
+    });
+    window.close();
+  }
+  if (inWindow) {
+    addEventListener("close", (e) => {
+      if (closing) return;
+      e.preventDefault();
+      if (closeAfterImport) return;
+      if (!planClose(importing).ask) {
+        closeWith(planClose(false));
+        return;
+      }
+      const p = Services.prompt;
+      const flags = p.BUTTON_POS_0 * p.BUTTON_TITLE_IS_STRING +
+        p.BUTTON_POS_1 * p.BUTTON_TITLE_IS_STRING + p.BUTTON_POS_1_DEFAULT;
+      // Escape answers the second button: wait, the safe one.
+      const stop = p.confirmEx(
+        window,
+        t("Import in progress"),
+        t("Hune is still importing. What came in so far stays."),
+        flags,
+        t("Stop and close"),
+        t("Close when it is done"),
+        null,
+        null,
+        {},
+      ) === 0;
+      if (stop) closeWith(planClose(false));
+      else closeAfterImport = true;
+    });
+  }
+
   async function finish() {
     next.disabled = true;
+    closing = true;
     applySpaces();
     Services.prefs.setBoolPref(DONE_PREF, true);
     await applyAdblock();
@@ -362,8 +415,14 @@
       const c = await importer;
       if (c?.sources && c.selected().length) {
         next.disabled = true;
+        importing = true;
         try {
           const r = await c.run();
+          importing = false;
+          if (closeAfterImport) {
+            closeWith(planClose(false));
+            return;
+          }
           if (r.passwords) {
             // The file is chosen with the button the importer drew.
             waitingPasswords = true;
@@ -373,6 +432,7 @@
           // A moment to see what came in.
           await new Promise((r) => setTimeout(r, 700));
         } finally {
+          importing = false;
           next.disabled = false;
         }
       }

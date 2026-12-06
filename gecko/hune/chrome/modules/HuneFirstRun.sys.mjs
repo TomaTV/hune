@@ -84,6 +84,18 @@ export function spaceNames(cards) {
   return out.slice(0, 5);
 }
 
+/**
+ * What closing the window with its own button does: during an import it
+ * waits (or asks to cancel); otherwise it keeps the choices made, with the
+ * defaults for the steps not reached (uBlock Origin when its box is ticked,
+ * as it is by default). The first spaces are made only once their step was
+ * confirmed; theme and language are already applied when chosen.
+ */
+export function closePlan({ importing, adblockTicked, spacesConfirmed }) {
+  if (importing) return { ask: true, adblock: false, spaces: false };
+  return { ask: false, adblock: !!adblockTicked, spaces: !!spacesConfirmed };
+}
+
 /** What happened at the last start, read by the QA run. */
 export const lastRun = {
   opened: 0,
@@ -147,13 +159,19 @@ function testHooks(win) {
       } catch (e) {
         console.error(TAG, "test picture", e);
       }
-      win.close();
+      // As the window's own close button does: the page may hold it open
+      // a moment to apply the choices.
+      const close = new win.Event("close", { cancelable: true });
+      if (win.dispatchEvent(close)) win.close();
     }, ms);
   }, { once: true });
 }
 
-/** Opens the window and returns once it has closed. */
-function openModal() {
+/**
+ * Opens the window and returns once it has closed. If it cannot open, the
+ * welcome is not marked as shown, so hune-theme opens it in the first tab.
+ */
+export function openModal() {
   Services.prefs.setBoolPref(SHOWN_PREF, true);
   lastRun.opened = Date.now();
   lastRun.browserWindowsAtOpen = browserWindows();
@@ -174,6 +192,11 @@ function openModal() {
       `${FEATURES},modal`,
       null,
     );
+  } catch (e) {
+    console.error(TAG, "window", e);
+    Services.prefs.setBoolPref(SHOWN_PREF, false);
+    lastRun.opened = 0;
+    return false;
   } finally {
     Services.ww.unregisterNotification(observer);
     Services.startup.exitLastWindowClosingSurvivalArea();
@@ -182,6 +205,7 @@ function openModal() {
   lastRun.browserWindowsAtClose = browserWindows();
   // Closed with its own button or finished: it does not come back by itself.
   Services.prefs.setBoolPref(DONE_PREF, true);
+  return true;
 }
 
 function onCommandLine(cmdLine) {
