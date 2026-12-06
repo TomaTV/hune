@@ -518,7 +518,6 @@ globalThis.HuneLocales.ja = {
     "スペースを切り替えたら動画を一時停止",
   "A playing video moves to a small floating player when you go to another tab.":
     "別のタブに移ると、再生中の動画が小さなフローティングプレーヤーに移ります。",
-<<<<<<< HEAD
   ", on this computer. Hune sends them nowhere.": "、このコンピューター内のみ。Hune はどこにも送信しません。",
   "1 extension": "拡張機能 1 件",
   "1 saved password": "保存済みのパスワード 1 件",
@@ -765,14 +764,8 @@ globalThis.HuneLocales.ja = {
   "{n} tabs, all asleep": "{n} 件のタブ、すべてスリープ中",
   "Cancel": "キャンセル",
   "Save": "保存",
-=======
   "Confirm it is you to see or copy your passwords":
     "パスワードの表示やコピーには本人確認が必要です",
   "Passwords stay hidden until you confirm it is you":
     "本人確認が済むまでパスワードは表示されません",
-  "Confirm it is you to see or copy your passwords":
-    "パスワードの表示やコピーには本人確認が必要です",
-  "Passwords stay hidden until you confirm it is you":
-    "本人確認が済むまでパスワードは表示されません",
->>>>>>> origin/features/refonte-t5b
 };

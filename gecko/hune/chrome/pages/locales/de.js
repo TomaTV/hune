@@ -524,7 +524,6 @@ globalThis.HuneLocales.de = {
     "Videos beim Wechsel des Bereichs pausieren",
   "A playing video moves to a small floating player when you go to another tab.":
     "Ein laufendes Video wechselt in einen kleinen schwebenden Player, wenn Sie zu einem anderen Tab gehen.",
-<<<<<<< HEAD
   ", on this computer. Hune sends them nowhere.": ", auf diesem Computer. Hune sendet sie nirgendwohin.",
   "1 extension": "1 Erweiterung",
   "1 saved password": "1 gespeichertes Passwort",
@@ -771,14 +770,8 @@ globalThis.HuneLocales.de = {
   "{n} tabs, all asleep": "{n} Tabs, alle schlafend",
   "Cancel": "Abbrechen",
   "Save": "Speichern",
-=======
   "Confirm it is you to see or copy your passwords":
     "Bestätigen Sie, dass Sie es sind, um Ihre Passwörter zu sehen oder zu kopieren",
   "Passwords stay hidden until you confirm it is you":
     "Die Passwörter bleiben verborgen, bis Sie bestätigen, dass Sie es sind",
-  "Confirm it is you to see or copy your passwords":
-    "Bestätigen Sie, dass Sie es sind, um Ihre Passwörter zu sehen oder zu kopieren",
-  "Passwords stay hidden until you confirm it is you":
-    "Die Passwörter bleiben verborgen, bis Sie bestätigen, dass Sie es sind",
->>>>>>> origin/features/refonte-t5b
 };

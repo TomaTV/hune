@@ -523,7 +523,6 @@ globalThis.HuneLocales.ar = {
     "إيقاف الفيديو مؤقتًا عند تغيير المساحة",
   "A playing video moves to a small floating player when you go to another tab.":
     "ينتقل الفيديو قيد التشغيل إلى مشغّل عائم صغير عند الانتقال إلى علامة تبويب أخرى.",
-<<<<<<< HEAD
   ", on this computer. Hune sends them nowhere.": "، على هذا الكمبيوتر فقط. لا يرسل Hune شيئا إلى أي مكان.",
   "1 extension": "امتداد واحد",
   "1 saved password": "كلمة مرور محفوظة واحدة",
@@ -770,14 +769,8 @@ globalThis.HuneLocales.ar = {
   "{n} tabs, all asleep": "{n} ألسنة، كلها نائمة",
   "Cancel": "إلغاء",
   "Save": "حفظ",
-=======
   "Confirm it is you to see or copy your passwords":
     "أكّد أنك أنت لعرض كلمات المرور أو نسخها",
   "Passwords stay hidden until you confirm it is you":
     "تبقى كلمات المرور مخفية حتى تؤكد أنك أنت",
-  "Confirm it is you to see or copy your passwords":
-    "أكّد أنك أنت لعرض كلمات المرور أو نسخها",
-  "Passwords stay hidden until you confirm it is you":
-    "تبقى كلمات المرور مخفية حتى تؤكد أنك أنت",
->>>>>>> origin/features/refonte-t5b
 };

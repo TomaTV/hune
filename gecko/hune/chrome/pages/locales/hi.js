@@ -523,7 +523,6 @@ globalThis.HuneLocales.hi = {
     "स्पेस बदलने पर वीडियो रोकें",
   "A playing video moves to a small floating player when you go to another tab.":
     "दूसरे टैब पर जाने पर चलता वीडियो एक छोटे तैरते प्लेयर में चला जाता है।",
-<<<<<<< HEAD
   ", on this computer. Hune sends them nowhere.": ", इस कंप्यूटर पर ही। Hune इन्हें कहीं नहीं भेजता।",
   "1 extension": "1 एक्सटेंशन",
   "1 saved password": "1 सहेजा गया पासवर्ड",
@@ -770,14 +769,8 @@ globalThis.HuneLocales.hi = {
   "{n} tabs, all asleep": "{n} टैब, सभी स्लीप में",
   "Cancel": "रद्द करें",
   "Save": "सहेजें",
-=======
   "Confirm it is you to see or copy your passwords":
     "पासवर्ड देखने या कॉपी करने के लिए पुष्टि करें कि यह आप हैं",
   "Passwords stay hidden until you confirm it is you":
     "जब तक आप पुष्टि नहीं करते कि यह आप हैं, पासवर्ड छिपे रहते हैं",
-  "Confirm it is you to see or copy your passwords":
-    "पासवर्ड देखने या कॉपी करने के लिए पुष्टि करें कि यह आप हैं",
-  "Passwords stay hidden until you confirm it is you":
-    "जब तक आप पुष्टि नहीं करते कि यह आप हैं, पासवर्ड छिपे रहते हैं",
->>>>>>> origin/features/refonte-t5b
 };

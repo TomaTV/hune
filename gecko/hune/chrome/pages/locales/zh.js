@@ -516,7 +516,6 @@ globalThis.HuneLocales.zh = {
     "切换空间时暂停视频",
   "A playing video moves to a small floating player when you go to another tab.":
     "切换到其他标签页时，正在播放的视频会移到一个小的浮动播放器中。",
-<<<<<<< HEAD
   ", on this computer. Hune sends them nowhere.": "，仅保存在本机。Hune 不会将其发送到任何地方。",
   "1 extension": "1 扩展",
   "1 saved password": "1 条已保存的密码",
@@ -763,14 +762,8 @@ globalThis.HuneLocales.zh = {
   "{n} tabs, all asleep": "{n} 个标签页，全部休眠",
   "Cancel": "取消",
   "Save": "保存",
-=======
   "Confirm it is you to see or copy your passwords":
     "请确认是您本人，以查看或复制密码",
   "Passwords stay hidden until you confirm it is you":
     "在您确认是本人之前，密码将保持隐藏",
-  "Confirm it is you to see or copy your passwords":
-    "请确认是您本人，以查看或复制密码",
-  "Passwords stay hidden until you confirm it is you":
-    "在您确认是本人之前，密码将保持隐藏",
->>>>>>> origin/features/refonte-t5b
 };

@@ -522,7 +522,6 @@ globalThis.HuneLocales.it = {
     "Metti in pausa i video quando cambi spazio",
   "A playing video moves to a small floating player when you go to another tab.":
     "Un video in riproduzione passa in un piccolo lettore fluttuante quando vai su un'altra scheda.",
-<<<<<<< HEAD
   ", on this computer. Hune sends them nowhere.": ", su questo computer. Hune non le invia da nessuna parte.",
   "1 extension": "1 estensione",
   "1 saved password": "1 password salvata",
@@ -769,14 +768,8 @@ globalThis.HuneLocales.it = {
   "{n} tabs, all asleep": "{n} schede, tutte in stop",
   "Cancel": "Annulla",
   "Save": "Salva",
-=======
   "Confirm it is you to see or copy your passwords":
     "Conferma che sei tu per vedere o copiare le tue password",
   "Passwords stay hidden until you confirm it is you":
     "Le password restano nascoste finché non confermi che sei tu",
-  "Confirm it is you to see or copy your passwords":
-    "Conferma che sei tu per vedere o copiare le tue password",
-  "Passwords stay hidden until you confirm it is you":
-    "Le password restano nascoste finché non confermi che sei tu",
->>>>>>> origin/features/refonte-t5b
 };
