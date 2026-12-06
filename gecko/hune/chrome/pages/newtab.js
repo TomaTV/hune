@@ -136,7 +136,7 @@
     bookmarks: "about:bookmarks",
     downloads: "about:downloads",
     passwords: "about:logins",
-    extensions: "about:addons",
+    extensions: "about:hune-extensions",
     memory: "about:usage",
     config: "about:config",
     test: "about:hune-test",

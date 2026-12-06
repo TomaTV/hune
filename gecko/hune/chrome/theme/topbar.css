@@ -97,37 +97,8 @@
 
 /* ------------------------------------------------------------ Floorp parts */
 
-:root[hune-theme] .titlebar-buttonbox-container {
-  margin-inline-start: 10px;
-}
-
-/* Window controls: quiet until hovered, on Hune's radius. */
-:root[hune-theme] .titlebar-buttonbox {
-  gap: 2px;
-}
-
-:root[hune-theme] .titlebar-button {
-  appearance: none !important;
-  border-radius: 10px !important;
-  margin-block: 6px !important;
-  padding: 7px 12px !important;
-  background-color: transparent !important;
-  color: var(--hune-text-2) !important;
-}
-
-:root[hune-theme] .titlebar-button > .toolbarbutton-icon {
-  background-color: transparent !important;
-  fill: currentColor !important;
-}
-
-:root[hune-theme] .titlebar-button:hover {
-  background-color: var(--hune-hover) !important;
-  color: var(--hune-text) !important;
-}
-
-:root[hune-theme] .titlebar-button:hover:active {
-  background-color: var(--hune-press) !important;
-}
+/* Window controls: Gecko's own Windows buttons, not restyled (Segoe Fluent
+   glyphs, Snap Layouts on maximise). */
 
 /* A pressed toolbar button (the sidebar toggle) is a tint, not a block. */
 :root[hune-theme] #nav-bar toolbarbutton[checked] > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
@@ -193,11 +164,6 @@
 
 #hune-copy-toast > button:hover {
   background: color-mix(in srgb, var(--hune-dusk) 22%, transparent);
-}
-
-:root[hune-theme] .titlebar-close:hover {
-  background-color: var(--hune-close-hover) !important;
-  color: #FFF8F2 !important;
 }
 
 /* ------------------------------------------------------------ site panel */

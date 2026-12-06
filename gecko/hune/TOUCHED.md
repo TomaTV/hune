@@ -142,12 +142,49 @@ Each later task of the redesign adds its own section below
 | `hune/chrome/fonts/JetBrainsMono-{Regular,Medium}.woff2`, `OFL-JetBrainsMono.txt` | JetBrains Mono 2.304 (OFL) bundled, loaded by `tokens.css` | Redesign T0 |
 | `hune/prefs/{topbar,sidebar,pages,firstrun,space-theme}.js` (new, empty), `hune/apply.ts` (`PREF_FILES`, `huneprefs`, `applyPrefs` exported), `hune/apply_test.ts` (in `check.ts`), `hune/prefcheck.ts` | Pref files per area, appended after `hune.js` in a fixed order | Redesign T0 |
 
+## Redesign T7: memory
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `hune/chrome/pages/{usage→memory}.{html,js}`, `hune/chrome/modules/HuneMemoryCore.mjs` (new), `hune/memory_test.ts` (new, in `check.ts`) | Memory page redrawn: total and what it covers, bar by space, tabs per space, sleep actions in place, "what this page counts" panel; spaces read only from prefs | Redesign T7 |
+| `browser-features/chrome/common/hune-pages/url.ts` (`memory.file`), `hune/routes_test.ts` (one name), `hune/check.ts` (one step) | The page file is renamed `memory.html`; `about:usage` stays its address | Redesign T7 |
+## Redesign T3: main menu
+
+| File | What | Task |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-theme/appmenu.ts`, `hune/chrome/theme/menus.css`, `hune/appmenu_test.ts` (in `check.ts`) | One main menu in the mock-up order, History submenu of its own, theme row, live memory, Firefox Help submenu never shown | Redesign T3 |
+## Redesign T6: extensions and mods
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-pages/url.ts` (`extensions` route), `hune/routes_test.ts`, `hune/chrome/pages/newtab.js` (route table) | `about:addons` now opens `hune://extensions`: `until` and `pending` removed, the redirect is active | Redesign T6 |
+| `hune/chrome/pages/extensions.{html,js,css}`, `extensions-model.js`, `hune/extensions_test.ts`, `hune/check.ts` (one line) | The page: extensions (on/off, options, private windows, site access, pin, remove, catalogue) and mods tab (from settings) | Redesign T6 |
+## Redesign T2: sidebar, spaces and compact mode
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `hune/visual.ts` (screens `sidebar-mockup`, `sidebar-right`, `compact-peek`, `address-side`, `address-side-hidden`, `spaces-tip`, `spaces-icons`, `menu-layout`, `menu-layout-address-side`; `space-edit` through the space menu; `closeOverlays` resets T2's prefs) | T2's screens on the visual bench, compared with `design/refonte/shots/01-main-window-*` | Redesign T2 |
+| `hune/finitions_test.ts` (two tests) | The space shortcut and layout motion tests follow T2: Ctrl+1 to 9 go to spaces, the motion is one slide of the sidebar (`hune.ui.animationMs`) instead of a cross-fade | Redesign T2 |
+| `docs/shortcuts.md` | Ctrl+1 to Ctrl+9, the space bar's clicks and the layout menu | Redesign T2 |
+## Redesign T1: top bar and caption buttons
+
+No Floorp file touched: T1 edits Hune's own `hune/chrome/theme/topbar.css` (Windows caption buttons no longer restyled) and `hune-theme/topbar.ts` (right-click opens `#hune-layout-menu`), with a test in `hune-theme/test/huneTheme.test.ts`.
+## Redesign T8: first launch window
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` (first-run lines: one `HuneFirstRun.register()` call) | The first launch window opens before the first browser window: a command-line handler that runs before Firefox's opens it as a modal window | Redesign T8 |
+| `hune/chrome/modules/HuneFirstRun.sys.mjs` (new), `hune/firstrun_test.ts` (new, in `check.ts`), `hune/prefs/firstrun.js` | The window, its opening rules (not under automation or headless unless `hune.firstrun.window` says "always"), imported tabs and first spaces held until the browser window has started; B8: `browser.privacySegmentation.createdShortcut` so no private browsing shortcut is made | Redesign T8 |
+| `hune/chrome/pages/welcome.{html,js,css}`, `hune/chrome/pages/import.{js,css}` (`mountWelcome`), `hune/chrome/pages/backgrounds/welcome-{day,night}.jpg` (from `.da/hero-*.jpg`) | The six steps of `design/refonte/02-first-launch.html`; the settings' importer (`mount`) unchanged | Redesign T8 |
+| `hune/installer/hune.iss` (`RemovePrivateShortcuts`), `hune/installer/smoke.ps1` | B8: the uninstaller removes the private browsing shortcuts Hune's first start made (Firefox's own are kept) | Redesign T8 |
+| `hune/qa.ts` (`checkOnboarding`, `checkNewTab`), `hune/visual.ts` (`WELCOME_STEPS`) | The QA drives the new steps and opens the real window day and night (`shots/firstrun-window-*.png`); the bench shoots the six steps | Redesign T8 |
+
 ## Redesign T12: space theme
 
 No Floorp file. Hune's files:
 
 | File | Why | Milestone |
 | --- | --- | --- |
-| `browser-features/chrome/common/hune-space-theme/` (new feature, its test in `hune/features_test.ts` and `hune/check.ts` `FEATURES`) | The space theme panel and the variables it sets on the window and on Hune's pages; spaces read and written only in its `spaces.ts` | Redesign T12 |
-| `hune/chrome/theme/space-theme.css`, `hune/prefs/space-theme.js` (`hune.spaceTheme.looks`) | The look of each space, the panel, the loading card (#56) | Redesign T12 |
+| `browser-features/chrome/common/hune-space-theme/` (new feature, its test in `hune/features_test.ts` and `hune/check.ts` `FEATURES`) | The space theme panel and the variables it sets on the window and on Hune's pages; spaces read and written only through `hune-spaces/api.ts`, in its `spaces.ts`; the theme is kept in the space's look (`theme`) | Redesign T12 |
+| `hune/chrome/theme/space-theme.css`, `hune/prefs/space-theme.js` (no pref yet) | The look of each space, the panel, the loading card (#56) | Redesign T12 |
 | `hune/visual.ts` (screens `space-theme-gradient`, `space-theme-plain`, `space-theme-rose`, `loading`; the local page `/slow`; `closeOverlays` closes the panel) | The panel and the loading card in the visual bench | Redesign T12 |

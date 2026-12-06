@@ -351,6 +351,46 @@ begin
   end;
 end;
 
+{ Where a Start menu shortcut points, empty when it cannot be read. }
+function ShortcutTarget(Path: String): String;
+var
+  Shell, Link: Variant;
+begin
+  Result := '';
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Link := Shell.CreateShortcut(Path);
+    Result := Link.TargetPath;
+  except
+    Result := '';
+  end;
+end;
+
+{ B8: the private browsing shortcut the browser made by itself at its
+  first start (Firefox's StartupOSIntegration, "Hune Private Browsing" in
+  the user's language, with the runtime's mask icon), from this folder or
+  from another Hune folder. Firefox's own shortcut is left alone. }
+procedure RemovePrivateShortcuts(App: String);
+var
+  Find: TFindRec;
+  Dir, Path, Target: String;
+begin
+  Dir := ExpandConstant('{userprograms}');
+  if FindFirst(AddBackslash(Dir) + '*.lnk', Find) then
+  try
+    repeat
+      Path := AddBackslash(Dir) + Find.Name;
+      Target := Lowercase(ShortcutTarget(Path));
+      if (Target = Lowercase(AddBackslash(App) + 'private_browsing.exe'))
+        or ((ExtractFileName(Target) = 'private_browsing.exe')
+          and (Pos('hune', Lowercase(Find.Name)) > 0)) then
+        DeleteFile(Path);
+    until not FindNext(Find);
+  finally
+    FindClose(Find);
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
@@ -374,6 +414,7 @@ begin
   end;
   if CurUninstallStep = usPostUninstall then
   begin
+    RemovePrivateShortcuts(App);
     { Files an automatic update added are not in the uninstall log. }
     if AppIsHune then
     begin

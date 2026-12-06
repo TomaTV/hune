@@ -1,41 +1,66 @@
 /* Hune browser chrome theme, compact mode and the layout motion between it and the sidebar.
  * Part of hune.css (see its header), split by area in the redesign's T0
- * (design/refonte/PLAN.md, "Files each task owns"). Moved as it was. */
+ * (design/refonte/PLAN.md, "Files each task owns"). Redrawn in T2. */
 
 /* ------------------------------------------------------------ compact mode */
 
-/* Ctrl+B: the sidebar and/or the top bar (hune-compact-mode) hide and slide back on hover
-   at the window edge. */
-:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container {
-  position: fixed !important;
-  z-index: 10 !important;
-  inset-block: 0 !important;
-  inset-inline-start: 0 !important;
-  width: 240px !important;
-  transform: translateX(calc(-100% + 6px));
-  opacity: 0;
-  box-shadow: 0 0 40px var(--hune-card-shadow);
-  border-radius: 0 var(--hune-r-tile) var(--hune-r-tile) 0;
-  transition: transform calc(var(--hune-anim) * 1.25) var(--hune-ease-wind), opacity var(--hune-anim) var(--hune-ease-soft);
+/* Ctrl+B or the layout menu: the sidebar hides (hune-compact-mode "left"),
+   or the sidebar and the top bar ("full"); the page card takes the whole
+   width. The pointer at the window's edge slides the sidebar back over the
+   page card (hune-sidebar-peek, set by hune-theme/index.ts): exactly the
+   card's height, its top and bottom, never over the top bar (mock-up 01,
+   "peek"). One motion, as long as hune.ui.animationMs says. */
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #browser {
+  position: relative;
 }
 
-:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container:hover,
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-launcher-splitter {
+  display: none !important;
+}
+
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #tabbrowser-tabbox {
+  margin: 4px var(--hune-gap) var(--hune-gap) !important;
+}
+
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container {
+  position: absolute !important;
+  z-index: 10 !important;
+  /* The page card's top and bottom (its margins above). */
+  top: 4px !important;
+  bottom: var(--hune-gap) !important;
+  inset-inline: var(--hune-gap) auto !important;
+  width: var(--sb-w) !important;
+  margin: 0 !important;
+  padding-top: var(--s-2);
+  border-radius: var(--hune-r-tile);
+  box-shadow: var(--shadow-2);
+  /* Hidden off the edge, its last 4 px left at the window's edge to catch
+     the pointer. */
+  transform: translateX(calc(-100% - var(--hune-gap) + 4px));
+  opacity: 0;
+  transition: transform var(--hune-anim) var(--hune-ease-wind), opacity 0s linear var(--hune-anim);
+}
+
+:root[hune-theme][sidebar-positionend][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container {
+  inset-inline: auto var(--hune-gap) !important;
+  transform: translateX(calc(100% + var(--hune-gap) - 4px));
+}
+
+:root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"])[hune-sidebar-peek] #sidebar-container,
 :root[hune-theme][hune-compact="true"]:not([hune-compact-mode="top"]) #sidebar-container:focus-within {
   transform: none;
   opacity: 1;
+  transition: transform var(--hune-anim) var(--hune-ease-wind), opacity 0s;
 }
 
-/* The bar and the bookmarks bar under it (its height measured by
-   hune-theme/topbar.ts, 4 px when empty): pulling up a fixed 30 px more cut
-   the top of the tab list and of the page. */
+/* The top bar hides too ("full"), and comes back while the pointer is on
+   it. Its height is measured by hune-theme/topbar.ts. */
 :root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox:not(:hover, :focus-within) {
   margin-top: calc(-1 * (var(--hune-bar) + var(--hune-bookmarks-h, 0px)) + 4px) !important;
   opacity: 0;
 }
 
-/* In compact mode the tab list does not rise beside the bookmarks bar
-   (bookmarks bar section below): hidden with the top bar, or sliding in
-   from the edge, its first row was cut. */
+/* In compact mode the tab list does not rise beside the bookmarks bar. */
 :root[hune-theme][hune-urlbar-placed][hune-compact="true"] #sidebar-container {
   margin-top: 0 !important;
 }
@@ -43,11 +68,7 @@
 :root[hune-theme][hune-compact="true"]:not([hune-compact-mode="left"]) #navigator-toolbox {
   position: relative;
   z-index: 11;
-  transition: margin-top calc(var(--hune-anim) * 1.25) var(--hune-ease-wind), opacity var(--hune-anim) var(--hune-ease-soft);
-}
-
-:root[hune-theme][hune-compact="true"] #tabbrowser-tabbox {
-  margin: 4px !important;
+  transition: margin-top var(--hune-anim) var(--hune-ease-wind), opacity 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -56,16 +77,38 @@
   }
 }
 
-/* ---- layout motion: sidebar <-> compact is one cross-fade of the window,
-   in the length of hune.ui.animation.duration, on the wind curve. */
-:root[hune-layout-switching]::view-transition-old(root),
-:root[hune-layout-switching]::view-transition-new(root) {
-  animation-duration: var(--hune-anim);
-  animation-timing-function: var(--hune-ease-wind);
+/* ---- layout motion: in and out of compact mode the sidebar's margin
+   slides it off the edge (or back) while the page card grows (or gives the
+   room back), as long as hune.ui.animationMs says. Nothing else moves at
+   the same time: the top bar, when it hides too, changes at once. */
+:root[hune-layout-motion] #sidebar-container,
+:root[hune-layout-motion] #tabbrowser-tabbox {
+  transition: margin var(--hune-anim) var(--hune-ease-wind) !important;
 }
 
-/* The hidden bars' slides do not run on top of the cross-fade. */
-:root[hune-layout-switching] :is(#sidebar-container, #navigator-toolbox) {
+:root[hune-layout-motion] #navigator-toolbox {
+  transition: none !important;
+}
+
+:root:not([sidebar-positionend]):is([hune-layout-motion="out"], [hune-layout-motion="in-start"]) #sidebar-container {
+  margin-inline-start: calc(-1 * var(--hune-sb-w, var(--sb-w))) !important;
+}
+
+:root:not([sidebar-positionend]):is([hune-layout-motion="out"], [hune-layout-motion="in-start"]) #tabbrowser-tabbox {
+  margin-inline-start: var(--hune-gap) !important;
+}
+
+:root[sidebar-positionend]:is([hune-layout-motion="out"], [hune-layout-motion="in-start"]) #sidebar-container {
+  margin-inline-end: calc(-1 * var(--hune-sb-w, var(--sb-w))) !important;
+}
+
+:root[sidebar-positionend]:is([hune-layout-motion="out"], [hune-layout-motion="in-start"]) #tabbrowser-tabbox {
+  margin-inline-end: var(--hune-gap) !important;
+}
+
+/* The frame where the layout switches between compact and not: no
+   transition, so nothing slides from where it was. */
+:root[hune-layout-settling] :is(#sidebar-container, #tabbrowser-tabbox, #navigator-toolbox) {
   transition: none !important;
 }
 
