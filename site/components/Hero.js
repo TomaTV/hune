@@ -13,8 +13,10 @@ import { DownloadButton } from './Download';
 
 gsap.registerPlugin(useGSAP, DrawSVGPlugin, SplitText, ScrollTrigger);
 
-// The intro plays once per page load: a remount (Strict Mode, Fast Refresh) shows the end state instead of replaying it
-let introPlayed = false;
+// The intro plays once per page load. React can unmount and remount the hero just after the intro has started
+// (Strict Mode in development, a hydration retry): Firefox, which decodes the photo sooner, often starts it before that.
+// A remount picks the intro up where it was, instead of jumping to the end; once it has ended, a remount shows the end state.
+const intro = { started: false, done: false, time: 0 };
 
 function Sky({ className }) {
   return (
@@ -76,13 +78,15 @@ export function Hero() {
         // timeline to its end in one frame and the intro would never be seen. A stall now slows it down instead.
         const step = (time, dt) => {
           tl.time(Math.min(tl.duration(), tl.time() + Math.min(dt, 66) / 1000));
-          if (tl.progress() === 1) gsap.ticker.remove(step);
+          intro.time = tl.time();
+          if (tl.progress() === 1) { intro.done = true; gsap.ticker.remove(step); }
         };
 
         // Start once the photo of the current theme is decoded and the fonts are in (at most 2.5 s), on a fresh frame,
         // so nothing pops in halfway through
         let live = true;
-        if (introPlayed || late) { introPlayed = true; tl.progress(1); head.revert(); }
+        if (intro.done || late) { intro.done = true; tl.progress(1); head.revert(); }
+        else if (intro.started) { tl.time(intro.time); gsap.ticker.add(step); }
         else {
           const theme = html.dataset.theme === 'night' ? 'night' : 'day';
           const photo = root.current.querySelector(`.sky.${theme}`);
@@ -90,7 +94,7 @@ export function Hero() {
           Promise.race([ready, new Promise((r) => setTimeout(r, 2500))]).then(() => {
             requestAnimationFrame(() => {
               if (!live) return;
-              introPlayed = true;
+              intro.started = true;
               gsap.ticker.add(step);
             });
           });
