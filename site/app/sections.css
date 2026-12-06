@@ -47,6 +47,7 @@
 .m-words { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 /* A faint warm shade behind the words, so the line under each one reads on the bright day sky */
 .m-words::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 46% 34% at 50% 54%, rgb(70 36 14 / .3), transparent 70%); }
+@media (max-width: 760px) { .m-words::before { background: radial-gradient(ellipse 80% 26% at 50% 52%, rgb(70 36 14 / .42), transparent 72%); } }
 .m-word {
   position: relative; grid-area: 1 / 1; margin: 0;
   display: flex; flex-direction: column; align-items: center; text-align: center;
