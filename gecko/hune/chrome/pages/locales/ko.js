@@ -138,12 +138,12 @@ globalThis.HuneLocales.ko = {
   "History": "기록",
   "Bookmarks": "북마크",
   "Private window": "사생활 보호 창",
-  "Mods": "모드",
+  "Mods": "Mod",
   "CSS files that change Hune's interface or the sites you visit. Yours live in the mods folder.":
-    "Hune의 인터페이스나 방문하는 사이트를 바꾸는 CSS 파일입니다. 내 모드는 모드 폴더에 있습니다.",
-  "Open the mods folder": "모드 폴더 열기",
+    "Hune의 인터페이스나 방문하는 사이트를 바꾸는 CSS 파일입니다. 내 Mod는 Mod 폴더에 있습니다.",
+  "Open the mods folder": "Mod 폴더 열기",
   "No mod yet. Add one below or put a .css file in the mods folder.":
-    "아직 모드가 없습니다. 아래에서 추가하거나 모드 폴더에 .css 파일을 넣으세요.",
+    "아직 Mod가 없습니다. 아래에서 추가하거나 Mod 폴더에 .css 파일을 넣으세요.",
   "Interface": "인터페이스",
   "Sites": "사이트",
   "Add": "추가",
@@ -199,7 +199,7 @@ globalThis.HuneLocales.ko = {
   "Fog": "안개",
   "Folded folders sleep": "접힌 폴더는 절전",
   "Folder": "폴더",
-  "Folding a tab folder puts its tabs to sleep; each wakes when you open it.": "탭 폴더를 접으면 그 안의 탭이 절전되며, 열면 각각 깨어납니다.",
+  "Folding a tab folder puts its tabs to sleep; each wakes when you open it.": "탭 폴더를 접으면 그 안의 탭이 절전되며, 열면 각각 절전이 풀립니다.",
   "Frequent": "자주 방문",
   "Frequent sites": "자주 방문한 사이트",
   "Glance": "훑어보기",
@@ -348,9 +348,9 @@ globalThis.HuneLocales.ko = {
   "Tabs":
     "탭",
   "Fold old sleeping tabs":
-    "오래된 잠자는 탭 접기",
+    "오래된 절전 탭 접기",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
-    "오늘 이전부터 잠자고 있고 폴더 밖에 있는 탭은 '이전' 아래에 모입니다. 제목을 클릭하면 보입니다.",
+    "오늘 이전부터 절전 중이고 폴더 밖에 있는 탭은 '이전' 아래에 모입니다. 제목을 클릭하면 보입니다.",
   "Zoom on a spot (Escape: back to 100 %)":
     "한 지점 확대 (Esc: 100%로)",
   "Hune's pages and the browser's menus.":
@@ -402,17 +402,17 @@ globalThis.HuneLocales.ko = {
   "Change wallpaper":
     "배경화면 변경",
   "Sites that never sleep":
-    "절대 잠들지 않는 사이트",
+    "절전하지 않는 사이트",
   "A site and its subdomains (example.com) or an address with * (https://mail.example.com/*). Also kept awake when memory runs low.":
-    "사이트와 그 하위 도메인(example.com) 또는 *가 포함된 주소(https://mail.example.com/*). 메모리가 부족할 때도 깨어 있습니다.",
+    "사이트와 그 하위 도메인(example.com) 또는 *가 포함된 주소(https://mail.example.com/*). 메모리가 부족할 때도 절전하지 않습니다.",
   "Site to keep awake":
-    "깨어 있게 할 사이트",
+    "절전하지 않을 사이트",
   "Not a site address":
     "사이트 주소가 아닙니다",
   "Keep this site awake":
-    "이 사이트를 깨어 있게 하기",
+    "이 사이트 절전 안 함",
   "Let this site sleep":
-    "이 사이트를 잠들게 하기",
+    "이 사이트 절전 허용",
   "Given back by sleeping tabs since Hune started, measured":
     "Hune 시작 후 절전 탭이 돌려준 메모리(실측)",
   "Turn off":
@@ -523,7 +523,7 @@ globalThis.HuneLocales.ko = {
   "1 saved password": "저장된 비밀번호 1개",
   "A free extension, installed from the official catalogue. It will show in Extensions, and you can remove it.": "공식 카탈로그에서 설치한 무료 확장 기능입니다. 확장 기능 목록에 표시되며 삭제할 수 있습니다.",
   "A playing video continues in a small window above the pages. Off: changing tab leaves the video alone.": "재생 중인 동영상은 페이지 위의 작은 창에서 계속됩니다. 끄면 탭을 바꿔도 동영상은 그대로입니다.",
-  "A sleeping tab keeps its place and gives back almost all of its memory.": "잠든 탭은 자리를 유지하고 메모리의 거의 전부를 돌려줍니다.",
+  "A sleeping tab keeps its place and gives back almost all of its memory.": "절전 탭은 자리를 유지하고 메모리의 거의 전부를 돌려줍니다.",
   "About Hune": "Hune 정보",
   "Addresses": "주소",
   "Ads": "광고",
@@ -634,7 +634,7 @@ globalThis.HuneLocales.ko = {
   "In {folder}": "{folder}에",
   "Instead of the colour dots.": "색 점 대신 표시합니다.",
   "KB": "KB",
-  "Kept awake": "깨어 있도록 유지됨",
+  "Kept awake": "절전 제외됨",
   "Language codes in order, like fr, en-US, en.": "우선순위 순서의 언어 코드, 예: fr, en-US, en",
   "Leave empty to keep the password": "비워 두면 비밀번호를 유지합니다",
   "Light sand by day, a truly dark desert by night. Change it any time in Settings, Appearance.": "낮에는 밝은 모래, 밤에는 진짜 어두운 사막. 설정의 모양에서 언제든 바꿀 수 있습니다.",
@@ -671,7 +671,7 @@ globalThis.HuneLocales.ko = {
   "Primary password": "기본 비밀번호",
   "Proxy address": "프록시 주소",
   "Proxy": "프록시",
-  "Put all to sleep": "모두 잠재우기",
+  "Put all to sleep": "모두 절전",
   "Puts the settings of this page back to their defaults. Bookmarks, history and passwords stay.": "이 페이지의 설정을 기본값으로 되돌립니다. 북마크, 방문 기록, 비밀번호는 유지됩니다.",
   "Recent pages": "최근 페이지",
   "Remove the extension": "확장 기능 제거",
@@ -693,8 +693,8 @@ globalThis.HuneLocales.ko = {
   "Sidebar, compact mode, change of space. One thing moves at a time.": "사이드바, 컴팩트 모드, 공간 전환. 한 번에 한 가지만 움직입니다.",
   "Signs you out of sites and empties what they stored on this computer.": "사이트에서 로그아웃하고 이 컴퓨터에 저장된 내용을 비웁니다.",
   "Site access": "사이트 접근",
-  "Sleep": "잠자기",
-  "Sleep, sound and spaces.": "잠자기, 소리 및 공간.",
+  "Sleep": "절전",
+  "Sleep, sound and spaces.": "절전, 소리 및 공간.",
   "Smooth scrolling": "부드러운 스크롤",
   "Sort your tabs into spaces": "탭을 공간별로 정리하기",
   "Sound": "소리",
@@ -761,7 +761,7 @@ globalThis.HuneLocales.ko = {
   "{n} s left": "{n}초 남음",
   "{n} saved passwords": "저장된 비밀번호 {n}개",
   "{n} selected": "{n}개 선택됨",
-  "{n} tabs, all asleep": "탭 {n}개, 모두 잠듦",
+  "{n} tabs, all asleep": "탭 {n}개, 모두 절전 중",
   "Cancel": "취소",
   "Save": "저장",
   "Confirm it is you to see or copy your passwords":
