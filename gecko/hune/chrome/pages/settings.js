@@ -335,9 +335,9 @@
               hint: "Up to {n} px",
               pref: "hune.urlbar.width",
               type: "int",
-              fallback: 1120,
-              min: 480,
-              max: 1120,
+              fallback: 720,
+              min: 360,
+              max: 1200,
               step: 40,
               enabled: onTop,
               watch: [URLBAR_POSITION, "hune.urlbar.width"],
@@ -1875,7 +1875,7 @@
   /** Asks the window of the space theme (T12) or of the spaces (T2) to act. */
   function askSpaceTheme(request) {
     chromeWindow()?.dispatchEvent(
-      new CustomEvent("hune-space-theme", { detail: JSON.stringify(request) }),
+      new CustomEvent("hune-space-theme-open", { detail: request.id ?? "" }),
     );
   }
   /** A chrome dialog of Firefox's own (certificates, primary password). */
@@ -2057,7 +2057,7 @@
   /**
    * The spaces, read from the workspaces store: name, shortcut and icon
    * (the icon is kept in hune.spaces.looks, as hune-spaces/looks.ts does).
-   * The theme panel (T12) is asked through the window (hune-space-theme).
+   * The theme panel (T12) is asked through the window (hune-space-theme-open).
    */
   function renderSpaces(box) {
     const list = make("div", "spaces");
