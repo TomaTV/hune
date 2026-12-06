@@ -159,7 +159,9 @@
     );
     const add = (node, into, depth) => {
       into.append(folderLine(node, { count: core.countBookmarks(node) }));
-      if (expanded.has(node.guid) || node.guid === selected) {
+      // The first two levels are always open, as in the mock-up; deeper
+      // folders open along the path to the one shown.
+      if (depth < 2 || expanded.has(node.guid) || node.guid === selected) {
         const subs = (node.children ?? []).filter(isFolder);
         if (!subs.length) return;
         const box = el("div", "sub");

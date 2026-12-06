@@ -298,6 +298,12 @@
   white-space: nowrap;
 }
 
+/* Firefox adds its own header (back arrow and title) to a sub-view it shows;
+   the view draws one itself, a single header with a back button. */
+:root[hune-theme] #hune-appmenu-historyView > .panel-header {
+  display: none;
+}
+
 :root[hune-theme] .hune-appmenu-back {
   font-weight: 600;
 }

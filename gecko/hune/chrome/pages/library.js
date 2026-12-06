@@ -131,8 +131,21 @@
     img.height = 16;
     img.src = "page-icon:" + url;
     img.addEventListener("error", () => {
+      // No icon in Places: the site's first letter on a tint of its own.
+      let host = "";
+      try {
+        host = new URL(url).hostname.replace(/^www\./, "");
+      } catch {}
       box.textContent = "";
-      box.append(icon("globe"));
+      if (!host) {
+        box.append(icon("globe"));
+        return;
+      }
+      let hash = 0;
+      for (const ch of host) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+      box.classList.add("letter");
+      box.style.setProperty("--tint", `hsl(${hash} 55% 52%)`);
+      box.append(host[0].toUpperCase());
     }, { once: true });
     box.append(img);
     return box;

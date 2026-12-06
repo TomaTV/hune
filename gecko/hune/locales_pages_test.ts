@@ -92,6 +92,15 @@ const BRAND = new Set([
   "Zen",
   "Mozilla Public License 2.0",
   "hune://config",
+  "Quad9",
+  "Mullvad",
+  "Alt",
+  "Ctrl",
+  "Cmd",
+  "Meta",
+  "Option",
+  "ArrowLeft",
+  "ArrowRight",
 ]);
 const SHORTCUT = /^(Ctrl|Alt|Shift)(\+[A-Za-z0-9]+)+$/;
 const unesc = (s: string) => s.replace(/\\"/g, '"');
@@ -142,6 +151,7 @@ function sourceStrings(): Map<string, Set<string>> {
   const features = path.fromFileUrl(
     new URL("../browser-features/chrome/common/", import.meta.url),
   );
+  addBuiltStrings(found, pages, features);
   const walk = (dir: string) => {
     for (const e of Deno.readDirSync(dir)) {
       const p = path.join(dir, e.name);
@@ -175,6 +185,83 @@ function sourceStrings(): Map<string, Set<string>> {
   return found;
 }
 
+/**
+ * Strings that never sit in a t() call: the label of a choice in an option
+ * array (`["left", "On the left"]`, `[0, "Ask each site"]`), a note in a
+ * table (`"Brave": "Independent index"`), a `label:` or `button:` field, and
+ * a name passed to t() or tr() through a variable. The first version of this
+ * test read only literal calls, so these were never checked.
+ */
+function addBuiltStrings(
+  found: Map<string, Set<string>>,
+  pages: string,
+  features: string,
+) {
+  const add = (text: string, from: string) => {
+    if (!found.has(text)) found.set(text, new Set());
+    found.get(text)!.add(from);
+  };
+  const words = /^[A-Z][^"\\\n]*[a-z][^"\\\n]*$/;
+  const pair =
+    /\[\s*(?:"[a-z0-9-]*"|-?\d+)\s*,\s*"([A-Z][^"\\\n]*)"\s*(?:,\s*(?:true|false|"[^"\n]*")\s*)?\]/g;
+  const fields =
+    /\b(?:label|button|note|hint|desc|name)\s*:\s*"([A-Z][^"\\\n]*)"/g;
+  const calls =
+    /\b(?:ibtn|searchField|field|input|toggle|button)\(\s*(?:"[a-z-]+"\s*,\s*)?"([A-Z][^"\\\n]*)"/g;
+  const ternary = /[?:]\s*"([A-Z][^"\\\n]*)"\s*(?=[:)])/g;
+  const names = /\[\s*"([A-Z][a-z]+)"\s*,\s*"[a-z]+(?:\.[A-Za-z]+)+"/g;
+  const defaults = /[(,]\s*\w+\s*=\s*"([A-Z][a-z]+)"/g;
+  const rows = /^\s*"[A-Za-z() ]+":\s*"([A-Z][^"\\\n]*)",?$/gm;
+  const tuple = /\[\s*"[A-Za-z ]+"\s*,\s*"#[0-9A-Fa-f]{6}"\s*,\s*"([^"\n]+)"/g;
+  const first = /^\s*\["([A-Z][a-z]+)",\s*"#[0-9A-Fa-f]{6}"/gm;
+  const scan = (file: string, name: string, kinds: RegExp[]) => {
+    const source = Deno.readTextFileSync(file);
+    for (const re of kinds) {
+      for (const m of source.matchAll(re)) {
+        if (words.test(m[1])) add(m[1], name);
+      }
+    }
+  };
+  for (const e of Deno.readDirSync(pages)) {
+    if (
+      !e.isFile || !e.name.endsWith(".js") || e.name === "i18n.js" ||
+      e.name.startsWith("hune-test")
+    ) continue;
+    scan(path.join(pages, e.name), e.name, [
+      pair,
+      fields,
+      tuple,
+      first,
+      calls,
+      names,
+      defaults,
+      ternary,
+    ]);
+    if (e.name === "welcome.js") scan(path.join(pages, e.name), e.name, [rows]);
+  }
+  const walk = (dir: string) => {
+    for (const e of Deno.readDirSync(dir)) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory) {
+        if (e.name !== "test") walk(p);
+      } else if (
+        e.name.endsWith(".ts") && !e.name.endsWith(".test.ts") &&
+        e.name !== "locale.ts" && e.name !== "looks.ts"
+      ) {
+        scan(p, e.name, [pair, fields]);
+        if (e.name === "types.ts") {
+          scan(p, e.name, [/^\s+\w+: "([A-Z][^"\n]*)",$/gm]);
+        }
+      }
+    }
+  };
+  for (const d of Deno.readDirSync(features)) {
+    if (d.isDirectory && d.name.startsWith("hune-")) {
+      walk(path.join(features, d.name));
+    }
+  }
+}
+
 /** The feature table of hune-theme/locale.ts, read from its source. */
 function featureDictionaries(): Record<string, Set<string>> {
   const source = Deno.readTextFileSync(
@@ -201,7 +288,7 @@ Deno.test("CA-01 : every string a Hune page or feature shows has a translation i
   const dicts = featureDictionaries();
   const missing: string[] = [];
   for (const [text, files] of sourceStrings()) {
-    if (BRAND.has(text) || SHORTCUT.test(text)) continue;
+    if (BRAND.has(text) || SHORTCUT.test(text) || /^AND /.test(text)) continue;
     const kinds = [...files];
     if (kinds.some((f) => !f.endsWith(".ts"))) {
       for (const [lang, strings] of Object.entries(locales)) {

@@ -491,11 +491,29 @@ const seedLibrary = (c: Ctx) =>
        await PlacesUtils.history.insertMany(sites.map(([title, url], i) => ({
          url, title, visits: [{ date: new Date(now - i * 47 * 60000 - (i > 4 ? 86400000 : 0)) }],
        })));
+       const tints = ["#E0763A", "#4C8CC4", "#8C7BD6", "#6FA37F", "#C8728A", "#B8913E"];
+       for (const [i, [, url]] of sites.entries()) {
+         const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='" +
+           tints[i % tints.length].replace("#", "%23") + "'/></svg>";
+         try {
+           await PlacesUtils.favicons.setFaviconForPage(
+             Services.io.newURI(url),
+             Services.io.newURI(new URL("/icon.svg", url).href),
+             Services.io.newURI("data:image/svg+xml," + svg),
+           );
+         } catch (e) { console.error("[visual] favicon", e); }
+       }
        const B = PlacesUtils.bookmarks;
        if (!(await B.search({ title: "Imported" })).length) {
          const folder = await B.insert({ parentGuid: B.unfiledGuid, type: B.TYPE_FOLDER, title: "Imported" });
-         for (const [title, url] of sites) {
-           await B.insert({ parentGuid: folder.guid, title, url });
+         const folderIn = (parent, title) =>
+           B.insert({ parentGuid: parent.guid, type: B.TYPE_FOLDER, title });
+         const trips = await folderIn(folder, "Trips");
+         const maps = await folderIn(trips, "Maps");
+         const reading = await folderIn(folder, "Reading");
+         const homes = [folder, folder, reading, reading, trips, trips, maps, maps];
+         for (const [i, [title, url]] of sites.entries()) {
+           await B.insert({ parentGuid: homes[i].guid, title, url });
          }
        }
        if (!(await Services.logins.getAllLogins()).length) {
