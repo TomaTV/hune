@@ -368,6 +368,10 @@
   --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='8'%20cy='8'%20r='6'/%3E%3Cpath%20d='M6.3%206.3a1.8%201.8%200%201%201%202.5%201.7c-.5.2-.8.6-.8%201.1v.3M8%2011.3h.01'/%3E%3C/svg%3E");
 }
 
+#appMenu-zoom-controls {
+  --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='7'%20cy='7'%20r='4.5'/%3E%3Cpath%20d='M10.5%2010.5L14%2014M5%207h4M7%205v4'/%3E%3C/svg%3E");
+}
+
 #appMenu-quit-button2 {
   --hune-mi: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M8%202v5.5'/%3E%3Cpath%20d='M4.6%204.2a5%205%200%201%200%206.8%200'/%3E%3C/svg%3E");
 }
