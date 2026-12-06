@@ -32,8 +32,8 @@
 .m-statement .m-word-split { --a: 1; display: inline !important; color: color-mix(in srgb, var(--text) calc(var(--a) * 100%), transparent); }
 
 /* Scenes: a wide rounded frame that peeks in under the manifesto, then opens while the desert runs from day to night */
-/* 620svh = 6.2 units of the timeline in Motion.js, one screen of scroll each */
-.m-scenes { height: 620svh; }
+/* The 6.2 units of the timeline in Motion.js are stretched over this height */
+.m-scenes { height: 330svh; }
 .m-scenes .m-pin { align-items: center; }
 .m-frame {
   position: relative; overflow: hidden; isolation: isolate;
@@ -61,10 +61,11 @@
 .m-feat-list { margin: 0; padding: 0; list-style: none; }
 .m-feat { display: flex; flex-direction: column; }
 .m-media {
-  position: relative; overflow: hidden; aspect-ratio: 16 / 10; margin-bottom: clamp(18px, 2vw, 24px);
-  border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+  position: relative; margin-bottom: clamp(18px, 2vw, 24px);
 }
-.m-media img, .m-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The captures carry their own rounded window corners: no frame, only a soft shadow */
+.m-media img, .m-media video { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 32px rgb(40 24 8 / .16)); }
+[data-theme="night"] .m-media img, [data-theme="night"] .m-media video { filter: drop-shadow(0 14px 32px rgb(0 0 0 / .5)); }
 .m-media .m-img-night { display: none; }
 [data-theme="night"] .m-media .m-img-night { display: block; }
 [data-theme="night"] .m-media .m-img-day { display: none; }
@@ -72,10 +73,9 @@
 .m-feat p { margin: 0; max-width: 56ch; font-size: 15.5px; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
 
 /* Wide: the frame runs the width of the window, like the final scene, the title and the text side by side under it */
-.m-feat-block[data-layout="wide"] > .m-wrap { max-width: none; padding-inline: 0; }
 .m-feat-block[data-layout="wide"] .m-feat-list { display: flex; flex-direction: column; }
-.m-feat-block[data-layout="wide"] .m-media { aspect-ratio: 21 / 9; margin-inline: var(--frame-gap); border-radius: var(--r-panel); margin-bottom: clamp(24px, 3vw, 36px); }
-.m-feat-block[data-layout="wide"] .m-feat-text { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: clamp(16px, 4vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px clamp(24px, 4vw, 64px); }
+.m-feat-block[data-layout="wide"] .m-media { width: 72%; margin: 0 auto clamp(28px, 3.5vw, 44px); }
+.m-feat-block[data-layout="wide"] .m-feat-text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px clamp(24px, 4vw, 64px); }
 .m-feat-block[data-layout="wide"] h3 { margin: 0; }
 
 /* Pair: two features in one row */
@@ -83,18 +83,32 @@
 
 /* Split: the text on the left, a large frame on the right */
 .m-feat-block[data-layout="split"] .m-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; gap: clamp(28px, 5vw, 80px); }
-.m-feat-block[data-layout="split"] .m-media { grid-column: 2; grid-row: 1; margin: 0; aspect-ratio: 4 / 3; }
+.m-feat-block[data-layout="split"] .m-media { grid-column: 2; grid-row: 1; margin: 0; }
 .m-feat-block[data-layout="split"] .m-feat-text { grid-column: 1; grid-row: 1; }
 .m-feat-block[data-layout="split"] h3 { font-size: clamp(28px, 3.4vw, 46px); letter-spacing: -.04em; line-height: 1.05; margin-bottom: 16px; }
 
 @media (max-width: 760px) {
-  .m-feat-block[data-layout="wide"] .m-media { aspect-ratio: 16 / 10; }
+  .m-feat-block[data-layout="wide"] .m-media { width: 100%; }
   .m-feat-block[data-layout="wide"] .m-feat-text { grid-template-columns: minmax(0, 1fr); }
   .m-feat-block[data-layout="pair"] .m-feat-list { grid-template-columns: minmax(0, 1fr); }
   .m-feat-block[data-layout="split"] .m-feat { grid-template-columns: minmax(0, 1fr); }
   .m-feat-block[data-layout="split"] .m-media { grid-column: 1; grid-row: 1; margin-bottom: 20px; }
   .m-feat-block[data-layout="split"] .m-feat-text { grid-column: 1; grid-row: 2; }
 }
+
+/* First paint: the start states of the scroll animations (the same values as Motion.js), so the final content never shows
+   before GSAP has set them. html.anim-pending comes from the script in layout.js and is removed once Motion.js is set up.
+   Without JS, or with reduced motion, the class is never added and everything simply shows. */
+.anim-pending .m-statement { color: color-mix(in srgb, var(--text) 14%, transparent); }
+.anim-pending .m-frame { clip-path: inset(11% 22% round 28px); }
+.anim-pending .m-shot { transform: scale(1.12); }
+.anim-pending .m-words { transform: scale(.7); }
+.anim-pending .m-feat { opacity: 0; visibility: hidden; transform: translateY(28px); }
+.anim-pending .m-tl li { opacity: 0; visibility: hidden; transform: translateY(16px); }
+.anim-pending .m-tl-node { transform: scale(0); }
+.anim-pending .m-dawn-word span { transform: translateY(110%); }
+.anim-pending .m-dawn-copy > * { opacity: 0; visibility: hidden; transform: translateY(24px); }
+@media (max-width: 759px) { .anim-pending .m-frame { clip-path: inset(8% 10% round 24px); } }
 
 /* Where it stands: the five phases along one rail, a node each (filled when done, lit when started, hollow when planned) */
 .m-status { padding-block: clamp(72px, 9vw, 128px) clamp(120px, 14vw, 192px); }
