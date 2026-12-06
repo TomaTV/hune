@@ -33,6 +33,10 @@ on:
         description: "With test: run the visual bench (false = a faster run, interface untouched)"
         type: boolean
         default: true
+      lang:
+        description: "With test: interface language of the visual bench (en-US, fr-FR...)"
+        type: string
+        default: "en-US"
   push:
     branches: [gecko]
     paths:
@@ -63,6 +67,7 @@ jobs:
       network_seconds: "120"
       packs: ${{ inputs.packs }}
       visual: ${{ inputs.visual }}
+      lang: ${{ inputs.lang }}
 
   windows-portable:
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.test }}
