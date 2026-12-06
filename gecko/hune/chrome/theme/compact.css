@@ -31,7 +31,14 @@
   inset-inline: var(--hune-gap) auto !important;
   width: var(--sb-w) !important;
   margin: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
   padding-top: var(--s-2);
+  overflow: hidden;
+  /* A raised card of its own, lighter than the frame it floats over, with
+     the shadow of mock-up 01 (peek); the frame's flat colour would melt it
+     into the window. */
+  background-color: color-mix(in oklab, var(--hune-panel) 55%, var(--hune-frame)) !important;
   border-radius: var(--hune-r-tile);
   box-shadow: var(--shadow-2);
   /* Hidden off the edge, its last 4 px left at the window's edge to catch

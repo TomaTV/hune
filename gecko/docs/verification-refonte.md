@@ -116,32 +116,38 @@ animations.
 
 ## English left in the French run
 
-Read on the captures of `-f lang=fr-FR` (run 47607915352). Each line is a
-string the French page still shows in English; the 10 other languages were
-not read. T9 owns the locale files.
+Found on the captures of the French run 47607915352 (the 10 other languages
+share the same files). **Fixed on `features/refonte-final`.**
 
-- **Settings, appearance:** "On the left", "On the right", "On top",
-  "On the side", "Left", "Centre", "Right", "Normal", "Reduced", "Hidden",
-  "Fast", "Soft" (the segmented controls), "Customise...".
-- **Settings, privacy:** "Keep history" (select), "Clear..." (button),
-  "Location", "What a site gets when it asks. Ask: you choose each time.",
-  "Camera", "Ask each site" (the permission selects).
-- **Settings, advanced:** "Use Windows' settings" (proxy), "Reset...".
-- **Settings, shortcuts:** "Go to space 1 to 9", "Ctrl+1 to 9" and the
-  "Right", "Left" in "Ctrl+Alt+Right/Left", "Alt+clic" mixes both.
-- **Passwords:** "Search passwords" (field), "Username", "Password", "Site"
-  (labels of the detail).
-- **History:** "All time" (period select).
-- **Extensions:** "1 extension" (count above the list).
-- **Main menu:** "Bookmarks", "Downloads", "Passwords".
-- **First launch:** "Import and continue", "Does not follow you",
-  "Independent index", "Plants trees", "Hosted in Europe", "Google results,
-  privately", "Dusk colour", "Sky colour", "Violet colour", "Open Hune",
-  and the space names "Work", "Studies" (the mock-up writes "Travail",
-  "Etudes").
-- **Space theme panel:** the space name "Work" (an English name set by the
-  bench; the default space reads "Personnel").
-- **hune://test** is English on purpose (test builds only).
+- **Why T9's test missed it.** `locales_pages_test.ts` read only literal
+  `t("...")` and `tr("...")` calls and a few `label:`/`hint:` fields. The
+  missing text was built elsewhere: the choices of an option array
+  (`["left", "On the left"]`, `[0, "Ask each site"]`), the notes of a table
+  (`"DuckDuckGo": "Does not follow you"`), the tuples of the first-launch
+  space ideas, labels passed to a helper (`ibtn("folder", "Open the folder")`,
+  `searchField("Search passwords")`, `field("Username")`), a ternary
+  (`c?.sources ? "Import and continue" : "Continue"`) and the main menu's
+  `tr(page.label)` where the label is a variable (`"Bookmarks"`,
+  `"Downloads"`, `"Passwords"` were in the pages file but not in the
+  window's table). The default space names went through `t(name)` but
+  "Work" and "Studies" were not in the pages files.
+- **The test now reads all of those** (`addBuiltStrings`). Before the
+  translations it failed with 95 missing strings per language; after, it
+  passes. Strings that are not words (key names, Quad9, Mullvad, SQL) are
+  listed as exceptions.
+- **Translated in the 11 languages:** the settings choices (side, address,
+  top bar, speed, text size, history, permissions, proxy, space icons), the
+  permission labels and hint, "Customise...", "Search passwords",
+  "Username", "Password", "Site", "All time" and the other periods, the
+  menu's "Bookmarks", "Downloads", "Passwords", "Extensions", the first
+  launch notes ("Does not follow you"...), the colour names, "Import and
+  continue", "Open Hune", the space names "Work" and "Studies", the
+  download and password tooltips, the file picker titles and the keyboard
+  shortcut line "Go to space 1 to 9".
+- **Still English on purpose:** `hune://test` (test builds only), the names
+  of search engines and brands.
+- **To check on the final French run:** the 10 other languages are
+  machine-drafted, as before; only French is read.
 
 ## Bench notes
 

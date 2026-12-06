@@ -51,6 +51,11 @@ html.ui body.hp-page {
 }
 .hp-page .fav img { width: 16px; height: 16px; object-fit: contain; }
 .hp-page .fav svg.i { width: 14px; height: 14px; }
+.hp-page .fav.letter {
+  background: color-mix(in oklab, var(--tint) 22%, transparent);
+  color: color-mix(in oklab, var(--tint) 80%, var(--text));
+  font: 600 10px/1 var(--font-sans);
+}
 .hp-page .fav.big { width: 32px; height: 32px; border-radius: 10px; background: var(--hover); }
 .hp-page .fav.big img { width: 20px; height: 20px; }
 
