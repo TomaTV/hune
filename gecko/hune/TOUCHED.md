@@ -204,3 +204,13 @@ No Floorp file. Hune's files:
 | `browser-features/chrome/common/hune-space-theme/` (new feature, its test in `hune/features_test.ts` and `hune/check.ts` `FEATURES`) | The space theme panel and the variables it sets on the window and on Hune's pages; spaces read and written only through `hune-spaces/api.ts`, in its `spaces.ts`; the theme is kept in the space's look (`theme`) | Redesign T12 |
 | `hune/chrome/theme/space-theme.css`, `hune/prefs/space-theme.js` (no pref yet) | The look of each space, the panel, the loading card (#56) | Redesign T12 |
 | `hune/visual.ts` (screens `space-theme-gradient`, `space-theme-plain`, `space-theme-rose`, `loading`; the local page `/slow`; `closeOverlays` closes the panel) | The panel and the loading card in the visual bench | Redesign T12 |
+
+## v0.9 P0: blockers
+
+| File | Why | Phase |
+| --- | --- | --- |
+| `browser-features/modules/modules/NoranekoStartup.sys.mts` | Every dev-server fallback removed (`launchDevPorts`, `localhost` new tab, welcome and new tab fallbacks, Floorp's new tab preference check); `AboutNewTab.newTabURL` is `about:newtab`, which is Hune's page | v0.9 P0 |
+| `hune/chrome/modules/HuneAdblock.sys.mjs`, `hune/adblock_test.ts` | uBlock Origin's toolbar button moves to the extensions panel after a fresh install | v0.9 P0 |
+| `hune/prefs/hune.js` | `media.videocontrols.picture-in-picture.video-toggle.enabled` off | v0.9 P0 |
+| `hune/qa.ts` split into `hune/qa-{core,pages,onboarding,features,system,packs,newtab,startup}.ts`; new `hune/qa-sandbox.ts`, `hune/devurls.ts` | Checks in modules; temporary APPDATA for every launched process; `newtab-url`, `no-dev-urls`, `adblock-unpinned`, `real-folders` checks; the report reads one run only | v0.9 P0 |
+| `hune/visual.ts` (`Expect`, `EXPECT_SCRIPT`, import fixture in a temporary AppData), `hune/package.ts` (`assertNoDevUrls`), `hune/session-smoke.ts`, `hune/measure.ts`, `hune/netlog.ts` (isolated environment) | A wrong screen fails the bench; the bench no longer writes real profile folders; no dev address in a package | v0.9 P0 |

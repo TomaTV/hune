@@ -37,6 +37,7 @@ import { encodeHex } from "@std/encoding/hex";
 import { applyHune, type Target } from "./apply.ts";
 import { installLangpacks } from "./langpacks.ts";
 import { packOmni } from "./omni.ts";
+import { findDevUrls } from "./devurls.ts";
 import { minifyScripts } from "./minify.ts";
 import { takeOutPacks } from "./packs.ts";
 import { loadTable, rewriteRuntime } from "./rename.ts";
@@ -306,6 +307,14 @@ function assertFileNames(binDir: string): void {
   );
 }
 
+function assertNoDevUrls(binDir: string): void {
+  const found = findDevUrls(binDir);
+  if (found.length) {
+    throw new Error(`dev-server addresses in the package: ${found.join(", ")}`);
+  }
+  log("no dev-server address (localhost:51xx), archives included");
+}
+
 /**
  * Whether the optional packs leave the package (hune/packs.ts). Until the
  * packs are online at hune.packs.baseUrl, a package is full unless
@@ -330,6 +339,7 @@ async function main(): Promise<void> {
   const checkOnly = arg("--check-names");
   if (checkOnly) {
     assertFileNames(path.resolve(checkOnly));
+    assertNoDevUrls(path.resolve(checkOnly));
     return;
   }
   const target = (arg("--target") ??
@@ -402,6 +412,7 @@ async function main(): Promise<void> {
     log(`packs to upload to hune.packs.baseUrl: ${packsDir}`);
   }
   assertFileNames(binDir);
+  assertNoDevUrls(binDir);
 
   // rcedit runs after hune/apply.ts: the same values as huneVersionValue,
   // or Explorer would show "Hune" as hune.exe's company.

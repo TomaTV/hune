@@ -431,6 +431,9 @@ pref("hune.media.pauseVideosOnSpaceSwitch", true);
 // Switching tab leaves a video alone; on, Firefox moves a playing video to
 // its floating player. Off, as in Firefox, until the user wants it.
 pref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", false);
+// No floating picture-in-picture button over videos (Thomas, 2026-12-06,
+// issue 57): it sat on top of every player. The player stays in the menu.
+pref("media.videocontrols.picture-in-picture.video-toggle.enabled", false);
 // Folding a tab folder puts its tabs to sleep (Thomas, 2026-12-03).
 pref("hune.tabs.folderSleep", true);
 // Cookie banners hidden on web pages (hune/chrome/theme/cookies.css): Firefox

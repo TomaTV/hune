@@ -12,12 +12,7 @@ import {
   releaseNotesAudience,
   shouldShowReleaseNotesChoice,
 } from "../common/release-notes.ts";
-import { launchDevPorts } from "../common/dev-port-offset.ts";
 import { huneAboutPages } from "../../chrome/common/hune-pages/url.ts";
-
-/** Launch-local dev port resolver (FDH Gate 2 task 2-B): dev/test URLs of
- * this launch resolve to the ports actually in use, not the base table. */
-const launchDevPort = launchDevPorts();
 
 // Floorp's mode-aware startup opens the versioned release notes. Firefox's
 // separate milestone-update page ignores that choice and can open a second tab.
@@ -402,6 +397,8 @@ NOTE: You can use the userContent.css file without change preferences (about:con
   }
 }
 
+const HUNE_NEW_TAB = "chrome://hune-pages/content/newtab.html";
+
 async function isResourceAvailable(url: string): Promise<boolean> {
   try {
     const response = await fetch(url);
@@ -412,46 +409,14 @@ async function isResourceAvailable(url: string): Promise<boolean> {
   }
 }
 
-// Only for dev build
 async function setupNoranekoNewTab(): Promise<void> {
   const { AboutNewTab } = ChromeUtils.importESModule(
     "resource:///modules/AboutNewTab.sys.mjs",
   );
-
-  if (
-    (await isResourceAvailable(
-      "chrome://noraneko-newtab/content/index.html",
-    )) === false
-  ) {
-    // Fallback for dev build about:newtab if file doesn't exist
-    AboutNewTab.newTabURL = launchDevPort.httpOrigin("newtab", "/");
-  }
-}
-
-async function checkNewtabUserPreference(): Promise<boolean> {
-  if (
-    (await isResourceAvailable(
-      "chrome://noraneko-newtab/content/index.html",
-    )) === false
-  ) {
-    // If chrome resource is missing, we might be in dev mode with localhost
-    // For specific check, we assume false here unless we want to check localhost too.
-    // However, the original code returned false if file check failed.
-    return false;
-  }
-
-  const result = Services.prefs.getStringPref(
-    "hune.design.configs",
-    undefined,
-  );
-
-  if (!result) {
-    return true;
-  }
-
-  const data = JSON.parse(result);
-
-  return !data.uiCustomization.disableFloorpStart;
+  // about:newtab is Hune's page (registered below): Ctrl+T, the button and
+  // the menu open it by that address, which the address bar and the tab
+  // titles know. Setting it also drops any leftover override.
+  AboutNewTab.newTabURL = "about:newtab";
 }
 
 /* Register Custom About Pages
@@ -492,27 +457,9 @@ const getCustomAboutPages = async (): Promise<Record<string, string>> => {
     if (available[i]) customAboutPages[name] = page;
   });
 
-  // Check and fallback for Dev Mode
-  if (!(await isResourceAvailable(customAboutPages.welcome))) {
-    customAboutPages.welcome = launchDevPort.httpOrigin("welcome", "/");
-  }
-
   // Hune: its own new tab page (hune/chrome/pages/newtab.html).
-  // Floorp's new tab is not packaged (dev server only).
-  const huneNewTab = "chrome://hune-pages/content/newtab.html";
-  if (await isResourceAvailable(huneNewTab)) {
-    customAboutPages["newtab"] = huneNewTab;
-    customAboutPages["home"] = huneNewTab;
-  } else if (await checkNewtabUserPreference()) {
-    customAboutPages["newtab"] = "chrome://noraneko-newtab/content/index.html";
-    customAboutPages["home"] = "chrome://noraneko-newtab/content/index.html";
-    // Fallback for newtab in about pages map (though AboutNewTab handles the actual newtab url)
-    if (!(await isResourceAvailable(customAboutPages["newtab"]))) {
-      const localhostNewTab = launchDevPort.httpOrigin("newtab", "/");
-      customAboutPages["newtab"] = localhostNewTab;
-      customAboutPages["home"] = localhostNewTab;
-    }
-  }
+  customAboutPages["newtab"] = HUNE_NEW_TAB;
+  customAboutPages["home"] = HUNE_NEW_TAB;
 
   return customAboutPages;
 };

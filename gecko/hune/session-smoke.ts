@@ -16,6 +16,7 @@
 // Writes _dist/hune-session-smoke/result.json.
 
 import * as path from "@std/path";
+import { isolatedEnv } from "./qa-sandbox.ts";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
 
 const ROOT = path.resolve(
@@ -62,6 +63,7 @@ Deno.writeTextFileSync(
 );
 
 const env: Record<string, string> = {
+  ...isolatedEnv(),
   MOZ_CRASHREPORTER_DISABLE: "1",
   MOZ_HEADLESS: "1",
   MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1", // chrome-context scripts

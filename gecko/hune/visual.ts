@@ -175,7 +175,7 @@ export function renderReport(run: Run): string {
     c.status === "changed"
   );
   const captured = run.shots.filter((s) => s.file);
-  const failed = run.shots.filter((s) => !s.file);
+  const failed = run.shots.filter((s) => !s.file || s.error);
   const withErrors = run.shots.filter((s) => s.huneErrors.length);
 
   const screens: Array<{ id: string; title: string; group: Group }> = [];
@@ -388,11 +388,55 @@ interface Ctx {
   settle: number;
 }
 
+/**
+ * What a screen must show to count as right. A screen of the `pages` group
+ * is always checked for an error page, a dev-server address and an empty
+ * page; `expect` adds what that screen needs. A failed expectation fails
+ * the bench like a crash does (the capture is kept to look at).
+ */
+export interface Expect {
+  /** Selector that must match in the page (content context). */
+  selector?: string;
+  /** Regular expression the matched element's text must satisfy. */
+  text?: string;
+  /** Regular expression the page's address must satisfy. */
+  url?: string;
+  /** Selector that must not match. */
+  absent?: string;
+  /** The screen is an error page on purpose. */
+  errorPage?: boolean;
+  /** No console error from Hune's own files while the screen is prepared. */
+  consoleClean?: boolean;
+}
+
+/** Content-context script: "" when the page is as expected, else why not. */
+export const EXPECT_SCRIPT = `
+  const e = arguments[0];
+  const why = [];
+  const href = location.href;
+  if (!e.errorPage && /^about:(neterror|certerror)/.test(href)) why.push("an error page: " + href);
+  if (/(localhost|127\\.0\\.0\\.1):51\\d\\d/.test(href)) why.push("a dev-server address: " + href);
+  if (e.url && !new RegExp(e.url).test(href)) why.push("address " + href + " does not match " + e.url);
+  if (!(document.body ?? document.documentElement).childElementCount) why.push("an empty page");
+  if (e.selector) {
+    const el = document.querySelector(e.selector);
+    if (!el) why.push("nothing matches " + e.selector);
+    else {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) why.push(e.selector + " has no size");
+      if (e.text && !new RegExp(e.text).test(el.textContent ?? "")) why.push(e.selector + " text does not match " + e.text);
+    }
+  }
+  if (e.absent && document.querySelector(e.absent)) why.push("found " + e.absent);
+  return why.join("; ");
+`;
+
 interface Screen {
   id: string;
   title: string;
   group: Group;
   prep: (c: Ctx) => Promise<void>;
+  expect?: Expect;
 }
 
 const DRAWN = "return document.readyState === 'complete' && " +
@@ -410,15 +454,23 @@ const IMPORT_DRAWN =
 /**
  * A hand-made Zen profile (no real data: an empty places.sqlite and a short
  * extensions.json) so the importer's extension offer shows in the captures.
- * It is written in the CI runner's own AppData, never on a desktop.
+ * It is written in a temporary folder that replaces this session's AppData
+ * and LocalAppData, never in the real ones (issue 57: the bench once
+ * overwrote a real Zen profiles.ini).
  */
 async function plantImportFixture(c: Ctx): Promise<void> {
-  if (!(Deno.env.get("GITHUB_ACTIONS") || Deno.env.get("CI") === "true")) {
-    return;
-  }
   await c.chrome(
     `return (async () => {
-     const root = PathUtils.join(Services.dirsvc.get("AppData", Ci.nsIFile).path, "zen");
+     const base = PathUtils.join(PathUtils.tempDir, "hune-visual-appdata-" + Date.now());
+     const root = PathUtils.join(base, "Roaming", "zen");
+     const local = PathUtils.join(base, "Local");
+     await IOUtils.makeDirectory(local, { createAncestors: true });
+     for (const [key, dirPath] of [["AppData", PathUtils.join(base, "Roaming")], ["LocalAppData", local]]) {
+       const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+       f.initWithPath(dirPath);
+       try { Services.dirsvc.undefine(key); } catch (_) { /* not cached yet */ }
+       Services.dirsvc.set(key, f);
+     }
      const dir = PathUtils.join(root, "Profiles", "hand.fixture");
      await IOUtils.makeDirectory(dir, { createAncestors: true });
      await IOUtils.writeUTF8(PathUtils.join(root, "profiles.ini"),
@@ -456,11 +508,13 @@ function pageScreen(
   url: string,
   ready = DRAWN,
   before?: (c: Ctx) => Promise<unknown>,
+  expect?: Expect,
 ): Screen {
   return {
     id,
     title,
     group: "pages",
+    expect,
     async prep(c) {
       await before?.(c);
       await c.open(url, ready);
@@ -760,6 +814,11 @@ const SCREENS: Screen[] = [
       "about:newtab",
       DRAWN,
       (c) => setPref(c, "hune.newtab.background", bg),
+      {
+        selector: "body.newtab main.home",
+        url: "^about:newtab",
+        consoleClean: true,
+      },
     )
   ),
   ...WELCOME_STEPS.map((s) =>
@@ -770,19 +829,29 @@ const SCREENS: Screen[] = [
       s === "import" ? IMPORT_DRAWN : DRAWN,
     )
   ),
-  pageScreen("history", "History", "about:history", LISTED, seedLibrary),
-  pageScreen("bookmarks", "Bookmarks", "about:bookmarks", LISTED, seedLibrary),
+  pageScreen("history", "History", "about:history", LISTED, seedLibrary, {
+    selector: ".hp-head h1",
+  }),
+  pageScreen("bookmarks", "Bookmarks", "about:bookmarks", LISTED, seedLibrary, {
+    selector: ".hp-head h1",
+  }),
   pageScreen("memory", "Memory (hune://memory)", "about:usage"),
   pageScreen("config", "hune://config", "about:config"),
   pageScreen(
     "error-cert",
     "Error page, certificate",
     "about:certerror?e=nssBadCert&u=https%3A//expired.example.org/&c=UTF-8&d=%20",
+    DRAWN,
+    undefined,
+    { errorPage: true },
   ),
   pageScreen(
     "error-network",
     "Error page, network",
     "about:neterror?e=dnsNotFound&u=https%3A//no-such-host.invalid/&c=UTF-8&d=%20",
+    DRAWN,
+    undefined,
+    { errorPage: true },
   ),
   pageScreen(
     "passwords",
@@ -1605,6 +1674,21 @@ async function closeOverlays(c: Ctx): Promise<void> {
   await sleep(300);
 }
 
+/** Why the screen is not what it should be ("" when it is). */
+async function checkExpect(c: Ctx, screen: Screen): Promise<string> {
+  if (screen.group !== "pages" && !screen.expect) return "";
+  try {
+    await c.m.setContext("content");
+    return String(
+      await c.m.executeScript(EXPECT_SCRIPT, [screen.expect ?? {}]),
+    );
+  } catch (e) {
+    return `could not read the page: ${e}`;
+  } finally {
+    await c.m.setContext("chrome");
+  }
+}
+
 async function capture(
   out: string,
   c: Ctx,
@@ -1615,6 +1699,8 @@ async function capture(
   const since = await c.chrome("return Date.now();") as number;
   const file = path.join("shots", name);
   let error: string | undefined;
+  let problem = "";
+  let shot = false;
   try {
     await within(90_000, screen.prep(c));
     await c.m.setContext("chrome");
@@ -1633,6 +1719,7 @@ async function capture(
       await poll(busy, (b) => !b, 20);
     }
     await sleep(c.settle);
+    problem = await checkExpect(c, screen);
     await maskProfiles(c);
     if (popupMode) {
       const rect = await c.m.send("WebDriver:GetWindowRect") as Rect;
@@ -1645,6 +1732,7 @@ async function capture(
         await c.m.takeScreenshot({ full: false }),
       );
     }
+    shot = true;
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
   }
@@ -1653,8 +1741,12 @@ async function capture(
     /chrome:\/\/hune|resource:\/\/hune-|hune-(theme|spaces|pages|mods|glance|layout)|\/hune\/chrome\/|\[hune/i
       .test(`${e.source} ${e.message}`)
   );
+  if (!problem && screen.expect?.consoleClean && hune.length) {
+    problem = `console error from Hune: ${hune[0].message}`;
+  }
+  if (problem && !error) error = `expected: ${problem}`;
   return {
-    file: error ? "" : file,
+    file: shot ? file : "",
     ...(error ? { error } : {}),
     huneErrors: hune.map((e) => `${e.message} (${e.source})`),
     otherErrors: errors.filter((e) => !hune.includes(e)).slice(0, 5).map((e) =>
@@ -2144,7 +2236,7 @@ async function finish(
 
   const captured = shots.filter((s) => s.file).length;
   const failed = shots.filter((s) =>
-    !s.file && (s.group !== "popups" || popupsOn) &&
+    (!s.file || s.error) && (s.group !== "popups" || popupsOn) &&
     s.screen !== "default-reminder"
   );
   const changed = Object.values(run.changes).filter((c) =>

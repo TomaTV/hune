@@ -11,6 +11,7 @@
 // Writes _dist/hune-netlog/{moz.log*,hosts.json}.
 
 import * as path from "@std/path";
+import { isolatedEnv } from "./qa-sandbox.ts";
 import { existsSync } from "@std/fs";
 
 const ROOT = path.resolve(
@@ -43,6 +44,7 @@ if (Deno.args.includes("--headless")) args.unshift("--headless");
 const child = new Deno.Command(exe, {
   args,
   env: {
+    ...isolatedEnv(),
     HOME: home,
     MOZ_LOG: "timestamp,nsHttp:3,nsHostResolver:3",
     MOZ_LOG_FILE: logFile,

@@ -201,6 +201,8 @@ const SKIP_FILES = [
   "docs/rename.md",
   // Lists the old prefixes on purpose: no pref may carry them in a fresh build.
   "hune/qa.ts",
+  "hune/qa-onboarding.ts",
+  "hune/qa-system.ts",
   // Runs code taken from a runtime patch, which keeps Floorp's names until
   // package.ts renames them in the patched runtime.
   "tools/src/workspace_external_containers_patch.test.ts",

@@ -16,6 +16,7 @@
 //   cmd /c start /belownormal /b /wait deno run -A hune/measure.ts ...
 
 import * as path from "@std/path";
+import { isolatedEnv } from "./qa-sandbox.ts";
 import { MarionetteClient } from "../tools/src/browser_connector.ts";
 
 function arg(name: string, fallback: string): string {
@@ -68,6 +69,7 @@ async function start(profile: string): Promise<Browser> {
   const child = new Deno.Command(exe, {
     args: ["--headless", "--marionette", "--no-remote", "-profile", profile],
     env: {
+      ...isolatedEnv(),
       MOZ_CRASHREPORTER_DISABLE: "1",
       MOZ_HEADLESS: "1",
       MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1",
