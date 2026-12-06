@@ -5,8 +5,10 @@ T11, T12 and T5b merged). Every capture of the visual bench (day and night,
 1x and 2x) was compared with its mock-up in `design/refonte/shots/`.
 
 - **Bench runs.** English run 47602272763 (before the fixes below) and
-  French run (`-f lang=fr-FR`) 47607915352, then the final run (link in the
-  report of the task). The French run is the one read for leftover English.
+  French run (`-f lang=fr-FR`) 47607915352, and the final run 47611680804
+  (French, green: 356 captures, 95 screens, 0 failed, 0 Hune console error),
+  which is the new baseline. The French runs are the ones read for leftover
+  English.
 - **How the comparison was made.** Day captures at 1x were put beside the
   mock-up of the same screen (the mock-ups are French) and read by eye.
   Night and 2x captures were not read one by one: they were spot-checked
@@ -118,6 +120,9 @@ Read on the captures of `-f lang=fr-FR` (run 47607915352). Each line is a
 string the French page still shows in English; the 10 other languages were
 not read. T9 owns the locale files.
 
+- **Settings, appearance:** "On the left", "On the right", "On top",
+  "On the side", "Left", "Centre", "Right", "Normal", "Reduced", "Hidden",
+  "Fast", "Soft" (the segmented controls), "Customise...".
 - **Settings, privacy:** "Keep history" (select), "Clear..." (button),
   "Location", "What a site gets when it asks. Ask: you choose each time.",
   "Camera", "Ask each site" (the permission selects).
@@ -144,7 +149,9 @@ not read. T9 owns the locale files.
   shards: 2 of 4 in each earlier run. The cause is a session whose web
   content process never starts; every local page of that session waits.
   The bench now loads one local page first and starts a new session if it
-  is not drawn in 40 s (the French run restarted 2 sessions, once each).
+  is not drawn in 40 s. The final run restarted 2 of 4 sessions once each
+  (no page reload was needed after that): the cause is not removed, the
+  bench recovers from it.
 - Marionette not opening its port on the runner: three start attempts, each
   with a new profile.
 - Menus and panels come from the runner's screen; they are captured at 100 %
