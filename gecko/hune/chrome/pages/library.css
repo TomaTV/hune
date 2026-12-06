@@ -301,7 +301,8 @@ html.ui body.hp-page {
   font: 400 var(--t-body)/var(--l-body) var(--font-sans);
 }
 
-.hp-page .hp-inner { width: 100%; max-width: 760px; }
+/* base.css centres a narrow `main` as a column: the library pages fill their width. */
+.hp-page .hp-inner { display: block; width: 100%; margin-top: 0; max-width: 760px; }
 .hp-page .drow .time { white-space: nowrap; }
 .hp-page .hp-head p { max-width: 46ch; }
 .hp-page .hp-inner.wide { width: 100%; max-width: 860px; }
