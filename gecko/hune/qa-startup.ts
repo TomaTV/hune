@@ -50,19 +50,21 @@ interface Opened {
   opened: boolean;
   at2s: string;
   at8s: string;
+  /** Firefox does nothing on an empty history: no tab is not a failure. */
+  optional: boolean;
 }
 
 /** Each real entry point, then the address of the tab it left, at 2 s and 8 s. */
 async function entryPoints(m: MarionetteClient): Promise<Opened[]> {
   await m.setContext("chrome");
   const out: Opened[] = [];
-  const actions: [string, string][] = [
-    ["Ctrl+T", CTRL_T],
-    ["the New tab button", NEW_TAB_BUTTON],
-    ["the menu's New tab", MENU_NEW_TAB],
-    ["Ctrl+Shift+T on an empty history", CTRL_SHIFT_T],
+  const actions: [string, string, boolean][] = [
+    ["Ctrl+T", CTRL_T, false],
+    ["the New tab button", NEW_TAB_BUTTON, false],
+    ["the menu's New tab", MENU_NEW_TAB, false],
+    ["Ctrl+Shift+T on an empty history", CTRL_SHIFT_T, true],
   ];
-  for (const [how, script] of actions) {
+  for (const [how, script, optional] of actions) {
     await m.executeScript(
       "try { while (gBrowser.tabs.length > 1) gBrowser.removeTab(gBrowser.tabs[gBrowser.tabs.length - 1], { animate: false }); gBrowser.selectedTab = gBrowser.tabs[0]; } catch (e) { return String(e); } return '';",
     );
@@ -79,7 +81,7 @@ async function entryPoints(m: MarionetteClient): Promise<Opened[]> {
     const at2s = opened ? String(await m.executeScript(SELECTED_URL)) : "";
     await sleep(6000);
     const at8s = opened ? String(await m.executeScript(SELECTED_URL)) : "";
-    out.push({ how, opened, at2s, at8s });
+    out.push({ how, opened, at2s, at8s, optional });
   }
   return out;
 }
@@ -100,6 +102,7 @@ function judge(
     ));
   }
   for (const o of opened) {
+    if (!o.opened && o.optional) continue;
     const why = !o.opened ? "opened no tab" : badNewTabUrl(o.at2s) ||
       badNewTabUrl(o.at8s);
     if (why) {
