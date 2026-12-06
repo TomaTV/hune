@@ -19,10 +19,7 @@ globalThis.HuneLocales.ar = {
   // welcome
   "Welcome to Hune": "مرحبًا بك في Hune",
   "Steps": "الخطوات",
-  "A browser as light as the wind: fast, calm, and private by default.":
-    "متصفح خفيف كالريح: سريع وهادئ ويحمي خصوصيتك افتراضيًا.",
   "Appearance": "المظهر",
-  "Follow the system": "حسب النظام",
   "Day": "نهار",
   "Night": "ليل",
   "Bring your things": "أحضر أغراضك",
@@ -33,52 +30,25 @@ globalThis.HuneLocales.ar = {
   "Import…": "استيراد…",
   "No other browser found on this computer.":
     "لم يُعثر على متصفح آخر على هذا الحاسوب.",
-  "Private by default": "خصوصية افتراضيًا",
-  "No telemetry": "لا قياس عن بعد",
-  ", no studies, no sponsored content.":
-    "، لا دراسات، لا محتوى مموّل.",
   "HTTPS only": "HTTPS فقط",
-  ": Hune asks before opening a page without encryption.":
-    ": يسألك Hune قبل فتح صفحة غير مشفرة.",
-  "DRM off": "DRM معطّل",
-  ": turn it on in settings if a streaming site needs it.":
-    ": فعّله من الإعدادات إن احتاجه موقع بث.",
   "Search engine": "محرك البحث",
   "Search suggestions are off: nothing you type is sent before you press Enter.":
     "اقتراحات البحث معطّلة: لا يُرسل شيء مما تكتبه قبل أن تضغط Enter.",
-  "Your layout": "تخطيطك",
   "Layout": "التخطيط",
   "Sidebar": "الشريط الجانبي",
-  "Tabs on the left, address bar on top.":
-    "الألسنة على اليسار، وشريط العناوين في الأعلى.",
   "Compact": "مضغوط",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "الصفحة فقط. تعود الألسنة وشريط العناوين عند حافة النافذة. Ctrl+B.",
   "Spaces": "المساحات",
-  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
-    "افصل العمل عن الباقي. لكل مساحة ألسنتها؛ بدّل بينها من أسفل اليسار.",
   "First space": "المساحة الأولى",
-  "Second space": "المساحة الثانية",
-  "Work (optional)": "العمل (اختياري)",
   "Personal": "الشخصي",
   "Make Hune your browser?": "أتجعل Hune متصفحك؟",
-  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
-    "ستُفتح هنا الروابط من التطبيقات الأخرى. يعرض Windows صفحة إعداداته الخاصة؛ ولن يسألك Hune إلا هذه المرة.",
   "Make Hune the default": "اجعل Hune المتصفح المبدئي",
-  "Hune is already your default browser.":
-    "Hune هو متصفحك المبدئي بالفعل.",
   "Windows' default apps page is open: pick Hune there.":
     "صفحة التطبيقات الافتراضية في Windows مفتوحة: اختر Hune منها.",
-  "This build cannot register itself; use the installed version.":
-    "لا يمكن لهذه النسخة أن تسجّل نفسها؛ استخدم النسخة المثبّتة.",
   "All set": "كل شيء جاهز",
-  "Run this again any time: type": "يمكنك إعادة هذا متى شئت: اكتب",
   "in the address bar.": "في شريط العناوين.",
   "Skip": "تخطَّ",
   "Back": "رجوع",
   "Continue": "متابعة",
-  "Get started": "لنبدأ",
-  "Start browsing": "ابدأ التصفح",
 
   // settings
   "Settings": "الإعدادات",
@@ -102,8 +72,6 @@ globalThis.HuneLocales.ar = {
   "Use the installed version for this.":
     "استخدم النسخة المثبّتة لهذا الغرض.",
   "Welcome tour": "جولة الترحيب",
-  "Theme, import, search engine, layout and spaces, again.":
-    "السمة والاستيراد ومحرك البحث والتخطيط والمساحات، من جديد.",
   "Run it again": "أعد الجولة",
   "Language": "اللغة",
   "Automatic": "تلقائي",
@@ -112,14 +80,10 @@ globalThis.HuneLocales.ar = {
   "Next space": "المساحة التالية",
   "Previous space": "المساحة السابقة",
   "Compact mode": "الوضع المضغوط",
-  "Tabs in a sidebar": "الألسنة في شريط جانبي",
-  "Off puts the tabs back in a row at the top.":
-    "عند التعطيل تعود الألسنة صفًّا في الأعلى.",
   "Search": "البحث",
   "Search suggestions": "اقتراحات البحث",
   "Off: nothing you type is sent before you press Enter.":
     "معطّلة: لا يُرسل شيء مما تكتبه قبل أن تضغط Enter.",
-  "Keyword shortcuts": "اختصارات الكلمات المفتاحية",
   "Type a keyword before your search to use another engine.":
     "اكتب كلمة مفتاحية قبل بحثك لاستخدام محرك آخر.",
   "Edit": "تحرير",
@@ -143,8 +107,6 @@ globalThis.HuneLocales.ar = {
   "Off by default. Some streaming sites need it.":
     "معطّل افتراضيًا. تحتاجه بعض مواقع البث.",
   "Site permissions": "تصاريح المواقع",
-  "Camera, microphone, location, notifications.":
-    "الكاميرا والميكروفون والموقع والتنبيهات.",
   "Manage": "إدارة",
   "Tabs & spaces": "الألسنة والمساحات",
   "Put inactive tabs to sleep": "نوّم الألسنة غير النشطة",
@@ -154,8 +116,6 @@ globalThis.HuneLocales.ar = {
   "30 min": "30 دقيقة",
   "1 hour": "ساعة واحدة",
   "Never": "أبدًا",
-  "Ctrl+Tab in recently used order": "Ctrl+Tab حسب ترتيب الاستخدام الأخير",
-  "With previews of the tabs.": "مع معاينة للألسنة.",
   "Passwords": "كلمات السر",
   "Offer to save passwords": "اعرض حفظ كلمات السر",
   "Stored on this device only.": "تُخزَّن على هذا الجهاز فقط.",
@@ -164,10 +124,8 @@ globalThis.HuneLocales.ar = {
     "كلمة السر الرئيسية، والاستيراد والتصدير بصيغة CSV.",
   "Open": "افتح",
   "Downloads": "التنزيلات",
-  "Ask where to save each file": "اسأل أين يُحفظ كل ملف",
   "Downloads folder": "مجلد التنزيلات",
   "Change": "غيّر",
-  "Extensions & mods": "الامتدادات والتعديلات",
   "Extensions": "الامتدادات",
   "Shortcuts": "الاختصارات",
   "Keyboard shortcuts": "اختصارات لوحة المفاتيح",
@@ -188,14 +146,6 @@ globalThis.HuneLocales.ar = {
     "لا تعديلات بعد. أضف واحدًا أدناه أو ضع ملف ‎.css في مجلد التعديلات.",
   "Interface": "الواجهة",
   "Sites": "المواقع",
-  "Quiet tabs": "ألسنة هادئة",
-  "Close buttons only on the selected tab and the one under the pointer.":
-    "أزرار الإغلاق على اللسان المحدد وعلى اللسان تحت المؤشر فقط.",
-  "No day headings": "بلا عناوين للأيام",
-  "Hide “Today” and “Earlier” in the tab list.":
-    "يُخفي «اليوم» و«سابقًا» في قائمة الألسنة.",
-  "Thin scrollbars": "أشرطة تمرير رفيعة",
-  "Thin scrollbars on every site.": "أشرطة تمرير رفيعة في كل المواقع.",
   "Add": "أضف",
   "Added": "أُضيف",
   "About": "عن Hune",
@@ -229,7 +179,6 @@ globalThis.HuneLocales.ar = {
   "Add Note": "إضافة ملاحظة",
   "Add to Split View": "إضافة إلى العرض المقسّم",
   "Asleep": "في وضع السكون",
-  "Asleep tabs keep their place and give their memory back; they wake when you open them.": "تحتفظ علامات التبويب في وضع السكون بمكانها وتحرّر ذاكرتها، وتستيقظ عند فتحها.",
   "Block ads (uBlock Origin)": "حظر الإعلانات (uBlock Origin)",
   "Bookmark Link…": "إضافة الرابط إلى الإشارات المرجعية…",
   "Bookmark Tab": "إضافة علامة التبويب إلى الإشارات المرجعية",
@@ -271,27 +220,22 @@ globalThis.HuneLocales.ar = {
   "Move Tab to Another Space": "نقل علامة التبويب إلى مساحة أخرى",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "لا يُرسل إلا اسم المدينة التي تكتبها، إلى Open-Meteo، مرة كل 30 دقيقة على الأكثر.",
   "Open Link in Another Space": "فتح الرابط في مساحة أخرى",
-  "Open Link in External Browser": "فتح الرابط في متصفح خارجي",
   "Open Link in New Container Tab": "فتح الرابط في علامة تبويب حاوية جديدة",
   "Open Link in New Private Window": "فتح الرابط في نافذة خاصة جديدة",
   "Open Link in New Tab": "فتح الرابط في علامة تبويب جديدة",
   "Open Link in New Window": "فتح الرابط في نافذة جديدة",
   "Open Link in Split View": "فتح الرابط في العرض المقسّم",
-  "Open Tab in External Browser": "فتح علامة التبويب في متصفح خارجي",
   "Open in New Container Tab": "فتح في علامة تبويب حاوية جديدة",
-  "Open in Private Container": "فتح في حاوية خاصة",
   "Page menu": "قائمة الصفحة",
   "Partly cloudy": "غائم جزئيًا",
   "Preview Link": "معاينة الرابط",
   "Print Selection…": "طباعة التحديد…",
   "Put Tab to Sleep": "إدخال علامة التبويب في وضع السكون",
-  "Put the other tabs to sleep": "إدخال علامات التبويب الأخرى في وضع السكون",
   "Put to sleep": "إدخال في وضع السكون",
   "Quick search in a new tab": "بحث سريع في علامة تبويب جديدة",
   "Rain": "مطر",
   "Recent pages": "الصفحات الأخيرة",
   "Recently closed": "المغلقة مؤخرًا",
-  "Reopen in Private Container": "إعادة الفتح في حاوية خاصة",
   "Save Link As…": "حفظ الرابط باسم…",
   "Save Page As…": "حفظ الصفحة باسم…",
   "Select All Tabs": "تحديد كل علامات التبويب",
@@ -303,7 +247,6 @@ globalThis.HuneLocales.ar = {
   "Snow": "ثلج",
   "Tab menu": "قائمة علامة التبويب",
   "Tabs asleep": "علامات تبويب في وضع السكون",
-  "Tabs awake": "علامات تبويب نشطة",
   "Take Screenshot": "أخذ لقطة شاشة",
   "The menu of a right click on a page, a link or an image.": "القائمة التي تظهر عند النقر بزر الفأرة الأيمن على صفحة أو رابط أو صورة.",
   "The menu of a right click on a tab.": "القائمة التي تظهر عند النقر بزر الفأرة الأيمن على علامة تبويب.",
@@ -384,8 +327,6 @@ globalThis.HuneLocales.ar = {
     "اختر ملف علامات",
   "Choose the exported passwords":
     "اختر كلمات المرور المصدّرة",
-  "No file chosen":
-    "لم يُختر أي ملف",
   "Could not be read. Close the browser and try again.":
     "تعذّرت القراءة. أغلق المتصفح وحاول مجددًا.",
   "Something went wrong.":
@@ -402,14 +343,10 @@ globalThis.HuneLocales.ar = {
     "تعذّر حذفه؛ احذفه بنفسك.",
   "Compact mode hides":
     "يُخفي الوضع المضغوط",
-  "Both bars":
-    "الشريطين",
   "Top bar":
     "الشريط العلوي",
   "Tabs":
     "الألسنة",
-  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
-    "مساحة أكبر للصفحة: يعود المخفي عند حافة النافذة. Ctrl+B.",
   "Fold old sleeping tabs":
     "طيّ الألسنة النائمة القديمة",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
@@ -426,8 +363,6 @@ globalThis.HuneLocales.ar = {
   // wallpaper (settings, new tab)
   "Wallpaper":
     "الخلفية",
-  "New tab background":
-    "خلفية علامة التبويب الجديدة",
   "Shown on the new tab page only.":
     "تظهر في صفحة علامة التبويب الجديدة فقط.",
   "Hune deserts":
@@ -478,10 +413,6 @@ globalThis.HuneLocales.ar = {
     "إبقاء هذا الموقع مستيقظًا",
   "Let this site sleep":
     "السماح لهذا الموقع بالنوم",
-  "and 1 tab put to sleep automatically":
-    "وتبويب واحد وُضع في وضع النوم تلقائيًا",
-  "and {n} tabs put to sleep automatically":
-    "و{n} تبويبات وُضعت في وضع النوم تلقائيًا",
   "Given back by sleeping tabs since Hune started, measured":
     "ما أعادته التبويبات النائمة منذ تشغيل Hune، مقيس",
   "Turn off":
@@ -500,12 +431,6 @@ globalThis.HuneLocales.ar = {
     "الصفحات التي تستخدم مفتاحًا بنفسها تحتفظ به (رابط في محرر، خط عريض).",
 
   // uBlock Origin on demand, recommended search engine (2026-12-04)
-  "Trackers blocked":
-    "حجب المتتبعات",
-  "by strict tracking protection.":
-    "بالحماية الصارمة من التتبع.",
-  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
-    "يُنزَّل من addons.mozilla.org عند الانتهاء. يمكنك تغييره في أي وقت من الإعدادات.",
   "Recommended":
     "موصى به",
   "Installing…":
@@ -596,10 +521,6 @@ globalThis.HuneLocales.ar = {
     "لا يمكن نقل إضافات Chromium هذه إلى Hune. ابحث عن الإضافات نفسها في addons.mozilla.org.",
   "Pause videos when you change space":
     "إيقاف الفيديو مؤقتًا عند تغيير المساحة",
-  "The videos of the space you leave pause. Music keeps playing.":
-    "يتوقف الفيديو مؤقتًا في المساحة التي تغادرها. تستمر الموسيقى في التشغيل.",
-  "Floating video when you change tab":
-    "فيديو عائم عند تغيير علامة التبويب",
   "A playing video moves to a small floating player when you go to another tab.":
     "ينتقل الفيديو قيد التشغيل إلى مشغّل عائم صغير عند الانتقال إلى علامة تبويب أخرى.",
 };

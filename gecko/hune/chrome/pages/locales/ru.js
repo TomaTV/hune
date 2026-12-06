@@ -19,10 +19,7 @@ globalThis.HuneLocales.ru = {
   // welcome
   "Welcome to Hune": "Добро пожаловать в Hune",
   "Steps": "Шаги",
-  "A browser as light as the wind: fast, calm, and private by default.":
-    "Браузер лёгкий, как ветер: быстрый, спокойный и приватный по умолчанию.",
   "Appearance": "Внешний вид",
-  "Follow the system": "Как в системе",
   "Day": "День",
   "Night": "Ночь",
   "Bring your things": "Возьмите своё с собой",
@@ -33,52 +30,25 @@ globalThis.HuneLocales.ru = {
   "Import…": "Импортировать…",
   "No other browser found on this computer.":
     "Других браузеров на этом компьютере не найдено.",
-  "Private by default": "Приватность по умолчанию",
-  "No telemetry": "Никакой телеметрии",
-  ", no studies, no sponsored content.":
-    ", никаких исследований, никакого спонсорского контента.",
   "HTTPS only": "Только HTTPS",
-  ": Hune asks before opening a page without encryption.":
-    ": Hune спросит, прежде чем открыть страницу без шифрования.",
-  "DRM off": "DRM выключен",
-  ": turn it on in settings if a streaming site needs it.":
-    ": включите его в настройках, если он нужен сайту с видео.",
   "Search engine": "Поисковая система",
   "Search suggestions are off: nothing you type is sent before you press Enter.":
     "Поисковые подсказки выключены: ничего из того, что вы вводите, не отправляется до нажатия Enter.",
-  "Your layout": "Ваша компоновка",
   "Layout": "Компоновка",
   "Sidebar": "Боковая панель",
-  "Tabs on the left, address bar on top.":
-    "Вкладки слева, адресная строка сверху.",
   "Compact": "Компактно",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "Только страница. Вкладки и адресная строка появляются у края окна. Ctrl+B.",
   "Spaces": "Пространства",
-  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
-    "Отделите работу от остального. У каждого пространства свои вкладки; переключайтесь внизу слева.",
   "First space": "Первое пространство",
-  "Second space": "Второе пространство",
-  "Work (optional)": "Работа (необязательно)",
   "Personal": "Личное",
   "Make Hune your browser?": "Сделать Hune вашим браузером?",
-  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
-    "Ссылки из других приложений будут открываться здесь. Windows покажет свою страницу настроек; Hune спрашивает только один раз.",
   "Make Hune the default": "Сделать Hune браузером по умолчанию",
-  "Hune is already your default browser.":
-    "Hune уже ваш браузер по умолчанию.",
   "Windows' default apps page is open: pick Hune there.":
     "Открыта страница приложений по умолчанию Windows: выберите там Hune.",
-  "This build cannot register itself; use the installed version.":
-    "Эта сборка не может зарегистрироваться; используйте установленную версию.",
   "All set": "Всё готово",
-  "Run this again any time: type": "Это можно повторить в любой момент: введите",
   "in the address bar.": "в адресной строке.",
   "Skip": "Пропустить",
   "Back": "Назад",
   "Continue": "Продолжить",
-  "Get started": "Начать",
-  "Start browsing": "Начать работу",
 
   // settings
   "Settings": "Настройки",
@@ -102,8 +72,6 @@ globalThis.HuneLocales.ru = {
   "Use the installed version for this.":
     "Для этого используйте установленную версию.",
   "Welcome tour": "Знакомство",
-  "Theme, import, search engine, layout and spaces, again.":
-    "Тема, импорт, поисковая система, компоновка и пространства — ещё раз.",
   "Run it again": "Пройти снова",
   "Language": "Язык",
   "Automatic": "Автоматически",
@@ -112,14 +80,10 @@ globalThis.HuneLocales.ru = {
   "Next space": "Следующее пространство",
   "Previous space": "Предыдущее пространство",
   "Compact mode": "Компактный режим",
-  "Tabs in a sidebar": "Вкладки на боковой панели",
-  "Off puts the tabs back in a row at the top.":
-    "Если выключено, вкладки возвращаются в ряд сверху.",
   "Search": "Поиск",
   "Search suggestions": "Поисковые подсказки",
   "Off: nothing you type is sent before you press Enter.":
     "Выключены: ничего из того, что вы вводите, не отправляется до нажатия Enter.",
-  "Keyword shortcuts": "Ключевые слова",
   "Type a keyword before your search to use another engine.":
     "Введите ключевое слово перед запросом, чтобы искать в другой системе.",
   "Edit": "Изменить",
@@ -143,8 +107,6 @@ globalThis.HuneLocales.ru = {
   "Off by default. Some streaming sites need it.":
     "По умолчанию выключено. Некоторым сайтам с видео это нужно.",
   "Site permissions": "Разрешения сайтов",
-  "Camera, microphone, location, notifications.":
-    "Камера, микрофон, местоположение, уведомления.",
   "Manage": "Управление",
   "Tabs & spaces": "Вкладки и пространства",
   "Put inactive tabs to sleep": "Усыплять неактивные вкладки",
@@ -154,8 +116,6 @@ globalThis.HuneLocales.ru = {
   "30 min": "30 мин",
   "1 hour": "1 час",
   "Never": "Никогда",
-  "Ctrl+Tab in recently used order": "Ctrl+Tab в порядке недавнего использования",
-  "With previews of the tabs.": "С миниатюрами вкладок.",
   "Passwords": "Пароли",
   "Offer to save passwords": "Предлагать сохранять пароли",
   "Stored on this device only.": "Хранятся только на этом устройстве.",
@@ -164,10 +124,8 @@ globalThis.HuneLocales.ru = {
     "Основной пароль, импорт и экспорт в CSV.",
   "Open": "Открыть",
   "Downloads": "Загрузки",
-  "Ask where to save each file": "Спрашивать, куда сохранять каждый файл",
   "Downloads folder": "Папка загрузок",
   "Change": "Изменить",
-  "Extensions & mods": "Расширения и моды",
   "Extensions": "Расширения",
   "Shortcuts": "Сочетания клавиш",
   "Keyboard shortcuts": "Сочетания клавиш",
@@ -188,14 +146,6 @@ globalThis.HuneLocales.ru = {
     "Модов пока нет. Добавьте мод ниже или положите файл .css в папку модов.",
   "Interface": "Интерфейс",
   "Sites": "Сайты",
-  "Quiet tabs": "Тихие вкладки",
-  "Close buttons only on the selected tab and the one under the pointer.":
-    "Кнопки закрытия только на выбранной вкладке и на вкладке под указателем.",
-  "No day headings": "Без заголовков дней",
-  "Hide “Today” and “Earlier” in the tab list.":
-    "Скрывает «Сегодня» и «Ранее» в списке вкладок.",
-  "Thin scrollbars": "Тонкие полосы прокрутки",
-  "Thin scrollbars on every site.": "Тонкие полосы прокрутки на всех сайтах.",
   "Add": "Добавить",
   "Added": "Добавлено",
   "About": "О программе",
@@ -229,7 +179,6 @@ globalThis.HuneLocales.ru = {
   "Add Note": "Добавить заметку",
   "Add to Split View": "Добавить в разделённый вид",
   "Asleep": "В спящем режиме",
-  "Asleep tabs keep their place and give their memory back; they wake when you open them.": "Спящие вкладки сохраняют своё место и освобождают память; они просыпаются, когда вы их открываете.",
   "Block ads (uBlock Origin)": "Блокировать рекламу (uBlock Origin)",
   "Bookmark Link…": "Добавить ссылку в закладки…",
   "Bookmark Tab": "Добавить вкладку в закладки",
@@ -271,27 +220,22 @@ globalThis.HuneLocales.ru = {
   "Move Tab to Another Space": "Переместить вкладку в другое пространство",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "Отправляется только введённый вами город, в Open-Meteo, не чаще раза в 30 минут.",
   "Open Link in Another Space": "Открыть ссылку в другом пространстве",
-  "Open Link in External Browser": "Открыть ссылку во внешнем браузере",
   "Open Link in New Container Tab": "Открыть ссылку в новой вкладке в контейнере",
   "Open Link in New Private Window": "Открыть ссылку в новом приватном окне",
   "Open Link in New Tab": "Открыть ссылку в новой вкладке",
   "Open Link in New Window": "Открыть ссылку в новом окне",
   "Open Link in Split View": "Открыть ссылку в разделённом виде",
-  "Open Tab in External Browser": "Открыть вкладку во внешнем браузере",
   "Open in New Container Tab": "Открыть в новой вкладке в контейнере",
-  "Open in Private Container": "Открыть в приватном контейнере",
   "Page menu": "Меню страницы",
   "Partly cloudy": "Переменная облачность",
   "Preview Link": "Предпросмотр ссылки",
   "Print Selection…": "Печать выделенного…",
   "Put Tab to Sleep": "Усыпить вкладку",
-  "Put the other tabs to sleep": "Усыпить остальные вкладки",
   "Put to sleep": "Усыпить",
   "Quick search in a new tab": "Быстрый поиск в новой вкладке",
   "Rain": "Дождь",
   "Recent pages": "Недавние страницы",
   "Recently closed": "Недавно закрытые",
-  "Reopen in Private Container": "Переоткрыть в приватном контейнере",
   "Save Link As…": "Сохранить объект как…",
   "Save Page As…": "Сохранить страницу как…",
   "Select All Tabs": "Выбрать все вкладки",
@@ -303,7 +247,6 @@ globalThis.HuneLocales.ru = {
   "Snow": "Снег",
   "Tab menu": "Меню вкладки",
   "Tabs asleep": "Спящие вкладки",
-  "Tabs awake": "Активные вкладки",
   "Take Screenshot": "Сделать снимок экрана",
   "The menu of a right click on a page, a link or an image.": "Меню правого щелчка по странице, ссылке или изображению.",
   "The menu of a right click on a tab.": "Меню правого щелчка по вкладке.",
@@ -384,8 +327,6 @@ globalThis.HuneLocales.ru = {
     "Выбрать файл закладок",
   "Choose the exported passwords":
     "Выбрать экспортированные пароли",
-  "No file chosen":
-    "Файл не выбран",
   "Could not be read. Close the browser and try again.":
     "Не удалось прочитать. Закройте браузер и попробуйте снова.",
   "Something went wrong.":
@@ -402,14 +343,10 @@ globalThis.HuneLocales.ru = {
     "Не удалось удалить; удалите его сами.",
   "Compact mode hides":
     "Компактный режим скрывает",
-  "Both bars":
-    "Обе панели",
   "Top bar":
     "Верхнюю панель",
   "Tabs":
     "Вкладки",
-  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
-    "Больше места для страницы: скрытое возвращается у края окна. Ctrl+B.",
   "Fold old sleeping tabs":
     "Сворачивать старые спящие вкладки",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
@@ -426,8 +363,6 @@ globalThis.HuneLocales.ru = {
   // wallpaper (settings, new tab)
   "Wallpaper":
     "Обои",
-  "New tab background":
-    "Фон новой вкладки",
   "Shown on the new tab page only.":
     "Показывается только на странице новой вкладки.",
   "Hune deserts":
@@ -478,10 +413,6 @@ globalThis.HuneLocales.ru = {
     "Не давать этому сайту засыпать",
   "Let this site sleep":
     "Разрешить этому сайту засыпать",
-  "and 1 tab put to sleep automatically":
-    "и вкладок, усыплённых автоматически: 1",
-  "and {n} tabs put to sleep automatically":
-    "и вкладок, усыплённых автоматически: {n}",
   "Given back by sleeping tabs since Hune started, measured":
     "Освобождено спящими вкладками с запуска Hune, измерено",
   "Turn off":
@@ -500,12 +431,6 @@ globalThis.HuneLocales.ru = {
     "Страницы, которые сами используют клавишу, сохраняют её (ссылка в редакторе, жирный).",
 
   // uBlock Origin on demand, recommended search engine (2026-12-04)
-  "Trackers blocked":
-    "Трекеры блокируются",
-  "by strict tracking protection.":
-    "строгой защитой от отслеживания.",
-  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
-    "Загружается с addons.mozilla.org в конце. Это можно изменить в любой момент в настройках.",
   "Recommended":
     "Рекомендуется",
   "Installing…":
@@ -597,10 +522,6 @@ globalThis.HuneLocales.ru = {
     "Эти расширения Chromium нельзя перенести в Hune. Поищите такие же на addons.mozilla.org.",
   "Pause videos when you change space":
     "Ставить видео на паузу при смене пространства",
-  "The videos of the space you leave pause. Music keeps playing.":
-    "Видео в пространстве, которое вы покидаете, ставятся на паузу. Музыка продолжает играть.",
-  "Floating video when you change tab":
-    "Плавающее видео при смене вкладки",
   "A playing video moves to a small floating player when you go to another tab.":
     "Воспроизводимое видео переходит в маленький плавающий плеер, когда вы переходите на другую вкладку.",
 };

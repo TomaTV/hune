@@ -19,10 +19,7 @@ globalThis.HuneLocales.ja = {
   // welcome
   "Welcome to Hune": "Hune へようこそ",
   "Steps": "ステップ",
-  "A browser as light as the wind: fast, calm, and private by default.":
-    "風のように軽いブラウザー。速く、静かで、最初からプライベートです。",
   "Appearance": "外観",
-  "Follow the system": "システムに合わせる",
   "Day": "昼",
   "Night": "夜",
   "Bring your things": "データを持ってくる",
@@ -33,52 +30,25 @@ globalThis.HuneLocales.ja = {
   "Import…": "インポート…",
   "No other browser found on this computer.":
     "このコンピューターには他のブラウザーが見つかりません。",
-  "Private by default": "最初からプライベート",
-  "No telemetry": "テレメトリーなし",
-  ", no studies, no sponsored content.":
-    "。調査もスポンサーコンテンツもありません。",
   "HTTPS only": "HTTPS のみ",
-  ": Hune asks before opening a page without encryption.":
-    "：暗号化されていないページを開く前に Hune が確認します。",
-  "DRM off": "DRM はオフ",
-  ": turn it on in settings if a streaming site needs it.":
-    "：ストリーミングサイトで必要な場合は、設定でオンにしてください。",
   "Search engine": "検索エンジン",
   "Search suggestions are off: nothing you type is sent before you press Enter.":
     "検索候補はオフです：Enter キーを押すまで、入力した内容は送信されません。",
-  "Your layout": "レイアウト",
   "Layout": "レイアウト",
   "Sidebar": "サイドバー",
-  "Tabs on the left, address bar on top.":
-    "タブは左、アドレスバーは上に表示します。",
   "Compact": "コンパクト",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "ページだけを表示します。タブとアドレスバーはウィンドウの端で再び表示されます。Ctrl+B。",
   "Spaces": "スペース",
-  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
-    "仕事とそれ以外を分けましょう。スペースごとに専用のタブがあり、左下で切り替えられます。",
   "First space": "1 つ目のスペース",
-  "Second space": "2 つ目のスペース",
-  "Work (optional)": "仕事（任意）",
   "Personal": "個人",
   "Make Hune your browser?": "Hune をいつものブラウザーにしますか？",
-  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
-    "他のアプリのリンクがここで開くようになります。Windows の設定ページが表示されます。Hune がこれを尋ねるのは今回だけです。",
   "Make Hune the default": "Hune を既定にする",
-  "Hune is already your default browser.":
-    "Hune はすでに既定のブラウザーです。",
   "Windows' default apps page is open: pick Hune there.":
     "Windows の既定のアプリのページを開きました：そこで Hune を選んでください。",
-  "This build cannot register itself; use the installed version.":
-    "このビルドは自身を登録できません。インストール版を使用してください。",
   "All set": "準備完了",
-  "Run this again any time: type": "いつでも再実行できます：アドレスバーに",
   "in the address bar.": "と入力してください。",
   "Skip": "スキップ",
   "Back": "戻る",
   "Continue": "続ける",
-  "Get started": "はじめる",
-  "Start browsing": "ブラウジングを始める",
 
   // settings
   "Settings": "設定",
@@ -102,8 +72,6 @@ globalThis.HuneLocales.ja = {
   "Use the installed version for this.":
     "この操作にはインストール版を使用してください。",
   "Welcome tour": "ウェルカムツアー",
-  "Theme, import, search engine, layout and spaces, again.":
-    "テーマ、インポート、検索エンジン、レイアウト、スペースをもう一度設定します。",
   "Run it again": "もう一度実行",
   "Language": "言語",
   "Automatic": "自動",
@@ -112,14 +80,10 @@ globalThis.HuneLocales.ja = {
   "Next space": "次のスペース",
   "Previous space": "前のスペース",
   "Compact mode": "コンパクトモード",
-  "Tabs in a sidebar": "タブをサイドバーに表示",
-  "Off puts the tabs back in a row at the top.":
-    "オフにすると、タブは上部に横一列で並びます。",
   "Search": "検索",
   "Search suggestions": "検索候補",
   "Off: nothing you type is sent before you press Enter.":
     "オフ：Enter キーを押すまで、入力した内容は送信されません。",
-  "Keyword shortcuts": "キーワードショートカット",
   "Type a keyword before your search to use another engine.":
     "検索語の前にキーワードを入力すると、別の検索エンジンを使えます。",
   "Edit": "編集",
@@ -143,8 +107,6 @@ globalThis.HuneLocales.ja = {
   "Off by default. Some streaming sites need it.":
     "既定ではオフです。一部のストリーミングサイトで必要になります。",
   "Site permissions": "サイトの許可設定",
-  "Camera, microphone, location, notifications.":
-    "カメラ、マイク、位置情報、通知。",
   "Manage": "管理",
   "Tabs & spaces": "タブとスペース",
   "Put inactive tabs to sleep": "使っていないタブをスリープさせる",
@@ -154,8 +116,6 @@ globalThis.HuneLocales.ja = {
   "30 min": "30 分",
   "1 hour": "1 時間",
   "Never": "しない",
-  "Ctrl+Tab in recently used order": "Ctrl+Tab で最近使った順に切り替える",
-  "With previews of the tabs.": "タブのプレビューを表示します。",
   "Passwords": "パスワード",
   "Offer to save passwords": "パスワードの保存を確認する",
   "Stored on this device only.": "このデバイスにのみ保存されます。",
@@ -164,10 +124,8 @@ globalThis.HuneLocales.ja = {
     "プライマリーパスワード、CSV でのインポートとエクスポート。",
   "Open": "開く",
   "Downloads": "ダウンロード",
-  "Ask where to save each file": "ファイルごとに保存先を確認する",
   "Downloads folder": "ダウンロードフォルダー",
   "Change": "変更",
-  "Extensions & mods": "拡張機能と Mod",
   "Extensions": "拡張機能",
   "Shortcuts": "ショートカット",
   "Keyboard shortcuts": "キーボードショートカット",
@@ -188,14 +146,6 @@ globalThis.HuneLocales.ja = {
     "Mod はまだありません。下で追加するか、.css ファイルを Mod フォルダーに置いてください。",
   "Interface": "インターフェース",
   "Sites": "サイト",
-  "Quiet tabs": "控えめなタブ",
-  "Close buttons only on the selected tab and the one under the pointer.":
-    "閉じるボタンを選択中のタブとポインターの下のタブにだけ表示します。",
-  "No day headings": "日付の見出しなし",
-  "Hide “Today” and “Earlier” in the tab list.":
-    "タブの一覧で「今日」と「それ以前」を非表示にします。",
-  "Thin scrollbars": "細いスクロールバー",
-  "Thin scrollbars on every site.": "すべてのサイトで細いスクロールバーを使用します。",
   "Add": "追加",
   "Added": "追加済み",
   "About": "Hune について",
@@ -229,7 +179,6 @@ globalThis.HuneLocales.ja = {
   "Add Note": "メモを追加",
   "Add to Split View": "分割ビューに追加",
   "Asleep": "スリープ中",
-  "Asleep tabs keep their place and give their memory back; they wake when you open them.": "スリープ中のタブは位置を保ったままメモリーを解放し、開くと復帰します。",
   "Block ads (uBlock Origin)": "広告をブロック (uBlock Origin)",
   "Bookmark Link…": "リンクをブックマーク…",
   "Bookmark Tab": "タブをブックマーク",
@@ -271,27 +220,22 @@ globalThis.HuneLocales.ja = {
   "Move Tab to Another Space": "タブを別のスペースに移動",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "入力した都市名のみが Open-Meteo に送信されます (最大 30 分に 1 回)。",
   "Open Link in Another Space": "リンクを別のスペースで開く",
-  "Open Link in External Browser": "リンクを外部ブラウザーで開く",
   "Open Link in New Container Tab": "リンクを新しいコンテナータブで開く",
   "Open Link in New Private Window": "リンクを新しいプライベートウィンドウで開く",
   "Open Link in New Tab": "リンクを新しいタブで開く",
   "Open Link in New Window": "リンクを新しいウィンドウで開く",
   "Open Link in Split View": "リンクを分割ビューで開く",
-  "Open Tab in External Browser": "タブを外部ブラウザーで開く",
   "Open in New Container Tab": "新しいコンテナータブで開く",
-  "Open in Private Container": "プライベートコンテナーで開く",
   "Page menu": "ページメニュー",
   "Partly cloudy": "晴れ時々曇り",
   "Preview Link": "リンクをプレビュー",
   "Print Selection…": "選択部分を印刷…",
   "Put Tab to Sleep": "タブをスリープ",
-  "Put the other tabs to sleep": "他のタブをスリープ",
   "Put to sleep": "スリープ",
   "Quick search in a new tab": "新しいタブでクイック検索",
   "Rain": "雨",
   "Recent pages": "最近のページ",
   "Recently closed": "最近閉じたもの",
-  "Reopen in Private Container": "プライベートコンテナーで開き直す",
   "Save Link As…": "名前を付けてリンク先を保存…",
   "Save Page As…": "名前を付けてページを保存…",
   "Select All Tabs": "すべてのタブを選択",
@@ -303,7 +247,6 @@ globalThis.HuneLocales.ja = {
   "Snow": "雪",
   "Tab menu": "タブメニュー",
   "Tabs asleep": "スリープ中のタブ",
-  "Tabs awake": "アクティブなタブ",
   "Take Screenshot": "スクリーンショットを撮影",
   "The menu of a right click on a page, a link or an image.": "ページ、リンク、画像を右クリックしたときのメニューです。",
   "The menu of a right click on a tab.": "タブを右クリックしたときのメニューです。",
@@ -384,8 +327,6 @@ globalThis.HuneLocales.ja = {
     "ブックマークファイルを選択",
   "Choose the exported passwords":
     "エクスポートしたパスワードを選択",
-  "No file chosen":
-    "ファイルが選択されていません",
   "Could not be read. Close the browser and try again.":
     "読み取れませんでした。ブラウザーを閉じてもう一度お試しください。",
   "Something went wrong.":
@@ -402,14 +343,10 @@ globalThis.HuneLocales.ja = {
     "削除できませんでした。手動で削除してください。",
   "Compact mode hides":
     "コンパクトモードで隠すもの",
-  "Both bars":
-    "両方のバー",
   "Top bar":
     "上部バー",
   "Tabs":
     "タブ",
-  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
-    "ページをより広く：隠れた部分はウィンドウの端に戻ります。Ctrl+B。",
   "Fold old sleeping tabs":
     "古いスリープ中のタブをまとめる",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
@@ -426,8 +363,6 @@ globalThis.HuneLocales.ja = {
   // wallpaper (settings, new tab)
   "Wallpaper":
     "壁紙",
-  "New tab background":
-    "新しいタブの背景",
   "Shown on the new tab page only.":
     "新しいタブのページにのみ表示されます。",
   "Hune deserts":
@@ -478,10 +413,6 @@ globalThis.HuneLocales.ja = {
     "このサイトをスリープさせない",
   "Let this site sleep":
     "このサイトのスリープを許可",
-  "and 1 tab put to sleep automatically":
-    "自動でスリープしたタブ 1 個",
-  "and {n} tabs put to sleep automatically":
-    "自動でスリープしたタブ {n} 個",
   "Given back by sleeping tabs since Hune started, measured":
     "Hune の起動以降にスリープ中のタブが解放したメモリ (実測)",
   "Turn off":
@@ -500,12 +431,6 @@ globalThis.HuneLocales.ja = {
     "キーを自分で使うページはそのキーを優先します (エディタのリンク、太字)。",
 
   // uBlock Origin on demand, recommended search engine (2026-12-04)
-  "Trackers blocked":
-    "トラッカーをブロック",
-  "by strict tracking protection.":
-    "（厳格なトラッキング防止機能による）。",
-  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
-    "完了時に addons.mozilla.org からダウンロードされます。設定でいつでも変更できます。",
   "Recommended":
     "おすすめ",
   "Installing…":
@@ -591,10 +516,6 @@ globalThis.HuneLocales.ja = {
     "これらの Chromium 拡張機能は Hune に移せません。addons.mozilla.org で同じものを探してください。",
   "Pause videos when you change space":
     "スペースを切り替えたら動画を一時停止",
-  "The videos of the space you leave pause. Music keeps playing.":
-    "離れたスペースの動画は一時停止します。音楽は再生を続けます。",
-  "Floating video when you change tab":
-    "タブを切り替えたらフローティング動画",
   "A playing video moves to a small floating player when you go to another tab.":
     "別のタブに移ると、再生中の動画が小さなフローティングプレーヤーに移ります。",
 };

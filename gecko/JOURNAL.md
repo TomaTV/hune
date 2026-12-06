@@ -2687,3 +2687,44 @@ branch's UI and Hune layer put in (`feles-build before-mach`, then
   and cannot be delayed by it; from under the page there is no fade-out,
   the paint simply covers it. Visual bench screen `loading` (a local page
   that answers after 40 s).
+
+## 2026-12-06 — T11: Firefox page styling and dead code removed
+
+What went, and the check that showed each piece dead:
+
+- `theme/pages.css`, preferences, add-ons, passwords and downloads: the four
+  about: pages open Hune's pages (`hune-pages/url.ts` `redirects`), so
+  their font and colour rules are gone from the two `@-moz-document` lists
+  (`about:config`, errors, license and the others stay). The "All settings"
+  block (hides account, sync and the policy banner on `about:preferences`)
+  is removed whole: that address opens `about:settings` (`url.ts` and the
+  redirect at the top of `settings.js`). Its assertions in
+  `fluent_text_test.ts` went with it.
+- `pages.css`, first block (`--floorp-*`, `--chakra-*`, Floorp's hub
+  sidebar): `noraneko-notes` and the hub are not packaged (`package.ts`
+  mounts), `about:welcome` is Hune's page, and nothing under
+  `pages-modal-child/src` reads those variables
+  (`grep -rn "floorp-\|chakra" browser-features/pages-modal-child/src`
+  finds only an icon id). Only the font for
+  `chrome://noraneko-modal-child/` is kept.
+- `library.js`: `nav`, `entry`, `host`, the first `icon` (shadowed by the
+  later builder of the same name), `TOOL_ICONS`, `toolIcon` and the exports
+  `nav`, `entry`, `host`, `onSearch`. `grep -rn HuneLibrary hune/chrome/pages`
+  shows the four pages destructure only `t open el ibtn icon favicon
+  pageHead searchField select chromeWindow pickFile toast`; the memory page
+  loads neither `library.js` nor `library.css`.
+- `library.css`, the rules before "The redesigned pages" (`.toolbar`,
+  `.crumbs`, `.entry*`, `.empty`, `.more`, `.library main`, `.meters`,
+  `.meter`): no page uses those classes (grep over the four pages' html and
+  js; history's `.more` button is styled by `.hp-page .more`).
+- `pages/locales/*.js`: 53 keys in each of the 11 files that no page,
+  script or feature reads any more (a scan of every key against `hune` and
+  `browser-features`, plus its first 14 characters, found nothing). Hune
+  prefs: every `hune.*` pref in `prefs/*.js` is still read (same scan), so
+  none was removed.
+
+Kept on purpose: `fluent-text.ts` still rewords the preferences and
+passwords Fluent messages; those pages are redirected, but that no other
+surface reads the same files is not proven (question for Thomas). The
+dialogs the settings page opens (certificates, primary password) are
+Firefox's own chrome dialogs and were never styled by `pages.css`.
