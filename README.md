@@ -38,7 +38,8 @@ The full list is in [`gecko/FEATURES.md`](gecko/FEATURES.md).
 
 - Day and night themes (or follow the system), vertical tabs, an inset page
   card and compact modes.
-- Spaces, folders, pinned tabs, split view and Glance to peek at a link.
+- Spaces, pinned tabs, split view and Glance to peek at a link. Tab folders
+  are in progress.
 - A launcher (Ctrl+T), a command palette (Ctrl+K) and Ctrl+Tab with previews.
   See [`gecko/docs/shortcuts.md`](gecko/docs/shortcuts.md).
 - Inactive tabs sleep and give their memory back. `hune://memory` shows what
