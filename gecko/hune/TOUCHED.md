@@ -153,3 +153,9 @@ Each later task of the redesign adds its own section below
 | File | What | Task |
 | --- | --- | --- |
 | `browser-features/chrome/common/hune-theme/appmenu.ts`, `hune/chrome/theme/menus.css`, `hune/appmenu_test.ts` (in `check.ts`) | One main menu in the mock-up order, History submenu of its own, theme row, live memory, Firefox Help submenu never shown | Redesign T3 |
+## Redesign T6: extensions and mods
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-pages/url.ts` (`extensions` route), `hune/routes_test.ts`, `hune/chrome/pages/newtab.js` (route table) | `about:addons` now opens `hune://extensions`: `until` and `pending` removed, the redirect is active | Redesign T6 |
+| `hune/chrome/pages/extensions.{html,js,css}`, `extensions-model.js`, `hune/extensions_test.ts`, `hune/check.ts` (one line) | The page: extensions (on/off, options, private windows, site access, pin, remove, catalogue) and mods tab (from settings) | Redesign T6 |

@@ -34,7 +34,7 @@ const OPENS: Record<string, string> = {
   bookmarks: "about:bookmarks",
   downloads: "about:downloads", // until T5
   passwords: "about:logins", // until T5
-  extensions: "about:addons", // until T6
+  extensions: "about:hune-extensions",
   memory: "about:usage",
   config: "about:config",
   test: "about:hune-test",
@@ -133,7 +133,7 @@ Deno.test("CA-02 : each redirect leads to its Hune page", () => {
   assertEquals(HUNE_ROUTES.settings.pending, { "about:preferences": "T4" });
   assertEquals(HUNE_ROUTES.downloads.pending, { "about:downloads": "T5" });
   assertEquals(HUNE_ROUTES.passwords.pending, { "about:logins": "T5" });
-  assertEquals(HUNE_ROUTES.extensions.pending, { "about:addons": "T6" });
+  assertEquals(HUNE_ROUTES.extensions.redirects, ["about:addons"]);
   assertEquals(shownAddress("about:preferences"), null);
   assert(!("preferences" in huneAboutPages()), "not registered yet");
   assert(!("logins" in huneAboutPages()), "not registered yet");
@@ -189,6 +189,7 @@ Deno.test("CA-02 : every Hune page file exists and is registered at startup", ()
     "hune-downloads": "downloads.html",
     "hune-passwords": "passwords.html",
     "hune-extensions": "extensions.html",
+    addons: "extensions.html",
     usage: "memory.html",
     "hune-test": "hune-test.html",
   });

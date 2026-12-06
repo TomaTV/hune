@@ -1344,7 +1344,7 @@ async function checkRoutes(
     ["hune://bookmarks", "about:bookmarks", "hune://bookmarks"],
     ["hune://downloads", "about:downloads", "hune://downloads"],
     ["hune://passwords", "about:logins", "hune://passwords"],
-    ["hune://extensions", "about:addons", "hune://extensions"],
+    ["hune://extensions", "about:hune-extensions", "hune://extensions"],
     ["hune://memory", "about:usage", "hune://memory"],
     ["hune://config", "about:config", "hune://config"],
     ["hune://hub", "about:settings", "hune://settings"],
