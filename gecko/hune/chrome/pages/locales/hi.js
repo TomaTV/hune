@@ -19,10 +19,7 @@ globalThis.HuneLocales.hi = {
   // welcome
   "Welcome to Hune": "Hune में आपका स्वागत है",
   "Steps": "चरण",
-  "A browser as light as the wind: fast, calm, and private by default.":
-    "हवा जितना हल्का ब्राउज़र: तेज़, शांत और डिफ़ॉल्ट रूप से निजी।",
   "Appearance": "रूप-रंग",
-  "Follow the system": "सिस्टम के अनुसार",
   "Day": "दिन",
   "Night": "रात",
   "Bring your things": "अपना डेटा साथ लाएँ",
@@ -33,51 +30,25 @@ globalThis.HuneLocales.hi = {
   "Import…": "आयात करें…",
   "No other browser found on this computer.":
     "इस कंप्यूटर पर कोई अन्य ब्राउज़र नहीं मिला।",
-  "Private by default": "डिफ़ॉल्ट रूप से निजी",
-  "No telemetry": "कोई टेलीमेट्री नहीं",
-  ", no studies, no sponsored content.":
-    ", कोई अध्ययन नहीं, कोई प्रायोजित सामग्री नहीं।",
   "HTTPS only": "केवल HTTPS",
-  ": Hune asks before opening a page without encryption.":
-    ": बिना एन्क्रिप्शन वाला पेज खोलने से पहले Hune आपसे पूछता है।",
-  "DRM off": "DRM बंद",
-  ": turn it on in settings if a streaming site needs it.":
-    ": अगर किसी स्ट्रीमिंग साइट को इसकी ज़रूरत हो, तो इसे सेटिंग्स में चालू करें।",
   "Search engine": "खोज इंजन",
   "Search suggestions are off: nothing you type is sent before you press Enter.":
     "खोज सुझाव बंद हैं: Enter दबाने से पहले आपका लिखा कुछ भी नहीं भेजा जाता।",
-  "Your layout": "आपका लेआउट",
   "Layout": "लेआउट",
   "Sidebar": "साइडबार",
-  "Tabs on the left, address bar on top.": "टैब बाईं ओर, पता पट्टी ऊपर।",
   "Compact": "कॉम्पैक्ट",
-  "Only the page. Tabs and address bar come back at the window edge. Ctrl+B.":
-    "केवल पेज। टैब और पता पट्टी विंडो के किनारे पर वापस आते हैं। Ctrl+B.",
   "Spaces": "स्पेस",
-  "Keep work and the rest apart. Each space has its own tabs; switch at the bottom left.":
-    "काम और बाकी चीज़ों को अलग रखें। हर स्पेस के अपने टैब होते हैं; नीचे बाईं ओर से बदलें।",
   "First space": "पहला स्पेस",
-  "Second space": "दूसरा स्पेस",
-  "Work (optional)": "काम (वैकल्पिक)",
   "Personal": "व्यक्तिगत",
   "Make Hune your browser?": "Hune को अपना ब्राउज़र बनाएँ?",
-  "Links from other apps will open here. Windows shows its own settings page; Hune asks only this once.":
-    "दूसरे ऐप्स के लिंक यहाँ खुलेंगे। Windows अपना सेटिंग्स पेज दिखाता है; Hune यह सिर्फ़ एक बार पूछता है।",
   "Make Hune the default": "Hune को डिफ़ॉल्ट बनाएँ",
-  "Hune is already your default browser.":
-    "Hune पहले से ही आपका डिफ़ॉल्ट ब्राउज़र है।",
   "Windows' default apps page is open: pick Hune there.":
     "Windows का डिफ़ॉल्ट ऐप्स पेज खुला है: वहाँ Hune चुनें।",
-  "This build cannot register itself; use the installed version.":
-    "यह बिल्ड खुद को पंजीकृत नहीं कर सकता; इंस्टॉल किया गया संस्करण उपयोग करें।",
   "All set": "सब तैयार है",
-  "Run this again any time: type": "इसे कभी भी दोबारा चलाएँ: पता पट्टी में",
   "in the address bar.": "टाइप करें।",
   "Skip": "छोड़ें",
   "Back": "पीछे",
   "Continue": "जारी रखें",
-  "Get started": "शुरू करें",
-  "Start browsing": "ब्राउज़िंग शुरू करें",
 
   // settings
   "Settings": "सेटिंग्स",
@@ -101,8 +72,6 @@ globalThis.HuneLocales.hi = {
   "Use the installed version for this.":
     "इसके लिए इंस्टॉल किया गया संस्करण उपयोग करें।",
   "Welcome tour": "स्वागत टूर",
-  "Theme, import, search engine, layout and spaces, again.":
-    "थीम, आयात, खोज इंजन, लेआउट और स्पेस, फिर से।",
   "Run it again": "फिर से चलाएँ",
   "Language": "भाषा",
   "Automatic": "स्वचालित",
@@ -111,14 +80,10 @@ globalThis.HuneLocales.hi = {
   "Next space": "अगला स्पेस",
   "Previous space": "पिछला स्पेस",
   "Compact mode": "कॉम्पैक्ट मोड",
-  "Tabs in a sidebar": "साइडबार में टैब",
-  "Off puts the tabs back in a row at the top.":
-    "बंद करने पर टैब फिर से ऊपर एक पंक्ति में आ जाते हैं।",
   "Search": "खोज",
   "Search suggestions": "खोज सुझाव",
   "Off: nothing you type is sent before you press Enter.":
     "बंद: Enter दबाने से पहले आपका लिखा कुछ भी नहीं भेजा जाता।",
-  "Keyword shortcuts": "कीवर्ड शॉर्टकट",
   "Type a keyword before your search to use another engine.":
     "किसी दूसरे इंजन का उपयोग करने के लिए अपनी खोज से पहले एक कीवर्ड लिखें।",
   "Edit": "संपादित करें",
@@ -142,8 +107,6 @@ globalThis.HuneLocales.hi = {
   "Off by default. Some streaming sites need it.":
     "डिफ़ॉल्ट रूप से बंद। कुछ स्ट्रीमिंग साइटों को इसकी ज़रूरत होती है।",
   "Site permissions": "साइट अनुमतियाँ",
-  "Camera, microphone, location, notifications.":
-    "कैमरा, माइक्रोफ़ोन, स्थान, सूचनाएँ।",
   "Manage": "प्रबंधित करें",
   "Tabs & spaces": "टैब और स्पेस",
   "Put inactive tabs to sleep": "निष्क्रिय टैब को स्लीप मोड में डालें",
@@ -153,8 +116,6 @@ globalThis.HuneLocales.hi = {
   "30 min": "30 मिनट",
   "1 hour": "1 घंटा",
   "Never": "कभी नहीं",
-  "Ctrl+Tab in recently used order": "Ctrl+Tab हाल में उपयोग के क्रम में",
-  "With previews of the tabs.": "टैब के पूर्वावलोकन के साथ।",
   "Passwords": "पासवर्ड",
   "Offer to save passwords": "पासवर्ड सहेजने के लिए पूछें",
   "Stored on this device only.": "केवल इस डिवाइस पर संग्रहीत।",
@@ -163,10 +124,8 @@ globalThis.HuneLocales.hi = {
     "प्राथमिक पासवर्ड, CSV के रूप में आयात और निर्यात।",
   "Open": "खोलें",
   "Downloads": "डाउनलोड",
-  "Ask where to save each file": "हर फ़ाइल को कहाँ सहेजना है, यह पूछें",
   "Downloads folder": "डाउनलोड फ़ोल्डर",
   "Change": "बदलें",
-  "Extensions & mods": "एक्सटेंशन और मॉड",
   "Extensions": "एक्सटेंशन",
   "Shortcuts": "शॉर्टकट",
   "Keyboard shortcuts": "कीबोर्ड शॉर्टकट",
@@ -187,14 +146,6 @@ globalThis.HuneLocales.hi = {
     "अभी कोई मॉड नहीं है। नीचे एक जोड़ें या मॉड फ़ोल्डर में एक .css फ़ाइल रखें।",
   "Interface": "इंटरफ़ेस",
   "Sites": "साइटें",
-  "Quiet tabs": "शांत टैब",
-  "Close buttons only on the selected tab and the one under the pointer.":
-    "बंद करने का बटन केवल चुने गए टैब और पॉइंटर के नीचे वाले टैब पर।",
-  "No day headings": "दिन के शीर्षक नहीं",
-  "Hide “Today” and “Earlier” in the tab list.":
-    "टैब सूची में “आज” और “पहले” छिपाएँ।",
-  "Thin scrollbars": "पतले स्क्रॉलबार",
-  "Thin scrollbars on every site.": "हर साइट पर पतले स्क्रॉलबार।",
   "Add": "जोड़ें",
   "Added": "जोड़ा गया",
   "About": "परिचय",
@@ -228,7 +179,6 @@ globalThis.HuneLocales.hi = {
   "Add Note": "नोट जोड़ें",
   "Add to Split View": "स्प्लिट व्यू में जोड़ें",
   "Asleep": "स्लीप में",
-  "Asleep tabs keep their place and give their memory back; they wake when you open them.": "स्लीप में गए टैब अपनी जगह बनाए रखते हैं और अपनी मेमोरी लौटा देते हैं; खोलने पर वे फिर से जाग जाते हैं।",
   "Block ads (uBlock Origin)": "विज्ञापन ब्लॉक करें (uBlock Origin)",
   "Bookmark Link…": "लिंक बुकमार्क करें…",
   "Bookmark Tab": "टैब बुकमार्क करें",
@@ -270,27 +220,22 @@ globalThis.HuneLocales.hi = {
   "Move Tab to Another Space": "टैब को दूसरे स्पेस में ले जाएँ",
   "Only the city you type is sent, to Open-Meteo, at most every 30 minutes.": "सिर्फ़ आपका लिखा शहर Open-Meteo को भेजा जाता है, ज़्यादा से ज़्यादा हर 30 मिनट में एक बार।",
   "Open Link in Another Space": "लिंक को दूसरे स्पेस में खोलें",
-  "Open Link in External Browser": "लिंक को बाहरी ब्राउज़र में खोलें",
   "Open Link in New Container Tab": "लिंक को नए कंटेनर टैब में खोलें",
   "Open Link in New Private Window": "लिंक को नई निजी विंडो में खोलें",
   "Open Link in New Tab": "लिंक को नए टैब में खोलें",
   "Open Link in New Window": "लिंक को नई विंडो में खोलें",
   "Open Link in Split View": "लिंक को स्प्लिट व्यू में खोलें",
-  "Open Tab in External Browser": "टैब को बाहरी ब्राउज़र में खोलें",
   "Open in New Container Tab": "नए कंटेनर टैब में खोलें",
-  "Open in Private Container": "निजी कंटेनर में खोलें",
   "Page menu": "पेज मेन्यू",
   "Partly cloudy": "आंशिक रूप से बादल",
   "Preview Link": "लिंक का पूर्वावलोकन",
   "Print Selection…": "चयन प्रिंट करें…",
   "Put Tab to Sleep": "टैब को स्लीप में भेजें",
-  "Put the other tabs to sleep": "बाकी टैब को स्लीप में भेजें",
   "Put to sleep": "स्लीप में भेजें",
   "Quick search in a new tab": "नए टैब में त्वरित खोज",
   "Rain": "बारिश",
   "Recent pages": "हाल के पेज",
   "Recently closed": "हाल ही में बंद किए गए",
-  "Reopen in Private Container": "निजी कंटेनर में फिर से खोलें",
   "Save Link As…": "लिंक को इस रूप में सहेजें…",
   "Save Page As…": "पेज को इस रूप में सहेजें…",
   "Select All Tabs": "सभी टैब चुनें",
@@ -302,7 +247,6 @@ globalThis.HuneLocales.hi = {
   "Snow": "बर्फ़बारी",
   "Tab menu": "टैब मेन्यू",
   "Tabs asleep": "स्लीप में टैब",
-  "Tabs awake": "सक्रिय टैब",
   "Take Screenshot": "स्क्रीनशॉट लें",
   "The menu of a right click on a page, a link or an image.": "पेज, लिंक या छवि पर राइट-क्लिक करने पर दिखने वाला मेन्यू।",
   "The menu of a right click on a tab.": "टैब पर राइट-क्लिक करने पर दिखने वाला मेन्यू।",
@@ -383,8 +327,6 @@ globalThis.HuneLocales.hi = {
     "बुकमार्क फ़ाइल चुनें",
   "Choose the exported passwords":
     "निर्यात किए गए पासवर्ड चुनें",
-  "No file chosen":
-    "कोई फ़ाइल नहीं चुनी",
   "Could not be read. Close the browser and try again.":
     "पढ़ा नहीं जा सका। ब्राउज़र बंद करके फिर कोशिश करें।",
   "Something went wrong.":
@@ -401,14 +343,10 @@ globalThis.HuneLocales.hi = {
     "इसे हटाया नहीं जा सका; इसे खुद हटाएँ।",
   "Compact mode hides":
     "कॉम्पैक्ट मोड छिपाता है",
-  "Both bars":
-    "दोनों बार",
   "Top bar":
     "ऊपर का बार",
   "Tabs":
     "टैब",
-  "More room for the page: what is hidden comes back at the window edge. Ctrl+B.":
-    "पेज के लिए ज़्यादा जगह: छिपा हुआ हिस्सा खिड़की के किनारे पर लौटता है। Ctrl+B।",
   "Fold old sleeping tabs":
     "पुराने निष्क्रिय टैब समेटें",
   "Tabs asleep since before today, outside folders, gather under Earlier; click the heading to show them.":
@@ -425,8 +363,6 @@ globalThis.HuneLocales.hi = {
   // wallpaper (settings, new tab)
   "Wallpaper":
     "वॉलपेपर",
-  "New tab background":
-    "नए टैब की पृष्ठभूमि",
   "Shown on the new tab page only.":
     "केवल नए टैब पेज पर दिखता है।",
   "Hune deserts":
@@ -477,10 +413,6 @@ globalThis.HuneLocales.hi = {
     "इस साइट को जगाए रखें",
   "Let this site sleep":
     "इस साइट को सोने दें",
-  "and 1 tab put to sleep automatically":
-    "और 1 टैब अपने-आप सुलाया गया",
-  "and {n} tabs put to sleep automatically":
-    "और {n} टैब अपने-आप सुलाए गए",
   "Given back by sleeping tabs since Hune started, measured":
     "Hune शुरू होने के बाद सोए टैब ने लौटाई मेमोरी, मापी गई",
   "Turn off":
@@ -499,12 +431,6 @@ globalThis.HuneLocales.hi = {
     "जो पेज कोई कुंजी खुद इस्तेमाल करते हैं, वे उसे रखते हैं (एडिटर में लिंक, बोल्ड)।",
 
   // uBlock Origin on demand, recommended search engine (2026-12-04)
-  "Trackers blocked":
-    "ट्रैकर अवरुद्ध",
-  "by strict tracking protection.":
-    "सख़्त ट्रैकिंग सुरक्षा द्वारा।",
-  "Downloaded from addons.mozilla.org when you finish. Change it any time in Settings.":
-    "पूरा करने पर addons.mozilla.org से डाउनलोड होता है। सेटिंग्स में कभी भी बदलें।",
   "Recommended":
     "अनुशंसित",
   "Installing…":
@@ -595,10 +521,6 @@ globalThis.HuneLocales.hi = {
     "ये Chromium एक्सटेंशन Hune में नहीं आ सकते। addons.mozilla.org पर वैसे ही एक्सटेंशन खोजें।",
   "Pause videos when you change space":
     "स्पेस बदलने पर वीडियो रोकें",
-  "The videos of the space you leave pause. Music keeps playing.":
-    "जिस स्पेस को आप छोड़ते हैं, उसके वीडियो रुक जाते हैं। संगीत चलता रहता है।",
-  "Floating video when you change tab":
-    "टैब बदलने पर तैरता वीडियो",
   "A playing video moves to a small floating player when you go to another tab.":
     "दूसरे टैब पर जाने पर चलता वीडियो एक छोटे तैरते प्लेयर में चला जाता है।",
 };
