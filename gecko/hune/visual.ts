@@ -834,6 +834,35 @@ const SCREENS: Screen[] = [
       await c.m.setContext("chrome");
     },
   },
+  ...([
+    [
+      "passwords-signed-in",
+      "Passwords, Windows sign-in accepted, password shown",
+      "allow",
+    ],
+    ["passwords-refused", "Passwords, Windows sign-in refused", "deny"],
+  ] as const).map(([id, title, stub]) => ({
+    id,
+    title,
+    group: "pages" as const,
+    async prep(c: Ctx) {
+      // hune.test.reauth stands in for the Windows prompt (test builds only).
+      await setPref(c, "hune.test.reauth", stub);
+      await seedLibrary(c);
+      await c.open("about:logins", LISTED);
+      await c.m.setContext("content");
+      await c.m.executeScript(
+        `const rows = [...document.querySelectorAll("#list .row, .row[role=option]")];
+         (rows.find((r) => r.querySelector(".tag.warn")) ?? rows[0])?.click();`,
+      );
+      await sleep(600);
+      await c.m.executeScript(
+        `document.querySelectorAll("#detail .kv")[1]?.querySelector(".field .ib")?.click();`,
+      );
+      await sleep(900);
+      await c.m.setContext("chrome");
+    },
+  })),
   {
     id: "downloads-states",
     title: "Downloads: in progress, paused, blocked, done",
@@ -1545,6 +1574,7 @@ async function closeOverlays(c: Ctx): Promise<void> {
       "hune.urlbar.position",
       "hune.topbar.mode",
       "hune.spaces.icons",
+      "hune.test.reauth",
     ]
   ) {
     await clearPref(c, p).catch(() => {});
