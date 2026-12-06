@@ -770,4 +770,8 @@ globalThis.HuneLocales.de = {
   "{n} tabs, all asleep": "{n} Tabs, alle schlafend",
   "Cancel": "Abbrechen",
   "Save": "Speichern",
+  "Confirm it is you to see or copy your passwords":
+    "Bestätigen Sie, dass Sie es sind, um Ihre Passwörter zu sehen oder zu kopieren",
+  "Passwords stay hidden until you confirm it is you":
+    "Die Passwörter bleiben verborgen, bis Sie bestätigen, dass Sie es sind",
 };

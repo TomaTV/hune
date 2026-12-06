@@ -558,6 +558,18 @@ export function applyChrome(binDir: string, options: ApplyOptions): void {
       Deno.removeSync(path.join(dst, "pages", `hune-test.${ext}`));
     }
   }
+  // The passwords page's sign-in stub (pref hune.test.reauth) exists only in
+  // test builds.
+  const passwords = path.join(dst, "pages", "passwords.js");
+  const source = Deno.readTextFileSync(passwords);
+  const flag = "const TEST_BUILD = true;";
+  if (!source.includes(flag)) throw new Error(`passwords.js lacks "${flag}"`);
+  if (!options.testPage) {
+    Deno.writeTextFileSync(
+      passwords,
+      source.replace(flag, "const TEST_BUILD = false;"),
+    );
+  }
   const manifest = path.join(binDir, "chrome.manifest");
   const entry = "manifest hune/hune.manifest";
   const current = existsSync(manifest) ? Deno.readTextFileSync(manifest) : "";

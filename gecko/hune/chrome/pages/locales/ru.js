@@ -770,4 +770,8 @@ globalThis.HuneLocales.ru = {
   "{n} tabs, all asleep": "{n} вкладок, все спят",
   "Cancel": "Отмена",
   "Save": "Сохранить",
+  "Confirm it is you to see or copy your passwords":
+    "Подтвердите, что это вы, чтобы увидеть или скопировать пароли",
+  "Passwords stay hidden until you confirm it is you":
+    "Пароли остаются скрытыми, пока вы не подтвердите, что это вы",
 };

@@ -769,4 +769,8 @@ globalThis.HuneLocales.hi = {
   "{n} tabs, all asleep": "{n} टैब, सभी स्लीप में",
   "Cancel": "रद्द करें",
   "Save": "सहेजें",
+  "Confirm it is you to see or copy your passwords":
+    "पासवर्ड देखने या कॉपी करने के लिए पुष्टि करें कि यह आप हैं",
+  "Passwords stay hidden until you confirm it is you":
+    "जब तक आप पुष्टि नहीं करते कि यह आप हैं, पासवर्ड छिपे रहते हैं",
 };

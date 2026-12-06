@@ -762,4 +762,8 @@ globalThis.HuneLocales.zh = {
   "{n} tabs, all asleep": "{n} 个标签页，全部休眠",
   "Cancel": "取消",
   "Save": "保存",
+  "Confirm it is you to see or copy your passwords":
+    "请确认是您本人，以查看或复制密码",
+  "Passwords stay hidden until you confirm it is you":
+    "在您确认是本人之前，密码将保持隐藏",
 };

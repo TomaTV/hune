@@ -764,4 +764,8 @@ globalThis.HuneLocales.ko = {
   "{n} tabs, all asleep": "탭 {n}개, 모두 잠듦",
   "Cancel": "취소",
   "Save": "저장",
+  "Confirm it is you to see or copy your passwords":
+    "비밀번호를 보거나 복사하려면 본인 확인이 필요합니다",
+  "Passwords stay hidden until you confirm it is you":
+    "본인 확인 전까지 비밀번호는 숨겨져 있습니다",
 };

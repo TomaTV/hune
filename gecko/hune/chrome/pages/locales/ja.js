@@ -764,4 +764,8 @@ globalThis.HuneLocales.ja = {
   "{n} tabs, all asleep": "{n} 件のタブ、すべてスリープ中",
   "Cancel": "キャンセル",
   "Save": "保存",
+  "Confirm it is you to see or copy your passwords":
+    "パスワードの表示やコピーには本人確認が必要です",
+  "Passwords stay hidden until you confirm it is you":
+    "本人確認が済むまでパスワードは表示されません",
 };

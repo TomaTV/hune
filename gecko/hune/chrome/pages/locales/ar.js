@@ -769,4 +769,8 @@ globalThis.HuneLocales.ar = {
   "{n} tabs, all asleep": "{n} ألسنة، كلها نائمة",
   "Cancel": "إلغاء",
   "Save": "حفظ",
+  "Confirm it is you to see or copy your passwords":
+    "أكّد أنك أنت لعرض كلمات المرور أو نسخها",
+  "Passwords stay hidden until you confirm it is you":
+    "تبقى كلمات المرور مخفية حتى تؤكد أنك أنت",
 };

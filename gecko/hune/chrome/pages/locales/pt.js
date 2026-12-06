@@ -768,4 +768,8 @@ globalThis.HuneLocales.pt = {
   "{n} tabs, all asleep": "{n} separadores, todos em repouso",
   "Cancel": "Cancelar",
   "Save": "Guardar",
+  "Confirm it is you to see or copy your passwords":
+    "Confirme que é você para ver ou copiar as suas senhas",
+  "Passwords stay hidden until you confirm it is you":
+    "As senhas continuam ocultas até você confirmar que é você",
 };

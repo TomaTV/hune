@@ -768,4 +768,8 @@ globalThis.HuneLocales.it = {
   "{n} tabs, all asleep": "{n} schede, tutte in stop",
   "Cancel": "Annulla",
   "Save": "Salva",
+  "Confirm it is you to see or copy your passwords":
+    "Conferma che sei tu per vedere o copiare le tue password",
+  "Passwords stay hidden until you confirm it is you":
+    "Le password restano nascoste finché non confermi che sei tu",
 };
