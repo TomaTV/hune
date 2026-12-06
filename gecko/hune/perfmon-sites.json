@@ -1,0 +1,21 @@
+{
+  "sites": [
+    { "name": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Desert" },
+    {
+      "name": "YouTube (video playing)",
+      "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ&autoplay=1",
+      "play": true
+    },
+    { "name": "GitHub", "url": "https://github.com/explore" },
+    { "name": "Le Monde", "url": "https://www.lemonde.fr/" },
+    { "name": "BBC News", "url": "https://www.bbc.com/news" },
+    {
+      "name": "MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS"
+    },
+    { "name": "Hacker News", "url": "https://news.ycombinator.com/" },
+    { "name": "Stack Overflow", "url": "https://stackoverflow.com/questions" },
+    { "name": "The Verge", "url": "https://www.theverge.com/" },
+    { "name": "OpenStreetMap", "url": "https://www.openstreetmap.org/" }
+  ]
+}

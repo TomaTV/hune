@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-06",
+  "trial": true,
+  "machine": {
+    "os": "Microsoft Windows 11 Famille",
+    "cores": 16,
+    "ramGb": 32
+  },
+  "params": {
+    "sites": [
+      "Wikipedia",
+      "YouTube (video playing)",
+      "GitHub"
+    ],
+    "minutes": 2,
+    "settleSeconds": 10
+  },
+  "browsers": [
+    {
+      "id": "hune",
+      "label": "Hune",
+      "version": "161.0",
+      "phases": [
+        {
+          "name": "idle",
+          "tabs": 1,
+          "ramMb": 317.5,
+          "commitMb": 662.1,
+          "cpu": 0,
+          "procs": 7,
+          "n": 13
+        },
+        {
+          "name": "1 tab",
+          "tabs": 1,
+          "ramMb": 393.6,
+          "commitMb": 741.6,
+          "cpu": 1.5,
+          "procs": 8,
+          "n": 14
+        },
+        {
+          "name": "3 tabs",
+          "tabs": 3,
+          "ramMb": 913.4,
+          "commitMb": 1397.8,
+          "cpu": 0.2,
+          "procs": 13,
+          "n": 13
+        },
+        {
+          "name": "after tab sleep",
+          "tabs": 3,
+          "ramMb": 711.9,
+          "commitMb": 1143.8,
+          "cpu": 0.1,
+          "procs": 11,
+          "n": 14
+        }
+      ],
+      "notes": [
+        "the video was NOT playing (consent page or autoplay block)"
+      ]
+    },
+    {
+      "id": "zen",
+      "label": "Zen",
+      "version": "1.25.1b",
+      "phases": [
+        {
+          "name": "idle",
+          "tabs": 1,
+          "ramMb": 376.1,
+          "commitMb": 750.8,
+          "cpu": 0.1,
+          "procs": 12,
+          "n": 13
+        },
+        {
+          "name": "1 tab",
+          "tabs": 1,
+          "ramMb": 446.9,
+          "commitMb": 823.4,
+          "cpu": 0.2,
+          "procs": 11,
+          "n": 14
+        },
+        {
+          "name": "3 tabs",
+          "tabs": 3,
+          "ramMb": 818.8,
+          "commitMb": 1281.7,
+          "cpu": 0.3,
+          "procs": 17,
+          "n": 13
+        },
+        {
+          "name": "after tab sleep",
+          "tabs": 3,
+          "ramMb": 596.1,
+          "commitMb": 993.4,
+          "cpu": 0.1,
+          "procs": 14,
+          "n": 13
+        }
+      ],
+      "notes": [
+        "the video was NOT playing (consent page or autoplay block)"
+      ]
+    }
+  ]
+}
