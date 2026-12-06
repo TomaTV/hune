@@ -128,7 +128,9 @@ The workflow never merges. A PR that touches one of these gets
 - updates, release signing, pinned runtime;
 - installer, packaging or native code;
 - CI, this review workflow, permissions or secrets (`.github/`);
-- agent configuration (`.claude/`, `.agents/`, `.mcp.json`);
+- agent instructions or configuration (`CLAUDE.md`, `AGENTS.md`, `.claude/`,
+  `.agents/`, `.mcp.json`): coding agents read them, so they are a prompt
+  injection target;
 - dependencies;
 - a test removed or weakened;
 - a network address added to shipped code;
@@ -136,8 +138,7 @@ The workflow never merges. A PR that touches one of these gets
 - the public site (`site/`, outside its `.md` files);
 - the licence or legal notices.
 
-Documentation, design mockups, `AGENTS.md` and `CLAUDE.md` need no human
-review.
+Markdown documentation needs no human review and no model review.
 
 ## Report
 

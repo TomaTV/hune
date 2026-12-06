@@ -6,7 +6,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { run, ALLOWED_TOOLS, AVAILABLE_TOOLS, DISALLOWED_TOOLS } from './sdk-review.mjs';
+import http from 'node:http';
+import { run, ALLOWED_TOOLS, AVAILABLE_TOOLS, DISALLOWED_TOOLS, DENIED_PATHS } from './sdk-review.mjs';
+import { startProxy, upstreamHeaders, PLACEHOLDER_KEY } from './key-proxy.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const KEY = 'sk-ant-api03-TESTKEYTESTKEYTESTKEY1234';
@@ -37,7 +39,7 @@ async function go(sdk, env = {}) {
     sdk,
     log: (l) => logs.push(l),
     cwd: dir,
-    env: { ANTHROPIC_API_KEY: KEY, PROMPT: `prompt ${KEY}`, MODEL: 'claude-sonnet-5-5', MAX_TURNS: '40', MAX_BUDGET_USD: '1.5', RUNNER_TEMP: dir, GITHUB_OUTPUT: outputs, PATH: process.env.PATH, HOME: '/h', GH_TOKEN: 'ghs_READONLYTOKENVALUE0000000000', PR_REVIEW_OAUTH_TOKEN: 'oauth-secret-value', GITHUB_TOKEN: 'ghs_OTHERTOKENVALUE000000000000', ...env },
+    env: { ANTHROPIC_BASE_URL: 'http://127.0.0.1:41234', ANTHROPIC_API_KEY: KEY, PROMPT: `prompt ${KEY}`, MODEL: 'claude-sonnet-5-5', MAX_TURNS: '40', MAX_BUDGET_USD: '1.5', RUNNER_TEMP: dir, GITHUB_OUTPUT: outputs, PATH: process.env.PATH, HOME: '/h', GH_TOKEN: 'ghs_READONLYTOKENVALUE0000000000', PR_REVIEW_OAUTH_TOKEN: 'oauth-secret-value', GITHUB_TOKEN: 'ghs_OTHERTOKENVALUE000000000000', ...env },
   });
   const text = fs.readFileSync(outputs, 'utf8');
   const get = (k) => (new RegExp(`^${k}=(.*)$`, 'm').exec(text) || [])[1];
@@ -69,11 +71,14 @@ test('sdk-review: read-only tools, no settings file, the workflow caps, answer a
   assert.match(r.execution[2].result, /^verdict: merge$/m);
 });
 
-test('sdk-review: the subprocess gets the key and a minimal environment, no GitHub token', async () => {
+test('sdk-review: the subprocess gets the local key proxy and a placeholder, never the key nor a GitHub token', async () => {
   const sdk = fakeSdk([system, reply(ok)]);
   await go(sdk, { CLAUDE_CODE_OAUTH_TOKEN: 'x', ACTIONS_RUNTIME_TOKEN: 'y', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'z' });
   const env = sdk.calls[0].options.env;
-  assert.equal(env.ANTHROPIC_API_KEY, KEY);
+  assert.notEqual(env.ANTHROPIC_API_KEY, KEY, 'even a key that reached this process is not passed down');
+  assert.equal(env.ANTHROPIC_API_KEY, PLACEHOLDER_KEY);
+  assert.equal(env.ANTHROPIC_BASE_URL, 'http://127.0.0.1:41234');
+  assert.doesNotMatch(JSON.stringify(env), /sk-ant-|ghs_|oauth-secret/);
   assert.equal(env.PATH, process.env.PATH);
   for (const name of ['GH_TOKEN', 'GITHUB_TOKEN', 'PR_REVIEW_OAUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'ACTIONS_RUNTIME_TOKEN', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN', 'CLAUDE_CODE_ENTRYPOINT']) {
     assert.equal(env[name], undefined, `${name} is not passed down`);
@@ -108,9 +113,11 @@ test('sdk-review: an exception is classified, written as an error result, and ke
   assert.equal(spent.get('cost'), '0.42');
 });
 
-test('sdk-review: no key, no prompt or an invalid cap: no call', async () => {
+test('sdk-review: no local key proxy, no prompt or an invalid cap: no call', async () => {
   const sdk = fakeSdk([system, reply(ok)]);
-  assert.equal((await go(sdk, { ANTHROPIC_API_KEY: '' })).get('cause'), 'credential refused (401)');
+  for (const url of ['', 'https://api.anthropic.com', 'http://evil.example:8080', 'http://127.0.0.1:1234/x?y']) {
+    assert.equal((await go(sdk, { ANTHROPIC_BASE_URL: url })).get('cause'), 'key proxy not running', url);
+  }
   for (const bad of [{ PROMPT: '' }, { MODEL: '' }, { MAX_BUDGET_USD: '' }, { MAX_BUDGET_USD: '0' }, { MAX_TURNS: 'abc' }]) {
     assert.equal((await go(sdk, bad)).get('cause'), 'SDK error', JSON.stringify(bad));
   }
@@ -125,6 +132,52 @@ test('sdk-review: no secret in the logs, the outputs or the execution file', asy
   assert.doesNotMatch(r.everything, /oauth-secret-value|READONLYTOKENVALUE|OTHERTOKENVALUE/);
   const success = await go(fakeSdk([system, reply(`${ok}\nkey ${KEY}`)]));
   assert.doesNotMatch(success.everything, /sk-ant-api03-TESTKEY/);
+});
+
+test('key proxy: forwards /v1/ with the real key in place of any client credential, streams the answer back', async () => {
+  const seen = [];
+  const upstream = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      seen.push({ url: req.url, method: req.method, headers: req.headers, body });
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.write('event: a\n\n');
+      res.end('event: b\n\n');
+    });
+  });
+  await new Promise((r) => upstream.listen(0, '127.0.0.1', r));
+  const proxy = await startProxy({ key: KEY, upstream: '127.0.0.1', upstreamPort: upstream.address().port, request: http.request });
+  const base = `http://127.0.0.1:${proxy.address().port}`;
+  try {
+    const ok = await fetch(`${base}/v1/messages?beta=true`, { method: 'POST', headers: { 'x-api-key': PLACEHOLDER_KEY, authorization: 'Bearer stolen', 'anthropic-version': '2023-06-01' }, body: '{"model":"m"}' });
+    assert.equal(ok.status, 200);
+    assert.equal(await ok.text(), 'event: a\n\nevent: b\n\n');
+    assert.equal(seen[0].url, '/v1/messages?beta=true');
+    assert.equal(seen[0].headers['x-api-key'], KEY, 'the real key goes upstream');
+    assert.equal(seen[0].headers.authorization, undefined, 'a client credential never goes upstream');
+    assert.equal(seen[0].headers['anthropic-version'], '2023-06-01');
+    assert.equal(seen[0].body, '{"model":"m"}');
+    const denied = await fetch(`${base}/admin`, { headers: { 'x-api-key': PLACEHOLDER_KEY } });
+    assert.equal(denied.status, 403, 'only /v1/ is forwarded');
+    assert.equal(seen.length, 1);
+    assert.equal(proxy.address().address, '127.0.0.1', 'loopback only');
+  } finally {
+    proxy.close();
+    upstream.close();
+  }
+  assert.deepEqual(upstreamHeaders({ Host: 'x', 'X-Api-Key': 'a', Authorization: 'b', 'content-type': 'c' }, 'k'), { 'content-type': 'c', host: 'api.anthropic.com', 'x-api-key': 'k' });
+  await assert.rejects(() => startProxy({ key: '' }));
+});
+
+test('deny list: the same paths are denied to the SDK reviewer and to the fallback reviewer', () => {
+  const wf = fs.readFileSync(path.join(DIR, '..', 'workflows', 'pr-review.yml'), 'utf8');
+  const fallback = /--disallowedTools "([^"]+)"/.exec(wf)[1].split(',');
+  for (const p of DENIED_PATHS) {
+    assert.ok(DISALLOWED_TOOLS.includes(`Read(${p})`), p);
+    assert.ok(fallback.includes(`Read(${p})`), `fallback denies ${p}`);
+  }
+  for (const p of ['//proc/**', '//home/runner/work/_temp/**', '//run/**', '//root/**', '~/.docker/**', '~/.netrc', '~/.npmrc', '~/.gitconfig']) assert.ok(DENIED_PATHS.includes(p), p);
 });
 
 test('sdk-review: the SDK is pinned to an exact version with integrity hashes', () => {

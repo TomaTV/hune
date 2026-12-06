@@ -20,8 +20,10 @@
 #      Off:         gh variable set PR_REVIEW --body false -R hune-browser/hune
 #   4. Daily caps (UTC), computed from the markers of the review comments, no external state:
 #      PR_REVIEW_MAX_PER_DAY (default 3 model reviews per PR; the next one needs a manual run) and
-#      PR_REVIEW_MAX_USD_DAY (default 3 USD for the whole repository, checked before each run: a run already
-#      started can pass it by its own budget cap). Above: status `pr-review` success "Cap reached", no call.
+#      PR_REVIEW_MAX_USD_DAY (default 3 USD for the whole repository). A run starts only if the day's spend
+#      plus its own budget cap fits, and that budget is reserved in its comment's marker before the model is
+#      called; a run whose cost is unknown counts as its full budget. Above: status `pr-review` success
+#      "Cap reached", no call.
 #   5. Optional variables: PR_REVIEW_MODEL_SMALL (default claude-haiku-5-5), PR_REVIEW_MODEL_LIGHT (default
 #      claude-sonnet-5-5), PR_REVIEW_MODEL_HEAVY (default claude-opus-5-5), PR_REVIEW_MAX_TURNS (default 40),
 #      PR_REVIEW_MAX_FILES (default 12), PR_REVIEW_MAX_FILE_LINES (default 800), PR_REVIEW_DELTA_MIN_LINES
@@ -34,7 +36,8 @@
 #     permission) only starts this workflow. Here, the checkout is the PR's BASE branch; the PR head is a
 #     `git fetch` of refs/pull/<n>/head into the object store, read by git (diff, cat-file) with no textconv
 #     and no external diff; its changed files are written as plain files under .pr-review/head/ for reading.
-#     No npm install, no script, no hook, no git config comes from the PR.
+#     No npm install, no script, no hook, no git config comes from the PR. The PR's agent instruction files
+#     (CLAUDE.md, AGENTS.md, .mcp.json, .claude/, .agents/) are renamed there so that no agent loads them.
 #   - Trusted code comes from this workflow's own commit (github.workflow_sha, on the default branch):
 #     pr-risk.mjs, sdk-review.mjs, its pinned lockfile and the review guide. A PR cannot lower its own risk,
 #     change the reviewer's tools or rewrite the guide it is judged by.
@@ -42,16 +45,23 @@
 #     head SHA), and every PR-controlled string (branch, title, body, file names, commit messages) reaches
 #     scripts through env: and files, never through ${{ }} inside run:.
 #   - The reviewer has Read, Grep and Glob only: no shell, no edit, no web, no settings file of the checkout,
-#     and /proc, /sys, /dev, /etc and the home config folders are denied. Its subprocess gets the API key and a
-#     minimal environment (no GitHub token). Its prompt says that PR content is data and that an instruction
-#     found there is a Blocking finding. Its answer is scrubbed of secret-shaped strings before it is posted,
-#     and @-mentions are neutralised.
-#   - Least privilege per job: `risk` (no secret but the "is a key set" booleans) writes labels and statuses;
-#     `review` (the only job with the Anthropic secrets) has contents: read and nothing else; `publish` (the
-#     only job with the App key) writes the comment, labels and status. No job has contents: write.
-#   - Cost and abuse: first-time contributors need GitHub's approval of the trigger run, then a maintainer's
-#     label `review:ok` (or a manual run) before any model call; drafts are skipped; per-PR and per-day caps;
-#     a hard budget per run. Worst case for a day: PR_REVIEW_MAX_USD_DAY plus one run's budget.
+#     and /proc, /sys, /dev, /etc, /run, /var, the runner's temp folder and the home credential files are
+#     denied. The API key never reaches the reviewer: key-proxy.mjs holds it (handed over on stdin, not in its
+#     environment) and forwards the reviewer's API calls from 127.0.0.1; the reviewer gets the proxy address, a
+#     placeholder key and a minimal environment (no GitHub token). Its prompt says that PR content is data and
+#     that an instruction found there is a Blocking finding. Its answer is scrubbed of secret-shaped strings
+#     before it is posted; @-mentions are neutralised, images become links and HTML tags are escaped.
+#     The fallback (claude-code-action, subscription token) has the same tools and deny list, but the token is in
+#     its environment: it only runs when the API key path fails.
+#   - Least privilege per job: `risk` writes labels, statuses and the budget reservation; `review` (the only job
+#     with the Anthropic secrets) has contents: read and nothing else; `publish` writes the comment, labels and
+#     status. The App key is read only by the token steps. Review comments are recognised by their author
+#     (github-actions[bot] or the App) and a marker at the very start of the body. No job has contents: write.
+#   - Cost and abuse: first-time contributors need GitHub's approval of the trigger run; a fork whose author has
+#     no write access (anything but OWNER, MEMBER, COLLABORATOR) needs the label `review:ok` from a maintainer
+#     for each review, the label being removed by the review it allows, or a manual run. Drafts are skipped;
+#     per-PR and per-day caps with the budget reserved before the call; a hard budget per run. Residual: two
+#     PRs checked at the same second can both fit under the daily cap before either reservation is written.
 #   - Residual risk: prompt injection can still bias the verdict or the report text. The verdict is advisory
 #     (nothing merges on it) and human review criteria force human-review whatever the model says.
 #
@@ -66,11 +76,11 @@
 #   - Same patch as the last reviewed one (rebase without change, same patch-id): verdict reused, no call.
 #   - New push on a PR already reviewed at an ancestor commit: FOLLOW-UP review of the delta only (with the
 #     previous findings), its model chosen by the delta's risk; documentation-only delta: verdict reused.
-#   - Low risk with no human review criterion (docs, agent instructions, new tests): no model call, status
+#   - Low risk with no human review criterion (PR or issue templates, new tests): no model call, status
 #     success "Low risk"; the CI alone guards.
 #
 # RISK TIERS (.github/review/pr-risk.mjs, deterministic; label risk:low|medium|high)
-#   - none:  documentation and design only. No model.
+#   - none:  Markdown documentation only (.md, .mdx). No model. Any other file gets at least Haiku.
 #   - low / medium -> claude-haiku-5-5 (budget 0.40 USD per run).
 #   - high         -> claude-sonnet-5-5 (budget 1.00 USD).
 #   - high touching import/secrets, privacy defaults, updates/signing or CI with more than 80 changed lines,
@@ -157,8 +167,9 @@ jobs:
       prev_day: ${{ steps.reuse.outputs.prev_day }}
       prev_day_n: ${{ steps.reuse.outputs.prev_day_n }}
       prev_day_cost: ${{ steps.reuse.outputs.prev_day_cost }}
-      comment_id: ${{ steps.reuse.outputs.comment_id }}
-      comment_author: ${{ steps.reuse.outputs.comment_author }}
+      comment_id: ${{ steps.reserve.outputs.comment_id || steps.reuse.outputs.comment_id }}
+      comment_author: ${{ steps.reserve.outputs.comment_author || steps.reuse.outputs.comment_author }}
+      first: ${{ steps.reuse.outputs.first }}
       other_comment_ids: ${{ steps.reuse.outputs.other_comment_ids }}
       prev_head: ${{ steps.reuse.outputs.prev_head }}
       prev_verdict: ${{ steps.reuse.outputs.prev_verdict }}
@@ -224,18 +235,23 @@ jobs:
           fork=false
           if [ "$head_repo" != "$REPO" ]; then fork=true; fi
           wait=""
+          # A fork whose author has no write access to the repository needs a maintainer's go for EACH commit:
+          # the label review:ok, consumed (removed) by the review it allows, or a manual run.
+          consume_ok=false
+          trusted=false
+          if [[ "$association" =~ ^(OWNER|MEMBER|COLLABORATOR)$ ]]; then trusted=true; fi
           if [ "$state" != open ]; then
             echo "::notice::PR #$number is $state: no review."
           elif [ "$EVENT" != workflow_dispatch ] && [ "$head" != "$RUN_SHA" ]; then
             echo "::notice::PR #$number moved on to $head: the run for that commit reviews it."
           elif [ "$EVENT" != workflow_dispatch ] && [ "$draft" = true ]; then
             echo "::notice::PR #$number is a draft: no review until it is ready."
-          elif [ "$EVENT" != workflow_dispatch ] && [ "$fork" = true ] && ! has_label review:ok \
-               && ! [[ "$association" =~ ^(OWNER|MEMBER|COLLABORATOR|CONTRIBUTOR)$ ]]; then
-            wait="Waiting for a maintainer: label review:ok or a manual run (first contribution)"
+          elif [ "$EVENT" != workflow_dispatch ] && [ "$fork" = true ] && [ "$trusted" = false ] && ! has_label review:ok; then
+            wait="Waiting for a maintainer: label review:ok (one review per label) or a manual run"
             echo "::notice::PR #$number: $wait."
           else
             go=true
+            if [ "$EVENT" != workflow_dispatch ] && [ "$fork" = true ] && [ "$trusted" = false ]; then consume_ok=true; fi
           fi
           if [ -n "$wait" ]; then
             gh api "repos/$REPO/statuses/$head" -f state=pending -f context=pr-review \
@@ -254,8 +270,47 @@ jobs:
             echo "head=$head"
             echo "base=$(jq -r .base.ref "$RUNNER_TEMP/pr.json")"
             echo "fork=$fork"
+            echo "consume_ok=$consume_ok"
             echo "opus=$opus"
             echo "reco=$reco"
+          } >> "$GITHUB_OUTPUT"
+
+      # The review App's token: the reservation comment is written under the same author as the final one, and the
+      # review comments are recognised by their author (github-actions[bot] or this App), never by their text alone.
+      - name: Is the review App configured?
+        id: hasapp
+        if: steps.secret.outputs.ready == 'true' && steps.pr.outputs.go == 'true'
+        env:
+          HAS_APP: ${{ secrets.PR_REVIEW_APP_ID != '' && secrets.PR_REVIEW_APP_KEY != '' }}
+        run: echo "ok=$HAS_APP" >> "$GITHUB_OUTPUT"
+
+      - name: Review App token
+        id: app
+        if: steps.hasapp.outputs.ok == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.PR_REVIEW_APP_ID }}
+          private-key: ${{ secrets.PR_REVIEW_APP_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-pull-requests: write
+          permission-issues: write
+          permission-statuses: write
+          permission-contents: read
+
+      - name: Review comment authors
+        id: bots
+        if: steps.secret.outputs.ready == 'true' && steps.pr.outputs.go == 'true'
+        env:
+          APP_OUTCOME: ${{ steps.app.outcome }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          me="github-actions[bot]"
+          if [ "$APP_OUTCOME" = success ] && [ -n "$APP_SLUG" ]; then me="${APP_SLUG}[bot]"; fi
+          {
+            echo "me=$me"
+            echo "list=$(jq -cn --arg me "$me" '[$me, "github-actions[bot]"] | unique')"
           } >> "$GITHUB_OUTPUT"
 
       # Title and body: data for the reviewer, without backticks or angle brackets (no fake end of the PR>>>
@@ -348,6 +403,7 @@ jobs:
           NUMBER: ${{ steps.pr.outputs.number }}
           HEAD: ${{ steps.pr.outputs.head }}
           OPUS: ${{ steps.pr.outputs.opus }}
+          BOTS: ${{ steps.bots.outputs.list }}
           REVIEW: ${{ steps.risk.outputs.review }}
           PATCH_ID: ${{ steps.risk.outputs.patch_id }}
           MIN_LINES: ${{ vars.PR_REVIEW_DELTA_MIN_LINES || 0 }}
@@ -356,9 +412,10 @@ jobs:
           PR_REVIEW_MODEL_HEAVY: ${{ vars.PR_REVIEW_MODEL_HEAVY }}
         run: |
           set -euo pipefail
-          # The single review comment: the last comment by a bot that starts with the hidden marker.
-          all=$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate \
-            --jq '.[] | select(.user.type == "Bot") | [.id, (.body | capture("^<!-- pr-review patch-id=(?<p>[0-9a-f]+|none) verdict=(?<v>merge|human-review|fix) model=(?<m>[A-Za-z0-9.-]+)(?: head=(?<h>[0-9a-f]{7,40}))?(?: cost_total_usd=(?<c>[0-9]+(?:[.][0-9]+)?))?(?: day=(?<d>[0-9]{4}-[0-9]{2}-[0-9]{2}) day_n=(?<n>[0-9]+) day_cost=(?<dc>[0-9]+(?:[.][0-9]+)?))? -->")), .user.login] | select(length == 3) | "\(.[0]) \(.[1].p) \(.[1].v) \(.[1].m) \(.[1].h // "-") \(.[1].c // "-") \(.[2]) \(.[1].d // "-") \(.[1].n // "-") \(.[1].dc // "-")"')
+          # The single review comment: the last comment by one of the review's authors (BOTS) that starts with the
+          # hidden marker (\A: start of the body, not of any line).
+          gh api "repos/$REPO/issues/$NUMBER/comments" --paginate | jq -s 'add // []' > "$RUNNER_TEMP/comments.json"
+          all=$(jq -r --argjson bots "$BOTS" '.[] | select(.user.login as $l | $bots | index($l)) | [.id, (.body | capture("\\A<!-- pr-review patch-id=(?<p>[0-9a-f]+|none) verdict=(?<v>merge|human-review|fix) model=(?<m>[A-Za-z0-9.-]+)(?: head=(?<h>[0-9a-f]{7,40}))?(?: cost_total_usd=(?<c>[0-9]+(?:[.][0-9]+)?))?(?: day=(?<d>[0-9]{4}-[0-9]{2}-[0-9]{2}) day_n=(?<n>[0-9]+) day_cost=(?<dc>[0-9]+(?:[.][0-9]+)?))? -->")), .user.login] | select(length == 3) | "\(.[0]) \(.[1].p) \(.[1].v) \(.[1].m) \(.[1].h // "-") \(.[1].c // "-") \(.[2]) \(.[1].d // "-") \(.[1].n // "-") \(.[1].dc // "-")"' "$RUNNER_TEMP/comments.json")
           last=$(tail -n 1 <<< "$all")
           read -r cid p v m h c a d dn dc <<< "${last:-- x x x - - - - - -}"
           others=$(head -n -1 <<< "$all" | cut -d' ' -f1 | tr '\n' ' ')
@@ -431,12 +488,15 @@ jobs:
             echo "same_model=$f_same"
             echo "delta_lines=$delta_lines"
             echo "prev_findings=$(printf '%s' "$findings" | base64 -w0)"
+            echo "first=$([ "$cid" = - ] && echo true || echo false)"
           } >> "$GITHUB_OUTPUT"
           echo "Verdict reused: ${verdict:-none}; model call: $run_llm; existing comment: ${cid}; previous review: ${h}"
 
       # Daily caps (UTC), read from the markers of the review comments (day, day_n, day_cost), no external state.
       # Per PR: PR_REVIEW_MAX_PER_DAY model reviews (a manual run lifts it). Repository: PR_REVIEW_MAX_USD_DAY USD,
-      # checked before every run, manual ones included. Cap reached: no call, status success, merge-ok removed and
+      # manual runs included: a run starts only if the day's spend PLUS its own budget cap fits under the cap, and its
+      # budget is reserved in its comment's marker before the model is called (next step), so a run that dies, or
+      # whose cost is unknown, counts as its full budget. Cap reached: no call, status success, merge-ok removed and
       # human-review set (the commit was not read).
       - name: Daily caps
         id: cap
@@ -446,7 +506,9 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           NUMBER: ${{ steps.pr.outputs.number }}
+          BOTS: ${{ steps.bots.outputs.list }}
           RUN_LLM: ${{ steps.reuse.outputs.run_llm }}
+          BUDGET: ${{ steps.reuse.outputs.budget || steps.risk.outputs.budget }}
           MAX_PER_DAY: ${{ vars.PR_REVIEW_MAX_PER_DAY || 3 }}
           MAX_USD_DAY: ${{ vars.PR_REVIEW_MAX_USD_DAY || 3 }}
         run: |
@@ -455,18 +517,14 @@ jobs:
           if [ "$RUN_LLM" = true ]; then
             today=$(date -u +%F)
             gh api "repos/$REPO/issues/comments?since=${today}T00:00:00Z&per_page=100" --paginate | jq -s 'add // []' > "$RUNNER_TEMP/day-comments.json"
-            mine=$(jq -r --arg d "$today" --arg pr "$NUMBER" '
-              [.[] | select(.user.type == "Bot")
-                   | select((.issue_url | split("/") | last) == $pr)
-                   | (.body | capture("^<!-- pr-review [^\n]* day=(?<d>[0-9-]{10}) day_n=(?<n>[0-9]+) day_cost=(?<c>[0-9.]+) -->")?)
-                   | select(.d == $d) | (.n | tonumber)] | max // 0' "$RUNNER_TEMP/day-comments.json")
-            usd=$(jq -r --arg d "$today" '
-              [.[] | select(.user.type == "Bot")
-                   | (.body | capture("^<!-- pr-review [^\n]* day=(?<d>[0-9-]{10}) day_n=(?<n>[0-9]+) day_cost=(?<c>[0-9.]+) -->")?)
-                   | select(.d == $d) | (.c | tonumber)] | add // 0' "$RUNNER_TEMP/day-comments.json")
-            echo "Today ($today, UTC): $mine review(s) on this PR (cap $MAX_PER_DAY), $usd USD on the repository (cap $MAX_USD_DAY)."
-            if awk -v u="$usd" -v m="$MAX_USD_DAY" 'BEGIN { exit !(u >= m) }'; then
-              capped=true; reason="daily cap of $MAX_USD_DAY USD reached ($usd USD)"
+            markers='[.[] | select(.user.login as $l | $bots | index($l))
+                   | {pr: (.issue_url | split("/") | last)} + ((.body | capture("\\A<!-- pr-review [^\n]* day=(?<d>[0-9-]{10}) day_n=(?<n>[0-9]+) day_cost=(?<c>[0-9.]+) -->")?) // {})
+                   | select(.d == $d)]'
+            mine=$(jq -r --argjson bots "$BOTS" --arg d "$today" --arg pr "$NUMBER" "$markers"' | map(select(.pr == $pr) | (.n | tonumber)) | max // 0' "$RUNNER_TEMP/day-comments.json")
+            usd=$(jq -r --argjson bots "$BOTS" --arg d "$today" "$markers"' | map(.c | tonumber) | add // 0' "$RUNNER_TEMP/day-comments.json")
+            echo "Today ($today, UTC): $mine review(s) on this PR (cap $MAX_PER_DAY), $usd USD reserved or spent on the repository (cap $MAX_USD_DAY), this run's budget $BUDGET USD."
+            if awk -v u="$usd" -v b="$BUDGET" -v m="$MAX_USD_DAY" 'BEGIN { exit !(u + b > m) }'; then
+              capped=true; reason="daily cap of $MAX_USD_DAY USD ($usd USD used, $BUDGET USD needed)"
             elif [ "$EVENT" != workflow_dispatch ] && [ "$mine" -ge "$MAX_PER_DAY" ]; then
               capped=true; reason="$mine reviews today on this PR (cap $MAX_PER_DAY): run it manually for the next one"
             fi
@@ -477,6 +535,59 @@ jobs:
             echo "run_llm=$([ "$capped" = true ] && echo false || echo "$RUN_LLM")"
           } >> "$GITHUB_OUTPUT"
 
+      # Reservation: the review comment's marker counts this run's full budget (day_n + 1, day_cost + budget) before
+      # any model call. The publish job replaces it with the real spend. Written under the publish job's author.
+      - name: Reserve the budget
+        id: reserve
+        if: steps.secret.outputs.ready == 'true' && steps.pr.outputs.go == 'true' && steps.cap.outputs.run_llm == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          ME: ${{ steps.bots.outputs.me }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD: ${{ steps.pr.outputs.head }}
+          MODEL: ${{ steps.reuse.outputs.model || steps.risk.outputs.model }}
+          BUDGET: ${{ steps.reuse.outputs.budget || steps.risk.outputs.budget }}
+          COMMENT_ID: ${{ steps.reuse.outputs.comment_id }}
+          COMMENT_AUTHOR: ${{ steps.reuse.outputs.comment_author }}
+          PREV_COST: ${{ steps.reuse.outputs.prev_cost }}
+          PREV_DAY: ${{ steps.reuse.outputs.prev_day }}
+          PREV_DAY_N: ${{ steps.reuse.outputs.prev_day_n }}
+          PREV_DAY_COST: ${{ steps.reuse.outputs.prev_day_cost }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          today=$(date -u +%F)
+          day_n=1; day_cost=0
+          if [ "${PREV_DAY:-}" = "$today" ] && [[ "${PREV_DAY_N:-}" =~ ^[0-9]+$ ]]; then
+            day_n=$(( PREV_DAY_N + 1 ))
+            if [[ "${PREV_DAY_COST:-}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then day_cost=$PREV_DAY_COST; fi
+          fi
+          reserved=$(awk -v a="$day_cost" -v b="$BUDGET" 'BEGIN { s = sprintf("%.6f", a + b); sub(/0+$/, "", s); sub(/[.]$/, "", s); print s }')
+          body="$RUNNER_TEMP/reserve.md"
+          {
+            echo "<!-- pr-review patch-id=none verdict=human-review model=$MODEL head=$HEAD${PREV_COST:+ cost_total_usd=$PREV_COST} day=$today day_n=$day_n day_cost=$reserved -->"
+            echo "> **PR review** of \`${HEAD:0:7}\` in progress (\`$MODEL\`, up to $BUDGET USD reserved): $RUN_URL"
+            # The previous report stays readable below until the new one replaces it.
+            if [ -n "$COMMENT_ID" ]; then
+              echo
+              gh api "repos/$REPO/issues/comments/$COMMENT_ID" --jq .body | tail -n +2 | sed '/^> \*\*PR review\*\* of .* in progress/d'
+            fi
+          } > "$body"
+          cid=$COMMENT_ID; author=$COMMENT_AUTHOR
+          if [ -n "$cid" ] && [ "$author" != "$ME" ] && gh api -X DELETE "repos/$REPO/issues/comments/$cid" > /dev/null 2>&1; then cid=""; fi
+          if [ -n "$cid" ] && gh api -X PATCH "repos/$REPO/issues/comments/$cid" -F "body=@$body" > /dev/null; then
+            :
+          else
+            created=$(gh api "repos/$REPO/issues/$NUMBER/comments" -F "body=@$body")
+            cid=$(jq -r .id <<< "$created"); author=$(jq -r .user.login <<< "$created")
+          fi
+          {
+            echo "comment_id=$cid"
+            echo "comment_author=$author"
+          } >> "$GITHUB_OUTPUT"
+          echo "Reserved $BUDGET USD for this run (day total for this PR: $reserved USD)."
+
       - name: Risk labels and pending status
         if: steps.secret.outputs.ready == 'true' && steps.pr.outputs.go == 'true'
         env:
@@ -486,10 +597,15 @@ jobs:
           HEAD: ${{ steps.pr.outputs.head }}
           LEVEL: ${{ steps.risk.outputs.level }}
           RUN_LLM: ${{ steps.cap.outputs.run_llm }}
+          CONSUME_OK: ${{ steps.pr.outputs.consume_ok }}
           MODEL: ${{ steps.reuse.outputs.model || steps.risk.outputs.model }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          # review:ok allows ONE review of the commit it was given for: removed now, a new push needs it again.
+          if [ "$CONSUME_OK" = true ]; then
+            gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/review%3Aok" > /dev/null 2>&1 || true
+          fi
           existing=$(gh label list -R "$REPO" --limit 500 --json name --jq '.[].name')
           for spec in "risk:low|0e8a16" "risk:medium|fbca04" "risk:high|d93f0b" "human-review|b60205" "merge-ok|0e8a16" "review:opus|5319e7" "review:ok|c5def5"; do
             name=${spec%%|*}
@@ -590,7 +706,7 @@ jobs:
           git cat-file -e "$HEAD^{commit}" || { echo "::error::Commit $HEAD not found (the PR moved)."; exit 1; }
           git fetch --no-tags --quiet origin "$WORKFLOW_SHA"
           mkdir -p "$RUNNER_TEMP/tools"
-          for f in pr-risk.mjs sdk-review.mjs package.json package-lock.json review-guide.md; do
+          for f in pr-risk.mjs sdk-review.mjs key-proxy.mjs package.json package-lock.json review-guide.md; do
             git show "$WORKFLOW_SHA:.github/review/$f" > "$RUNNER_TEMP/tools/$f"
           done
           echo ".pr-review/" >> .git/info/exclude
@@ -605,15 +721,22 @@ jobs:
             git diff --no-ext-diff --no-textconv --no-renames "$PREV_HEAD" "$HEAD" > .pr-review/delta.patch
           fi
           # The PR's version of each added or modified file (at most 300, 1 MB each), written as a plain file.
-          # A path with a `.`, `..` or `.git` component is skipped (git trees from a fork are data).
+          # A path with a `.`, `..` or `.git` component or a line break is skipped (git trees from a fork are data).
+          # Agent instructions and configuration of the PR (CLAUDE.md, AGENTS.md, .mcp.json, anything under .claude/
+          # or .agents/) are written under _claude/ or _agents/ with a .txt suffix, so no agent ever loads them.
           n=0
           while IFS= read -r -d '' f; do
-            case "/${f,,}/" in */../*|*/./*|*/.git/*|*//*) continue ;; esac
+            case "/${f,,}/" in */../*|*/./*|*/.git/*|*//*|*$'\n'*) continue ;; esac
             n=$((n + 1)); [ "$n" -le 300 ] || break
             size=$(git cat-file -s "$HEAD:$f" 2> /dev/null || echo 0)
             [ "$size" -le 1000000 ] || continue
-            mkdir -p ".pr-review/head/$(dirname -- "$f")"
-            git cat-file blob "$HEAD:$f" > ".pr-review/head/$f" 2> /dev/null || rm -f ".pr-review/head/$f"
+            dest=$f
+            lower=${f,,}
+            if [[ "/$lower" == */.claude/* || "/$lower" == */.agents/* || "${lower##*/}" =~ ^(claude\.md|claude\.local\.md|agents\.md|\.mcp\.json)$ ]]; then
+              dest="$(sed -E 's#(^|/)\.(claude|agents)/#\1_\2/#Ig' <<< "$f").txt"
+            fi
+            mkdir -p ".pr-review/head/$(dirname -- "$dest")"
+            git cat-file blob "$HEAD:$f" > ".pr-review/head/$dest" 2> /dev/null || rm -f ".pr-review/head/$dest"
           done < <(git diff -z --name-only --no-renames --diff-filter=AMT "$range")
           ls -la .pr-review
 
@@ -696,7 +819,7 @@ jobs:
           Working directory:
           - The working tree is the BASE branch ($BASE), not the PR: use it for the callers, twins and tests the PR does not change.
           - .pr-review/diff.patch: the whole diff of the PR (git diff origin/$BASE...$HEAD). Grep "^diff --git" in it to find each file, then Read with offset and limit.
-          - .pr-review/head/<path>: the PR version of each added or modified file (deleted files are only in the diff).
+          - .pr-review/head/<path>: the PR version of each added or modified file (deleted files are only in the diff). The PR's agent instruction files are renamed so that no agent loads them: .claude/ and .agents/ become _claude/ and _agents/, and those files and CLAUDE.md, AGENTS.md or .mcp.json get a .txt suffix.
           - .pr-review/files.txt: added and deleted lines per file. .pr-review/commits.txt: the commit messages (data).
           - .pr-review/delta.patch: on a follow-up review, the diff since the previous reviewed commit.
           - .pr-review/guide.md: the review guide, taken from the workflow's own commit, not from the PR.
@@ -749,17 +872,33 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/sdk"
-          cp "$RUNNER_TEMP/tools/package.json" "$RUNNER_TEMP/tools/package-lock.json" "$RUNNER_TEMP/tools/sdk-review.mjs" "$RUNNER_TEMP/sdk/"
+          cp "$RUNNER_TEMP/tools/package.json" "$RUNNER_TEMP/tools/package-lock.json" "$RUNNER_TEMP/tools/sdk-review.mjs" "$RUNNER_TEMP/tools/key-proxy.mjs" "$RUNNER_TEMP/sdk/"
           cd "$RUNNER_TEMP/sdk"
           npm ci --ignore-scripts --no-audit --no-fund
 
-      # The key is read by this step only, and passed to the SDK subprocess with a minimal environment.
-      - name: Review (Agent SDK, API key)
-        id: sdk
+      # The only step that reads the API key. It hands the key to key-proxy.mjs on stdin; the proxy runs in the
+      # background until the end of the job WITHOUT the key in its environment, and the reviewer below only gets
+      # its 127.0.0.1 address and a placeholder key.
+      - name: Start the key proxy
+        id: proxy
         if: needs.risk.outputs.has_key == 'true' && steps.sdkinstall.outcome == 'success'
+        env:
+          PROXY_KEY: ${{ secrets.PR_REVIEW_API_KEY }}
+        run: |
+          set -euo pipefail
+          port_file="$RUNNER_TEMP/key-proxy.port"
+          rm -f "$port_file"
+          printf '%s' "$PROXY_KEY" | env -u PROXY_KEY nohup node "$RUNNER_TEMP/sdk/key-proxy.mjs" "$port_file" > "$RUNNER_TEMP/key-proxy.log" 2>&1 &
+          for _ in $(seq 1 50); do [ -s "$port_file" ] && break; sleep 0.2; done
+          [ -s "$port_file" ] || { cat "$RUNNER_TEMP/key-proxy.log"; echo "::error::Key proxy did not start."; exit 1; }
+          echo "url=http://127.0.0.1:$(cat "$port_file")" >> "$GITHUB_OUTPUT"
+
+      - name: Review (Agent SDK, through the key proxy)
+        id: sdk
+        if: needs.risk.outputs.has_key == 'true' && steps.proxy.outcome == 'success'
         continue-on-error: true
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.PR_REVIEW_API_KEY }}
+          ANTHROPIC_BASE_URL: ${{ steps.proxy.outputs.url }}
           PROMPT: ${{ steps.prompt.outputs.text }}
           MODEL: ${{ needs.risk.outputs.model }}
           MAX_TURNS: ${{ vars.PR_REVIEW_MAX_TURNS || 40 }}
@@ -785,7 +924,7 @@ jobs:
           fi
           retry=false; cause=""; credential=key
           if [ "$SDK_RAN" != true ]; then
-            if [ "$HAS_KEY" = true ]; then cause="Agent SDK install failed"; else cause="no API key"; credential=token; fi
+            if [ "$HAS_KEY" = true ]; then cause="Agent SDK install or key proxy failed"; else cause="no API key"; credential=token; fi
             if [ "$HAS_TOKEN" = true ]; then retry=true; fi
           else
             failed=false
@@ -821,7 +960,7 @@ jobs:
             --max-turns ${{ vars.PR_REVIEW_MAX_TURNS || 40 }}
             --max-budget-usd ${{ needs.risk.outputs.budget }}
             --allowedTools "Read,Grep,Glob"
-            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task,Agent,Read(//proc/**),Read(//sys/**),Read(//dev/**),Read(//etc/**),Read(~/.config/**),Read(~/.ssh/**),Read(~/.claude/**)"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task,Agent,Read(//proc/**),Read(//sys/**),Read(//dev/**),Read(//etc/**),Read(//run/**),Read(//root/**),Read(//var/**),Read(//home/runner/work/_temp/**),Read(~/.config/**),Read(~/.ssh/**),Read(~/.claude/**),Read(~/.claude.json),Read(~/.docker/**),Read(~/.netrc),Read(~/.npmrc),Read(~/.gitconfig),Read(~/.git-credentials),Read(~/.aws/**),Read(~/.azure/**),Read(~/runners/**),Read(~/actions-runner/**)"
 
       - name: Verdict read from the answer
         id: verdict
@@ -871,10 +1010,17 @@ jobs:
             credential="API key"
             if [ -n "$cause" ]; then reasons="$cause on the API key: check the secret PR_REVIEW_API_KEY or its credit"; fi
           fi
-          # API spend of this run, the only one counted in the USD cap: the SDK step's cost (even when it failed
-          # before a fallback); the estimated cost of a subscription review is not API money.
+          # Spend of this run counted in the USD cap: the SDK step's cost plus, after a fallback, the subscription
+          # review's estimated cost. Any part unknown leaves it empty, and publish then counts the full budget.
+          answer_cost=$(jq -r '.costUsd // ""' "$RUNNER_TEMP/verdict.json")
+          num='^[0-9]+([.][0-9]+)?$'
           api_cost=""
-          if [ "$RETRY" = true ]; then api_cost=${SDK_COST:-}; elif [ "$CREDENTIAL" = key ]; then api_cost=$(jq -r '.costUsd // ""' "$RUNNER_TEMP/verdict.json"); fi
+          if [ "$RETRY" != true ]; then
+            api_cost=$answer_cost
+          elif [ "$CREDENTIAL" = token ] || [[ "${SDK_COST:-}" =~ $num ]]; then
+            sdk_part=${SDK_COST:-0}; [ "$CREDENTIAL" = token ] && sdk_part=0
+            if [[ "$answer_cost" =~ $num ]]; then api_cost=$(awk -v a="$sdk_part" -v b="$answer_cost" 'BEGIN { print a + b }'); fi
+          fi
           {
             echo "api_cost=$api_cost"
             echo "verdict=$(jq -r .verdict "$RUNNER_TEMP/verdict.json")"
@@ -902,15 +1048,19 @@ jobs:
       pull-requests: write
       issues: write
       statuses: write
-    env:
-      APP_ID: ${{ secrets.PR_REVIEW_APP_ID }}
-      APP_KEY: ${{ secrets.PR_REVIEW_APP_KEY }}
     steps:
+      - name: Is the review App configured?
+        id: hasapp
+        env:
+          HAS_APP: ${{ secrets.PR_REVIEW_APP_ID != '' && secrets.PR_REVIEW_APP_KEY != '' }}
+        run: echo "ok=$HAS_APP" >> "$GITHUB_OUTPUT"
+
       # Installation token of the review App: comments, labels and statuses come from <app>[bot]. Without the
       # App secrets, or if the token cannot be made, the next step falls back on github.token with a warning.
+      # The App key is read by this step only.
       - name: Review App token
         id: app
-        if: ${{ env.APP_ID != '' && env.APP_KEY != '' }}
+        if: steps.hasapp.outputs.ok == 'true'
         continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -950,6 +1100,8 @@ jobs:
           DEPTH: ${{ needs.review.outputs.depth }}
           CREDENTIAL: ${{ needs.review.outputs.credential }}
           API_COST: ${{ needs.review.outputs.api_cost }}
+          BUDGET: ${{ needs.risk.outputs.budget }}
+          FIRST: ${{ needs.risk.outputs.first }}
           LINES: ${{ needs.risk.outputs.lines }}
           REPORT: ${{ needs.review.outputs.report }}
           COMMENT_ID: ${{ needs.risk.outputs.comment_id }}
@@ -1015,7 +1167,7 @@ jobs:
             # Cumulated cost of the PR's reviews: previous total plus this one; unknown stays unknown, never zero.
             total=""
             prev=""
-            if [ -z "$COMMENT_ID" ]; then prev=0; elif [ -n "$PREV_COST" ]; then prev=$PREV_COST; fi
+            if [ "$FIRST" = true ]; then prev=0; elif [ -n "$PREV_COST" ]; then prev=$PREV_COST; fi
             if [ -n "$prev" ] && [[ "${COST:-}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
               total=$(awk -v a="$prev" -v b="$COST" 'BEGIN { s = sprintf("%.6f", a + b); sub(/0+$/, "", s); sub(/[.]$/, "", s); print s }')
             fi
@@ -1026,10 +1178,15 @@ jobs:
               day_n=$(( PREV_DAY_N + 1 ))
               if [[ "${PREV_DAY_COST:-}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then day_cost=$PREV_DAY_COST; fi
             fi
-            if [[ "${API_COST:-}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
-              day_cost=$(awk -v a="$day_cost" -v b="$API_COST" 'BEGIN { s = sprintf("%.6f", a + b); sub(/0+$/, "", s); sub(/[.]$/, "", s); print (s == "" ? "0" : s) }')
+            # Spend of this run counted in the USD cap: the measured API cost, or the run's full budget when it is
+            # unknown (failed or cancelled review, cost not reported), as reserved by the risk job.
+            spent=${API_COST:-}
+            if ! [[ "$spent" =~ ^[0-9]+([.][0-9]+)?$ ]]; then spent=$BUDGET; fi
+            if [[ "$spent" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+              day_cost=$(awk -v a="$day_cost" -v b="$spent" 'BEGIN { s = sprintf("%.6f", a + b); sub(/0+$/, "", s); sub(/[.]$/, "", s); print (s == "" ? "0" : s) }')
             fi
-            # The report is model output on PR data: @-mentions are broken with a zero-width space.
+            # The report is model output on PR data: @-mentions are broken with a zero-width space, images become
+            # plain links (nothing is fetched when the comment is shown) and HTML tags are escaped.
             zw=$(printf '\342\200\213')
             {
               echo "<!-- pr-review patch-id=${PATCH_ID:-none} verdict=$verdict model=$MODEL head=$HEAD${total:+ cost_total_usd=$total} day=$today day_n=$day_n day_cost=$day_cost -->"
@@ -1046,7 +1203,7 @@ jobs:
               rm -f "$RUNNER_TEMP"/rep-q.md "$RUNNER_TEMP"/rep-c.md "$RUNNER_TEMP"/rep-r.md
               touch "$RUNNER_TEMP"/rep-q.md "$RUNNER_TEMP"/rep-c.md "$RUNNER_TEMP"/rep-r.md
               if [ -n "$REPORT" ]; then
-                base64 -d <<< "$REPORT" | sed "s/@\([A-Za-z0-9]\)/@${zw}\1/g" | awk -v d="$RUNNER_TEMP" '
+                base64 -d <<< "$REPORT" | sed -e "s/@\([A-Za-z0-9]\)/@${zw}\1/g" -e 's/!\[/[/g' -e 's/<\([A-Za-z\/!?]\)/\&lt;\1/g' | awk -v d="$RUNNER_TEMP" '
                   /^## / { l = tolower($0); o = "r"; if (index(l, "## questions") == 1) o = "q"; else if (index(l, "## findings") == 1) o = "c" }
                   { if (o == "") o = "r"; print > (d "/rep-" o ".md") }'
               fi

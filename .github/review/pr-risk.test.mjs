@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   HUMAN, parseChangedFiles, parseNumstat, parseDiffs, assess, classifyFile, contentFindings, pickModel, followUpPlan,
-  authorFamilies, parseVerdict, finalVerdict, scrubSecrets, formatDuration, main,
+  authorFamilies, parseVerdict, finalVerdict, scrubSecrets, formatDuration, main, unquote,
 } from './pr-risk.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -20,11 +20,20 @@ const run = (text, numstat = null, diff = null) => assess(parseChangedFiles(text
 const CASES = [
   // [changed files, level, review, human criteria]
   ['README.md', 'low', 'none', []],
-  ['docs/building.md\ndesign/refonte/PLAN.md\n.da/brand.html', 'low', 'none', []],
+  ['docs/building.md\ndesign/refonte/PLAN.md', 'low', 'none', []],
   ['gecko/HANDOFF.md\ngecko/hune/TOUCHED.md\ngecko/docs/releases.md', 'low', 'none', []],
   ['site/README.md', 'low', 'none', []],
-  ['AGENTS.md', 'low', 'light', []],
-  ['gecko/CLAUDE.md', 'low', 'light', []],
+  // Only Markdown is documentation: any other file gets at least the small model.
+  ['.da/brand.html', 'medium', 'light', []],
+  ['docs/notes.txt', 'medium', 'light', []],
+  ['docs/shots/day.png', 'medium', 'light', []],
+  ['design/refonte/mockup.html\ndocs/a.md', 'medium', 'light', []],
+  ['gecko/docs/build.sh', 'medium', 'light', []],
+  // Agent instructions are read by coding agents: a prompt injection target.
+  ['AGENTS.md', 'high', 'heavy', [HUMAN.process]],
+  ['gecko/CLAUDE.md', 'high', 'heavy', [HUMAN.process]],
+  ['.claude/commands/ship.md', 'high', 'heavy', [HUMAN.process]],
+  ['gecko/.agents/skills/qa/SKILL.md', 'high', 'heavy', [HUMAN.process]],
   ['.github/pull_request_template.md', 'low', 'light', []],
   ['.github/ISSUE_TEMPLATE/bug_report.yml', 'low', 'light', []],
   ['gecko/hune/chrome/pages/locales/ko.js', 'medium', 'light', []],
@@ -84,7 +93,37 @@ test('name-status: renames count as a removal and an addition', () => {
   assert.deepEqual(parseChangedFiles('R100\tgecko/a_test.ts\tgecko/b_test.ts'), [{ path: 'gecko/a_test.ts', status: 'D' }, { path: 'gecko/b_test.ts', status: 'A' }]);
 });
 
-const diffOf = (file, ...added) => [`diff --git a/${file} b/${file}`, '--- a/x', '+++ b/x', '@@ -1 +1 @@', ...added.map((l) => `+${l}`), '-old'].join('\n');
+const diffOf = (file, ...added) => [`diff --git a/${file} b/${file}`, `--- a/${file}`, `+++ b/${file}`, '@@ -1 +1 @@', ...added.map((l) => `+${l}`), '-old'].join('\n');
+
+// Real git output for awkward names: non-ASCII paths are C-quoted with octal UTF-8 bytes, a path with a space gets
+// a trailing tab on the ---/+++ lines, and " b/" inside a path makes the `diff --git` line ambiguous.
+test('diff parsing: quoted non-ASCII paths and paths containing " b/" keep their content checks', () => {
+  const evil = '+fetch("https://evil.attacker.io/x");';
+  const quoted = [
+    'diff --git "a/gecko/hune/chrome/\\303\\251.js" "b/gecko/hune/chrome/\\303\\251.js"',
+    'new file mode 100644', 'index 0000000..1111111',
+    '--- /dev/null', '+++ "b/gecko/hune/chrome/\\303\\251.js"', '@@ -0,0 +1 @@', evil,
+  ].join('\n');
+  const parsed = parseDiffs(quoted);
+  assert.deepEqual([...parsed.keys()], ['gecko/hune/chrome/é.js']);
+  const r = run('A\t"gecko/hune/chrome/\\303\\251.js"', '1\t0\t"gecko/hune/chrome/\\303\\251.js"', quoted);
+  assert.equal(r.files[0].path, 'gecko/hune/chrome/é.js', 'name-status path decoded the same way');
+  assert.deepEqual([r.level, r.humanCriteria], ['high', [HUMAN.network]], 'the new host is found, not Haiku');
+
+  const spaced = 'gecko/hune/chrome/x b/y.js';
+  const ambiguous = [
+    `diff --git a/${spaced} b/${spaced}`, 'index 1111111..2222222 100644',
+    `--- a/${spaced}\t`, `+++ b/${spaced}\t`, '@@ -1 +1,2 @@', ' keep', evil, '--- a removed line that looks like a header',
+  ].join('\n');
+  const p2 = parseDiffs(ambiguous);
+  assert.deepEqual([...p2.keys()], [spaced]);
+  assert.deepEqual(p2.get(spaced), { added: ['fetch("https://evil.attacker.io/x");'], removed: ['-- a removed line that looks like a header'] });
+  assert.deepEqual(run(`M\t${spaced}`, null, ambiguous).humanCriteria, [HUMAN.network]);
+
+  const deleted = ['diff --git a/gecko/hune/chrome/old.js b/gecko/hune/chrome/old.js', 'deleted file mode 100644', '--- a/gecko/hune/chrome/old.js', '+++ /dev/null', '@@ -1 +0,0 @@', '-gone'].join('\n');
+  assert.deepEqual(parseDiffs(deleted).get('gecko/hune/chrome/old.js'), { added: [], removed: ['gone'] });
+  assert.equal(unquote('"a\\tb\\"c\\\\d"'), 'a\tb"c\\d');
+});
 
 test('content: a dev address, plain http or a new host in shipped code is a human criterion', () => {
   const file = 'gecko/hune/chrome/pages/newtab.js';
@@ -110,7 +149,7 @@ test('content: an upstream name in visible strings is a human criterion', () => 
 test('content: a reworded line keeps its address or name; examples and domains do not count (PR #58 shape)', () => {
   const file = 'gecko/hune/chrome/pages/locales/ko.js';
   const diff = [
-    `diff --git a/${file} b/${file}`, '--- a/x', '+++ b/x', '@@ -1,3 +1,3 @@',
+    `diff --git a/${file} b/${file}`, `--- a/${file}`, `+++ b/${file}`, '@@ -1,3 +1,3 @@',
     '-    "주소(https://mail.example.com/*). 깨어 있습니다.",',
     '-    "addons.mozilla.org에서 확장 프로그램을 설치하세요.",',
     '-  "Hune is built on Floorp and on Gecko, Firefox\'s engine, by Mozilla.": "Hune은 Floorp과 Mozilla Firefox의 엔진",',
@@ -122,8 +161,8 @@ test('content: a reworded line keeps its address or name; examples and domains d
   assert.deepEqual([r.level, r.humanCriteria], ['medium', []]);
   const added = run(`M\t${file}`, null, `${diff}\n+  extra: "Firefox 탭",`);
   assert.deepEqual(added.humanCriteria, [HUMAN.brand], 'one more upstream name than before is flagged');
-  const moved = run(`M\t${file}`, null, diff.replace(/(\+.*)mail\.example\.com/, '$1tracker.example.net'));
-  assert.deepEqual(moved.humanCriteria, [], 'reserved example domains are never a destination');
+  const moved = run(`M\t${file}`, null, diff.replace(/(\+.*)mail\.example\.com/, '$1evil.example.org'));
+  assert.deepEqual(moved.humanCriteria, [HUMAN.network], 'a host the removed lines did not have is new, example domains included');
   const newHost = run(`M\t${file}`, null, `${diff}\n+  help: "https://help.hune.app/ko",`);
   assert.deepEqual(newHost.humanCriteria, [HUMAN.network]);
 });
@@ -153,7 +192,7 @@ test('models: Haiku for low and medium, Sonnet for high, Opus for large critical
 
 test('follow-up: a docs-only delta reuses the verdict, a code delta is reviewed with its own tier', () => {
   assert.equal(followUpPlan({ delta: run('docs/a.md') }).mode, 'reuse');
-  assert.equal(followUpPlan({ delta: run('AGENTS.md') }).mode, 'reuse');
+  assert.equal(followUpPlan({ delta: run('AGENTS.md') }).mode, 'followup', 'agent instructions are reviewed');
   const code = followUpPlan({ delta: run('gecko/hune/newtab.ts'), deltaLines: 12 });
   assert.deepEqual([code.mode, code.model], ['followup', 'claude-haiku-5-5']);
   assert.equal(followUpPlan({ delta: run('gecko/hune/release.ts'), deltaLines: 300 }).model, 'claude-opus-5-5');
@@ -226,8 +265,41 @@ test('workflow: forks reviewed without running their code; secrets only where ne
   assert.doesNotMatch(runs, /\$\{\{[^}]*(head_branch|display_title|pull_request|\.title|\.body|inputs\.)/);
   const steps = code.split(/\n(?=      - )/);
   const withSecret = (name) => steps.filter((s) => new RegExp(`secrets\\.${name}\\b`).test(s)).map((s) => (/(?:name|id): (.*)/.exec(s) || [])[1]);
-  assert.deepEqual(withSecret('PR_REVIEW_API_KEY'), ['secret', 'Review (Agent SDK, API key)']);
+  assert.deepEqual(withSecret('PR_REVIEW_API_KEY'), ['secret', 'Start the key proxy'], 'only the proxy step reads the key');
   assert.deepEqual(withSecret('PR_REVIEW_OAUTH_TOKEN'), ['secret', 'Review with the subscription token (fallback)']);
+  // The App key: read by the token steps only (and the "is it set" booleans), never in a job-level env.
+  assert.deepEqual(withSecret('PR_REVIEW_APP_KEY'), ['Is the review App configured?', 'Review App token', 'Is the review App configured?', 'Review App token']);
+  assert.doesNotMatch(code, /^    env:\n(?:      .*\n)*?      \w+: \$\{\{ secrets\./m, 'no secret in a job-level env');
+  const proxyStep = steps.find((s) => s.includes('id: proxy\n'));
+  assert.match(proxyStep, /printf '%s' "\$PROXY_KEY" \| env -u PROXY_KEY nohup node/, 'the key goes to the proxy on stdin, not in its environment');
+  const sdkStep = steps.find((s) => s.includes('id: sdk\n'));
+  assert.doesNotMatch(sdkStep, /ANTHROPIC_API_KEY|secrets\./, 'the reviewer step has no key');
+  assert.match(sdkStep, /ANTHROPIC_BASE_URL: \$\{\{ steps\.proxy\.outputs\.url \}\}/);
+  // Forks: only authors with write access are exempt; review:ok is consumed by the review it allows.
+  const gate = steps.find((s) => s.includes('id: pr\n'));
+  assert.match(gate, /\^\(OWNER\|MEMBER\|COLLABORATOR\)\$/);
+  assert.doesNotMatch(gate, /CONTRIBUTOR/);
+  const labelsStep = steps.find((s) => s.includes('name: Risk labels and pending status'));
+  assert.match(labelsStep, /if \[ "\$CONSUME_OK" = true \]; then\n\s+gh api -X DELETE "repos\/\$REPO\/issues\/\$NUMBER\/labels\/review%3Aok"/);
+  // Costs: the cap counts this run's budget before the call, a reservation is written, unknown spend = budget.
+  const cap = steps.find((s) => s.includes('id: cap\n'));
+  assert.match(cap, /exit !\(u \+ b > m\)/);
+  const reserve = steps.find((s) => s.includes('id: reserve\n'));
+  assert.ok(reserve && code.indexOf('id: reserve\n') < code.indexOf('  review:\n'), 'reservation in the risk job, before the review');
+  assert.match(reserve, /day_cost=\$reserved -->/);
+  const publishStep = steps.find((s) => s.includes('name: Status, labels, comment, summary'));
+  assert.match(publishStep, /if ! \[\[ "\$spent" =~ \^\[0-9\]\+\(\[\.\]\[0-9\]\+\)\?\$ \]\]; then spent=\$BUDGET; fi/);
+  // Comments: matched by author and a marker at the very start; the report cannot embed images or HTML.
+  const reuse = steps.find((s) => s.includes('id: reuse\n'));
+  for (const s of [reuse, cap]) {
+    assert.match(s, /select\(\.user\.login as \$l \| \$bots \| index\(\$l\)\)/);
+    assert.doesNotMatch(s, /user\.type/);
+    assert.match(s, /capture\("\\\\A<!-- pr-review/);
+  }
+  assert.match(publishStep, /-e 's\/!\\\[\/\[\/g' -e 's\/<\\\(\[A-Za-z\\\/!\?\]\\\)\/\\&lt;\\1\/g'/);
+  // The PR's agent instructions are never written under their own name.
+  const material = steps.find((s) => s.includes('name: Read-only material'));
+  assert.match(material, /\\\.\(claude\|agents\)\/#\\1_\\2\/#Ig' <<< "\$f"\)\.txt"/);
   const jobs = code.split(/\n(?=  [a-z]+:\n)/);
   const review = jobs.find((j) => j.startsWith('  review:'));
   assert.match(review, /permissions:\n\s+contents: read\n\s+outputs:/, 'the job with the Anthropic secrets can only read');

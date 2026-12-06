@@ -20,7 +20,7 @@ export const HUMAN = {
   update: 'updates, release signing or pinned runtime',
   installer: 'installer, packaging or native code',
   ci: 'CI, review workflow, permissions or secrets (.github/)',
-  process: 'agent configuration (.claude/, .agents/, .mcp.json)',
+  process: 'agent instructions or configuration (CLAUDE.md, AGENTS.md, .claude/, .agents/, .mcp.json)',
   deps: 'dependencies',
   tests: 'test removed or weakened',
   network: 'network address added to shipped code (dev URL, plain http or new host)',
@@ -35,8 +35,34 @@ const CRITICAL = [HUMAN.secrets, HUMAN.privacy, HUMAN.update, HUMAN.ci];
 export const LEVELS = ['low', 'medium', 'high'];
 const REVIEWS = ['none', 'light', 'heavy'];
 
+// Git quotes a path with non-ASCII or special characters as a C string ("a/\303\251.js"): decode it to UTF-8.
+export function unquote(text) {
+  const s = String(text);
+  if (!/^".*"$/s.test(s)) return s;
+  const bytes = [];
+  const body = s.slice(1, -1);
+  const ESC = { a: 7, b: 8, f: 12, n: 10, r: 13, t: 9, v: 11, '"': 34, '\\': 92 };
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c !== '\\') {
+      bytes.push(...Buffer.from(c, 'utf8'));
+      continue;
+    }
+    const next = body[i + 1];
+    if (/[0-7]/.test(next || '')) {
+      const oct = /^[0-7]{1,3}/.exec(body.slice(i + 1))[0];
+      bytes.push(parseInt(oct, 8));
+      i += oct.length;
+    } else {
+      bytes.push(ESC[next] ?? next.charCodeAt(0));
+      i += 1;
+    }
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+
 export function normalize(file) {
-  return String(file).trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/^"|"$/g, '');
+  return unquote(String(file).trim()).replace(/\\/g, '/').replace(/^\.\//, '');
 }
 
 // Accepts `git diff --name-only` and `--name-status` (with R/C pairs).
@@ -63,8 +89,10 @@ export function parseChangedFiles(text) {
 
 const base = (p) => p.slice(p.lastIndexOf('/') + 1);
 const isTest = (p) => /(^|\/)(test|tests|__tests__)\//.test(p) || /[._]test\.[cm]?[jt]sx?$/.test(p) || /_test\.ts$/.test(p);
-const isDoc = (p) => /\.(mdx?|txt)$/.test(base(p));
-const isImage = (p) => /\.(png|jpe?g|gif|webp|avif|svg|ico)$/.test(base(p));
+// Only Markdown counts as documentation (no model review): any other file, text or image, gets at least Haiku.
+const isDoc = (p) => /\.mdx?$/.test(base(p));
+// Instructions read by the coding agents that work on this repository: a prompt injection target.
+const isAgentText = (p) => /^(claude|claude\.local|agents)\.md$/.test(base(p)) || /(^|\/)\.(claude|agents)\//.test(p) || base(p) === '.mcp.json';
 
 // Files a user of the browser runs or sees: an address added here leaves the device.
 export const isShipped = (p) =>
@@ -87,9 +115,8 @@ const PLAIN_HTTP = /\bhttp:\/\/(?!www\.w3\.org\/|www\.mozilla\.org\/keymaster\/)
 const ANY_URL = /\bhttps?:\/\/[^\s"'`)<>]+/gi;
 // Hosts already part of the product: an address on them is not a new destination.
 const KNOWN_HOSTS = /^(?:[a-z0-9-]+\.)*(?:github\.com|githubusercontent\.com|mozilla\.org|mozilla\.net|w3\.org)$/i;
-// Hosts that never resolve to anyone (RFC 2606, RFC 6761), used in examples and placeholders, and loopback
-// (counted as a dev address instead).
-const RESERVED_HOSTS = /(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$|^(127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i;
+// Loopback is counted as a dev address, not as a new host.
+const LOOPBACK = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i;
 
 // One file -> its class, from the most to the least sensitive; paths compared in lower case.
 export function classifyFile(file, status = null, stat = null) {
@@ -103,8 +130,7 @@ export function classifyFile(file, status = null, stat = null) {
   if (p.startsWith('.github/') || p.startsWith('gecko/.github/') || p.startsWith('gecko/ci/')) return out('ci', 'heavy', 'high', [HUMAN.ci], 'CI or GitHub settings');
   if (p === '.gitattributes' || name === '.secrets' || p.startsWith('.private/')) return out('secrets', 'heavy', 'high', [HUMAN.secrets], 'encryption rules or private files');
   if (/^(license|third-party-notices\.md|security\.md|code_of_conduct\.md)$/.test(p) || /^gecko\/license$/.test(p)) return out('legal', 'heavy', 'high', [HUMAN.legal], 'licence or notices');
-  if ((p.startsWith('.claude/') || p.startsWith('gecko/.agents/') || p.startsWith('.agents/')) && !isDoc(p)) return out('process', 'heavy', 'high', [HUMAN.process], 'agent configuration');
-  if (name === '.mcp.json') return out('process', 'heavy', 'high', [HUMAN.process], 'agent configuration');
+  if (isAgentText(p)) return out('process', 'heavy', 'high', [HUMAN.process], 'agent instructions or configuration');
   if (/^(package(-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|deno\.jsonc?|deno\.lock|langpacks\.lock\.json)$/.test(name)) {
     return out('deps', 'heavy', 'high', [HUMAN.deps], 'dependencies');
   }
@@ -143,28 +169,46 @@ export function classifyFile(file, status = null, stat = null) {
     if (isDoc(p)) return docs('documentation');
     return out('site', 'heavy', 'high', [HUMAN.site], 'public site');
   }
-  if (name === 'claude.md' || name === 'agents.md' || name === 'claude.local.md') return light('agent instructions (text)');
   if (isDoc(p)) return docs('documentation');
   if (isVisibleStrings(p)) return out('locales', 'light', 'medium', [], 'translations or visible strings');
   if (p.startsWith('gecko/hune/') || /^gecko\/browser-features\/chrome\/common\/hune-/.test(p)) return out('hune', 'light', 'medium', [], "Hune's layer");
   if (p.startsWith('gecko/') && !p.startsWith('gecko/docs/')) return out('base', 'light', 'medium', [], 'base tree (list it in gecko/hune/TOUCHED.md)');
-  if (p.startsWith('docs/') || p.startsWith('gecko/docs/') || p.startsWith('design/') || p.startsWith('.da/') || (isImage(p) && !p.startsWith('gecko/'))) {
-    return docs('documentation or design');
-  }
   return out('other', 'light', 'medium', [], 'other file');
 }
 
-// `git diff -U0` text -> map path -> { added, removed } lines (without the leading `+` or `-`).
+// `--- a/x`, `+++ "b/\303\251.js"`, `+++ /dev/null` -> the path without its a/ or b/ prefix (null for /dev/null).
+function headerPath(rest) {
+  const raw = unquote(rest.replace(/\t$/, ''));
+  if (raw === '/dev/null') return null;
+  return normalize(raw.replace(/^[ab]\//, ''));
+}
+
+// `git diff -U0` text -> map path -> { added, removed } lines (without the leading `+` or `-`). The path comes from
+// the `---` / `+++` header lines (quoted when not plain ASCII), never from the `diff --git` line, which is ambiguous
+// when a path contains " b/". Header lines are read only before the first hunk of each file, so a removed line
+// that starts with "-- " or an added one with "++ " stays content.
 export function parseDiffs(text) {
   const diffs = new Map();
   let current = null;
+  let header = false;
+  let oldPath = null;
   for (const line of String(text).split(/\r?\n/)) {
-    const head = /^diff --git a\/(.+) b\/(.+)$/.exec(line);
-    if (head) {
-      current = { added: [], removed: [] };
-      diffs.set(normalize(head[2]), current);
-    } else if (current && line.startsWith('+') && !line.startsWith('+++ ')) current.added.push(line.slice(1));
-    else if (current && line.startsWith('-') && !line.startsWith('--- ')) current.removed.push(line.slice(1));
+    if (line.startsWith('diff --git ')) {
+      current = null;
+      header = true;
+      oldPath = null;
+    } else if (header && line.startsWith('--- ')) {
+      oldPath = headerPath(line.slice(4));
+    } else if (header && line.startsWith('+++ ')) {
+      const path = headerPath(line.slice(4)) ?? oldPath;
+      if (path) {
+        current = diffs.get(path) || { added: [], removed: [] };
+        diffs.set(path, current);
+      }
+    } else if (line.startsWith('@@')) {
+      header = false;
+    } else if (!header && current && line.startsWith('+')) current.added.push(line.slice(1));
+    else if (!header && current && line.startsWith('-')) current.removed.push(line.slice(1));
   }
   return diffs;
 }
@@ -180,7 +224,7 @@ function hostsOf(lines) {
     for (const url of line.match(ANY_URL) || []) {
       try {
         const host = new URL(url.replace(/[.,;*]+$/, '')).hostname.toLowerCase();
-        if (host && !KNOWN_HOSTS.test(host) && !RESERVED_HOSTS.test(host)) hosts.add(host);
+        if (host && !KNOWN_HOSTS.test(host) && !LOOPBACK.test(host)) hosts.add(host);
       } catch {
         // not a URL after all (template string, regular expression)
       }
