@@ -39,6 +39,10 @@ on:
         description: "Run the visual bench (4 parallel shards, then one merged visual artifact)"
         type: boolean
         default: true
+      lang:
+        description: "Interface language of the visual bench (en-US, fr-FR...)"
+        type: string
+        default: "en-US"
   workflow_call:
     inputs:
       network_seconds:
@@ -50,6 +54,9 @@ on:
       visual:
         type: boolean
         default: true
+      lang:
+        type: string
+        default: "en-US"
 
 permissions:
   contents: read
@@ -351,7 +358,7 @@ jobs:
       # Menus and panels are captured from the screen of the runner.
       - name: Visual bench (${{ matrix.theme }} ${{ matrix.scale }}x)
         continue-on-error: true
-        run: deno run -A hune/visual.ts --bin "${{ steps.install.outputs.dir }}" --out _dist/hune-visual --themes ${{ matrix.theme }} --scales ${{ matrix.scale }}
+        run: deno run -A hune/visual.ts --bin "${{ steps.install.outputs.dir }}" --out _dist/hune-visual --themes ${{ matrix.theme }} --scales ${{ matrix.scale }} --lang ${{ inputs.lang }}
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}

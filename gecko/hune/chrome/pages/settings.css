@@ -82,7 +82,9 @@ button { color: inherit; }
   font-weight: 500;
 }
 
-.set-body { min-width: 0; max-width: 680px; }
+/* base.css pulls every <main> up by 6vh (the centred pages): here that put
+   the page title 54 px up and under the card's top edge. */
+.set-body { min-width: 0; max-width: 680px; margin-top: 0; }
 /* A #section link would scroll the section under the page's top padding. */
 .set-body section { scroll-margin-top: 64px; }
 .set-body section > h1 {

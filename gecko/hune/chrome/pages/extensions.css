@@ -2,7 +2,7 @@
  * from ui.css; this sheet only lays out the page. */
 
 html.ui, html.ui body { height: auto; min-height: 100%; }
-html.ui body { display: block; background-image: none; }
+html.ui body { display: block; background: var(--page); background-image: none; }
 html.ui main.hp-inner {
   width: auto;
   display: block;

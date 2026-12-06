@@ -660,6 +660,76 @@ async function openSpaceTheme(
   await sleep(600);
 }
 
+/** Sections of the component sheet (ids in hune-test.html). */
+const HUNE_TEST_SECTIONS: Array<[string, string]> = [
+  ["colours", "base colours and tints"],
+  ["surfaces", "interface and space colours"],
+  ["shapes", "radii, shadows, heights"],
+  ["type", "type"],
+  ["buttons", "buttons"],
+  ["controls", "fields and controls"],
+  ["lists", "header and lists"],
+  ["dense", "dense lists"],
+  ["menus", "menus and dialog"],
+  ["cards", "cards"],
+];
+
+/**
+ * Downloads in every state, set by hand on Download objects that are never
+ * started (the page reads their fields): running, paused, blocked, done.
+ * Nothing is fetched and nothing is written on disk.
+ */
+const seedDownloadStates = (c: Ctx) =>
+  c.chrome(
+    `return (async () => {
+       const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
+       const list = await Downloads.getList(Downloads.ALL);
+       for (const d of await list.getAll()) await list.remove(d);
+       const dir = await Downloads.getPreferredDownloadsDirectory();
+       const MB = 1024 * 1024;
+       const make = async (name, url, fields) => {
+         const d = await Downloads.createDownload({
+           source: url,
+           target: PathUtils.join(dir, "hune-bench-" + name),
+         });
+         Object.assign(d, fields);
+         await list.add(d);
+       };
+       await make("coast-photos.zip", "https://photos.example/coast-photos.zip",
+         { hasProgress: true, totalBytes: 180 * MB, currentBytes: 74 * MB, speed: 6 * MB, stopped: false });
+       await make("wind-atlas-data.csv", "https://winds.example/wind-atlas-data.csv",
+         { hasProgress: true, totalBytes: 40 * MB, currentBytes: 12 * MB, stopped: true });
+       await make("free-pdf-converter.exe", "https://downloads.example/free-pdf-converter.exe",
+         { stopped: true, error: { becauseBlockedByReputationCheck: true, reputationCheckVerdict: "PotentiallyUnwanted" } });
+       await make("trail-map.pdf", "https://trails.example/trail-map.pdf",
+         { hasProgress: true, totalBytes: 3 * MB, currentBytes: 3 * MB, stopped: true, succeeded: true });
+     })();`,
+  );
+
+/**
+ * A hand-made extension (a few lines of manifest, no permission) loaded as
+ * a temporary add-on, so the extensions page lists an installed one.
+ */
+const installBenchExtension = (c: Ctx) =>
+  c.chrome(
+    `return (async () => {
+       const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+       if ((await AddonManager.getAddonByID("bench@hune.example"))) return;
+       const dir = PathUtils.join(PathUtils.tempDir, "hune-bench-extension");
+       await IOUtils.makeDirectory(dir, { ignoreExisting: true });
+       await IOUtils.writeUTF8(PathUtils.join(dir, "manifest.json"), JSON.stringify({
+         manifest_version: 2,
+         name: "Bench extension",
+         version: "1.0",
+         description: "Made by hand for the visual bench: it does nothing.",
+         browser_specific_settings: { gecko: { id: "bench@hune.example" } },
+       }));
+       const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+       file.initWithPath(dir);
+       await AddonManager.installTemporaryAddon(file);
+     })();`,
+  );
+
 const POPUP_WHY =
   "a headless window capture draws no popup; needs --popups on a machine with a screen (the Windows CI)";
 
@@ -716,7 +786,103 @@ const SCREENS: Screen[] = [
     "about:preferences (Hune's settings)",
     "about:preferences",
   ),
-  pageScreen("hune-test", "Components (about:hune-test)", "about:hune-test"),
+  ...HUNE_TEST_SECTIONS.map(([id, title]) => ({
+    id: `hune-test-${id}`,
+    title: `Components, ${title} (hune://test)`,
+    group: "pages" as const,
+    async prep(c: Ctx) {
+      await c.open("about:hune-test");
+      await c.m.setContext("content");
+      await c.m.executeScript(
+        "document.getElementById(arguments[0]).scrollIntoView({ block: 'start' });",
+        [id],
+      );
+      await sleep(500);
+      await c.m.setContext("chrome");
+    },
+  })),
+  {
+    id: "history-select",
+    title: "History with lines selected",
+    group: "pages",
+    async prep(c) {
+      await seedLibrary(c);
+      await c.open("about:history", LISTED);
+      await c.m.setContext("content");
+      await c.m.executeScript(
+        `const rows = [...document.querySelectorAll(".drow")];
+         rows[1]?.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
+         rows[3]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));`,
+      );
+      await sleep(500);
+      await c.m.setContext("chrome");
+    },
+  },
+  {
+    id: "passwords-detail",
+    title: "Passwords, a login open (a reused one)",
+    group: "pages",
+    async prep(c) {
+      await seedLibrary(c);
+      await c.open("about:logins", LISTED);
+      await c.m.setContext("content");
+      await c.m.executeScript(
+        `const rows = [...document.querySelectorAll("#list .row, .row[role=option]")];
+         (rows.find((r) => r.querySelector(".tag.warn")) ?? rows[0])?.click();`,
+      );
+      await sleep(600);
+      await c.m.setContext("chrome");
+    },
+  },
+  ...([
+    [
+      "passwords-signed-in",
+      "Passwords, Windows sign-in accepted, password shown",
+      "allow",
+    ],
+    ["passwords-refused", "Passwords, Windows sign-in refused", "deny"],
+  ] as const).map(([id, title, stub]) => ({
+    id,
+    title,
+    group: "pages" as const,
+    async prep(c: Ctx) {
+      // hune.test.reauth stands in for the Windows prompt (test builds only).
+      await setPref(c, "hune.test.reauth", stub);
+      await seedLibrary(c);
+      await c.open("about:logins", LISTED);
+      await c.m.setContext("content");
+      await c.m.executeScript(
+        `const rows = [...document.querySelectorAll("#list .row, .row[role=option]")];
+         (rows.find((r) => r.querySelector(".tag.warn")) ?? rows[0])?.click();`,
+      );
+      await sleep(600);
+      await c.m.executeScript(
+        `document.querySelectorAll("#detail .kv")[1]?.querySelector(".field .ib")?.click();`,
+      );
+      await sleep(900);
+      await c.m.setContext("chrome");
+    },
+  })),
+  {
+    id: "downloads-states",
+    title: "Downloads: in progress, paused, blocked, done",
+    group: "pages",
+    async prep(c) {
+      await seedDownloadStates(c);
+      await c.open("about:downloads", LISTED);
+      await sleep(600);
+    },
+  },
+  {
+    id: "extensions-installed",
+    title: "Extensions with a hand-made extension installed",
+    group: "pages",
+    async prep(c) {
+      await installBenchExtension(c);
+      await c.open("about:addons");
+      await sleep(800);
+    },
+  },
 
   // --- window ------------------------------------------------------------
   {
@@ -954,6 +1120,28 @@ const SCREENS: Screen[] = [
     },
   },
 
+  {
+    id: "address-side-reduced",
+    title: "Address in the sidebar, reduced top bar",
+    group: "window",
+    async prep(c) {
+      await setPref(c, "hune.urlbar.position", "sidebar");
+      await setPref(c, "hune.topbar.mode", "reduced");
+      await sidebarMockup(c);
+    },
+  },
+  {
+    id: "compact-hidden",
+    title: "Compact mode, sidebar and top bar hidden",
+    group: "window",
+    async prep(c) {
+      await sidebarMockup(c);
+      await setPref(c, "hune.compact.mode", "left");
+      await setPref(c, "hune.compact.enabled", true);
+      await sleep(1000);
+    },
+  },
+
   // Last of the window: spaces change the switcher for the screens after.
   {
     id: "spaces",
@@ -1045,6 +1233,39 @@ const SCREENS: Screen[] = [
       await sleep(2500);
     },
   },
+  {
+    id: "memory-spaces",
+    title: "Memory page with three spaces and their tabs",
+    group: "window",
+    async prep(c) {
+      await c.chrome(
+        `window.dispatchEvent(new CustomEvent("hune-spaces-setup",
+           { detail: JSON.stringify(["Work", "Home", "Study"]) }));`,
+      );
+      await sleep(2000);
+      await c.chrome(
+        `const store = JSON.parse(Services.prefs.getStringPref("hune.workspaces.v4.store", "{}"));
+         const ids = store.order ?? [];
+         ["docs", "inbox", "notes", "reading", "recipes", "docs"].forEach((p, i) => {
+           const tab = gBrowser.addTrustedTab(arguments[0] + p);
+           if (ids.length) tab.setAttribute("floorpWorkspaceId", ids[i % ids.length]);
+         });`,
+        [c.base],
+      );
+      await sleep(2500);
+      await c.chrome(
+        `gBrowser.selectedTab = gBrowser.addTrustedTab("about:usage");`,
+      );
+      await c.m.setContext("content");
+      await poll(
+        () => within(5000, c.m.executeScript(DRAWN)),
+        Boolean,
+        20,
+      ).catch(() => {});
+      await sleep(2500);
+      await c.m.setContext("chrome");
+    },
+  },
   // --- popups (a real window and a screen) ------------------------------------
   {
     id: "menu-main",
@@ -1063,6 +1284,21 @@ const SCREENS: Screen[] = [
       await c.chrome(
         `document.getElementById("PanelUI-menu-button")?.toggleAttribute("hune-update", true);
          PanelUI.show();`,
+      );
+      await sleep(1500);
+    },
+  },
+  {
+    id: "menu-main-history",
+    title: "Main menu, History submenu",
+    group: "popups",
+    async prep(c) {
+      await seedLibrary(c);
+      await c.chrome(`PanelUI.show();`);
+      await sleep(1500);
+      await c.chrome(
+        `PanelUI.showSubView("hune-appmenu-historyView",
+           document.getElementById("hune-appmenu-history"));`,
       );
       await sleep(1500);
     },
@@ -1338,6 +1574,7 @@ async function closeOverlays(c: Ctx): Promise<void> {
       "hune.urlbar.position",
       "hune.topbar.mode",
       "hune.spaces.icons",
+      "hune.test.reauth",
     ]
   ) {
     await clearPref(c, p).catch(() => {});
@@ -1366,14 +1603,17 @@ async function capture(
     // A capture waits for the tabs still loading (up to 20 s). A page
     // still "Waiting for 127.0.0.1" after that never got its content
     // process (issue #49, JOURNAL.md 2026-12-05 "final runs").
-    await poll(
-      () =>
-        c.chrome(
-          "return gBrowser.tabs.some((t) => t.hasAttribute('busy'));",
-        ) as Promise<boolean>,
-      (busy) => !busy,
-      20,
-    );
+    const busy = () =>
+      c.chrome(
+        "return gBrowser.tabs.some((t) => t.hasAttribute('busy'));",
+      ) as Promise<boolean>;
+    // The loading screen is a page that is meant to stay loading.
+    if (screen.id !== "loading" && await poll(busy, (b) => !b, 20)) {
+      // Still waiting for its content process: one reload, logged.
+      console.log(`[visual] ${name}: reload (page still waiting)`);
+      await c.chrome("gBrowser.reload();");
+      await poll(busy, (b) => !b, 20);
+    }
     await sleep(c.settle);
     await maskProfiles(c);
     if (popupMode) {
@@ -1434,8 +1674,8 @@ async function runSession(
       otherErrors: [],
     }));
   let s: Awaited<ReturnType<typeof start>>;
-  try {
-    s = await start(bin, {
+  const startOnce = () =>
+    start(bin, {
       headed: popupMode,
       prefs: {
         "intl.locale.requested": lang,
@@ -1454,6 +1694,36 @@ async function runSession(
         MOZ_HEADLESS_HEIGHT: String(size[1]),
       },
     });
+  try {
+    // Marionette sometimes never opens its port on the runner: a fresh
+    // profile and one more try, then up to three.
+    let last: unknown;
+    s = undefined as unknown as typeof s;
+    for (let attempt = 1; attempt <= 3 && !s; attempt++) {
+      try {
+        const started = await startOnce();
+        // The web content process sometimes never comes up on a runner: every
+        // local page then waits for ever ("Waiting for 127.0.0.1", issue
+        // #49), for the whole session. Load one local page first; if it is
+        // not drawn in 40 s, throw this session away and start another.
+        await openTab(started.m, base);
+        const drawn = await poll(
+          () => within(5000, started.m.executeScript(DRAWN)),
+          Boolean,
+          40,
+        );
+        await started.m.setContext("chrome");
+        if (!drawn) {
+          await quit(started);
+          throw new Error("the content process never drew a local page");
+        }
+        s = started;
+      } catch (e) {
+        last = e;
+        console.log(`[visual] start ${attempt} failed: ${e}`);
+      }
+    }
+    if (!s) throw last;
   } catch (e) {
     return fail(`start: ${e instanceof Error ? e.message : e}`);
   }
@@ -1489,6 +1759,7 @@ async function runSession(
     await plantImportFixture(c).catch((e) =>
       console.log(`[visual] import fixture not planted: ${e}`)
     );
+    await closeOverlays(c);
     for (const sc of wanted) {
       const name = shotName({ screen: sc.id, theme, scale });
       const r = await capture(out, c, sc, name, popupMode);
@@ -1512,7 +1783,7 @@ async function runSession(
         const targets: Array<[string, string, string]> = [
           ...ids.map((id): [string, string, string] => [
             id,
-            "location.hash = arguments[0]; window.scrollTo(0, 0);",
+            "location.hash = arguments[0]; setTimeout(() => window.scrollTo(0, 0), 300);",
             id,
           ]),
           ...SETTINGS_ROWS.map((

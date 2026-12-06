@@ -196,3 +196,6 @@ html.ui body.hp-page {
   .hp-page .two.pw { grid-template-columns: minmax(0, 1fr); }
   .hp-page .hp-head { flex-wrap: wrap; }
 }
+
+/* An unticked box is an empty box: the tick only shows when selected. */
+.hp-page .check:not(.on) svg { visibility: hidden; }
