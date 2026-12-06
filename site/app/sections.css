@@ -72,28 +72,28 @@
 .m-feat h3 { margin: 0 0 10px; font-weight: 500; font-size: clamp(21px, 1.8vw, 26px); letter-spacing: -.025em; }
 .m-feat p { margin: 0; max-width: 56ch; font-size: 15.5px; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
 
-/* Wide: the frame runs the width of the window, like the final scene, the title and the text side by side under it */
+/* Wide: the frame runs the full content width, the title and the text stacked below it */
 .m-feat-block[data-layout="wide"] .m-feat-list { display: flex; flex-direction: column; }
-.m-feat-block[data-layout="wide"] .m-media { width: 72%; margin: 0 auto clamp(28px, 3.5vw, 44px); }
-.m-feat-block[data-layout="wide"] .m-feat-text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px clamp(24px, 4vw, 64px); }
-.m-feat-block[data-layout="wide"] h3 { margin: 0; }
+.m-feat-block[data-layout="wide"] .m-media { width: 100%; margin: 0 0 clamp(28px, 3.5vw, 44px); }
 
-/* Pair: two features in one row */
-.m-feat-block[data-layout="pair"] .m-feat-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(44px, 5vw, 64px) clamp(20px, 3vw, 40px); }
+/* Pair: two features, each large and staggered (left, then right) so the browser stays readable */
+.m-feat-block[data-layout="pair"] .m-feat-list { display: flex; flex-direction: column; gap: clamp(56px, 7vw, 96px); }
+.m-feat-block[data-layout="pair"] .m-feat { width: 80%; }
+.m-feat-block[data-layout="pair"] .m-feat:nth-child(even) { align-self: flex-end; }
 
-/* Split: the text on the left, a large frame on the right */
-.m-feat-block[data-layout="split"] .m-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; gap: clamp(28px, 5vw, 80px); }
-.m-feat-block[data-layout="split"] .m-media { grid-column: 2; grid-row: 1; margin: 0; }
-.m-feat-block[data-layout="split"] .m-feat-text { grid-column: 1; grid-row: 1; }
-.m-feat-block[data-layout="split"] h3 { font-size: clamp(28px, 3.4vw, 46px); letter-spacing: -.04em; line-height: 1.05; margin-bottom: 16px; }
+/* Split: a full-width capture, the big title on the left and the text on the right below it */
+.m-feat-block[data-layout="split"] .m-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 clamp(24px, 4vw, 64px); }
+.m-feat-block[data-layout="split"] .m-media { grid-column: 1 / -1; grid-row: 1; margin: 0 0 clamp(28px, 3.5vw, 44px); }
+.m-feat-block[data-layout="split"] .m-feat-text { display: contents; }
+.m-feat-block[data-layout="split"] h3 { grid-column: 1; grid-row: 2; font-size: clamp(28px, 3.4vw, 46px); letter-spacing: -.04em; line-height: 1.05; margin: 0; }
+.m-feat-block[data-layout="split"] p { grid-column: 2; grid-row: 2; align-self: end; }
 
+@media (max-width: 1100px) {
+  .m-feat-block[data-layout="pair"] .m-feat { width: 100%; }
+}
 @media (max-width: 760px) {
-  .m-feat-block[data-layout="wide"] .m-media { width: 100%; }
-  .m-feat-block[data-layout="wide"] .m-feat-text { grid-template-columns: minmax(0, 1fr); }
-  .m-feat-block[data-layout="pair"] .m-feat-list { grid-template-columns: minmax(0, 1fr); }
   .m-feat-block[data-layout="split"] .m-feat { grid-template-columns: minmax(0, 1fr); }
-  .m-feat-block[data-layout="split"] .m-media { grid-column: 1; grid-row: 1; margin-bottom: 20px; }
-  .m-feat-block[data-layout="split"] .m-feat-text { grid-column: 1; grid-row: 2; }
+  .m-feat-block[data-layout="split"] h3, .m-feat-block[data-layout="split"] p { grid-column: 1; grid-row: auto; margin-bottom: 10px; }
 }
 
 /* First paint: the start states of the scroll animations (the same values as Motion.js), so the final content never shows

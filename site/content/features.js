@@ -6,9 +6,9 @@
 //   media: { src: '/media/tabs.mp4', poster: '/media/tabs.webp', alt: 'Tabs grouped by day' }   with a poster and a description
 // `srcNight` (images only) swaps in a night version while the site is in night mode.
 // `layout` sets how the feature is laid out, and so the ratio of the image to export for. Captures carry their own rounded corners (transparent webp), the page adds no frame:
-//   'wide'   one capture at 72% of the content width, centred, 16:9 (2400 x 1350)
-//   'pair'   two features side by side, 16:10 each (2000 x 1250); consecutive 'pair' entries share a row
-//   'split'  the text beside a large capture, 4:3 (2000 x 1500)
+//   'wide'   one capture across the content width, the text below it, 16:9 (2400 x 1350)
+//   'pair'   consecutive entries, each at 80% of the width and staggered left then right, 16:10 (2000 x 1250)
+//   'split'  a full-width capture, the title and the text side by side below it, 4:3 (2000 x 1500)
 export const features = [
   { name: 'Tabs', layout: 'wide', media: { src: '/media/tabs-day.webp', srcNight: '/media/tabs-night.webp', alt: 'Design mock-up of the Hune window: a vertical tab list with folders and pinned sites beside the page.' }, text: 'A vertical list grouped by day. Hidden tabs are throttled, idle ones sleep and give their memory back, and a page shows what each tab and extension costs.' },
   { name: 'Spaces', layout: 'pair', media: { src: '/media/spaces-day.webp', srcNight: '/media/spaces-night.webp', alt: 'Design mock-up of the space panel, where a space gets its own icon, gradient and glow.' }, text: 'Each with its own colour, and optionally its own cookies and sign-ins. Essentials are shared by every space.' },

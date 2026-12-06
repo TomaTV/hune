@@ -22,7 +22,7 @@ export const viewport = {
 };
 
 // Day by default; a choice made with the toggle is kept across pages and visits (set before first paint, so no flash).
-// While html.anim-pending is set (no JS or reduced motion: never), sections.css holds the start states of the scroll animations
+// While html.anim-pending is set (no JS, reduced motion, or any page but the home page: never; only the home page runs Motion.js), sections.css holds the start states of the scroll animations
 // until Motion.js has set them itself, so the final content never flashes. A 6 s timer removes it if that never happens.
 // Every load starts at the top so the hero intro is always seen: no scroll restoration on reload.
 // The hero stays hidden while data-intro="wait" (globals.css) and Hero.js takes over; if its script has not run
@@ -30,7 +30,7 @@ export const viewport = {
 const theme = `var r = document.documentElement, t; try { t = localStorage.getItem('hune-theme'); } catch (e) {}
 r.dataset.theme = t === 'night' ? 'night' : 'day';
 r.classList.add('js');
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { r.classList.add('anim-pending'); setTimeout(function () { r.classList.remove('anim-pending'); }, 6000); }
+if (location.pathname === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches) { r.classList.add('anim-pending'); setTimeout(function () { r.classList.remove('anim-pending'); }, 6000); }
 r.dataset.intro = 'wait';
 setTimeout(function () { if (r.dataset.intro === 'wait') r.dataset.intro = 'off'; }, 5000);
 if (!location.hash) { history.scrollRestoration = 'manual'; scrollTo(0, 0); }`;
