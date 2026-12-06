@@ -44,7 +44,7 @@ Everything a script can see was checked on 2026-12-05
 
 **Option A: the CI build (recommended).**
 
-1. Open https://github.com/TomaTV/hune/actions and the workflow
+1. Open https://github.com/hune-browser/hune/actions and the workflow
    "Hune Gecko: Windows portable": the last successful run on the `gecko`
    branch. Sign in to GitHub: artifacts download only for a signed-in
    account. Artifacts are kept 14 days (3 before run 8).
@@ -420,7 +420,7 @@ Tested by the CI and by the agent without a window (silent install,
 registry, upgrade, uninstall: JOURNAL.md 2026-12-03 Installer). What only
 a person can see:
 
-1. On https://github.com/TomaTV/hune/actions, workflow "Hune Gecko:
+1. On https://github.com/hune-browser/hune/actions, workflow "Hune Gecko:
    Windows portable", last green run on `gecko`, under *Artifacts*:
    download `Hune-…-windows-x86_64-setup.exe` (about 100 MB, unzip once).
 2. Double-click it. SmartScreen ("Windows a protégé votre ordinateur"):

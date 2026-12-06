@@ -397,7 +397,7 @@ export function AboutDialog() {
                 class="ad-community-item"
                 onClick={(e) => {
                   e.preventDefault();
-                  openExternalUrl("https://github.com/TomaTV/hune");
+                  openExternalUrl("https://github.com/hune-browser/hune");
                 }}
               >
                 <span class="ad-community-icon">
@@ -429,7 +429,7 @@ export function AboutDialog() {
                 class="ad-help-link"
                 onClick={(e) => {
                   e.preventDefault();
-                  openExternalUrl("https://github.com/TomaTV/hune");
+                  openExternalUrl("https://github.com/hune-browser/hune");
                 }}
               >
                 {t("aboutDialog.help.support")}
@@ -476,7 +476,7 @@ export function AboutDialog() {
           onClick={(e) => {
             e.preventDefault();
             openExternalUrl(
-              "https://github.com/TomaTV/hune/blob/gecko/gecko/docs/connections.md",
+              "https://github.com/hune-browser/hune/blob/gecko/gecko/docs/connections.md",
             );
           }}
           data-l10n-id="bottom-links-privacy"

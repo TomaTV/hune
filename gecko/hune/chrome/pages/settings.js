@@ -1185,7 +1185,7 @@
               label: "Free software",
               hint: "Mozilla Public License 2.0",
               button: "Source code",
-              run: () => openTab("https://github.com/TomaTV/hune"),
+              run: () => openTab("https://github.com/hune-browser/hune"),
               keywords: "open source license mpl github",
             },
             {

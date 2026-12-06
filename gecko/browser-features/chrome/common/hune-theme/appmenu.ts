@@ -284,7 +284,7 @@ export function huneAppMenu(doc: Document, openTab: OpenTab): () => void {
         openTab(
           Services.prefs.getStringPref(
             HELP_PAGE_PREF,
-            "https://github.com/TomaTV/hune/releases/latest",
+            "https://github.com/hune-browser/hune/releases/latest",
           ),
         );
       });

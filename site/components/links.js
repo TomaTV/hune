@@ -1,4 +1,4 @@
-export const repo = 'https://github.com/TomaTV/hune';
+export const repo = 'https://github.com/hune-browser/hune';
 
 // The "follow" action: the fallback of the waitlist state of the download button (content/site.js)
 export const follow = { label: 'Follow on GitHub', href: `${repo}/subscription` };
