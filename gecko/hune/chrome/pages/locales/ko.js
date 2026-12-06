@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Korean for Hune's own pages. Keys are the English text
-// (see ../i18n.js). Machine-drafted: to be reviewed by a native speaker.
+// (see ../i18n.js). Machine-drafted, then reviewed by a native speaker (issue #18).
 
 "use strict";
 
@@ -9,8 +9,8 @@ globalThis.HuneLocales.ko = {
   // new tab
   "Good night": "편안한 밤 되세요",
   "Good morning": "좋은 아침이에요",
-  "Good afternoon": "좋은 오후예요",
-  "Good evening": "좋은 저녁이에요",
+  "Good afternoon": "즐거운 오후 보내세요",
+  "Good evening": "편안한 저녁 보내세요",
   "Search or enter address": "검색어 또는 주소 입력",
   "Most visited": "자주 방문한 사이트",
   "Sites you visit often will gather here.":
@@ -92,7 +92,7 @@ globalThis.HuneLocales.ko = {
   "Strict": "엄격",
   "Standard": "표준",
   "Strict blocks trackers, fingerprinting and cross-site cookies. Use Standard if a site breaks.":
-    "엄격 모드는 추적기, 디지털 지문 수집, 교차 사이트 쿠키를 차단합니다. 사이트가 제대로 작동하지 않으면 표준을 사용하세요.",
+    "엄격 모드는 추적기, 핑거프린팅, 사이트 간 쿠키를 차단합니다. 사이트가 제대로 작동하지 않으면 표준을 사용하세요.",
   "Clear cookies, site data and history when Hune closes":
     "Hune을 닫을 때 쿠키, 사이트 데이터, 기록 삭제",
   "You stay signed out of sites after a restart.":
@@ -187,12 +187,12 @@ globalThis.HuneLocales.ko = {
   "Clear": "맑음",
   "Clock and date": "시계 및 날짜",
   "Cloudy": "흐림",
-  "Consent banners of the common tools are not shown. Nothing is accepted for you. Turn it off if a site stays locked.": "일반적인 도구의 동의 배너를 표시하지 않습니다. 대신 동의하는 항목은 없습니다. 사이트가 계속 잠겨 있으면 끄세요.",
+  "Consent banners of the common tools are not shown. Nothing is accepted for you. Turn it off if a site stays locked.": "널리 쓰이는 동의 관리 도구의 배너를 표시하지 않습니다. 사용자 대신 동의하지도 않습니다. 사이트가 계속 잠겨 있으면 끄세요.",
   "Copy Clean Link": "깨끗한 링크 복사",
   "Copy Text From Image": "이미지에서 텍스트 복사",
   "Create Smart Page": "스마트 페이지 만들기",
   "Ctrl+T opens a quick search": "Ctrl+T로 빠른 검색 열기",
-  "Customise this page": "이 페이지 사용자 지정",
+  "Customise this page": "이 페이지 맞춤 설정",
   "Duplicate Tab": "탭 복제",
   "Each new space has its own cookies": "새 공간마다 별도의 쿠키 사용",
   "Email Image…": "이미지 이메일로 보내기…",
@@ -288,7 +288,7 @@ globalThis.HuneLocales.ko = {
   "Bring your things from another browser":
     "다른 브라우저에서 가져오기",
   "Read on this computer, written into Hune. Nothing leaves your device.":
-    "이 컴퓨터에서 읽어 Hune에 기록합니다. 아무것도 기기를 떠나지 않습니다.",
+    "이 컴퓨터에서 읽어 Hune에 기록합니다. 기기 밖으로 나가는 것은 없습니다.",
   "Import from":
     "가져올 곳",
   "Import from {name}":
@@ -344,7 +344,7 @@ globalThis.HuneLocales.ko = {
   "Compact mode hides":
     "컴팩트 모드에서 숨길 것",
   "Top bar":
-    "상단 막대",
+    "상단 바",
   "Tabs":
     "탭",
   "Fold old sleeping tabs":
@@ -414,7 +414,7 @@ globalThis.HuneLocales.ko = {
   "Let this site sleep":
     "이 사이트를 잠들게 하기",
   "Given back by sleeping tabs since Hune started, measured":
-    "Hune 시작 이후 잠든 탭이 돌려준 메모리, 실측",
+    "Hune 시작 후 절전 탭이 돌려준 메모리(실측)",
   "Turn off":
     "끄기",
   "Reset":
@@ -453,7 +453,7 @@ globalThis.HuneLocales.ko = {
   "Palette finds bookmarks": "팔레트에서 북마크 찾기",
   "Sleep when memory passes": "메모리가 이 값을 넘으면 절전",
   "Tabs also go to sleep, oldest first, once Hune uses more than this much memory in all.":
-    "Hune이 전체적으로 이 메모리보다 많이 쓰면, 탭도 가장 오래된 것부터 절전 상태가 됩니다.",
+    "Hune 전체 메모리 사용량이 이 값을 넘으면 오래된 탭부터 절전합니다.",
   "GB": "GB",
   "MB": "MB",
   "Free memory when idle": "유휴 시 메모리 확보",
@@ -490,7 +490,7 @@ globalThis.HuneLocales.ko = {
   "{n} tabs": "탭 {n}개",
   "1 space": "공간 1개",
   "{n} spaces": "공간 {n}개",
-  "Not available in a private window.": "비공개 창에서는 사용할 수 없습니다.",
+  "Not available in a private window.": "사생활 보호 창에서는 사용할 수 없습니다.",
   "Another backup is running. Try again in a moment.": "다른 백업이 실행 중입니다. 잠시 후 다시 시도하세요.",
   "Backup is not available in this window.": "이 창에서는 백업을 사용할 수 없습니다.",
   "That did not work. Try again.": "작업이 실패했습니다. 다시 시도하세요.",
@@ -505,15 +505,15 @@ globalThis.HuneLocales.ko = {
   "Choose the passwords file":
     "비밀번호 파일 선택",
   "Install the selected extensions":
-    "선택한 확장 프로그램 설치",
+    "선택한 확장 기능 설치",
   "Install the same ones from addons.mozilla.org. Nothing is installed until you click.":
-    "addons.mozilla.org에서 같은 확장 프로그램을 설치하세요. 클릭하기 전에는 아무것도 설치되지 않습니다.",
+    "addons.mozilla.org에서 같은 확장 기능을 설치하세요. 클릭하기 전에는 아무것도 설치되지 않습니다.",
   "Installed":
     "설치됨",
   "Not on addons.mozilla.org":
     "addons.mozilla.org에 없음",
   "These Chromium extensions cannot move to Hune. Look for the same ones on addons.mozilla.org.":
-    "이 Chromium 확장 프로그램은 Hune으로 옮길 수 없습니다. addons.mozilla.org에서 같은 것을 찾아보세요.",
+    "이 Chromium 확장 기능은 Hune으로 옮길 수 없습니다. addons.mozilla.org에서 같은 것을 찾아보세요.",
   "Pause videos when you change space":
     "공간을 바꾸면 동영상 일시 정지",
   "A playing video moves to a small floating player when you go to another tab.":
@@ -532,7 +532,7 @@ globalThis.HuneLocales.ko = {
   "Alignment": "정렬",
   "All of Hune right now: ": "지금 Hune 전체: ",
   "All sites": "모든 사이트",
-  "Allow in private windows": "비공개 창에서 허용",
+  "Allow in private windows": "사생활 보호 창에서 허용",
   "Also in the menu of a right click on the sidebar. Ctrl+Shift+B.": "사이드바 우클릭 메뉴에도 있습니다. Ctrl+Shift+B.",
   "Also look in open tabs, history and bookmarks": "열린 탭, 방문 기록, 북마크에서도 찾기",
   "Always ask where to save": "저장 위치를 항상 묻기",
@@ -555,7 +555,7 @@ globalThis.HuneLocales.ko = {
   "Blocking": "차단",
   "Blocks cross-site trackers, cryptominers and fingerprinting.": "사이트 간 추적기, 암호화폐 채굴기, 핑거프린팅을 차단합니다.",
   "Bookmarks exported": "북마크를 내보냄",
-  "Bookmarks, history, cookies, tabs and passwords. Read on this computer, written into Hune. Nothing leaves your device.": "북마크, 방문 기록, 쿠키, 탭, 비밀번호. 이 컴퓨터에서 읽고 Hune에 기록합니다. 기기 밖으로 아무것도 나가지 않습니다.",
+  "Bookmarks, history, cookies, tabs and passwords. Read on this computer, written into Hune. Nothing leaves your device.": "북마크, 방문 기록, 쿠키, 탭, 비밀번호. 이 컴퓨터에서 읽어 Hune에 기록합니다. 기기 밖으로 나가는 것은 없습니다.",
   "Browsing": "탐색",
   "Canceled": "취소됨",
   "Caret browsing": "캐럿 탐색",
@@ -565,16 +565,16 @@ globalThis.HuneLocales.ko = {
   "Check": "확인",
   "Checking…": "확인 중…",
   "Choose a login to see it.": "보려면 로그인을 선택하세요.",
-  "Choose your light": "밝기 선택",
+  "Choose your light": "낮과 밤 중 고르세요",
   "Clear history": "방문 기록 지우기",
-  "Cleared.": "지워짐.",
+  "Cleared.": "지웠습니다.",
   "Click a shortcut to change it.": "단축키를 클릭해 변경하세요.",
   "Close when it is done": "완료되면 닫기",
   "Collapse": "접기",
   "Colour, gradient, frost and glow": "색, 그라데이션, 서리 유리와 빛 번짐",
   "Compact mode": "컴팩트 모드",
   "Connection": "연결",
-  "Consent banners are not shown, and nothing is accepted for you.": "동의 배너를 표시하지 않으며, 대신 아무것도 동의하지 않습니다.",
+  "Consent banners are not shown, and nothing is accepted for you.": "동의 배너를 표시하지 않으며, 사용자 대신 동의하지도 않습니다.",
   "Cookies and site data": "쿠키 및 사이트 데이터",
   "Copied": "복사됨",
   "Create this space": "이 공간 만들기",
@@ -595,10 +595,10 @@ globalThis.HuneLocales.ko = {
   "Expand": "펼치기",
   "Expert": "전문가",
   "Extension options": "확장 기능 옵션",
-  "Failed: the connection was lost at {n} %": "실패: {n} %에서 연결이 끊어짐",
+  "Failed: the connection was lost at {n} %": "실패: {n}%에서 연결이 끊어짐",
   "Failed: the connection was lost": "실패: 연결이 끊어짐",
   "Failed: the file could not be saved to your computer": "실패: 파일을 컴퓨터에 저장할 수 없습니다",
-  "Fewer ads, less tracking": "광고와 추적이 적음",
+  "Fewer ads, less tracking": "광고와 추적 줄이기",
   "File types": "파일 형식",
   "Fill in automatically": "자동으로 채우기",
   "Find extensions": "확장 기능 찾기",
@@ -610,20 +610,20 @@ globalThis.HuneLocales.ko = {
   "Free software": "자유 소프트웨어",
   "From a CSV file exported from the browser, asked only if ticked": "브라우저에서 내보낸 CSV 파일에서, 선택한 경우에만 물어봅니다",
   "Gallery": "갤러리",
-  "Given back by sleeping tabs since Hune started, measured: {size}": "Hune 시작 이후 잠든 탭이 돌려준 양, 측정값: {size}",
+  "Given back by sleeping tabs since Hune started, measured: {size}": "Hune 시작 후 절전 탭이 돌려준 메모리(실측): {size}",
   "Gradient": "그라데이션",
   "Hardware acceleration": "하드웨어 가속",
   "History and data": "방문 기록 및 데이터",
   "History": "방문 기록",
   "Hune (development build)": "Hune (개발 빌드)",
   "Hune and extensions": "Hune과 확장 기능",
-  "Hune is built on Floorp and on Gecko, Firefox's engine, by Mozilla. Not affiliated with them.": "Hune은 Floorp과 Mozilla Firefox의 엔진인 Gecko를 기반으로 합니다. 이들과 제휴하지 않습니다.",
-  "Hune is not your default browser yet. The button opens Windows' Default apps.": "Hune는 아직 기본 브라우저가 아닙니다. 이 버튼은 Windows의 기본 앱을 엽니다.",
-  "Hune is still importing. What came in so far stays.": "Hune가 아직 가져오는 중입니다. 지금까지 가져온 항목은 유지됩니다.",
-  "Hune reads your data on this computer and writes it into Hune. Nothing leaves your device.": "Hune इस कंप्यूटर पर आपका डेटा पढ़ता है और उसे Hune में लिखता है। कुछ भी आपका डिवाइस नहीं छोड़ता।",
+  "Hune is built on Floorp and on Gecko, Firefox's engine, by Mozilla. Not affiliated with them.": "Hune은 Floorp와 Mozilla Firefox의 엔진인 Gecko를 기반으로 합니다. 이들과 제휴 관계가 없습니다.",
+  "Hune is not your default browser yet. The button opens Windows' Default apps.": "Hune은 아직 기본 브라우저가 아닙니다. 이 버튼은 Windows의 기본 앱을 엽니다.",
+  "Hune is still importing. What came in so far stays.": "Hune이 아직 가져오는 중입니다. 지금까지 가져온 항목은 유지됩니다.",
+  "Hune reads your data on this computer and writes it into Hune. Nothing leaves your device.": "Hune은 이 컴퓨터에서 데이터를 읽어 Hune에 기록합니다. 기기 밖으로 나가는 것은 없습니다.",
   "Hune sends no usage data. There is nothing to turn off.": "Hune은 사용 데이터를 보내지 않습니다. 끌 설정이 없습니다.",
-  "Hune stopped this file before it could run. You can remove it from the list.": "Hune는 이 파일이 실행되기 전에 막았습니다. 목록에서 제거할 수 있습니다.",
-  "Hune {v} is available.": "Hune {v} 사용 가능.",
+  "Hune stopped this file before it could run. You can remove it from the list.": "Hune이 이 파일을 실행 전에 차단했습니다. 목록에서 제거할 수 있습니다.",
+  "Hune {v} is available.": "Hune {v} 버전을 사용할 수 있습니다.",
   "Hune {v} is ready. It installs when you restart.": "Hune {v} 준비 완료. 다시 시작하면 설치됩니다.",
   "Hune's shortcuts": "Hune 단축키",
   "Icon of the space": "공간 아이콘",
@@ -634,13 +634,13 @@ globalThis.HuneLocales.ko = {
   "In {folder}": "{folder}에",
   "Instead of the colour dots.": "색 점 대신 표시합니다.",
   "KB": "KB",
-  "Kept awake": "깨어 있음 유지",
+  "Kept awake": "깨어 있도록 유지됨",
   "Language codes in order, like fr, en-US, en.": "우선순위 순서의 언어 코드, 예: fr, en-US, en",
   "Leave empty to keep the password": "비워 두면 비밀번호를 유지합니다",
   "Light sand by day, a truly dark desert by night. Change it any time in Settings, Appearance.": "낮에는 밝은 모래, 밤에는 진짜 어두운 사막. 설정의 모양에서 언제든 바꿀 수 있습니다.",
   "Light sand": "밝은 모래",
   "Light": "밝게",
-  "Like Windows": "Windows와 같이",
+  "Like Windows": "Windows 설정 따르기",
   "Main profile": "기본 프로필",
   "Mods are CSS files that change Hune's interface or the sites you visit. Yours live in the mods folder.": "Mod는 Hune의 인터페이스나 방문하는 사이트를 바꾸는 CSS 파일입니다. 내 Mod는 Mod 폴더에 있습니다.",
   "Mods folder": "Mod 폴더",
@@ -655,8 +655,8 @@ globalThis.HuneLocales.ko = {
   "None": "없음",
   "Not a language code.": "언어 코드가 아닙니다.",
   "Nothing was copied": "아무것도 복사되지 않음",
-  "On by default. Untick anything here, or later in Settings, Privacy.": "기본적으로 켜져 있습니다. 여기서 해제하거나 나중에 설정, 개인 정보 보호에서 바꾸세요.",
-  "One space for each part of your life: its own tabs, its colour, and its own sign-ins if you want.": "삶의 각 부분마다 공간 하나: 자체 탭, 색, 원한다면 자체 로그인.",
+  "On by default. Untick anything here, or later in Settings, Privacy.": "기본적으로 켜져 있습니다. 여기서 해제하거나 나중에 설정의 개인 정보 및 보안에서 바꾸세요.",
+  "One space for each part of your life: its own tabs, its colour, and its own sign-ins if you want.": "생활의 영역마다 공간 하나: 공간별 탭과 색, 원하면 로그인도 따로.",
   "Only when I click": "클릭할 때만",
   "Other": "기타",
   "PDF documents": "PDF 문서",
@@ -713,7 +713,7 @@ globalThis.HuneLocales.ko = {
   "That file could not be read as a list of passwords": "이 파일을 비밀번호 목록으로 읽을 수 없습니다",
   "The bookmarks could not be exported": "북마크를 내보낼 수 없습니다",
   "The check did not work. Try again later.": "확인하지 못했습니다. 나중에 다시 시도하세요.",
-  "The engine, and what the address bar looks in.": "엔진, 그리고 주소 표시줄의 모양.",
+  "The engine, and what the address bar looks in.": "검색 엔진과 주소 표시줄의 검색 범위.",
   "The figure is the private memory of each Hune process, added up: the same as in Windows Task Manager.": "이 수치는 각 Hune 프로세스의 개인 메모리를 합친 값으로, Windows 작업 관리자와 같습니다.",
   "The file will hold your passwords in plain text. Anyone who can read it can use them.": "이 파일에는 비밀번호가 평문으로 저장됩니다. 읽을 수 있는 누구나 사용할 수 있습니다.",
   "The passwords could not be exported": "비밀번호를 내보낼 수 없습니다",
@@ -726,7 +726,7 @@ globalThis.HuneLocales.ko = {
   "This login could not be saved: check the site address": "이 로그인을 저장할 수 없습니다. 사이트 주소를 확인하세요",
   "To change space, click a dot at the bottom of the sidebar, or press": "공간을 바꾸려면 사이드바 아래의 점을 클릭하거나 다음 키를 누르세요",
   "To go further.": "더 알아보기.",
-  "Typing text on a page looks for it.": "페이지에서 글자를 입력하면 찾습니다.",
+  "Typing text on a page looks for it.": "페이지에서 글자를 입력하면 바로 찾기를 시작합니다.",
   "Up to date. Updates are signed.": "최신 상태입니다. 업데이트는 서명되어 있습니다.",
   "Up to {n} px": "최대 {n} px",
   "Updates are signed. Hune downloads one in the background and installs it when you restart.": "업데이트는 서명되어 있습니다. Hune은 백그라운드에서 내려받고 다시 시작할 때 설치합니다.",
@@ -739,10 +739,10 @@ globalThis.HuneLocales.ko = {
   "What adds to Hune. Each extension can read some pages: install only those you trust.": "Hune에 추가하는 기능. 각 확장 기능은 일부 페이지를 읽을 수 있으니 신뢰하는 것만 설치하세요.",
   "What this page counts": "이 페이지가 집계하는 항목",
   "What you type in the address bar goes to this engine. Hune sees nothing and keeps nothing.": "주소 표시줄에 입력한 내용은 이 검색 엔진으로 갑니다. Hune은 아무것도 보지 않고 아무것도 저장하지 않습니다.",
-  "When the address is on the side: reduced to 32 px, or hidden to leave the room to the page.": "주소가 옆에 있을 때: 32px로 줄이거나 페이지에 공간을 주도록 숨깁니다.",
+  "When the address is on the side: reduced to 32 px, or hidden to leave the room to the page.": "주소 표시줄이 옆에 있을 때: 32px로 줄이거나, 숨겨서 페이지에 자리를 내줍니다.",
   "Where files go and how they open.": "파일이 저장되는 위치와 열리는 방식.",
   "Where the address bar starts when it is on top.": "주소 표시줄이 위에 있을 때 시작 위치.",
-  "Which language?": "어떤 언어?",
+  "Which language?": "어떤 언어를 쓸까요?",
   "Width": "너비",
   "With previews, like Alt+Tab in Windows.": "Windows의 Alt+Tab처럼 미리 보기 포함.",
   "You can install it again from the catalogue.": "카탈로그에서 다시 설치할 수 있습니다.",
@@ -803,7 +803,7 @@ globalThis.HuneLocales.ko = {
   "Hide the sidebar": "사이드바 숨기기",
   "Hide the top bar": "상단 바 숨기기",
   "Home": "홈",
-  "Hosted in Europe": "유럽에서 운영",
+  "Hosted in Europe": "유럽 서버에서 운영",
   "Import a CSV, export…": "CSV 가져오기, 내보내기…",
   "Import and continue": "가져오고 계속",
   "Import bookmarks…": "북마크 가져오기…",
@@ -865,7 +865,7 @@ globalThis.HuneLocales.ko = {
   "Export passwords": "비밀번호 내보내기",
   "Import passwords": "비밀번호 가져오기",
   "Notifications": "알림",
-  "Go to space 1 to 9": "스페이스 1~9로 이동",
+  "Go to space 1 to 9": "공간 1~9로 이동",
   "1 to 9": "1~9",
   "Your colour later, in Settings": "색상은 나중에 설정에서",
 };
