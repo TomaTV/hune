@@ -326,8 +326,18 @@ function serveLocal(port: number): Deno.HttpServer<Deno.NetAddr> {
     `a{color:#2a6fdb}</style><h1>${title}</h1>${body}`;
   return Deno.serve(
     { hostname: "127.0.0.1", port, onListen() {} },
-    (req) => {
+    async (req) => {
       const p = new URL(req.url).pathname;
+      // A page that answers late: the card while nothing is painted (#56).
+      if (p === "/slow") {
+        await new Promise((done) => {
+          const timer = setTimeout(done, 40_000);
+          req.signal.addEventListener("abort", () => {
+            clearTimeout(timer);
+            done(null);
+          });
+        });
+      }
       const titles: Record<string, string> = {
         "/": "Local page",
         "/docs": "Docs",
@@ -335,6 +345,7 @@ function serveLocal(port: number): Deno.HttpServer<Deno.NetAddr> {
         "/notes": "Notes",
         "/reading": "Reading list",
         "/recipes": "Recipes",
+        "/slow": "Slow page",
       };
       const body = p === "/"
         ? `<p>Some text to read.</p><p><a id="link" href="/docs">A link to the docs</a></p><input id="field" placeholder="A field">`
@@ -519,6 +530,71 @@ const SETTINGS_ROWS: Array<[string, string]> = [
   ["tabs-links", "links that ask for a new window"],
   ["tabs-backup", "backup of tabs and spaces"],
 ];
+
+/** Screen id, title, the space's icon and its theme, as kept in its look (hune-space-theme). */
+const SPACE_THEMES: Array<[string, string, string, Record<string, unknown>]> = [
+  ["space-theme-gradient", "Space theme, apricot gradient", "home", {
+    fill: "gradient",
+    c1: "apricot",
+    c2: "#F1B48E/#150F1A",
+    angle: 135,
+    blur: 24,
+    transparency: 16,
+    glow: true,
+    follow: true,
+  }],
+  ["space-theme-plain", "Space theme, plain sage", "briefcase", {
+    fill: "plain",
+    c1: "sage",
+    c2: "sage",
+    angle: 180,
+    blur: 16,
+    transparency: 10,
+    glow: true,
+    follow: true,
+  }],
+  ["space-theme-rose", "Space theme, rose to lavender", "book", {
+    fill: "gradient",
+    c1: "rose",
+    c2: "lavender",
+    angle: 200,
+    blur: 32,
+    transparency: 22,
+    glow: true,
+    follow: true,
+  }],
+];
+
+/**
+ * Gives the current space a theme and an icon, then opens the theme panel
+ * on it (window event of hune-space-theme; the panel names its space).
+ */
+async function openSpaceTheme(
+  c: Ctx,
+  icon: string,
+  theme: Record<string, unknown>,
+): Promise<void> {
+  const panelSpace = () =>
+    c.chrome(
+      `return document.getElementById("hune-space-theme")?.dataset.space ?? "";`,
+    ) as Promise<string>;
+  await c.chrome(
+    `window.dispatchEvent(new CustomEvent("hune-space-theme-open"));`,
+  );
+  const id = await poll(panelSpace, Boolean, 8);
+  await c.chrome(
+    `const [id, icon, theme] = arguments;
+     document.querySelector("#hune-space-theme .hst-head button")?.click();
+     const p = Services.prefs;
+     const looks = JSON.parse(p.getStringPref("hune.spaces.looks", "{}"));
+     looks[id] = { icon, color: looks[id]?.color ?? "dusk", purpose: "other", theme };
+     p.setStringPref("hune.spaces.looks", JSON.stringify(looks));
+     window.dispatchEvent(new CustomEvent("hune-space-theme-open"));`,
+    [id, icon, theme],
+  );
+  await poll(panelSpace, Boolean, 8);
+  await sleep(600);
+}
 
 const POPUP_WHY =
   "a headless window capture draws no popup; needs --popups on a machine with a screen (the Windows CI)";
@@ -869,6 +945,30 @@ const SCREENS: Screen[] = [
       );
     },
   },
+  // The space theme panel, in the three states of design/refonte/
+  // 07-space-theme.html (redesign T12), then the loading card (#56).
+  ...SPACE_THEMES.map(([id, title, icon, theme]) => ({
+    id,
+    title,
+    group: "window" as const,
+    async prep(c: Ctx) {
+      await openSpaceTheme(c, icon, theme);
+    },
+  })),
+  {
+    id: "loading",
+    title: "A page still loading: the space's background and the gust line",
+    group: "window",
+    async prep(c) {
+      await openSpaceTheme(c, "home", SPACE_THEMES[0][3]);
+      await c.chrome(
+        `document.querySelector("#hune-space-theme .hst-head button")?.click();
+         gBrowser.selectedTab = gBrowser.addTrustedTab(arguments[0] + "slow");`,
+        [c.base],
+      );
+      await sleep(2500);
+    },
+  },
   // --- popups (a real window and a screen) ------------------------------------
   {
     id: "menu-main",
@@ -1139,6 +1239,7 @@ async function closeOverlays(c: Ctx): Promise<void> {
      const card = document.getElementById("hune-space-card");
      card?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
      card?.remove();
+     document.querySelector("#hune-space-theme .hst-head button")?.click();
      document.getElementById("hune-glance-layer")?.dispatchEvent(new MouseEvent("mousedown"));
      if (document.getElementById("command-palette-overlay")) {
        window.dispatchEvent(new Event("floorp-command-palette-toggle"));

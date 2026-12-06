@@ -1,2 +1,470 @@
 /* Hune browser chrome theme: the space theme panel and the look it gives
- * each space (design/refonte/PLAN.md, T12). Empty until T12. */
+ * each space (design/refonte/PLAN.md, T12; mock-up 07-space-theme.html).
+ *
+ * The hune-space-theme feature sets on the root:
+ *   hune-space-theme="on"    the current space has a theme; inline --g1,
+ *                            --g2, --angle, --sp-ink, --sp-on-ink, --glow,
+ *                            --frost-spread, --frost-opacity
+ *   hune-space-theme="none"  it has none: the same layers, in the frame's
+ *                            own colour, so a switch between the two fades
+ *   hune-space-follow        the controls take the space's colour
+ * Private windows get neither: they keep their night violet.
+ *
+ * Frost: Floorp's Firefox 161 runtime can show the Windows 11 backdrop
+ * behind the frame (widget.windows.mica, JOURNAL.md "T12 spike"); it is
+ * off until checked on a real Windows 11 desktop. Without it, blur widens
+ * the gradient's transition and transparency lets the plain frame through.
+ */
+
+@property --g1 { syntax: "<color>"; inherits: true; initial-value: #F5ECDF; }
+@property --g2 { syntax: "<color>"; inherits: true; initial-value: #F5ECDF; }
+@property --sp-ink { syntax: "<color>"; inherits: true; initial-value: #E0763A; }
+@property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --hune-glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --angle { syntax: "<angle>"; inherits: true; initial-value: 180deg; }
+@property --frost-spread { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+@property --frost-opacity { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+
+/* ------------------------------------------------------------ the frame */
+
+:root[hune-theme][hune-space-theme="none"]:not([privatebrowsingmode]) {
+  --g1: var(--hune-frame);
+  --g2: var(--hune-frame);
+  --angle: 180deg;
+  --sp-ink: var(--hune-dusk);
+  --sp-on-ink: var(--hune-on-accent);
+  --glow: transparent;
+  --frost-spread: 50%;
+  --frost-opacity: 100%;
+}
+
+:root[hune-theme][hune-space-theme="on"]:not([privatebrowsingmode]) {
+  /* What other parts read as "the frame" (badges, the compact strip). */
+  --hune-frame: color-mix(in oklab, var(--g1) var(--frost-opacity), var(--frame));
+  --hune-glow: transparent;
+}
+
+/* Switching space: one cross-fade of the look, in the user's duration. */
+:root[hune-theme][hune-space-theme]:not([privatebrowsingmode]) {
+  --hst-ease: var(--hune-anim) var(--hune-ease-soft);
+  transition: --hune-space var(--hst-ease), --g1 var(--hst-ease),
+    --g2 var(--hst-ease), --angle var(--hst-ease), --sp-ink var(--hst-ease),
+    --glow var(--hst-ease), --hune-glow var(--hst-ease),
+    --frost-spread var(--hst-ease), --frost-opacity var(--hst-ease);
+}
+
+/* While the panel is open, changes show at once. */
+:root[hune-theme][hune-space-theme][hune-space-theme-editing] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[hune-theme][hune-space-theme] {
+    transition: none;
+  }
+}
+
+/* The colour or gradient, fixed to the window, on every part of the frame
+   that paints one (frame.css), so it runs on without a seam; the glow sits
+   in the window's bottom-left corner. */
+:root[hune-theme][hune-space-theme]:not([privatebrowsingmode]) {
+  --hst-layers:
+    radial-gradient(circle at 0% 100%, color-mix(in oklab, var(--glow) 55%, transparent) 0, transparent 34%),
+    linear-gradient(var(--angle),
+      color-mix(in oklab, var(--g1) var(--frost-opacity), var(--frame)) calc(50% - var(--frost-spread)),
+      color-mix(in oklab, var(--g2) var(--frost-opacity), var(--frame)) calc(50% + var(--frost-spread)));
+}
+
+/* sidebar-main is styled apart: an id in this list would outweigh its rule. */
+:root[hune-theme][hune-space-theme]:not([privatebrowsingmode]) :is(body, #navigator-toolbox, #browser, #sidebar-container) {
+  background-image: var(--hst-layers) !important;
+  background-attachment: fixed !important;
+}
+
+/* The sidebar keeps its own soft glow (frame.css) under the window's. */
+:root[hune-theme][hune-space-theme]:not([privatebrowsingmode]) sidebar-main {
+  background-image:
+    radial-gradient(120% 40% at 0% 100%, var(--hune-glow), transparent 70%),
+    var(--hst-layers) !important;
+  background-attachment: scroll, fixed, fixed !important;
+}
+
+/* Windows 11 backdrop (experimental, off by default): the frame lets the
+   desktop through, the page card stays opaque. */
+@media (-moz-windows-mica) {
+  :root[hune-theme][hune-space-theme="on"]:not([privatebrowsingmode]) {
+    --frame: transparent;
+    background-color: transparent !important;
+  }
+
+  :root[hune-theme][hune-space-theme="on"]:not([privatebrowsingmode]) :is(body, #navigator-toolbox, #browser, sidebar-main) {
+    background-color: transparent !important;
+  }
+}
+
+/* ------------------------------------------- controls follow the colour */
+
+:root[hune-theme][hune-space-theme="on"][hune-space-follow]:not([privatebrowsingmode]) {
+  --hune-tab-active: color-mix(in oklab, var(--sp-ink) 14%, var(--selected));
+  --hune-tab-active-ring: color-mix(in oklab, var(--sp-ink) 22%, transparent);
+  --button-primary-bgcolor: var(--sp-ink) !important;
+  --button-primary-color: var(--sp-on-ink) !important;
+  --color-accent-primary: var(--sp-ink) !important;
+  --toolbarbutton-icon-fill-attention: var(--sp-ink) !important;
+  accent-color: var(--sp-ink);
+}
+
+:root[hune-theme][hune-space-theme="on"][hune-space-follow]:not([privatebrowsingmode]) #hune-spaces [aria-current="true"] {
+  --dot: var(--sp-ink) !important;
+}
+
+:root[hune-theme][hune-space-theme="on"][hune-space-follow]:not([privatebrowsingmode]) #hune-spaces .hune-spaces-name svg {
+  stroke: var(--sp-ink) !important;
+}
+
+/* ------------------------------------------------------ loading (#56) */
+
+/* While the selected tab loads and its page has painted nothing yet, the
+   card shows the space's background with the gust line, not a blank or
+   black card. It sits under the page, so the first paint covers it at
+   once: nothing waits for it. The line starts after a moment, so a quick
+   load shows no motion. */
+:root[hune-theme]:has(#tabbrowser-tabs .tabbrowser-tab[selected][busy]) #tabbrowser-tabpanels .browserStack {
+  background-color: var(--hune-frame) !important;
+  background-image:
+    linear-gradient(90deg, transparent, color-mix(in oklab, var(--sp-ink, var(--hune-dusk)) 70%, transparent), transparent),
+    var(--hst-layers, none) !important;
+  background-size: 28% 2px, auto !important;
+  background-repeat: no-repeat !important;
+  background-attachment: scroll, fixed !important;
+  background-position: -40% 50%, 0 0;
+  animation: hst-gust 1.6s 400ms var(--hune-ease-wind) infinite backwards;
+}
+
+:root[hune-theme]:has(#tabbrowser-tabs .tabbrowser-tab[selected][busy]) #tabbrowser-tabpanels .browserStack {
+  --hst-layers:
+    radial-gradient(circle at 0% 100%, color-mix(in oklab, var(--glow, transparent) 55%, transparent) 0, transparent 34%),
+    linear-gradient(var(--angle, 180deg),
+      color-mix(in oklab, var(--g1, var(--hune-frame)) var(--frost-opacity, 100%), var(--frame)) calc(50% - var(--frost-spread, 50%)),
+      color-mix(in oklab, var(--g2, var(--hune-frame)) var(--frost-opacity, 100%), var(--frame)) calc(50% + var(--frost-spread, 50%)));
+}
+
+@keyframes hst-gust {
+  from { background-position: -40% 50%, 0 0; }
+  to { background-position: 140% 50%, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[hune-theme] #tabbrowser-tabpanels .browserStack {
+    animation: none !important;
+    background-position: 50% 50%, 0 0 !important;
+  }
+}
+
+/* ------------------------------------------------------------ the panel */
+
+#hune-space-theme {
+  --accent: var(--sp-ink);
+  --on-accent: var(--sp-on-ink);
+  position: fixed;
+  z-index: 2147482500;
+  left: calc(var(--sb-w) + 4px);
+  bottom: 16px;
+  box-sizing: border-box;
+  width: 360px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--r-card);
+  /* A page under the panel cannot be blurred (another layer, often another
+     process: JOURNAL.md, Ctrl+T launcher), so the panel is opaque. */
+  background: var(--raised);
+  outline: none;
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+  font: 400 var(--t-ui)/var(--l-ui) var(--font-sans);
+  animation: hst-in var(--dur) var(--ease-soft) both;
+}
+
+#hune-space-theme.closing {
+  animation: hst-out 160ms var(--ease-soft) both;
+}
+
+@keyframes hst-in { from { opacity: 0; } }
+@keyframes hst-out { to { opacity: 0; } }
+
+#hune-space-theme [hidden] {
+  display: none !important;
+}
+
+#hune-space-theme button {
+  cursor: default;
+}
+
+#hune-space-theme .toggle {
+  border: 0;
+  padding: 0;
+}
+
+#hune-space-theme .hst-i {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#hune-space-theme .hst-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+#hune-space-theme .hst-head h3 {
+  flex: 1;
+  margin: 0;
+  font: 600 var(--t-lg)/var(--l-lg) var(--font-sans);
+}
+
+#hune-space-theme .hst-badge {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: color-mix(in oklab, var(--sp-ink) 16%, transparent);
+  color: var(--sp-ink);
+}
+
+#hune-space-theme .hst-icons {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+#hune-space-theme .hst-icon {
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--icon);
+}
+
+#hune-space-theme .hst-icon:hover {
+  background: var(--hover);
+}
+
+#hune-space-theme .hst-icon[aria-checked="true"] {
+  background: color-mix(in oklab, var(--sp-ink) 18%, transparent);
+  color: var(--sp-ink);
+  box-shadow: inset 0 0 0 1.5px var(--sp-ink);
+}
+
+#hune-space-theme .hst-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0 8px;
+  font: 600 var(--t-sm)/var(--l-sm) var(--font-sans);
+  color: var(--muted);
+}
+
+#hune-space-theme .hst-label .mono {
+  font-weight: 500;
+}
+
+#hune-space-theme .hst-grad {
+  position: relative;
+  height: 56px;
+  border-radius: var(--r-control);
+  background: linear-gradient(var(--angle), var(--g1), var(--g2));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+#hune-space-theme .hst-stop {
+  position: absolute;
+  top: 50%;
+  left: 18%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #fff, 0 2px 6px rgba(0, 0, 0, .3);
+}
+
+#hune-space-theme .hst-stop + .hst-stop {
+  left: 82%;
+}
+
+#hune-space-theme .hst-stop[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--sp-ink), 0 2px 6px rgba(0, 0, 0, .3);
+}
+
+#hune-space-theme .hst-swatches {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+#hune-space-theme .hst-swatch {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+#hune-space-theme .hst-swatch[aria-checked="true"],
+#hune-space-theme .hst-add.on {
+  box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--sp-ink);
+}
+
+#hune-space-theme .hst-add:not(.on) {
+  background: var(--hover);
+  color: var(--muted);
+}
+
+#hune-space-theme .hst-picker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#hune-space-theme .hst-orient {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#hune-space-theme .hst-dial {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  touch-action: none;
+}
+
+#hune-space-theme .hst-dial::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 3px);
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sp-ink);
+}
+
+#hune-space-theme .hst-dial::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--sp-ink);
+  transform-origin: 0 50%;
+  transform: rotate(calc(var(--angle) - 90deg));
+}
+
+#hune-space-theme .hst-dial:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#hune-space-theme .hst-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+#hune-space-theme .hst-quick > button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--hover);
+  color: var(--icon);
+}
+
+#hune-space-theme .hst-quick > button[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--sp-ink) 18%, transparent);
+  color: var(--sp-ink);
+}
+
+#hune-space-theme .hst-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+}
+
+#hune-space-theme .hst-row .t {
+  flex: 1;
+  font-size: var(--t-ui);
+}
+
+#hune-space-theme .hst-row small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  line-height: var(--l-sm);
+}
+
+#hune-space-theme .hst-range {
+  appearance: none;
+  width: 150px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+}
+
+#hune-space-theme .hst-range::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+#hune-space-theme .hst-range::-moz-range-progress {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sp-ink);
+}
+
+#hune-space-theme .hst-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--page);
+  box-shadow: 0 0 0 1.5px var(--sp-ink), 0 1px 3px rgba(0, 0, 0, .2);
+}
+
+#hune-space-theme :is(.hst-icon, .hst-stop, .hst-swatch, .hst-quick > button, .hst-range):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#hune-space-theme .hst-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}

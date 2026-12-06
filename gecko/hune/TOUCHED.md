@@ -179,3 +179,13 @@ No Floorp file touched: T1 edits Hune's own `hune/chrome/theme/topbar.css` (Wind
 | `hune/installer/hune.iss` (`RemovePrivateShortcuts`), `hune/installer/smoke.ps1` | B8: the uninstaller removes the private browsing shortcuts Hune's first start made (Firefox's own are kept) | Redesign T8 |
 | `hune/qa.ts` (`checkOnboarding`, `checkNewTab`), `hune/visual.ts` (`WELCOME_STEPS`) | The QA drives the new steps and opens the real window day and night (`shots/firstrun-window-*.png`); the bench shoots the six steps | Redesign T8 |
 | `hune-theme/topbar.ts` (`placeUrlbar` alignment, `domainLabel`), `hune/chrome/theme/topbar.css` (top bar modes), `hune/prefs/topbar.js` (`hune.topbar.mode`, `hune.urlbar.align`, `hune.urlbar.width`), `hune/prefs/hune.js` (`hune.ui.animation.duration` removed) | T1b: top bar normal, reduced or hidden with the address in the sidebar, the domain only in the sidebar field, the address field aligned left (default), centre or right. No Floorp file touched | Redesign T1b |
+
+## Redesign T12: space theme
+
+No Floorp file. Hune's files:
+
+| File | Why | Milestone |
+| --- | --- | --- |
+| `browser-features/chrome/common/hune-space-theme/` (new feature, its test in `hune/features_test.ts` and `hune/check.ts` `FEATURES`) | The space theme panel and the variables it sets on the window and on Hune's pages; spaces read and written only through `hune-spaces/api.ts`, in its `spaces.ts`; the theme is kept in the space's look (`theme`) | Redesign T12 |
+| `hune/chrome/theme/space-theme.css`, `hune/prefs/space-theme.js` (no pref yet) | The look of each space, the panel, the loading card (#56) | Redesign T12 |
+| `hune/visual.ts` (screens `space-theme-gradient`, `space-theme-plain`, `space-theme-rose`, `loading`; the local page `/slow`; `closeOverlays` closes the panel) | The panel and the loading card in the visual bench | Redesign T12 |
