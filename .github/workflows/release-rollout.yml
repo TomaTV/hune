@@ -1,0 +1,104 @@
+# Hune release: change the rollout share of the published release
+# (gecko/docs/releases.md, "Staged rollout" and "Rollback").
+#
+#   gh workflow run release-rollout.yml -f version=1.1.0 -f rollout=50
+#
+# Reads the manifest the bucket serves, checks it is that version and
+# signed by the release key, sets its signed `rollout` (0 to 100), signs it
+# again and writes it back to the bucket and to the GitHub release. 0 stops
+# the release for every install that has not taken it yet. Runs in the
+# environment "release" (a reviewer approves it).
+
+name: "Release: rollout"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version served now (hune-release.json), e.g. 1.1.0"
+        required: true
+        type: string
+      rollout:
+        description: "Share of installs offered it, 0 to 100"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write # replaces the manifest on the GitHub release
+    env:
+      VERSION: ${{ inputs.version }}
+      ROLLOUT: ${{ inputs.rollout }}
+      R2_BUCKET: ${{ vars.R2_BUCKET || 'hune-dl' }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+      AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+    defaults:
+      run:
+        shell: bash
+        working-directory: gecko
+    steps:
+      - name: Inputs and secrets
+        working-directory: .
+        env:
+          HUNE_RELEASE_KEY: ${{ secrets.HUNE_RELEASE_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::version '$VERSION' is not x.y.z"; exit 1
+          fi
+          if ! [[ "$ROLLOUT" =~ ^[0-9]{1,3}$ ]] || [ "$ROLLOUT" -gt 100 ]; then
+            echo "::error::rollout '$ROLLOUT' is not 0 to 100"; exit 1
+          fi
+          if [ -z "$HUNE_RELEASE_KEY" ] || [ -z "$R2_ACCOUNT_ID" ] || [ -z "$R2_ACCESS_KEY_ID" ] || [ -z "$R2_SECRET_ACCESS_KEY" ]; then
+            echo "::error::HUNE_RELEASE_KEY and the R2 secrets of the environment \"release\" are needed."; exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: gecko
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.x
+
+      - name: Sign the manifest again with the new share
+        env:
+          HUNE_RELEASE_KEY: ${{ secrets.HUNE_RELEASE_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          ep="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          key="$(cat hune/release-public-key.txt)"
+          mkdir -p _dist
+          aws s3 cp "s3://$R2_BUCKET/updates/hune-release.json" _dist/current.json --only-show-errors --endpoint-url "$ep"
+          deno run -A hune/release.ts verify _dist/current.json "$key"
+          served="$(jq -r .version _dist/current.json)"
+          if [ "$served" != "$VERSION" ]; then
+            echo "::error::The bucket serves $served, not $VERSION: nothing changed."; exit 1
+          fi
+          echo "rollout $(jq -r '.rollout // 100' _dist/current.json) -> $ROLLOUT"
+          deno run -A hune/release.ts rollout _dist/current.json "$ROLLOUT" > _dist/body.json
+          deno run -A hune/release.ts sign _dist/body.json > _dist/hune-release.json
+          deno run -A hune/release.ts verify _dist/hune-release.json "$key"
+          aws s3 cp _dist/hune-release.json "s3://$R2_BUCKET/updates/hune-release.json" --only-show-errors \
+            --endpoint-url "$ep" --content-type application/json --cache-control "no-cache, max-age=0"
+
+      - name: Same manifest on the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$VERSION" _dist/hune-release.json --repo "$GITHUB_REPOSITORY" --clobber

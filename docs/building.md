@@ -97,8 +97,9 @@ commands.
 installer, runs the checks, both smoke tests and the installer's silent
 test (`hune/installer/smoke.ps1`). It runs on a manual dispatch, when
 `gecko/ci/RUN` changes, and on pushes that touch packaging. The zip and
-the installer are kept as artifacts for 14 days. Tags `hune-gecko-v*`
-start the signed release workflow (`gecko/docs/releases.md`).
+the installer are kept as artifacts for 14 days. Tags `v*` start the
+release workflow, `.github/workflows/release.yml`
+(`gecko/docs/releases.md`, "How a release is made").
 
 ### Upstream
 
