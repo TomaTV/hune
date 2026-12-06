@@ -505,7 +505,7 @@ const WELCOME_STEPS = [
   "spaces",
 ];
 
-/** Opens the settings and scrolls to each section (ids read from the page). */
+/** Opens the settings and shows each section (ids read from the page). */
 async function settingsSections(c: Ctx): Promise<string[]> {
   await c.open(
     "about:settings",
@@ -521,7 +521,7 @@ async function settingsSections(c: Ctx): Promise<string[]> {
 /**
  * Rows of the settings that sit below the fold of their section's first
  * screen: one more capture each, scrolled to the row (the row's search text
- * names it).
+ * names it). Each section is its own page (hune://settings/<id>).
  */
 const SETTINGS_ROWS: Array<[string, string]> = [
   ["general-profile", "profile folder"],
@@ -637,7 +637,7 @@ const SCREENS: Screen[] = [
   pageScreen("addons", "Extensions (about:addons)", "about:addons"),
   pageScreen(
     "preferences",
-    "All settings (about:preferences)",
+    "about:preferences (Hune's settings)",
     "about:preferences",
   ),
   pageScreen("hune-test", "Components (about:hune-test)", "about:hune-test"),
@@ -1436,14 +1436,14 @@ async function runSession(
         const targets: Array<[string, string, string]> = [
           ...ids.map((id): [string, string, string] => [
             id,
-            "document.getElementById(arguments[0])?.scrollIntoView(); window.scrollBy(0, -8);",
+            "location.hash = arguments[0]; window.scrollTo(0, 0);",
             id,
           ]),
           ...SETTINGS_ROWS.map((
             [name, text],
           ): [string, string, string] => [
             name,
-            "[...document.querySelectorAll('.row')].find((r) => r.dataset.search.includes(arguments[0]))?.scrollIntoView({ block: 'center' });",
+            "const r = [...document.querySelectorAll('#sections .row')].find((r) => r.dataset.search.includes(arguments[0])); if (r) { location.hash = r.closest('section').id; setTimeout(() => r.scrollIntoView({ block: 'center' }), 300); }",
             text,
           ]),
         ];

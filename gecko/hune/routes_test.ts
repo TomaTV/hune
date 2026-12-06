@@ -129,51 +129,45 @@ Deno.test("CA-02 : each redirect leads to its Hune page", () => {
   assertEquals(shownAddress("about:logins"), "hune://passwords");
   assertEquals(shownAddress("about:addons"), "hune://extensions");
   assertEquals(shownAddress("about:downloads"), "hune://downloads");
-  // Waiting for their task: about:preferences stays Firefox's for now.
-  assertEquals(HUNE_ROUTES.settings.pending, { "about:preferences": "T4" });
+  // T4 is done: about:preferences is Hune's settings, with its sections.
+  assertEquals(HUNE_ROUTES.settings.pending, undefined);
+  assertEquals(shownAddress("about:preferences"), "hune://settings");
+  assertEquals(
+    shownAddress("about:preferences#privacy-permissions"),
+    "hune://settings/privacy",
+  );
+  assertEquals(
+    shownAddress("about:preferences#home"),
+    "hune://settings/appearance",
+  );
+  assertEquals(
+    shownAddress("about:preferences#paneSearch"),
+    "hune://settings/search",
+  );
+  assertEquals(
+    shownAddress("about:preferences#privacy-logins"),
+    "hune://settings/passwords",
+  );
+  assertEquals(huneAboutPages().preferences, "settings.html");
   assertEquals(HUNE_ROUTES.downloads.pending, { "about:downloads": "T5" });
   assertEquals(HUNE_ROUTES.passwords.pending, { "about:logins": "T5" });
   assertEquals(HUNE_ROUTES.extensions.redirects, ["about:addons"]);
-  assertEquals(shownAddress("about:preferences"), null);
-  assert(!("preferences" in huneAboutPages()), "not registered yet");
   assert(!("logins" in huneAboutPages()), "not registered yet");
 
   // What a task gets when it switches its redirects on.
-  const settings = HUNE_ROUTES.settings;
   const passwords = HUNE_ROUTES.passwords;
   const saved = {
-    s: settings.redirects,
     p: passwords.redirects,
     u: passwords.until,
   };
   try {
-    settings.redirects = [...(settings.redirects ?? []), "about:preferences"];
     passwords.redirects = ["about:logins"];
     passwords.until = undefined;
-    assertEquals(shownAddress("about:preferences"), "hune://settings");
-    assertEquals(
-      shownAddress("about:preferences#privacy-permissions"),
-      "hune://settings/privacy",
-    );
-    assertEquals(
-      shownAddress("about:preferences#paneGeneral"),
-      "hune://settings/general",
-    );
-    assertEquals(
-      shownAddress("about:preferences#home"),
-      "hune://settings/general",
-    );
-    assertEquals(
-      shownAddress("about:preferences#search"),
-      "hune://settings/search",
-    );
     assertEquals(shownAddress("about:logins"), "hune://passwords");
     assertEquals(huneToAbout("hune://passwords"), "about:hune-passwords");
     const pages = huneAboutPages();
-    assertEquals(pages.preferences, "settings.html");
     assertEquals(pages.logins, "passwords.html");
   } finally {
-    settings.redirects = saved.s;
     passwords.redirects = saved.p;
     passwords.until = saved.u;
   }
@@ -184,6 +178,7 @@ Deno.test("CA-02 : every Hune page file exists and is registered at startup", ()
   assertEquals(pages, {
     settings: "settings.html",
     hub: "settings.html",
+    preferences: "settings.html",
     history: "history.html",
     bookmarks: "bookmarks.html",
     "hune-downloads": "downloads.html",

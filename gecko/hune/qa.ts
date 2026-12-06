@@ -520,26 +520,6 @@ interface PageSpec {
   check?: string;
 }
 
-/** about:preferences: no policy banner, opens on General, no account or sync. */
-const PREFERENCES_CHECK = `
-  const shown = (el) => !!el && getComputedStyle(el).display !== "none";
-  const banner = document.getElementById("policies-container-content");
-  if (shown(banner)) return "the 'managed by your organization' banner is visible";
-  const first = document.getElementById("category-sync");
-  const imports = document.querySelector('setting-group[groupid="importBrowserData"]');
-  if (!imports || imports.offsetParent === null) {
-    return "does not open on the first pane (no import group drawn)";
-  }
-  const label = (first?.label || first?.getAttribute("label") || "").trim();
-  if (arguments[0].startsWith("en") && label && label !== "General") {
-    return "first pane is named '" + label + "', not 'General'";
-  }
-  const groups = [...document.querySelectorAll("setting-group")].filter((g) =>
-    ["account", "accountDisabled", "sync", "referrals"].includes(g.getAttribute("groupid")) && shown(g));
-  if (groups.length) return "account or sync group visible: " + groups.map((g) => g.getAttribute("groupid"));
-  return "";
-`;
-
 /** about:logins: nothing about Sync or breach alerts in the intro. */
 const LOGINS_CHECK = `
   const intro = document.querySelector("login-intro");
@@ -577,8 +557,8 @@ function pageList(pdfUrl: string): PageSpec[] {
     {
       name: "preferences",
       url: "about:preferences",
-      ready: body,
-      check: PREFERENCES_CHECK,
+      ready:
+        "return document.querySelectorAll('#sections section').length > 0;",
     },
     {
       name: "certerror",
@@ -1339,7 +1319,7 @@ async function checkRoutes(
   });
   const { m } = s;
   // [what is typed or loaded, the about: page it must open, what the bar
-  // must show]. about:preferences waits for T4: it stays Firefox's page.
+  // must show].
   const cases: [string, string, string][] = [
     ["hune://settings", "about:settings", "hune://settings"],
     [
@@ -1360,11 +1340,13 @@ async function checkRoutes(
     ["about:logins", "about:logins", "hune://passwords"],
     ["about:addons", "about:addons", "hune://extensions"],
     ["about:downloads", "about:downloads", "hune://downloads"],
-    ["about:preferences", "about:preferences", "about:preferences"],
+    // Hune's settings take about:preferences over (redesign T4): the page
+    // moves to about:settings, on the matching section.
+    ["about:preferences", "about:settings", "hune://settings"],
     [
       "about:preferences#privacy",
-      "about:preferences#privacy",
-      "about:preferences#privacy",
+      "about:settings#privacy",
+      "hune://settings/privacy",
     ],
   ];
   type Seen = { page: string; bar: string; loading: boolean };

@@ -36,8 +36,7 @@ export const HUNE_ROUTES: Record<string, HuneRoute> = {
   settings: {
     about: "about:settings",
     file: "settings.html",
-    redirects: ["about:hub"],
-    pending: { "about:preferences": "T4" },
+    redirects: ["about:hub", "about:preferences"],
   },
   history: { about: "about:history", file: "history.html" },
   bookmarks: { about: "about:bookmarks", file: "bookmarks.html" },
@@ -68,10 +67,26 @@ export const HUNE_ROUTES: Record<string, HuneRoute> = {
 /** Older names still typed: hune://hub was Floorp's hub, now settings. */
 export const HUNE_ALIASES: Record<string, string> = { hub: "settings" };
 
-/** Firefox's preference panes (about:preferences#<pane>) → Hune's sections. */
+/** The ten sections of hune://settings, in the order of its nav. */
+export const SETTINGS_SECTIONS = [
+  "general",
+  "appearance",
+  "tabs",
+  "search",
+  "privacy",
+  "passwords",
+  "downloads",
+  "shortcuts",
+  "advanced",
+  "about",
+];
+
+/** Firefox's preference panes (about:preferences#<pane>) → Hune's sections.
+ *  The settings page keeps a copy (HuneSettingsCore.mjs); hune/settings_test.ts
+ *  compares them. */
 export const PREFERENCE_PANES: Record<string, string> = {
   general: "general",
-  home: "general",
+  home: "appearance",
   sync: "general",
   search: "search",
   privacy: "privacy",
@@ -80,9 +95,21 @@ export const PREFERENCE_PANES: Record<string, string> = {
   morefrommozilla: "about",
 };
 
+/** Anchors that name a section more precisely than their pane. */
+export const PREFERENCE_ANCHORS: Record<string, string> = {
+  "privacy-logins": "passwords",
+  logins: "passwords",
+  "general-downloads": "downloads",
+  downloads: "downloads",
+  filesandapplications: "downloads",
+};
+
 /** Section of hune://settings for a Firefox pane or anchor ("" if none). */
 export function settingsSection(ref: string): string {
-  const pane = ref.replace(/^pane/i, "").split("-")[0].toLowerCase();
+  const name = ref.replace(/^#/, "").replace(/^pane/i, "").toLowerCase();
+  if (SETTINGS_SECTIONS.includes(name)) return name;
+  if (Object.hasOwn(PREFERENCE_ANCHORS, name)) return PREFERENCE_ANCHORS[name];
+  const pane = name.split("-")[0];
   return Object.hasOwn(PREFERENCE_PANES, pane) ? PREFERENCE_PANES[pane] : "";
 }
 

@@ -152,3 +152,159 @@ export function readExitOnLastTab(prefs) {
 export function setExitOnLastTab(prefs, on) {
   writeField(prefs, SPACES_CONFIG_PREF, "exitOnLastTabClose", Boolean(on));
 }
+
+// --- redesign T4: the ten sections ------------------------------------------
+
+/** The settings sections, in the order of the nav (hune://settings/<id>). */
+export const SECTION_IDS = [
+  "general",
+  "appearance",
+  "tabs",
+  "search",
+  "privacy",
+  "passwords",
+  "downloads",
+  "shortcuts",
+  "advanced",
+  "about",
+];
+
+/**
+ * Firefox's preference panes and anchors → a section. The same tables as
+ * PREFERENCE_PANES and PREFERENCE_ANCHORS in hune-pages/url.ts
+ * (hune/settings_test.ts compares them).
+ */
+export const PREFERENCE_PANES = {
+  general: "general",
+  home: "appearance",
+  sync: "general",
+  search: "search",
+  privacy: "privacy",
+  containers: "tabs",
+  experimental: "advanced",
+  morefrommozilla: "about",
+};
+export const PREFERENCE_ANCHORS = {
+  "privacy-logins": "passwords",
+  logins: "passwords",
+  "general-downloads": "downloads",
+  downloads: "downloads",
+  filesandapplications: "downloads",
+};
+
+/** Section for a hash of Hune's settings or of about:preferences, or "". */
+export function sectionFor(ref) {
+  const raw = String(ref ?? "").replace(/^#/, "").toLowerCase();
+  if (SECTION_IDS.includes(raw)) return raw;
+  const name = raw.replace(/^pane/, "");
+  if (Object.hasOwn(PREFERENCE_ANCHORS, name)) return PREFERENCE_ANCHORS[name];
+  const pane = name.split("-")[0];
+  return Object.hasOwn(PREFERENCE_PANES, pane) ? PREFERENCE_PANES[pane] : "";
+}
+
+/** Compact mode as one choice: "off", or what it hides ("left", "top", "full"). */
+export function readCompact(prefs) {
+  if (!prefs.getBoolPref("hune.compact.enabled", false)) return "off";
+  const mode = prefs.getStringPref("hune.compact.mode", "full");
+  return mode === "left" || mode === "top" ? mode : "full";
+}
+
+export function setCompact(prefs, choice) {
+  if (choice === "off") {
+    prefs.setBoolPref("hune.compact.enabled", false);
+    return;
+  }
+  prefs.setStringPref(
+    "hune.compact.mode",
+    choice === "left" || choice === "top" ? choice : "full",
+  );
+  prefs.setBoolPref("hune.compact.enabled", true);
+}
+
+/** Tab sleep on or off; the other sleep settings are kept. */
+export function readSleepEnabled(prefs) {
+  return readJson(prefs, UNLOAD_PREF).enabled !== false;
+}
+
+export function setSleepEnabled(prefs, on) {
+  writeField(prefs, UNLOAD_PREF, "enabled", Boolean(on));
+}
+
+export const SLEEP_MINUTES = [15, 30, 60];
+
+export function readSleepMinutes(prefs) {
+  const m = readJson(prefs, UNLOAD_PREF).minInactiveMinutes;
+  return Number.isFinite(m) && m > 0 ? m : 30;
+}
+
+export function setSleepMinutes(prefs, minutes) {
+  const n = Math.round(Number(minutes));
+  if (!Number.isFinite(n) || n < 1) return false;
+  writeField(prefs, UNLOAD_PREF, "minInactiveMinutes", n);
+  return true;
+}
+
+/**
+ * The languages websites are asked for (intl.accept_languages) from what
+ * the user typed: codes separated by commas or spaces, each one a valid
+ * language tag, no repeat. Returns null when a code is not one.
+ */
+export function parseLanguages(text) {
+  const out = [];
+  for (const raw of String(text ?? "").split(/[\s,;]+/).filter(Boolean)) {
+    let tag;
+    try {
+      tag = Intl.getCanonicalLocales(raw)[0];
+    } catch (_) {
+      return null;
+    }
+    if (!out.includes(tag)) out.push(tag);
+  }
+  return out.length ? out : null;
+}
+
+/** The three address-bar sources the "open tabs, history, bookmarks" row sets. */
+export const URLBAR_SOURCES = [
+  "browser.urlbar.suggest.openpage",
+  "browser.urlbar.suggest.history",
+  "browser.urlbar.suggest.bookmark",
+];
+
+/** Proxy kinds of the settings: Firefox's network.proxy.type values. */
+export const PROXY = { none: 0, manual: 1, system: 5 };
+
+export function readProxy(prefs) {
+  const type = prefs.getIntPref("network.proxy.type", PROXY.system);
+  return type === PROXY.none ? "none" : type === PROXY.manual ? "manual" : "system";
+}
+
+/**
+ * Manual proxy: one address and port for every kind of connection. A
+ * port outside 1-65535, or a host with a space, is refused (false).
+ */
+export function setManualProxy(prefs, host, port) {
+  const h = String(host ?? "").trim();
+  const p = Math.round(Number(port));
+  if (!h || /\s/.test(h) || !Number.isInteger(p) || p < 1 || p > 65535) {
+    return false;
+  }
+  prefs.setStringPref("network.proxy.http", h);
+  prefs.setIntPref("network.proxy.http_port", p);
+  prefs.setBoolPref("network.proxy.share_proxy_settings", true);
+  prefs.setStringPref("network.proxy.ssl", h);
+  prefs.setIntPref("network.proxy.ssl_port", p);
+  return true;
+}
+
+/** Prefs the reset leaves alone: the spaces themselves and their config. */
+export const KEEP_ON_RESET = [
+  SPACES_CONFIG_PREF,
+  BACKUP_CONFIG_PREF,
+  "hune.workspaces.v4.store",
+];
+
+/** The prefs a reset puts back to their defaults: the page's, minus the kept. */
+export function prefsToReset(listed) {
+  return [...new Set(listed)].filter((p) => p && !KEEP_ON_RESET.includes(p))
+    .sort();
+}
