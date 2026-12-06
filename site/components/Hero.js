@@ -58,6 +58,8 @@ export function Hero() {
           .from(chars, { yPercent: 120, duration: 1.9, stagger: 0.09 }, t + 0.35)
           .from(words, { yPercent: 110, duration: 1.2, stagger: 0.05 }, t + 1)
           .call(() => head.revert(), null, t + 2.6)
+          // The lede rises right behind the headline, short, so the largest paint on a phone is not held back long
+          .from('.lede', { y: 12, autoAlpha: 0, duration: 0.6, ease: 'power2.out' }, t + 1.1)
           .from('.status', { y: 18, autoAlpha: 0, duration: 1.2 }, t + 1.4)
 
           .from('.nav .brand span, .nav .links, .nav .actions', { y: -12, autoAlpha: 0, duration: 1.2, stagger: 0.06 }, t + 0.9)
